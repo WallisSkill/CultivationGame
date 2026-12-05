@@ -2484,20 +2484,27 @@ const ActionPainter = (() => {
 
     function haloDraw(g, L, at, P) {
         const R = L.ring;
-        if (!R) return;
-        const n = R.realm >= 29 ? 2 : 1;
+        if (!R || P.noHalo) return;
+        /* Vòng cảnh giới sau lưng: đủ số vòng theo cảnh giới (tối đa 5 nét), vẽ vào mọi thế trừ lúc chết */
         const c = R.edge || R.color;
+        const list = R.radii.length > 5 ? [0, 1, 2, 3, 4].map(i => R.radii[Math.round(i * (R.radii.length - 1) / 4)]) : R.radii;
+        const outer = list[list.length - 1] * 0.4;
         g.save();
         g.globalCompositeOperation = 'lighter';
-        softGlow(g, at[0], at[1], 9, c, R.realm === 0 ? 0.1 : 0.2);
+        softGlow(g, at[0], at[1], outer + 2, c, R.realm === 0 ? 0.12 : 0.22);
         g.restore();
-        for (let i = 0; i < n; i++) {
-            g.beginPath(); g.arc(at[0], at[1], 7.6 + i * 1.6, 0, TAU);
-            g.strokeStyle = rgba(c, (R.realm === 0 ? 0.18 : 0.38) - i * 0.12); g.lineWidth = 0.45; g.stroke();
-        }
+        g.save();
+        g.globalAlpha *= R.realm === 0 ? 0.55 : 0.8;
+        list.forEach((r0, i) => {
+            const r = r0 * 0.4;
+            g.beginPath(); g.arc(at[0], at[1], r, 0, TAU);
+            g.strokeStyle = R.color; g.lineWidth = i === list.length - 1 ? 0.9 : 0.7; g.stroke();
+            if (R.edge) { g.beginPath(); g.arc(at[0], at[1], r + 0.6, 0, TAU); g.strokeStyle = R.edge; g.lineWidth = 0.3; g.stroke(); }
+        });
+        g.restore();
         if (R.realm >= 9) for (let i = 0; i < 3; i++) {
             const a = P.wave * TAU + i * TAU / 3;
-            g.beginPath(); g.arc(at[0] + Math.cos(a) * 8.4, at[1] + Math.sin(a) * 8.4, 0.45, 0, TAU); g.fillStyle = rgba(c, 0.7); g.fill();
+            g.beginPath(); g.arc(at[0] + Math.cos(a) * (outer + 0.8), at[1] + Math.sin(a) * (outer + 0.8), 0.5, 0, TAU); g.fillStyle = rgba(c, 0.8); g.fill();
         }
     }
 
@@ -2782,7 +2789,8 @@ const ActionPainter = (() => {
         sg.setTransform(ACTION_PAINT_RES, 0, 0, ACTION_PAINT_RES, AX * ACTION_PAINT_RES, AY * ACTION_PAINT_RES);
         sg.lineJoin = 'round';
         sg.lineCap = 'round';
-        paintFigure(sg, L, poseFor(name, phaseOf(name, i), L), view);
+        const pose = poseFor(name, phaseOf(name, i), L);
+        paintFigure(sg, L, name === 'death' ? { ...pose, noHalo: true } : pose, view);
         if (L.special === 'yinyang') {
             sg.globalCompositeOperation = 'source-atop';
             const yg = sg.createLinearGradient(-1.5, 0, 1.5, 0);
