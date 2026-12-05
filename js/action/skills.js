@@ -330,6 +330,67 @@ const ACTION_COMBOS = [
     { id: 'tuong_sinh', name: 'Tương Sinh Kích', a: () => true, b: (d, a) => (d.power || 0) > 0 && asElements(a).some(x => asElements(d).includes(ACTION_ELEMENT_GEN[x])), power: 1.2 }
 ];
 
+/* ---------- Hư Vô chi lực: mỗi món là một chiêu bất kỳ trong kho, mạnh hơn Thần thánh, đủ ngũ hành, thêm hiệu ứng phụ ---------- */
+const ACTION_HU_VO_SELF = 'chung_nguyen_luc';
+const ACTION_HU_VO_RARITY = 5;
+const ACTION_HU_VO_POWER = 1.2;
+const ACTION_HU_VO_AREA = 1.15;
+const ACTION_HU_VO_COUNT = 1;
+const ACTION_HU_VO_RIDER_COUNT = [2, 3];
+const ACTION_HU_VO_RIDERS = {
+    chain: { label: 'Liên tỏa', add: { chainJumps: 2, chainRange: 240 } },
+    sunder: { label: 'Phá giáp', add: { sunder: [0.15, 3] } },
+    root: { label: 'Định thân', add: { root: 0.6 } },
+    pierce: { label: 'Xuyên thấu', add: { pierce: 3 } },
+    leech: { label: 'Hấp huyết', add: { lifesteal: 0.12 } },
+    shock: { label: 'Chấn hồn', add: { stun: 0.5, stunChance: 0.5 } }
+};
+/* Hai chiêu Hư Vô nối nhau: Hư Vô Quy Nhất — mỗi nhịp liền mạch mạnh thêm, tối đa ACTION_HU_VO_CHAIN_MAX nhịp */
+const ACTION_HU_VO_COMBO = {
+    id: 'hu_vo', name: 'Hư Vô Quy Nhất', huVo: true, a: d => !!d.huVo, b: d => !!d.huVo, power: 1.5, area: 1.3,
+    add: { chainJumps: 3, chainRange: 300, sunder: [0.2, 4], stun: 0.4, stunChance: 0.6 }
+};
+const ACTION_HU_VO_CHAIN_STEP = 0.15;
+const ACTION_HU_VO_CHAIN_MAX = 4;
+const ACTION_HU_VO_COLOR = '#b388ff';
+
+function actionHuVoPool() {
+    const cats = ACTION_CATEGORIES.map(c => c.id).concat(ACTION_ULT_CAT.id);
+    return Object.keys(ACTION_LB_DESIGN).filter(id => id !== ACTION_HU_VO_SELF && cats.includes(asDesignOf(id).cat) && (typeof LINH_BAO_MAP === 'undefined' || LINH_BAO_MAP[id]));
+}
+function actionHuVoRollRiders() {
+    const [lo, hi] = ACTION_HU_VO_RIDER_COUNT;
+    const n = lo + Math.floor(Math.random() * (hi - lo + 1));
+    return Object.keys(ACTION_HU_VO_RIDERS).sort(() => Math.random() - 0.5).slice(0, n);
+}
+function actionHuVoRiders(item) {
+    return (item && Array.isArray(item.huVoRiders) ? item.huVoRiders : []).filter(k => ACTION_HU_VO_RIDERS[k]);
+}
+function asHuVoParams(p, item) {
+    ACTION_RARITY_COUNT_KEYS.forEach(k => { if (typeof p[k] === 'number') p[k] += ACTION_HU_VO_COUNT; });
+    ACTION_RARITY_AREA_KEYS.forEach(k => { if (typeof p[k] === 'number') p[k] *= ACTION_HU_VO_AREA; });
+    actionHuVoRiders(item).forEach(k => asAddParams(p, ACTION_HU_VO_RIDERS[k].add));
+    return p;
+}
+
+/* Liên kích Hư Vô: lực theo nhịp liền mạch, ngũ sắc tỏa vòng, lôi quang nối tới kẻ địch gần */
+function asHuVoCombo(ctx, caster, def, out) {
+    const last = caster.asLast;
+    const n = Math.min(ACTION_HU_VO_CHAIN_MAX, (last && last.def && last.def.combo === ACTION_HU_VO_COMBO.id ? (caster.asHuVoChain || 1) : 0) + 1);
+    caster.asHuVoChain = n;
+    const res = Object.assign({}, out, { power: (out.power || 0) * (1 + ACTION_HU_VO_CHAIN_STEP * (n - 1)) });
+    const F = asFxApi(ctx);
+    const x = caster.x, y = caster.y;
+    if (F && typeof F.number === 'function') F.number(x, y - (caster.r || 18) - 34, `🌌 ${ACTION_HU_VO_COMBO.name}${n > 1 ? ` ×${n}` : ''}`, 'combo');
+    asSpawnFx(ctx, 'sword_burst', x, y, { element: def.element, tier: n });
+    asSpawnFx(ctx, 'levelup', x, y, { color: ACTION_HU_VO_COLOR });
+    ACTION_ELEMENTS.forEach((el, i) => asSpawnFx(ctx, 'ring', x, y, { color: ACTION_ELEMENT_TINT[el], from: 12, radius: 90 + i * 30 + n * 12, duration: 0.55 + i * 0.08, width: 4, flat: true }));
+    const foes = asEnemiesOf(caster, ctx).filter(asAlive).sort((a, b) => asDist(a.x, a.y, x, y) - asDist(b.x, b.y, x, y)).slice(0, ACTION_ELEMENTS.length);
+    foes.forEach((e, i) => asSpawnFx(ctx, 'lightning_chain', x, y, { points: [{ x, y: y - 20 }, { x: e.x, y: e.y }], color: ACTION_ELEMENT_TINT[ACTION_ELEMENTS[i]], width: 3, duration: 0.35 }));
+    asShake(ctx, 5 + n * 2);
+    return res;
+}
+
 /* ---------- hợp chiêu (Alt + phím): hai chiêu liên kết hợp thành một chiêu mới ---------- */
 const ACTION_FUSE_MAX_PAIRS = 2;
 const ACTION_FUSE_POWER = 1.8;
@@ -453,6 +514,7 @@ function actionBandLabel(band) {
     return `${b.name} (${name(b.lo)} – ${name(Math.min(b.hi, 31))})`;
 }
 function actionFalloff(item, realm = actionRealm()) {
+    if (item && item.huVo) return 1;
     const b = ACTION_BANDS[asLbBand(item)] || ACTION_BANDS[0];
     if (realm <= b.hi) return 1;
     return Math.max(ACTION_FALLOFF_FLOOR, 1 - ACTION_FALLOFF_STEP * (realm - b.hi));
@@ -477,7 +539,7 @@ function asLbScale(item, realm) {
     const ref = actionGradeScale(realm) / ACTION_LINK_EXPECTED;
     if (typeof lbPowerScale !== 'function' || typeof LB_GRADE_POWER === 'undefined' || typeof maxLinhBaoGradeForRealm !== 'function') return ref;
     const realmPower = (LB_GRADE_POWER[maxLinhBaoGradeForRealm(realm)] || 1) * ACTION_LB_REF_MASTERY;
-    return ref * lbPowerScale(item) * asLbGems(item).powerMul / realmPower;
+    return ref * lbPowerScale(item) * asLbGems(item).powerMul / realmPower * (item.huVo ? ACTION_HU_VO_POWER : 1);
 }
 
 function asSupportRatio(item, key) {
@@ -511,6 +573,7 @@ function asLbParams(item, t, design, quality, rarity, elements) {
     ACTION_RARITY_COUNT_KEYS.forEach(k => { if (typeof p[k] === 'number' && extra) p[k] += extra; });
     ACTION_RARITY_AREA_KEYS.forEach(k => { if (typeof p[k] === 'number') p[k] *= 1 + ACTION_RARITY_AREA_STEP * rarity; });
     if (rarity >= ACTION_RARITY_STATUS_FROM) elements.forEach(el => asAddParams(p, ACTION_ELEMENT_STATUS[el]));
+    if (item.huVo) asHuVoParams(p, item);
     Object.keys(ACTION_SUPPORT_CAPS).forEach(k => {
         if (typeof p[k] === 'number') p[k] = Math.min(ACTION_SUPPORT_CAPS[k], p[k] * quality * asSupportRatio(item, k));
     });
@@ -1026,6 +1089,7 @@ function asApplyCombo(def, rule) {
 
 function actionComboRule(a, b) {
     if (!a || !b) return null;
+    if (ACTION_HU_VO_COMBO.a(a) && ACTION_HU_VO_COMBO.b(b, a)) return ACTION_HU_VO_COMBO;
     return ACTION_COMBOS.find(r => r.a(a) && r.b(b, a)) || null;
 }
 
@@ -1037,7 +1101,8 @@ function asPrepareCast(caster, def, ctx) {
         const rule = actionComboRule(last.def, def);
         if (rule) {
             out = asApplyCombo(def, rule);
-            asComboPopup(ctx, caster, `Liên kích: ${rule.name}`, def);
+            if (rule.huVo) out = asHuVoCombo(ctx, caster, def, out);
+            else asComboPopup(ctx, caster, `Liên kích: ${rule.name}`, def);
         }
     }
     if (caster.asEmpower > 0) {
@@ -1049,7 +1114,7 @@ function asPrepareCast(caster, def, ctx) {
 }
 
 function asAfterCast(ctx, caster, def, item) {
-    caster.asLast = { id: def.id, at: AS_RT.clock, def: { id: def.id, type: def.type, cat: def.cat, power: def.power, element: def.element, elements: asElements(def), params: def.params || {} } };
+    caster.asLast = { id: def.id, at: AS_RT.clock, def: { id: def.id, type: def.type, cat: def.cat, power: def.power, element: def.element, elements: asElements(def), params: def.params || {}, huVo: !!def.huVo, combo: def.combo || null } };
     AS_RT.lastCast = def;
     if (item && caster === AS_RT.player && typeof lbGainMasteryItem === 'function' && asEnemiesOf(caster, ctx).length) lbGainMasteryItem(item, ACTION_MASTERY_PER_CAST);
 }
@@ -1065,6 +1130,7 @@ function actionLastCast() { return { def: AS_RT.lastCast || null, base: AS_RT.la
 function actionCanPair(a, b) {
     const da = actionSlotSkill(a), db = actionSlotSkill(b);
     if (!da || !db || a === b) return { ok: false, why: 'Cần hai ô đều đã gắn chiêu.' };
+    if (da.huVo && db.huVo) return { ok: true, why: 'Hư Vô đồng nguyên' };
     if (da.set === db.set) return { ok: true, why: `cùng bộ ${(ACTION_SETS[da.set] || {}).name || da.set}` };
     const shared = asElements(da).filter(e => asElements(db).includes(e));
     if (shared.length) return { ok: true, why: `cùng hệ ${shared.join(', ')}` };
@@ -1387,6 +1453,7 @@ function asOnHit(caster, target, def, p, ctx, dealt) {
         const k = p.knock * (asIsBoss(target) ? 0.3 : 1);
         AS_RT.pushes.push({ e: target, vx: Math.cos(a) * k / 0.15, vy: Math.sin(a) * k / 0.15, t: 0.15 });
     }
+    if (p.sunder) asAddStatus(ctx, target, 'vulnerable', p.sunder[1] * control, p.sunder[0], caster, 'hu_vo_sunder');
     if (p.lifesteal && dealt > 0 && typeof ctx.heal === 'function') ctx.heal(caster, dealt * p.lifesteal);
     if (p.chainJumps && !p.chained) asChainRider(caster, target, def, p, ctx);
 }
