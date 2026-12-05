@@ -1906,3 +1906,6 @@ input:focus, select:focus, textarea:focus { outline: none; border-color: var(--g
 .story-arcs, .story-rep { border: 1px solid rgba(201, 163, 90, .45); outline: 1px solid rgba(201, 163, 90, .15); outline-offset: 2px; background: rgba(26, 23, 20, .72); color: #e8dcc4; border-radius: 3px; padding: 6px 10px; margin: 8px 0; font-family: 'Noto Serif', 'Times New Roman', serif; }
 .story-arcs summary, .story-rep summary { cursor: pointer; color: #c9a35a; font-weight: 600; }
 .story-arcs .quest-card, .story-rep .quest-card { background: rgba(42, 38, 34, .85); border-left: 3px solid #a8322a; }
+
+/* Ảnh chiêu trên thẻ vật phẩm */
+.inv-ic { width: 32px; height: 32px; vertical-align: middle; margin-right: 6px; border-radius: 4px; box-shadow: 0 1px 3px rgba(0,0,0,.5); }

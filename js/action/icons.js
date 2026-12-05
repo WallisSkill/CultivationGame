@@ -45,6 +45,14 @@ const ActionIcons = (() => {
         return ALIAS[e] || (ELEMENT_BG[e] ? e : 'Hỗn Nguyên');
     }
 
+    /* Tất cả hệ của chiêu, bỏ trùng, chỉ giữ hệ có màu nền */
+    function elementsOf(def) {
+        const raw = Array.isArray(def.elements) && def.elements.length ? def.elements : (Array.isArray(def.element) ? def.element : [def.element]);
+        const out = [];
+        raw.forEach(e => { const k = ALIAS[e] || (ELEMENT_BG[e] ? e : null); if (k && !out.includes(k)) out.push(k); });
+        return out;
+    }
+
     function glow(g, x, y, r, c, a) {
         const gr = g.createRadialGradient(x, y, 0, x, y, r);
         gr.addColorStop(0, rgba(c, a)); gr.addColorStop(1, rgba(c, 0));
@@ -394,7 +402,13 @@ const ActionIcons = (() => {
         const seed = hashStr(String(def.uid || def.id || def.name || 'x') + '|' + (def.name || ''));
         const R = rnd(seed);
         const el = elementOf(def);
-        const [light, dark] = ELEMENT_BG[el];
+        const els = elementsOf(def);
+        let [light, dark] = ELEMENT_BG[el];
+        if (els.length > 1) {
+            /* Đa hệ / hợp chiêu: pha màu nền của mọi hệ */
+            light = els.slice(1).reduce((c, e, i) => mix(c, ELEMENT_BG[e][0], 1 / (i + 2)), ELEMENT_BG[els[0]][0]);
+            dark = els.slice(1).reduce((c, e, i) => mix(c, ELEMENT_BG[e][1], 1 / (i + 2)), ELEMENT_BG[els[0]][1]);
+        }
         const grade = gradeOf(def);
         const frame = def.relic ? '#b5332b' : GRADE_FRAME[grade];
         const motifCol = mix(light, '#ffffff', 0.15);
@@ -409,6 +423,14 @@ const ActionIcons = (() => {
             g.fillStyle = gr; g.beginPath(); g.arc(x, y, r, 0, TAU); g.fill();
         }
         if (def.huVo) { g.fillStyle = '#ffffff'; for (let i = 0; i < 14; i++) { g.beginPath(); g.arc(R() * 100, R() * 100, R() * 0.9 + 0.3, 0, TAU); g.fill(); } }
+        if (els.length > 1) {
+            els.forEach((e, i) => {
+                const a = i * TAU / els.length - Math.PI / 4, x = 50 + Math.cos(a) * 34, y = 50 + Math.sin(a) * 34;
+                const gr = g.createRadialGradient(x, y, 0, x, y, 40);
+                gr.addColorStop(0, rgba(ELEMENT_BG[e][0], 0.55)); gr.addColorStop(1, rgba(ELEMENT_BG[e][0], 0));
+                g.fillStyle = gr; g.fillRect(0, 0, 100, 100);
+            });
+        }
         const side = Math.floor(R() * 4);
         if (side < 2) {
             g.save(); g.globalAlpha = 0.5;
@@ -429,6 +451,22 @@ const ActionIcons = (() => {
         g.strokeStyle = fr; g.lineWidth = 3.6; g.strokeRect(4.5, 4.5, 91, 91);
         g.strokeStyle = rgba(mix(frame, '#ffffff', 0.3), 0.7); g.lineWidth = 1; g.strokeRect(9, 9, 82, 82);
         for (const [x, y] of [[9, 9], [91, 9], [9, 91], [91, 91]]) { g.beginPath(); g.moveTo(x - 4, y); g.lineTo(x, y - 4); g.lineTo(x + 4, y); g.lineTo(x, y + 4); g.closePath(); g.fillStyle = mix(frame, '#ffffff', 0.3); g.fill(); }
+        if (els.length > 1) {
+            /* hạt ngũ hành dọc mép trên, mỗi hạt một hệ */
+            els.forEach((e, i) => {
+                const x = 50 + (i - (els.length - 1) / 2) * 11, y = 14;
+                g.beginPath(); g.moveTo(x, y - 4.5); g.lineTo(x + 4.5, y); g.lineTo(x, y + 4.5); g.lineTo(x - 4.5, y); g.closePath();
+                g.fillStyle = mix(ELEMENT_BG[e][0], '#ffffff', 0.2); g.fill();
+                g.strokeStyle = rgba('#0a0806', 0.8); g.lineWidth = 1.2; g.stroke();
+            });
+        }
+        if (def.fused || def.fx2) {
+            g.save(); g.translate(20, 80); g.rotate(0.08);
+            g.beginPath(); g.arc(0, 0, 11, 0, TAU); g.fillStyle = '#2a2440'; g.fill();
+            g.strokeStyle = '#f2d68a'; g.lineWidth = 1.4; g.stroke();
+            g.fillStyle = '#f2d68a'; g.font = 'bold 13px "KaiTi", "STKaiti", serif'; g.textAlign = 'center'; g.textBaseline = 'middle'; g.fillText('合', 0, 1);
+            g.restore();
+        }
         if (def.relic) {
             g.save(); g.translate(78, 78); g.rotate(-0.08);
             g.fillStyle = '#b5332b'; g.fillRect(-12, -12, 24, 24);
@@ -445,7 +483,7 @@ const ActionIcons = (() => {
     }
 
     function keyOf(def, size) {
-        return [def.uid || def.id || def.name, def.name, def.fx, def.type, def.element, gradeOf(def), def.relic ? 1 : 0, def.roleSkill ? 1 : 0, size].join('|');
+        return [def.uid || def.id || def.name, def.name, def.fx, def.type, def.element, (Array.isArray(def.elements) ? def.elements.join('+') : ''), def.fused || def.fx2 ? 1 : 0, gradeOf(def), def.relic ? 1 : 0, def.roleSkill ? 1 : 0, size].join('|');
     }
 
     /* Nhận một chiêu (def) hoặc một món linh bảo / Thánh bảo */

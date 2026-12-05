@@ -189,8 +189,8 @@ const ACTION_BANDS = [
     { lo: 0, hi: 4, name: 'Sơ Nhập' }, { lo: 5, hi: 8, name: 'Phàm Cảnh' }, { lo: 9, hi: 18, name: 'Tiên Cảnh' },
     { lo: 19, hi: 22, name: 'Thánh Cảnh' }, { lo: 23, hi: 28, name: 'Thiên Ma Cảnh' }, { lo: 29, hi: 32, name: 'Hỗn Độn Cảnh' }
 ];
-const ACTION_FALLOFF_STEP = 0.25;
-const ACTION_FALLOFF_FLOOR = 0.2;
+const ACTION_FALLOFF_STEP = 0.15;
+const ACTION_FALLOFF_FLOOR = 0.35;
 
 /* Độ hiếm: mạnh hơn, nhiều đạn hơn, rộng hơn, thêm hiệu ứng; trọng số rơi, kỳ vọng xấp xỉ mốc cân bằng (Hiếm) */
 const ACTION_RARITY = [
@@ -1425,7 +1425,7 @@ function asArea(ctx, caster, def, x, y, radius, delay, duration, extra) {
     if (typeof ctx.spawnArea !== 'function') return null;
     return ctx.spawnArea(Object.assign({
         owner: caster, x, y, radius, delay: delay || 0, duration: duration || 0.35, power: 0, tick: 0,
-        fx: asFx(def.fx, def.element), element: def.element, elements: asElements(def), visual: true, telegraph: caster.side === 'foe',
+        fx: asFx(def.fx, def.element), fx2: def.fx2 ? asFx(def.fx2, asElements(def)[1] || def.element) : null, element: def.element, elements: asElements(def), visual: true, telegraph: caster.side === 'foe',
         bossUlt: caster.side === 'foe' && asIsBoss(caster) && (def.tier || 0) >= 3
     }, extra || {}));
 }

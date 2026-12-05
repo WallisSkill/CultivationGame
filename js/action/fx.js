@@ -2120,6 +2120,217 @@ const ActionFx = (() => {
         }
     }
 
+    /* ---------- chiêu đa hệ, hợp chiêu, thánh bảo, khắc chế ---------- */
+    function elementList(o) {
+        const raw = o && Array.isArray(o.elements) && o.elements.length ? o.elements : (o && o.element ? [o.element] : []);
+        const out = [];
+        raw.forEach(e => { const k = elementOf(e); if (k && !out.includes(k)) out.push(k); });
+        return out;
+    }
+
+    function mixColor(els, fallback = '#e8e4d8') {
+        if (!els.length) return fallback;
+        if (els.length === 1) return ELEMENT_COLORS[els[0]];
+        const s = [0, 0, 0];
+        els.forEach(e => { const n = parseInt(ELEMENT_COLORS[e].slice(1), 16); s[0] += n >> 16 & 255; s[1] += n >> 8 & 255; s[2] += n & 255; });
+        return '#' + s.map(v => Math.round(v / els.length).toString(16).padStart(2, '0')).join('');
+    }
+
+    /* Chiêu nhiều hệ: quầng màu pha trộn và các viên linh khí từng hệ xoay quanh */
+    function elementHalo(g, x, y, r, els, now, alpha = 1) {
+        if (els.length < 2 || alpha <= 0) return;
+        g.save();
+        g.globalCompositeOperation = 'lighter';
+        glow(g, x, y, r * 2.2, mixColor(els), 0.2 * alpha);
+        const n = els.length, rot = now / 260;
+        els.forEach((e, i) => {
+            const a = rot + i * TAU / n;
+            const px = x + Math.cos(a) * r * 1.5, py = y + Math.sin(a) * r * 1.05;
+            glow(g, px, py, r * 0.75, ELEMENT_COLORS[e], 0.6 * alpha);
+            g.fillStyle = rgba('#ffffff', 0.75 * alpha);
+            g.beginPath(); g.arc(px, py, Math.max(1.4, r * 0.14), 0, TAU); g.fill();
+        });
+        g.restore();
+    }
+
+    /* Vòng đất chia cung theo từng hệ của vùng chiêu */
+    function elementRing(g, x, y, R, els, now, alpha) {
+        if (els.length < 2 || alpha <= 0) return;
+        g.save();
+        g.translate(x, y);
+        g.scale(1, 0.62);
+        g.globalCompositeOperation = 'lighter';
+        g.lineWidth = 3;
+        const n = els.length, rot = now / 900, gap = 0.12;
+        els.forEach((e, i) => {
+            g.strokeStyle = rgba(ELEMENT_COLORS[e], 0.7 * alpha);
+            g.beginPath(); g.arc(0, 0, R * 1.02, rot + i * TAU / n + gap, rot + (i + 1) * TAU / n - gap); g.stroke();
+        });
+        g.restore();
+    }
+
+    /* Hợp chiêu: kiểu chiêu thứ hai vẽ chồng mờ lên kiểu chính */
+    function overlayFx2(g, obj, draw) {
+        const st2 = obj.fx2 && obj.fx2 !== obj.fx ? STYLES[obj.fx2] : null;
+        if (!st2) return;
+        g.save();
+        g.globalAlpha *= 0.55;
+        try { draw(st2); } catch (err) { /* kiểu phụ không hợp hình dạng thì bỏ qua */ }
+        g.restore();
+    }
+
+    function drawTaiji(g, x, y, R, rot, alpha) {
+        g.save();
+        g.translate(x, y);
+        g.scale(1, 0.62);
+        g.rotate(rot);
+        const r = R * 0.42;
+        g.fillStyle = rgba('#f4efe2', 0.5 * alpha);
+        g.beginPath(); g.arc(0, 0, r, -Math.PI / 2, Math.PI / 2); g.arc(0, r / 2, r / 2, Math.PI / 2, -Math.PI / 2, true); g.arc(0, -r / 2, r / 2, Math.PI / 2, -Math.PI / 2); g.fill();
+        g.fillStyle = rgba(INK, 0.55 * alpha);
+        g.beginPath(); g.arc(0, 0, r, Math.PI / 2, -Math.PI / 2); g.arc(0, -r / 2, r / 2, -Math.PI / 2, Math.PI / 2, true); g.arc(0, r / 2, r / 2, -Math.PI / 2, Math.PI / 2); g.fill();
+        g.fillStyle = rgba(INK, 0.6 * alpha); g.beginPath(); g.arc(0, -r / 2, r * 0.12, 0, TAU); g.fill();
+        g.fillStyle = rgba('#f4efe2', 0.6 * alpha); g.beginPath(); g.arc(0, r / 2, r * 0.12, 0, TAU); g.fill();
+        g.strokeStyle = rgba('#f2d68a', 0.55 * alpha);
+        g.lineWidth = 2;
+        g.beginPath(); g.arc(0, 0, r, 0, TAU); g.stroke();
+        /* bát quái: tám quẻ ba vạch quanh đồ */
+        for (let i = 0; i < 8; i++) {
+            g.save();
+            g.rotate(i * TAU / 8);
+            for (let j = 0; j < 3; j++) {
+                const yy = -R * (0.7 + j * 0.07), broken = (i >> j) & 1, w = R * 0.16;
+                g.fillStyle = rgba('#f2d68a', 0.55 * alpha);
+                if (broken) { g.fillRect(-w / 2, yy, w * 0.42, 3); g.fillRect(w * 0.08, yy, w * 0.42, 3); }
+                else g.fillRect(-w / 2, yy, w, 3);
+            }
+            g.restore();
+        }
+        g.strokeStyle = rgba('#dc9cc4', 0.35 * alpha);
+        g.beginPath(); g.arc(0, 0, R * 0.96, 0, TAU); g.stroke();
+        g.restore();
+    }
+
+    function drawRelicArea(g, a, o) {
+        const al = o.fade;
+        if (al <= 0) return;
+        const now = o.now;
+        g.save();
+        if (a.relic === 'taiji') {
+            g.globalCompositeOperation = 'lighter';
+            glow(g, o.x, o.y, o.R * 0.9, '#dc9cc4', 0.12 * al);
+            g.globalCompositeOperation = 'source-over';
+            drawTaiji(g, o.x, o.y, o.R, now / 1400, al);
+        } else if (a.relic === 'tru_tien') {
+            /* Tru Tiên kiếm trận: hình vuông sát khí, phù văn đỏ, mạch nối bốn kiếm */
+            g.translate(o.x, o.y);
+            g.scale(1, 0.62);
+            g.globalCompositeOperation = 'lighter';
+            const s = o.R * 0.72, pulse = 0.6 + 0.4 * Math.sin(now / 120);
+            g.strokeStyle = rgba('#e8402e', 0.6 * al * pulse);
+            g.lineWidth = 3;
+            g.strokeRect(-s, -s, s * 2, s * 2);
+            g.strokeStyle = rgba('#f2d68a', 0.45 * al);
+            g.lineWidth = 1.4;
+            g.beginPath(); g.moveTo(-s, -s); g.lineTo(s, s); g.moveTo(s, -s); g.lineTo(-s, s); g.stroke();
+            g.beginPath(); g.arc(0, 0, s * 0.55, 0, TAU); g.stroke();
+            glow(g, 0, 0, o.R, '#e8402e', 0.14 * al);
+            for (let i = 0; i < 12; i++) {
+                const ang = i * TAU / 12 + now / 1600;
+                g.fillStyle = rgba('#ffb08a', 0.5 * al);
+                g.fillRect(Math.cos(ang) * s * 0.8 - 2, Math.sin(ang) * s * 0.8 - 5, 4, 10);
+            }
+        } else if (a.relic === 'tru_tien_sword') {
+            /* thanh kiếm cắm thẳng ở góc trận */
+            g.globalCompositeOperation = 'lighter';
+            glow(g, o.x, o.y, 46, '#e8402e', 0.3 * al);
+            g.globalCompositeOperation = 'source-over';
+            const bob = Math.sin(now / 300 + o.seed) * 3;
+            drawSword(g, '#f2c0a8', o.x, o.y - 40 + bob, Math.PI / 2, 0.75, al);
+        } else if (a.relic === 'tiep_dan') {
+            /* Tiếp Dẫn bảo tràng: cột kim quang, cờ phướn rủ xuống, sen vàng nở dưới chân */
+            g.globalCompositeOperation = 'lighter';
+            const H = 150 * (1 - Math.pow(1 - Math.min(1, o.t / 0.2), 2));
+            const grd = g.createLinearGradient(o.x, o.y - H, o.x, o.y);
+            grd.addColorStop(0, rgba('#f6d77a', 0));
+            grd.addColorStop(1, rgba('#f6d77a', 0.55 * al));
+            g.fillStyle = grd;
+            g.fillRect(o.x - o.R * 0.35, o.y - H, o.R * 0.7, H);
+            glow(g, o.x, o.y, o.R * 1.1, '#f6d77a', 0.25 * al);
+            g.globalCompositeOperation = 'source-over';
+            g.fillStyle = rgba('#c8402e', 0.75 * al);
+            g.fillRect(o.x - 9, o.y - H, 18, H * 0.55);
+            g.strokeStyle = rgba('#f2d68a', 0.9 * al); g.lineWidth = 1.4;
+            g.strokeRect(o.x - 9, o.y - H, 18, H * 0.55);
+            lotus(g, o.x, o.y, o.R * 0.45, now / 2000, al);
+        }
+        g.restore();
+    }
+
+    /* Chiêu Yêu Phiến: yêu linh mực đen mắt lửa, sừng cong, đuôi khói */
+    function drawYaoSpirit(g, a, o) {
+        const al = Math.max(0.35, o.fade), now = o.now, bob = Math.sin(now / 240 + o.seed) * 4;
+        const x = o.x, y = o.y - 34 + bob;
+        g.save();
+        g.globalCompositeOperation = 'lighter';
+        glow(g, x, y, 40, '#8cc4e0', 0.25 * al);
+        g.globalCompositeOperation = 'source-over';
+        g.fillStyle = rgba('#1c2430', 0.82 * al);
+        g.beginPath();
+        g.moveTo(x - 15, y);
+        g.bezierCurveTo(x - 18, y - 22, x + 18, y - 22, x + 15, y);
+        g.bezierCurveTo(x + 14, y + 16, x + 6 + Math.sin(now / 160) * 6, y + 26, x, y + 34);
+        g.bezierCurveTo(x - 6, y + 24, x - 14, y + 16, x - 15, y);
+        g.fill();
+        g.strokeStyle = rgba('#9cc98a', 0.8 * al);
+        g.lineWidth = 2.2;
+        g.beginPath();
+        g.moveTo(x - 9, y - 14); g.quadraticCurveTo(x - 20, y - 26, x - 12, y - 32);
+        g.moveTo(x + 9, y - 14); g.quadraticCurveTo(x + 20, y - 26, x + 12, y - 32);
+        g.stroke();
+        g.globalCompositeOperation = 'lighter';
+        [-6, 6].forEach(dx => glow(g, x + dx, y - 6, 7, '#ef8a5a', 0.9 * al));
+        g.fillStyle = rgba('#fff0c8', al);
+        [-6, 6].forEach(dx => { g.beginPath(); g.arc(x + dx, y - 6, 1.8, 0, TAU); g.fill(); });
+        g.restore();
+    }
+
+    /* Thất Bảo Diệu Thọ phong ấn: bùa đỏ dán trán, bảy điểm bảo quang xoay quanh đầu */
+    function drawSilence(g, x, y, now) {
+        g.save();
+        g.translate(x, y);
+        g.globalCompositeOperation = 'lighter';
+        const cols = ['#eadcae', '#9cc98a', '#c4a571', '#f2d68a', '#8cc4e0', '#ef8a5a', '#dc9cc4'];
+        for (let i = 0; i < 7; i++) {
+            const a = now / 500 + i * TAU / 7;
+            glow(g, Math.cos(a) * 20, Math.sin(a) * 7, 6, cols[i], 0.7);
+        }
+        g.globalCompositeOperation = 'source-over';
+        g.rotate(Math.sin(now / 300) * 0.08);
+        talismanShape(g, 13, 22, 0.95);
+        g.restore();
+    }
+
+    /* Tia lửa khi hai chiêu khắc chế va nhau, màu theo hệ hai bên */
+    function clashSpark(x, y, opts) {
+        const els = elementList(opts);
+        const cols = els.length ? els.map(e => ELEMENT_COLORS[e]) : ['#fff4d8'];
+        const kind = opts.clash;
+        cols.forEach((c, i) => addShape({ kind: 'ring', x, y, r: 4 + i * 4, r2: 40 + i * 12, color: c, dur: 0.32 + i * 0.05, width: 3 }));
+        burst(x, y, 22, { colors: cols.concat('#ffffff'), kinds: [K.SPARK, K.STAR], speed: 360, life: 0.4, size: 2.8, drag: 3 });
+        if (kind === 'khac') {
+            for (let i = 0; i < 3; i++) {
+                const a = Math.random() * TAU;
+                addShape({ kind: 'bolt', x, y, pts: [{ x, y }, { x: x + Math.cos(a) * 54, y: y + Math.sin(a) * 54 }], color: cols[i % cols.length], dur: 0.2, width: 2.5, seed: Math.random() * 99 });
+            }
+        } else if (kind === 'same' || kind === 'tie') {
+            addShape({ kind: 'ring', x, y, r: 10, r2: 70, color: '#ffffff', dur: 0.36, width: 2, flat: true });
+            burst(x, y, 10, { colors: ['#8a8478'], kinds: [K.SMOKE], speed: 80, life: 0.6, size: 7, grow: 14, drag: 3 });
+        } else if (kind === 'sinh') {
+            addShape({ kind: 'rune', x, y, r: 40, color: mixColor(els, '#a8e090'), dur: 0.5 });
+        }
+    }
+
     /* ---------- vẽ chiêu ---------- */
     function styleFor(id, element) {
         return STYLES[id] || STYLES[ELEMENT_FX[elementOf(element)]] || STYLES.qi_bolt;
@@ -2137,8 +2348,11 @@ const ActionFx = (() => {
         try {
             const big = grandOf(p.skill);
             if (big >= 1.6) { g.save(); g.globalCompositeOperation = 'lighter'; glow(g, p.x, p.y, (p.radius || 10) * 4 * big, elementColor(p.element, st.c), 0.28); g.restore(); }
-            if (st.proj) st.proj(g, p, ctxOf(p, m, now));
-            else orbProj(st.c)(g, p, ctxOf(p, m, now));
+            const pc = ctxOf(p, m, now);
+            if (st.proj) st.proj(g, p, pc);
+            else orbProj(st.c)(g, p, pc);
+            overlayFx2(g, p, st2 => (st2.proj || orbProj(st2.c))(g, p, pc));
+            elementHalo(g, p.x, p.y, p.radius || 10, elementList(p), now);
         } finally { g.restore(); }
     }
 
@@ -2221,8 +2435,14 @@ const ActionFx = (() => {
             } else {
                 if (a.channel) channelRing(g, a, o, st);
                 else if (grandOf(a.skill) >= 1.6) grandUnderlay(g, a, o, st);
-                if (st.area) st.area(g, a, o);
-                else genericArea(g, a, o, st);
+                if (a.relic) drawRelicArea(g, a, o);
+                if (a.relic !== 'tru_tien_sword') {
+                    if (st.area) st.area(g, a, o);
+                    else genericArea(g, a, o, st);
+                    overlayFx2(g, a, st2 => (st2.area ? st2.area(g, a, o) : genericArea(g, a, o, st2)));
+                }
+                elementRing(g, a.x, a.y, R, elementList(a), now, o.fade);
+                if (a.summon && a.icon === '👹') drawYaoSpirit(g, a, o);
             }
         } finally { g.restore(); }
     }
@@ -2419,6 +2639,7 @@ const ActionFx = (() => {
     }
 
     function spawn(kind, x, y, opts = {}) {
+        if (opts.clash) clashSpark(x, y, opts);
         if (STYLES[kind] && kind !== 'slash' && kind !== 'telegraph') return impact(kind, x, y, opts);
         switch (kind) {
             case 'hit': return hitSpark(x, y, opts);
@@ -3158,7 +3379,7 @@ const ActionFx = (() => {
         const pz = poseOf(e, m, now, st, moving, ht, dead);
         const rec = Sp.frameFor(fig, {
             state: pz.pose, t: pz.t, castType: e.castType || e.anim?.type || e.anim?.castType || null,
-            castSkill: e.castSkill || e.anim?.skill || null, castHold: e.castHold || null, chargeK: e.chargeK,
+            castSkill: e.castSkill || e.anim?.skill || null, castPose: e.castPose || e.anim?.pose || null, castHold: e.castHold || null, chargeK: e.chargeK,
             facing: viewFacing(m, ang, dir, fig.type === 'char'), rim: foe ? '#f0c9b4' : '#e6f1f4'
         });
         const w = ACTION_SPRITE_W * scale;
@@ -3252,6 +3473,7 @@ const ActionFx = (() => {
                 glow(g, e.x, e.y - h * 0.45, h * 0.65, '#8cc4e0', 0.15);
                 g.restore();
             }
+            if (/silence/.test(status)) drawSilence(g, e.x, e.y - h * 0.95 - 10, now);
             if (/haste|buff|rage|cuồng|tốc/.test(status)) {
                 g.save();
                 g.globalCompositeOperation = 'lighter';

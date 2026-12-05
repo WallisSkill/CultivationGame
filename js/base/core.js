@@ -1591,6 +1591,12 @@ async function discardPicked() {
     renderAll();
 }
 
+/* Ảnh chiêu vẽ tay (ActionIcons) cho thẻ linh bảo / Thánh bảo trong túi; rỗng nếu chưa nạp */
+function invSkillIcon(item) {
+    if (typeof ActionIcons === 'undefined') return '';
+    try { return ActionIcons.img(item, 64, 'inv-ic'); } catch (err) { return ''; }
+}
+
 function renderInventory() {
     const el = $('inventory');
     if (!el) return;
@@ -1635,7 +1641,7 @@ function renderInventory() {
 
         if (item.type === 'linhbao') {
             const onBoard = Array.isArray(state.board) && item.uid && state.board.includes(item.uid);
-            const icons = (typeof lbEffectIcons === 'function') ? lbEffectIcons(item) : '⚜️';
+            const icons = invSkillIcon(item) || ((typeof lbEffectIcons === 'function') ? lbEffectIcons(item) : '⚜️');
             const summary = (typeof lbEffectSummary === 'function') ? lbEffectSummary(item) : (item.action || '');
             const col = (typeof LB_ELEMENT_COLORS !== 'undefined' && LB_ELEMENT_COLORS[item.element]) || '#a6ffd1';
             const cd = (typeof lbEffCooldown === 'function') ? lbEffCooldown(item).toFixed(1) : item.cooldown;
@@ -1713,7 +1719,7 @@ function renderInventory() {
         }
         else {
             d.innerHTML = `
-                        <div style="cursor:pointer" onclick="showItemDetailModal(${realIndex})"><b style="color:#e6c97a">${item.name}${item.count > 1 ? ` ×${item.count}` : ''}</b> ${desc}</div>
+                        <div style="cursor:pointer" onclick="showItemDetailModal(${realIndex})">${item.type === 'relic' ? invSkillIcon(item) : ''}<b style="color:#e6c97a">${item.name}${item.count > 1 ? ` ×${item.count}` : ''}</b> ${desc}</div>
                         <div class="inv-buttons">
                             ${item.type === 'weapon' || item.type === 'armor'
                     ? `<button class="equip-btn" onclick="useItem(${realIndex})">

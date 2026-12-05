@@ -768,6 +768,7 @@ const ActionField = Object.assign(Object.create(ActionArena), {
         });
         b.fighting = true;
         this.bossFight = fight;
+        this.refillRelicsFor(fight);
         this.foes.push(...fight.ents);
         this.calmAt = this.now;
         state.currentEnemy = null;
@@ -1577,6 +1578,13 @@ const ActionField = Object.assign(Object.create(ActionArena), {
             : 'WASD di chuyển · Chuột đánh · Shift né · F đỡ · 1-5 kỹ năng · R thánh bảo · E tương tác · Q ngự kiếm';
     },
 
+    /* Thánh bảo nạp đầy mỗi trận boss mới: lúc boss vào trận hoặc thanh máu boss hiện lên */
+    refillRelicsFor(key) {
+        if (!key || this.relicFight === key) return;
+        this.relicFight = key;
+        if (typeof ActionSkills !== 'undefined' && typeof ActionSkills.refillRelics === 'function') ActionSkills.refillRelics();
+    },
+
     focusFoe() {
         const fight = this.bossFight;
         if (fight) {
@@ -1593,7 +1601,10 @@ const ActionField = Object.assign(Object.create(ActionArena), {
 
     drawHudTop(g) {
         const boss = this.focusFoe();
-        if (boss) this.drawBossBar(g, boss);
+        if (boss) {
+            if (boss.boss || boss.bossPack || boss.worldBoss) this.refillRelicsFor(boss.bossPack || boss);
+            this.drawBossBar(g, boss);
+        }
         if (typeof FieldEvents !== 'undefined') FieldEvents.drawHud(this, g, !!boss);
         const note = this.statusNote();
         if (!note) return;
