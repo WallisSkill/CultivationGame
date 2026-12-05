@@ -412,36 +412,44 @@ function lbDmgTypeOf(item) {
     return null;
 }
 
-/* Hư Vô công pháp: kế thừa chỉ số, mẫu chiêu và dòng phụ của món bị thay, mọi dòng lên mức cao nhất, thêm 1–2 dòng đặc biệt */
+/* Hư Vô công pháp: giữ dòng phụ của món bị thay (mọi dòng lên mức cao nhất, thêm 1–2 dòng đặc biệt),
+   còn chiêu thì hóa thành một chiêu bất kỳ trong kho — mạnh hơn, đủ ngũ hành, thêm hiệu ứng phụ */
 function lbHuVoForge(item, from = null) {
     if (!item) return item;
-    if (from && from.type === 'linhbao') {
-        const fromId = from.huVoFrom || from.linhBaoId || from.id;
-        Object.assign(item, {
-            name: `Hư Vô · ${String(from.name || '').replace(/^Hư Vô · /, '')}`,
-            huVoFrom: LINH_BAO_MAP[fromId] ? fromId : null,
-            element: from.element || item.element,
-            cooldown: from.cooldown || item.cooldown,
-            effects: JSON.parse(JSON.stringify(lbEffectList(from))),
-            desc: from.desc || item.desc
-        });
-        if (from.dmgType) item.dmgType = from.dmgType;
-        if (from.lockTemplate) item.lockTemplate = { ...from.lockTemplate };
-        else if (typeof actionLbTemplates === 'function') item.lockTemplate = actionLbTemplates(from);
-    }
     const keep = (from && Array.isArray(from.affixes) ? from.affixes : Array.isArray(item.affixes) ? item.affixes : []).map(a => a.kind);
     item.huVo = true;
     item.grade = LB_MAX_GRADE;
     item.level = LB_MAX_LEVEL;
     item.affixes = rollLbAffixes(LB_MAX_GRADE, true, keep, Math.max(HU_VO_AFFIX_COUNT, keep.length));
     if (!Array.isArray(item.huVoSpecials) || !item.huVoSpecials.length) item.huVoSpecials = rollHuVoSpecials();
+    if (!item.huVoRolled) lbHuVoRoll(item);
     item.huVoForged = true;
+    return item;
+}
+
+/* Bốc mẫu chiêu một lần rồi lưu trên món, để tải lại vẫn là chiêu đó */
+function lbHuVoRoll(item) {
+    const pool = typeof actionHuVoPool === 'function' ? actionHuVoPool() : [];
+    if (!item || !pool.length) return item;
+    const id = pool[Math.floor(Math.random() * pool.length)];
+    const base = LINH_BAO_MAP[id];
+    const rarity = typeof ACTION_HU_VO_RARITY !== 'undefined' ? ACTION_HU_VO_RARITY : 5;
+    Object.assign(item, {
+        name: `Hư Vô · ${base.name}`, huVoFrom: id, element: base.element, cooldown: base.cooldown,
+        effects: JSON.parse(JSON.stringify(base.effects || [])), desc: base.desc, rarity,
+        elements: typeof actionElementsFor === 'function' ? actionElementsFor(id, rarity) : [base.element],
+        huVoRiders: typeof actionHuVoRollRiders === 'function' ? actionHuVoRollRiders() : [],
+        huVoRolled: true
+    });
+    delete item.lockTemplate;
+    delete item.dmgType;
     return item;
 }
 
 function lbMigrateAffixes(it) {
     if (it.linhBaoId === HU_VO_LB) {
         if (!it.huVoForged) lbHuVoForge(it);
+        else if (!it.huVoRolled) lbHuVoRoll(it);
         return;
     }
     if (!Array.isArray(it.affixes)) it.affixes = rollLbAffixes(lbGradeOf(it));

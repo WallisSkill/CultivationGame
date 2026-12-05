@@ -52,6 +52,10 @@ function actionUiAffixLine(item) {
     if (!item || typeof lbAffixList !== 'function') return '';
     const rows = lbAffixList(item).map(a => `<span style="color:${a.color}">${actionUiEsc(a.label)} +${actionUiPct(a.value)}</span>`);
     (typeof lbSpecialList === 'function' ? lbSpecialList(item) : []).forEach(x => rows.push(`<span style="color:#b388ff">✦ ${actionUiEsc(x.label)} ${actionUiPct(x.value)}</span>`));
+    if (item.huVo && typeof actionHuVoRiders === 'function') {
+        actionHuVoRiders(item).forEach(k => rows.push(`<span style="color:#b388ff">🌌 ${actionUiEsc(ACTION_HU_VO_RIDERS[k].label)}</span>`));
+        rows.push(`<span style="color:#b388ff">🌌 Liên kích ${ACTION_HU_VO_COMBO.name} với mọi chiêu Hư Vô</span>`);
+    }
     return rows.length ? `<div class="ask-m">${rows.join(' · ')}</div>` : '';
 }
 
