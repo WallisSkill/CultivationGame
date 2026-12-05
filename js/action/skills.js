@@ -1251,7 +1251,8 @@ const AS_RT = { player: null, ctx: null, clock: 0, timers: [], constructs: [], d
 
 function asReset(player) {
     AS_RT.player = player || null;
-    AS_RT.clock = 0;
+    /* Đồng hồ chiêu không bao giờ về 0: hồi chiêu lưu theo mốc tuyệt đối trên nhân vật và được giữ khi dựng lại
+       nhân vật (lên cấp, thắng boss, trở lại map); về 0 thì chiêu vừa dùng ở giây 480 sẽ báo hồi ~500 giây */
     AS_RT.timers = [];
     AS_RT.constructs = [];
     AS_RT.dots = [];
