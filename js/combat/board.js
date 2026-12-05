@@ -221,6 +221,40 @@ LINH_BAO.push(
  ['thanh_moc', 'yeu'], ['thai_at', 'yeu'], ['can_khon', 'yeu']].forEach(([id, path]) => { LINH_BAO.find(lb => lb.id === id).path = path; });
 ['phan_thien', 'huyen_bang', 'vo_cuc', 'hon_don', 'tu_linh'].forEach(id => { LINH_BAO.find(lb => lb.id === id).target = 'aoe'; });
 const LINH_BAO_MAP = LINH_BAO.reduce((m, x) => (m[x.id] = x, m), {});
+/* Tâm pháp: bị động bẩm sinh — tự lĩnh ngộ khi mở ô ◇, theo hệ tu, linh căn và phẩm linh căn; không rơi, không bán, không vào tay địch */
+const LINH_BAO_TAM_PHAP = [
+    { id: 'kiem_tam_quyet', name: 'Kiếm Tâm Quyết', element: 'Kim', cooldown: 3.0, cost: 0, path: 'kiem', effects: [{ action: 'damage', magnitude: 1.8 }], desc: 'Kiếm ý tự vận trong tâm, phi kiếm tự lao vào kẻ địch.' },
+    { id: 'loi_am_tam_phap', name: 'Lôi Âm Tâm Pháp', element: 'Kim', cooldown: 3.0, cost: 0, path: 'phap', effects: [{ action: 'damage', magnitude: 1.9 }, { action: 'stun', magnitude: 0.4 }], desc: 'Lôi âm vang trong kinh mạch, sét tự giáng xuống kẻ gần nhất.' },
+    { id: 'phu_luc_chan_kinh', name: 'Phù Lục Chân Kinh', element: 'Kim', cooldown: 3.0, cost: 0, path: 'tran', effects: [{ action: 'damage', magnitude: 2.1 }], desc: 'Bùa chu sa tự bay khỏi tay áo theo từng câu kinh.' },
+    { id: 'dai_bi_tam_kinh', name: 'Đại Bi Tâm Kinh', element: 'Kim', cooldown: 3.0, cost: 0, path: 'phat', effects: [{ action: 'damage', magnitude: 1.6 }, { action: 'heal', magnitude: 0.1 }], desc: 'Phật quang phổ chiếu: hồi máu đồng đội, thiêu tà vật quanh thân.' },
+    { id: 'truong_xuan_cong', name: 'Trường Xuân Công', element: 'Mộc', cooldown: 3.0, cost: 0, path: 'dan', effects: [{ action: 'heal', magnitude: 0.1 }], desc: 'Hơi thở như cỏ xuân, đều đặn dưỡng khí huyết cả đội.' },
+    { id: 'kinh_cuc_quyet', name: 'Kinh Cức Quyết', element: 'Mộc', cooldown: 3.0, cost: 0, path: 'doc', effects: [{ action: 'damage', magnitude: 1.9 }], desc: 'Gai mây mọc theo hơi thở, đâm kẻ nào dám đứng sát.' },
+    { id: 'hon_nguyen_tam_quyet', name: 'Hỗn Nguyên Tâm Quyết', element: 'Mộc', cooldown: 3.0, cost: 0, path: 'yeu', effects: [{ action: 'buffAtk', magnitude: 0.08 }], desc: 'Chân khí quy nhất, từng hồi ra chiêu nhanh vọt.' },
+    { id: 'van_moc_truong_sinh', name: 'Vạn Mộc Trường Sinh Kinh', element: 'Mộc', cooldown: 3.0, cost: 0, path: 'dan', effects: [{ action: 'heal', magnitude: 0.14 }], desc: 'Sinh cơ vạn mộc chảy không dứt, hồi máu cả đội mạnh hơn.' },
+    { id: 'han_tuyen_tam_quyet', name: 'Hàn Tuyền Tâm Quyết', element: 'Thủy', cooldown: 3.0, cost: 0, path: 'phap', effects: [{ action: 'damage', magnitude: 1.6 }, { action: 'freeze', magnitude: 0.8 }], desc: 'Tâm lạnh như suối băng, hàn khí tỏa ra làm chậm kẻ quanh thân.' },
+    { id: 'thuy_kinh_tam_phap', name: 'Thủy Kính Tâm Pháp', element: 'Thủy', cooldown: 3.0, cost: 0, path: 'long', effects: [{ action: 'shield', magnitude: 0.15 }, { action: 'parry', magnitude: 0.6 }], desc: 'Tâm phẳng như gương nước, phản lại một phần sát thương.' },
+    { id: 'long_hon_tam_phap', name: 'Long Hồn Tâm Pháp', element: 'Thủy', cooldown: 3.0, cost: 0, path: 'long', effects: [{ action: 'damage', magnitude: 2.2 }], desc: 'Long hồn ngủ trong đan điền, định kỳ bay ra quét hàng địch.' },
+    { id: 'huyen_bang_tam_phap', name: 'Huyền Băng Tâm Pháp', element: 'Thủy', cooldown: 3.0, cost: 0, path: 'ho', effects: [{ action: 'damage', magnitude: 1.8 }, { action: 'freeze', magnitude: 1.2 }], desc: 'Huyền băng phủ một vùng rộng, kẻ địch chậm như đóng băng.' },
+    { id: 'sat_luc_tam_kinh', name: 'Sát Lục Tâm Kinh', element: 'Hỏa', cooldown: 3.0, cost: 0, path: 'ma', effects: [{ action: 'buffAtk', magnitude: 0.06 }], desc: 'Sát ý dâng theo nhịp tim, công lực bừng lên từng hồi.' },
+    { id: 'huyet_phe_ma_cong', name: 'Huyết Phệ Ma Công', element: 'Hỏa', cooldown: 3.0, cost: 0, path: 'ma', effects: [{ action: 'damage', magnitude: 1.9 }, { action: 'lifesteal', magnitude: 0.3 }], desc: 'Ma công tự vận, hút huyết khí kẻ gần nhất về nuôi thân.' },
+    { id: 'ly_hoa_chu_thien', name: 'Ly Hỏa Chu Thiên', element: 'Hỏa', cooldown: 3.0, cost: 0, path: 'cam', effects: [{ action: 'damage', magnitude: 1.4 }, { action: 'burn', magnitude: 0.3 }], desc: 'Ly hỏa chạy một vòng chu thiên, hóa đốm lửa bạc xoay quanh thân.' },
+    { id: 'niet_ban_chan_kinh', name: 'Niết Bàn Chân Kinh', element: 'Hỏa', cooldown: 3.0, cost: 0, path: 'cam', effects: [{ action: 'damage', magnitude: 2.2 }, { action: 'heal', magnitude: 0.12 }], desc: 'Khi máu cạn, tắm lửa phượng hoàng tái sinh và thiêu rụi xung quanh.' },
+    { id: 'thien_ma_tam_phap', name: 'Thiên Ma Tâm Pháp', element: 'Hỏa', cooldown: 3.0, cost: 0, path: 'ma', effects: [{ action: 'damage', magnitude: 1.6 }, { action: 'burn', magnitude: 0.3 }], desc: 'Lĩnh vực ma khí bao quanh thân, bào mòn và kìm chân kẻ địch.' },
+    { id: 'hau_tho_tam_kinh', name: 'Hậu Thổ Tâm Kinh', element: 'Thổ', cooldown: 3.0, cost: 0, path: 'the', effects: [{ action: 'shield', magnitude: 0.15 }, { action: 'parry', magnitude: 0.3 }], desc: 'Tâm vững như đất, giáp huyền thổ tự ngưng lại.' },
+    { id: 'tinh_than_quyet', name: 'Tinh Thần Quyết', element: 'Thổ', cooldown: 3.0, cost: 0, path: 'tran', effects: [{ action: 'damage', magnitude: 2.0 }], desc: 'Dẫn tinh quang vào thân, sao rơi vào chỗ địch đông nhất.' },
+    { id: 'kim_than_bat_hoai', name: 'Kim Thân Bất Hoại Kinh', element: 'Thổ', cooldown: 3.0, cost: 0, path: 'the', effects: [{ action: 'shield', magnitude: 0.2 }, { action: 'parry', magnitude: 0.5 }], desc: 'Thân như kim cương, giáp dày ngưng lại nhanh hơn.' },
+    { id: 'hong_mong_dao_kinh', name: 'Hồng Mông Đạo Kinh', element: 'Thổ', cooldown: 3.0, cost: 0, path: 'phap', effects: [{ action: 'damage', magnitude: 2.4 }], desc: 'Đạo văn hồng mông tự khắc lên mọi kẻ địch rồi nổ.' },
+    /* chỉ nhận qua nhiệm vụ */
+    { id: 'thanh_van_kiem_quyet', name: 'Thanh Vân Kiếm Quyết', element: 'Kim', cooldown: 3.0, cost: 0, path: 'kiem', quest: true, effects: [{ action: 'damage', magnitude: 2.0 }], desc: 'Tâm quyết trấn sơn của Thanh Vân: ba phi kiếm tự lao xuống kẻ địch.' },
+    { id: 'ho_tam_kiem_y', name: 'Hộ Tâm Kiếm Ý', element: 'Kim', cooldown: 3.0, cost: 0, path: 'kiem', quest: true, effects: [{ action: 'shield', magnitude: 0.15 }, { action: 'parry', magnitude: 0.4 }], desc: 'Sư tỷ truyền lại: kiếm ý cuộn quanh tâm mạch thành giáp.' },
+    { id: 'bang_tam_quyet', name: 'Băng Tâm Quyết', element: 'Thủy', cooldown: 3.0, cost: 0, path: 'phap', quest: true, effects: [{ action: 'shield', magnitude: 0.15 }, { action: 'parry', magnitude: 0.7 }], desc: 'Tâm như băng, gương nước phản lại đòn đánh mạnh hơn.' },
+    { id: 'han_bang_ho_the', name: 'Hàn Băng Hộ Thể', element: 'Thủy', cooldown: 3.0, cost: 0, path: 'phap', quest: true, effects: [{ action: 'damage', magnitude: 1.7 }, { action: 'freeze', magnitude: 1.0 }], desc: 'Băng hồn nhận ngươi làm chủ, hàn khí quấn quanh thân.' },
+    { id: 'thien_kiem_lac_tran', name: 'Thiên Kiếm Lạc Trần', element: 'Kim', cooldown: 3.0, cost: 0, path: 'kiem', quest: true, effects: [{ action: 'damage', magnitude: 2.3 }], desc: 'Kiếm khí từ trời rơi xuống chỗ địch đông nhất.' },
+    { id: 'tran_ap_phu_kinh', name: 'Trấn Áp Phù Kinh', element: 'Thổ', cooldown: 3.0, cost: 0, path: 'tran', quest: true, effects: [{ action: 'damage', magnitude: 2.2 }, { action: 'stun', magnitude: 0.3 }], desc: 'Ba lá phù trấn áp tự bay ra theo từng câu kinh.' },
+    { id: 'thuan_thien_dao_kinh', name: 'Thuận Thiên Đạo Kinh', element: 'Thổ', cooldown: 3.0, cost: 0, path: 'phat', quest: true, effects: [{ action: 'buffAtk', magnitude: 0.1 }], desc: 'Thuận thiên mà hành, từng hồi ra chiêu nhanh như gió.' },
+    { id: 'van_yeu_huyet_mach', name: 'Vạn Yêu Huyết Mạch', element: 'Hỏa', cooldown: 3.0, cost: 0, path: 'yeu', quest: true, effects: [{ action: 'damage', magnitude: 2.2 }, { action: 'lifesteal', magnitude: 0.5 }], desc: 'Huyết mạch vạn yêu thức tỉnh, hút huyết khí kẻ địch từ xa.' }
+];
+LINH_BAO_TAM_PHAP.forEach(lb => { LINH_BAO_MAP[lb.id] = lb; });
 /* Chỉ có được ở Đại Kết Cục: nằm ngoài LINH_BAO để không rơi, không bán, không vào tay địch */
 const HU_VO_LB = 'chung_nguyen_luc';
 LINH_BAO_MAP[HU_VO_LB] = { id: HU_VO_LB, name: 'Chung Nguyên Chí Cao Chi Lực', element: 'Kim', cooldown: 2.4, cost: 800, target: 'aoe', effects: [{ action: 'damage', magnitude: 1.4 }], desc: 'Sức mạnh của Chung Nguyên Chí Cao, đánh toàn bộ kẻ địch.' };
@@ -715,15 +749,24 @@ function ensureBoardState() {
     });
     state.board = state.board.map(uid => {
         if (!uid) return null;
-        const found = (state.inventory || []).find(it => it && it.uid === uid);
-        return found ? uid : null;
+        return lbFindItem(uid) ? uid : null;
     });
 }
 if (typeof window !== 'undefined') window.ensureBoardState = ensureBoardState;
 
+/* Pháp bảo trên trận: trong túi, hoặc tâm pháp bẩm sinh (state.actionSkills.tam) */
+function lbFindItem(uid) {
+    if (!uid || typeof state === 'undefined' || !state) return null;
+    const inv = (state.inventory || []).find(it => it && it.uid === uid);
+    if (inv) return inv;
+    const tam = state.actionSkills && Array.isArray(state.actionSkills.tam) ? state.actionSkills.tam : [];
+    return tam.find(it => it && it.uid === uid) || null;
+}
+if (typeof window !== 'undefined') window.lbFindItem = lbFindItem;
+
 function boardItems() {
     ensureBoardState();
-    return state.board.map(uid => uid ? state.inventory.find(it => it && it.uid === uid) : null);
+    return state.board.map(uid => lbFindItem(uid));
 }
 
 function placeOnBoard(inventoryIndex) {
@@ -749,7 +792,7 @@ function removeFromBoard(slot) {
     if (slot < 0 || slot >= getEffectiveBoardSlots()) return;
     const uid = state.board[slot];
     if (!uid) return;
-    const it = state.inventory.find(x => x && x.uid === uid);
+    const it = lbFindItem(uid);
     state.board[slot] = null;
     if (it) log(`↩️ Gỡ ${it.name} khỏi trận pháp.`);
     renderAll();
@@ -2032,7 +2075,7 @@ function renderBoardArena() {
     if (typeof actionSkillBarHTML === 'function') {
         if (typeof actionUiRefresh === 'function') actionUiRefresh();
         const enemyHint = state.currentEnemy && !state.currentEnemy.isPvP ? `<div class="small" style="margin-bottom:6px">Kẻ địch chờ giao chiến: <b>${state.currentEnemy.name}</b>.</div>` : '';
-        el.innerHTML = `<div class="lb-editor-head">🎴 Trận Pháp Bảo · thanh kỹ năng <span class="small">(ô 1-5 theo loại chiêu, ô ◇ tâm pháp, R là Tuyệt kỹ)</span></div>
+        el.innerHTML = `<div class="lb-editor-head">🎴 Trận Pháp Bảo · thanh kỹ năng <span class="small">(ô 1-5 theo loại chiêu, ô ◇ tâm pháp theo tier, R là Tuyệt kỹ)</span></div>
             ${enemyHint}${actionSkillBarHTML(true)}
             <button class="mini-btn" onclick="openActionSkills()">📜 Mở bảng Kỹ năng để sắp trận</button>`;
         return;

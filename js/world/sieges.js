@@ -103,7 +103,7 @@ const FIELD_EVENT_QUESTS = [
     },
     /* ----- Tiên Giới ----- */
     {
-        id: 'sg_tran_ap', loc: 'van_tien', npc: 'tien_lai', title: 'Đêm Trấn Áp Vạn Tiên', needs: [12, 1], reward: { hours: 6, goldRefs: 20 },
+        id: 'sg_tran_ap', loc: 'van_tien', npc: 'tien_lai', title: 'Đêm Trấn Áp Vạn Tiên', needs: [12, 1], reward: { hours: 6, goldRefs: 20, tam: 'tran_ap_phu_kinh', tamRarity: 2 },
         intro: [['tien_lai', 'Thiên Đình gửi quân xuống trấn áp ngõ sau. Ở đó có cái giếng duy nhất tiên nô còn được uống. Chúng định lấp nó.']],
         steps: [{ defend: { loc: 'van_tien', waves: 6, label: 'Giữ giếng ngõ sau Vạn Tiên', structure: 'pillar', foes: [{ name: 'Thiên Binh Trấn Áp', kind: 'human' }, { name: 'Tiên Đạo Tặc', kind: 'human' }] }, say: [['tien_lai', 'Giếng còn, nước còn. Lão già này uống ngụm đầu tiên thay cho cả ngõ.']] }]
     },
@@ -170,7 +170,7 @@ const FIELD_EVENT_QUESTS = [
     },
     /* ----- Thánh Giới ----- */
     {
-        id: 'sg_van_yeu', loc: 'van_yeu', npc: 'narr', title: 'Bốn Cứ Điểm Vạn Yêu Quốc', needs: [20, 2], reward: { hours: 8, goldRefs: 40 },
+        id: 'sg_van_yeu', loc: 'van_yeu', npc: 'narr', title: 'Bốn Cứ Điểm Vạn Yêu Quốc', needs: [20, 2], reward: { hours: 8, goldRefs: 40, tam: 'van_yeu_huyet_mach', tamRarity: 3 },
         intro: [['dan_van_yeu', 'Yêu Thánh Vệ chia nước làm bốn đồn, mỗi đồn một tướng thủ. Ai giữ được cả bốn thì được nói chuyện với Yêu Thánh như người ngang hàng.']],
         steps: [{ capture: { loc: 'van_yeu', points: 4, label: 'Chiếm bốn đồn Vạn Yêu Quốc' }, say: [['narr', 'Bốn ngọn cờ đổi chủ. Ở đâu đó trong cung, Yêu Thánh đặt chén trà xuống và gọi người dọn thêm một ghế.']] }]
     },

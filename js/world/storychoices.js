@@ -61,6 +61,7 @@ function grantChoiceReward(r, source) {
     }
     if (r.gear) addItemToInventory(makeGearItem(state.realmIndex, r.gear[0], r.gear[1]));
     if (r.lb) grantLinhBaoDrop({ source, gradeBonus: 0 });
+    if (r.tam && typeof actionGrantTamPhap === 'function') actionGrantTamPhap(r.tam, { source, rarity: r.tamRarity != null ? r.tamRarity : 2 });
     if (r.statBless) {
         state.power = Math.floor(state.power * (1 + r.statBless));
         state.defense = Math.floor(state.defense * (1 + r.statBless));
@@ -76,6 +77,7 @@ function choiceRewardText(r) {
     if (r.goldRefs) parts.push('linh thạch');
     if (r.gear) parts.push('trang bị');
     if (r.lb) parts.push('linh bảo');
+    if (r.tam) parts.push('tâm pháp');
     if (r.statBless) parts.push('đạo cơ');
     return parts.length ? ` 🎁 ${parts.join(', ')}` : '';
 }

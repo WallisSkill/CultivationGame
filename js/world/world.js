@@ -1496,6 +1496,7 @@ function grantQuestReward(q) {
     if (r.gateGear) r.gateGear.slots.forEach(slot => addItemToInventory(makeGateGear(gateTierOf(r.gateGear.realm), slot, GATE_QUEST_QUALITY)));
     if (r.treasure) addItemToInventory(makeTreasureGear(state.realmIndex, randomGearSlot(), TREASURE_REWARD.quality, TREASURE_REWARD.bonus));
     if (r.lb) grantLinhBaoDrop({ source: q.title, gradeBonus: 0 });
+    if (r.tam && typeof actionGrantTamPhap === 'function') actionGrantTamPhap(r.tam, { source: q.title, rarity: r.tamRarity != null ? r.tamRarity : 2 });
     if (r.relic) {
         const saint = SAINTS.find(s => s.drop?.name === r.relic);
         if (saint) {
@@ -1895,6 +1896,7 @@ function questRewardText(q) {
     if (r.gateGear) parts.push(`${r.gateGear.slots.map(slot => GEAR_SLOTS[slot].label).join(', ')} cấp ${gateTierOf(r.gateGear.realm).label}`);
     if (r.treasure) parts.push(`1 món ngẫu nhiên phẩm ${GEAR_QUALITIES[TREASURE_REWARD.quality].name}, vượt ${TREASURE_REWARD.bonus} cảnh giới`);
     if (r.lb) parts.push('1 linh bảo ngẫu nhiên');
+    if (r.tam && typeof LINH_BAO_MAP !== 'undefined' && LINH_BAO_MAP[r.tam]) parts.push(`Tâm pháp ${LINH_BAO_MAP[r.tam].name}`);
     if (r.relic) parts.push(r.relic);
     if (r.boardSlot) parts.push('+1 ô trận pháp');
     if (r.statBless) parts.push(`chỉ số bản thể +${Math.round(r.statBless * 100)}%`);

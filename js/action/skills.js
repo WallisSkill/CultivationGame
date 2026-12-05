@@ -182,6 +182,7 @@ const ACTION_CATEGORIES = [
     { id: 'thong', name: 'Thần thông', icon: '🪷', desc: 'Triệu hồi, hộ thể, cường hóa, hồi phục' }
 ];
 const ACTION_ULT_CAT = { id: 'U', name: 'Tuyệt kỹ', icon: '✦' };
+const ACTION_TAM_CAT = { id: 'tam', name: 'Tâm pháp', icon: '◇', desc: 'Kinh văn tự phát theo nhịp, chỉ đặt vào ô ◇' };
 const ACTION_CAT_INDEX = ACTION_CATEGORIES.reduce((m, c, i) => (m[c.id] = i, m), {});
 
 /* Dải cảnh giới chiêu được luyện ra cho; vượt quá đỉnh dải thì chiêu lỗi thời, giảm sát thương */
@@ -270,8 +271,50 @@ const ACTION_LB_DESIGN = {
 
     can_khon: ['U', 1, 'nhu_lai_chuong', 'leap_strike', 'loi_phat', 'moc', null, { radius: 200, stun: 1 }, null],
     hon_don: ['U', 3, 'thon_thien_ma_uyen', 'whirlwind', 'thien_ma_linh_vuc', 'bang', null, null, null],
-    chung_nguyen_luc: ['U', 5, 'khai_thien_phu', 'heavy_slash', 'hong_mong_dao_van', 'kiem', null, null, null]
+    chung_nguyen_luc: ['U', 5, 'khai_thien_phu', 'heavy_slash', 'hong_mong_dao_van', 'kiem', null, null, null],
+
+    /* Tâm pháp: không có chiêu chủ động, chỉ chạy ở ô ◇. Dải = tier − 1: ◇1 Căn cơ, ◇2 Hộ thể, ◇3 Sát phạt, ◇4 Áo nghĩa */
+    /* bẩm sinh: mỗi hệ ngũ hành một tâm pháp mỗi tier, gắn một hệ tu */
+    kiem_tam_quyet: ['tam', 0, null, null, 'kiem_vu', 'kiem', null, null, null],
+    truong_xuan_cong: ['tam', 0, null, null, 'sinh_co', 'moc', null, null, null],
+    han_tuyen_tam_quyet: ['tam', 0, null, null, 'han_khi', 'bang', null, { radius: 130, slow: [0.3, 1.5] }, null],
+    sat_luc_tam_kinh: ['tam', 0, null, null, 'sat_y', 'ma', null, null, null],
+    hau_tho_tam_kinh: ['tam', 0, null, null, 'huyen_giap', 'tho', null, null, null],
+    loi_am_tam_phap: ['tam', 1, null, null, 'loi_phat', 'loi', null, null, null],
+    kinh_cuc_quyet: ['tam', 1, null, null, 'kinh_cuc', 'moc', null, null, null],
+    thuy_kinh_tam_phap: ['tam', 1, null, null, 'thuy_kinh', 'bang', null, null, null],
+    huyet_phe_ma_cong: ['tam', 1, null, null, 'huyet_phe', 'ma', null, null, null],
+    kim_than_bat_hoai: ['tam', 1, null, null, 'huyen_giap', 'tho', null, { shield: 0.1 }, null],
+    phu_luc_chan_kinh: ['tam', 2, null, null, 'tuy_than_phu', 'loi', null, null, null],
+    hon_nguyen_tam_quyet: ['tam', 2, null, null, 'hon_nguyen_khi', 'moc', null, null, null],
+    long_hon_tam_phap: ['tam', 2, null, null, 'long_hon', 'long', null, null, null],
+    ly_hoa_chu_thien: ['tam', 2, null, null, 'hoa_ngan', 'hoa', null, null, null],
+    tinh_than_quyet: ['tam', 2, null, null, 'tinh_quang', 'tho', null, null, null],
+    dai_bi_tam_kinh: ['tam', 3, null, null, 'phat_quang', 'phat', null, null, null],
+    van_moc_truong_sinh: ['tam', 3, null, null, 'sinh_co', 'moc', null, { heal: 0.05 }, null],
+    huyen_bang_tam_phap: ['tam', 3, null, null, 'han_khi', 'bang', null, { radius: 220, slow: [0.55, 2.5] }, null],
+    niet_ban_chan_kinh: ['tam', 3, null, null, 'phuong_hoang_niet_ban', 'hoa', null, null, null],
+    thien_ma_tam_phap: ['tam', 3, null, null, 'thien_ma_linh_vuc', 'ma', null, null, null],
+    hong_mong_dao_kinh: ['tam', 3, null, null, 'hong_mong_dao_van', 'tho', null, null, null],
+    /* nhiệm vụ: tuyến chính và tuyến phụ mỗi tuyến tặng một tâm pháp thay thế cho từng ô ◇ */
+    thanh_van_kiem_quyet: ['tam', 0, null, null, 'kiem_vu', 'kiem', null, { strikes: 3 }, null],
+    ho_tam_kiem_y: ['tam', 0, null, null, 'huyen_giap', 'kiem', null, { shield: 0.08 }, 'sword_qi'],
+    bang_tam_quyet: ['tam', 1, null, null, 'thuy_kinh', 'bang', null, { thorns: 0.4 }, null],
+    han_bang_ho_the: ['tam', 1, null, null, 'han_khi', 'bang', null, { radius: 150, slow: [0.45, 2] }, null],
+    thien_kiem_lac_tran: ['tam', 2, null, null, 'tinh_quang', 'kiem', null, { radius: 130 }, 'flying_swords'],
+    tran_ap_phu_kinh: ['tam', 2, null, null, 'tuy_than_phu', 'tho', null, { count: 3 }, null],
+    thuan_thien_dao_kinh: ['tam', 3, null, null, 'hon_nguyen_khi', 'phat', null, { haste: 0.3 }, null],
+    van_yeu_huyet_mach: ['tam', 3, null, null, 'huyet_phe', 'ma', null, { lifesteal: 0.7, range: 420 }, null]
 };
+/* Chung Nguyên Chí Lực: đặt được mọi ô — 1-5 ra chiêu chủ động, ◇ là tâm pháp mạnh, R là Tuyệt kỹ */
+const ACTION_FLEX_LB = 'chung_nguyen_luc';
+const ACTION_FLEX_PASSIVE_POWER = 1.3;
+/* Phẩm linh căn → độ hiếm tâm pháp (Phế Phẩm … Hỗn Độn Phẩm) */
+const ACTION_TAM_RANK_RARITY = [0, 1, 1, 2, 2, 3, 3, 4, 4, 5];
+const ACTION_TAM_SCORE = { path: 3, root: 2, sinh: 1, match: 2 };
+const ACTION_TAM_TIERS = ['Căn cơ', 'Hộ thể', 'Sát phạt', 'Áo nghĩa'];
+/* Tâm pháp không lỗi thời: mỗi dải cảnh giới vượt dải của nó lên một tầng, uy lực tăng */
+const ACTION_TAM_STAGE_POWER = 0.12;
 
 /* Thánh bảo: Tuyệt kỹ Thần thánh, thành thạo tối đa; chỉ dùng trước Boss, N lần mỗi trận, hồi đầy mỗi trận, không bao giờ mất */
 const ACTION_RELIC_DESIGN = {
@@ -434,7 +477,8 @@ function ensureActionSkills() {
     s.relic = s.ult && s.ult.startsWith('relic:') ? s.ult.slice(6) : null;
     if (!Array.isArray(s.pairs)) s.pairs = [];
     s.pairs = s.pairs.filter(pr => Array.isArray(pr) && pr.length === 2 && pr.every(i => Number.isInteger(i) && i >= 0 && i < ACTION_ACTIVE_SLOTS) && pr[0] !== pr[1]).slice(0, ACTION_FUSE_MAX_PAIRS);
-    if (!s.boardFixed || s.boardFixed !== actionRealm()) { actionFixBoard(); s.boardFixed = actionRealm(); }
+    if (!s.boardFixed || s.boardFixed !== actionRealm() || !s.tamPhapSlots) { actionFixBoard(); s.boardFixed = actionRealm(); s.tamPhapSlots = true; s.tamSig = null; }
+    actionSyncTamPhap();
     if (!s.relicPerBattle) {
         actionRefillRelics();
         asRelicItems().forEach(it => { const d = ACTION_RELIC_DESIGN[it.name]; if (d) it.effect = `${d.effect} ${asRelicMax(it)} lần mỗi trận, chỉ dùng khi đánh Boss.`; });
@@ -515,13 +559,24 @@ function actionBandLabel(band) {
 }
 function actionFalloff(item, realm = actionRealm()) {
     if (item && item.huVo) return 1;
+    if (asIsTam(item) || asIsFlex(item)) return 1;
     const b = ACTION_BANDS[asLbBand(item)] || ACTION_BANDS[0];
     if (realm <= b.hi) return 1;
     return Math.max(ACTION_FALLOFF_FLOOR, 1 - ACTION_FALLOFF_STEP * (realm - b.hi));
 }
 function actionCatLabel(id) {
     const d = asDesignOf(id);
+    if (d.cat === 'tam') return ACTION_TAM_CAT.name;
     return d.cat === 'U' ? ACTION_ULT_CAT.name : (ACTION_CATEGORIES[ACTION_CAT_INDEX[d.cat]] || ACTION_CATEGORIES[0]).name;
+}
+function asIsFlex(item) { return !!item && (item.linhBaoId === ACTION_FLEX_LB || asLbId(item) === ACTION_FLEX_LB); }
+function asIsTam(item) { return !!item && asLbCat(item) === 'tam'; }
+/* Ô ◇ chỉ chạy Tâm pháp, hoặc Chung Nguyên Chí Lực */
+function asPassiveOk(item) { return asIsTam(item) || asIsFlex(item); }
+function asSlotKind(slot) {
+    if (slot < 0) return 'ult';
+    if (slot < ACTION_ACTIVE_SLOTS) return 'active';
+    return slot < ACTION_ACTIVE_SLOTS + ACTION_PASSIVE_SLOTS ? 'passive' : 'reserve';
 }
 function asBandOpen(item, realm = actionRealm()) { return realm >= (ACTION_BANDS[asLbBand(item)] || ACTION_BANDS[0]).lo; }
 
@@ -667,7 +722,9 @@ function asLinkBonus(set, elements, path, isUlt) {
 function actionLbSkill(item, kind, realm = actionRealm()) {
     if (!item) return null;
     const design = asDesign(item);
-    const ult = design.cat === 'U' && kind !== 'passive';
+    const flex = asIsFlex(item);
+    const ult = flex ? kind === 'ult' : design.cat === 'U' && kind !== 'passive';
+    if (design.cat === 'tam' && kind !== 'passive') return null;
     const mode = kind === 'passive' ? 'passive' : ult ? 'ult' : 'active';
     const gems = asLbGems(item);
     const rarity = asLbRarity(item);
@@ -701,7 +758,9 @@ function actionLbSkill(item, kind, realm = actionRealm()) {
         linkMul: link.dmg, params, desc: asLbBase(item).desc || t.desc
     };
     if (mode === 'passive') {
-        Object.assign(def, { kind: t.kind, power: t.power * k * mul, interval: Math.max(ACTION_LB_MIN_INTERVAL, t.interval * effCd / baseCd * link.cd), qi: 0 });
+        const stage = design.cat === 'tam' ? asTamStage(item, realm) : 0;
+        if (stage) Object.assign(def, { tamTier: design.band + 1, tamTierName: ACTION_TAM_TIERS[design.band] || '', tamStage: stage, quest: !!item.quest });
+        Object.assign(def, { kind: t.kind, power: t.power * k * mul * (flex ? ACTION_FLEX_PASSIVE_POWER : 1) * (stage ? 1 + ACTION_TAM_STAGE_POWER * (stage - 1) : 1), interval: Math.max(ACTION_LB_MIN_INTERVAL, t.interval * effCd / baseCd * link.cd), qi: 0 });
     } else if (mode === 'ult') {
         def.type = t.type;
         def.power = t.power * ACTION_ULT_POWER * k * mul;
@@ -748,14 +807,14 @@ function actionSlotSkill(slot) {
     if (slot < ACTION_ACTIVE_SLOTS) return actionLbSkill(lay.active[slot], 'active');
     const i = slot - ACTION_ACTIVE_SLOTS;
     if (i >= Math.min(ACTION_PASSIVE_SLOTS, lay.size - ACTION_ACTIVE_SLOTS)) return null;
-    return actionLbSkill(lay.passive[i], 'passive');
+    return asPassiveOk(lay.passive[i]) ? actionLbSkill(lay.passive[i], 'passive') : null;
 }
 
 function actionActiveTemplates() {
     return asSlotLayout().active.map(it => it && actionLbSkill(it, 'active')).filter(Boolean).map(d => d.template);
 }
 
-/* ---------- gắn pháp bảo: ô 1-5 đúng loại, ô tâm pháp tự do, Tuyệt kỹ vào R ---------- */
+/* ---------- gắn pháp bảo: ô 1-5 đúng loại, ô ◇ chỉ Tâm pháp, Tuyệt kỹ vào R; Chung Nguyên Chí Lực vào mọi ô ---------- */
 function asBattleLocked() {
     return (typeof ActionArena !== 'undefined' && ActionArena.running) || (typeof window !== 'undefined' && !!window._battleActive);
 }
@@ -764,11 +823,20 @@ function actionCanEquip(slot, item, realm = actionRealm()) {
     if (!item) return { ok: true };
     if (typeof canUseLinhBaoGrade === 'function' && !canUseLinhBaoGrade(asLbGrade(item))) return { ok: false, msg: `Cảnh giới chưa đủ để điều khiển ${item.name}.` };
     if (!asBandOpen(item, realm)) return { ok: false, msg: `${item.name} luyện cho ${actionBandLabel(asLbBand(item))}, cảnh giới ngươi chưa tới.` };
+    if (asIsFlex(item)) return { ok: true };
     const cat = asLbCat(item);
-    if (slot >= 0 && slot < ACTION_ACTIVE_SLOTS) {
+    const kind = asSlotKind(slot);
+    if (kind === 'active') {
         const want = ACTION_CATEGORIES[slot];
         if (cat === 'U') return { ok: false, msg: `${item.name} là Tuyệt kỹ, chỉ đặt vào ô R.` };
+        if (cat === 'tam') return { ok: false, msg: `${item.name} là Tâm pháp, chỉ đặt vào ô ◇.` };
         if (cat !== want.id) return { ok: false, msg: `${item.name} thuộc ${actionCatLabel(asLbId(item))}, ô ${slot + 1} chỉ nhận ${want.name}.` };
+    } else if (kind === 'passive') {
+        if (cat !== 'tam') return { ok: false, msg: `${item.name} thuộc ${actionCatLabel(asLbId(item))}, ô tâm pháp ◇ chỉ nhận Tâm pháp.` };
+        const k = slot - ACTION_ACTIVE_SLOTS;
+        if (asLbBand(item) !== k) return { ok: false, msg: `${item.name} là tâm pháp ◇${asLbBand(item) + 1} · ${ACTION_TAM_TIERS[asLbBand(item)]}, ô ◇${k + 1} chỉ nhận tâm pháp ${ACTION_TAM_TIERS[k]}.` };
+    } else if (kind === 'ult') {
+        if (cat !== 'U') return { ok: false, msg: `${item.name} không phải Tuyệt kỹ, ô R chỉ nhận Tuyệt kỹ.` };
     }
     return { ok: true };
 }
@@ -779,42 +847,52 @@ function actionEquip(slot, uid) {
     ensureBoardState();
     if (slot < 0 || slot >= state.board.length) return false;
     if (!uid) { state.board[slot] = null; if (typeof renderAll === 'function') renderAll(); return true; }
-    const it = (state.inventory || []).find(x => x && x.uid === uid && x.type === 'linhbao');
+    const it = asFindLb(uid);
     if (!it) return false;
     const check = actionCanEquip(slot, it);
     if (!check.ok) { log(`⚠️ ${check.msg}`); return false; }
     const prev = state.board.indexOf(uid);
     if (prev >= 0) {
-        const other = state.inventory.find(x => x && x.uid === state.board[slot]);
+        const other = asFindLb(state.board[slot]);
         if (other && !actionCanEquip(prev, other).ok) state.board[prev] = null;
         else state.board[prev] = state.board[slot];
     }
     state.board[slot] = uid;
     const s = ensureActionSkills();
     if (s && s.ult === `lb:${uid}`) s.ult = null;
-    log(`⚜️ ${it.name} vào ${slot < ACTION_ACTIVE_SLOTS ? `ô ${slot + 1} · ${ACTION_CATEGORIES[slot].name}` : `ô tâm pháp ${slot - ACTION_ACTIVE_SLOTS + 1}`}.`);
+    log(`⚜️ ${it.name} vào ${slot < ACTION_ACTIVE_SLOTS ? `ô ${slot + 1} · ${ACTION_CATEGORIES[slot].name}` : `ô ◇${slot - ACTION_ACTIVE_SLOTS + 1} · ${ACTION_TAM_TIERS[slot - ACTION_ACTIVE_SLOTS] || 'Tâm pháp'}`}.`);
     if (typeof renderAll === 'function') renderAll();
     return true;
 }
 
-/* Bấm pháp bảo trong túi: Tuyệt kỹ vào R, chiêu thường vào ô đúng loại, đầy thì vào ô tâm pháp trống */
-function actionAutoEquip(uid) {
-    const it = (state.inventory || []).find(x => x && x.uid === uid && x.type === 'linhbao');
-    if (!it) return false;
-    if (asLbCat(it) === 'U') return actionEquipUlt(`lb:${uid}`);
-    const slot = ACTION_CAT_INDEX[asLbCat(it)];
-    if (!state.board[slot] || !actionCanEquip(slot, state.inventory.find(x => x && x.uid === state.board[slot])).ok) return actionEquip(slot, uid);
-    const open = Math.min(ACTION_PASSIVE_SLOTS, state.board.length - ACTION_ACTIVE_SLOTS);
-    for (let i = 0; i < open; i++) if (!state.board[ACTION_ACTIVE_SLOTS + i]) return actionEquip(ACTION_ACTIVE_SLOTS + i, uid);
-    return actionEquip(slot, uid);
+/* Pháp bảo trong túi hoặc tâm pháp đã lĩnh ngộ (không nằm trong túi) */
+function asFindLb(uid) {
+    if (!uid || typeof state === 'undefined' || !state) return null;
+    const it = typeof lbFindItem === 'function' ? lbFindItem(uid) : (state.inventory || []).find(x => x && x.uid === uid);
+    return it && it.type === 'linhbao' ? it : null;
 }
 
-/* Save cũ: pháp bảo sai loại về đúng ô của loại nó (ô đó còn trống) hoặc về túi; Tuyệt kỹ lên R */
+/* Bấm pháp bảo: Tuyệt kỹ vào R, Tâm pháp vào đúng ô ◇ theo tier của nó, chiêu thường vào ô đúng loại */
+function actionAutoEquip(uid) {
+    if (typeof ensureBoardState === 'function') ensureBoardState();
+    const it = asFindLb(uid);
+    if (!it) return false;
+    if (asLbCat(it) === 'U') return actionEquipUlt(`lb:${uid}`);
+    if (asIsTam(it)) {
+        const k = asLbBand(it);
+        const slot = ACTION_ACTIVE_SLOTS + k;
+        if (k >= ACTION_PASSIVE_SLOTS || slot >= state.board.length) { log(`⚠️ Ô ◇${k + 1} · ${ACTION_TAM_TIERS[k] || ''} chưa mở cho ${it.name}.`); return false; }
+        return actionEquip(slot, uid);
+    }
+    return actionEquip(ACTION_CAT_INDEX[asLbCat(it)], uid);
+}
+
+/* Save cũ: pháp bảo sai loại về đúng ô của loại nó (ô đó còn trống) hoặc về túi; Tuyệt kỹ lên R; ô ◇ chỉ giữ Tâm pháp. Không bao giờ xóa đồ */
 function actionFixBoard() {
     if (typeof state === 'undefined' || !state || !Array.isArray(state.board) || typeof ensureBoardState !== 'function') return;
     ensureBoardState();
     const s = state.actionSkills || (state.actionSkills = {});
-    const find = uid => (state.inventory || []).find(x => x && x.uid === uid);
+    const find = uid => asFindLb(uid);
     const moved = [];
     for (let i = 0; i < state.board.length; i++) {
         const it = find(state.board[i]);
@@ -828,10 +906,13 @@ function actionFixBoard() {
         const home = ACTION_CAT_INDEX[cat];
         if (cat === 'U' && !s.ult && asBandOpen(it)) { s.ult = `lb:${it.uid}`; log(`🎴 ${it.name} là Tuyệt kỹ — chuyển sang ô R.`); return; }
         if (home != null && !state.board[home] && actionCanEquip(home, it).ok) { state.board[home] = it.uid; log(`🎴 ${it.name} chuyển sang ô ${home + 1} · ${ACTION_CATEGORIES[home].name}.`); return; }
-        for (let k = 0; k < openPassive; k++) {
-            const slot = ACTION_ACTIVE_SLOTS + k;
-            if (!state.board[slot] && actionCanEquip(slot, it).ok) { state.board[slot] = it.uid; log(`🎴 ${it.name} chuyển sang ô tâm pháp ${k + 1}.`); return; }
+        if (cat === 'tam') {
+            for (let k = 0; k < openPassive; k++) {
+                const slot = ACTION_ACTIVE_SLOTS + k;
+                if (!state.board[slot] && actionCanEquip(slot, it).ok) { state.board[slot] = it.uid; log(`🎴 ${it.name} chuyển sang ô tâm pháp ${k + 1}.`); return; }
+            }
         }
+        if (asSlotKind(from) === 'passive' && cat !== 'tam') { log(`🎴 Ô tâm pháp ◇ giờ chỉ nhận Tâm pháp — ${it.name} (${actionCatLabel(asLbId(it))}) đã cất về túi, không mất gì.`); return; }
         log(`🎴 ${it.name} không hợp ô ${from + 1}${asBandOpen(it) ? '' : ' (chưa tới dải cảnh giới của nó)'}, đã cất về túi.`);
     });
 }
@@ -912,7 +993,7 @@ function asUltRef(ref) {
     if (ref.startsWith('relic:')) return asRelicItem(ref.slice(6));
     if (ref.startsWith('lb:')) {
         const it = (typeof state !== 'undefined' && state && state.inventory || []).find(x => x && x.uid === ref.slice(3) && x.type === 'linhbao');
-        return it && asLbCat(it) === 'U' ? it : null;
+        return it && (asLbCat(it) === 'U' || asIsFlex(it)) ? it : null;
     }
     return null;
 }
@@ -1040,6 +1121,7 @@ function actionPickLinhBao(opts = {}) {
         if (opts.ult === true && d.cat !== 'U') return false;
         if (opts.ult !== true && d.cat === 'U' && !opts.allowUlt) return false;
         if (opts.cat && d.cat !== opts.cat) return false;
+        if (d.cat === 'tam' && opts.cat !== 'tam') return false;
         if (opts.path && typeof LINH_BAO_MAP !== 'undefined' && LINH_BAO_MAP[id].path !== opts.path) return false;
         return true;
     };
@@ -1061,13 +1143,133 @@ function actionStarterKit(elements = []) {
     return kit;
 }
 
+/* ---------- Tâm pháp bẩm sinh: mỗi ô ◇ mở ra thì tự lĩnh ngộ một tâm pháp; lên dải cảnh giới mở tâm pháp mạnh hơn thay vào.
+   Chọn theo hệ tu (ưu tiên nhất), linh căn, hệ được linh căn sinh ra; phẩm linh căn quyết định độ hiếm.
+   Đổi hệ tu, thêm linh căn, tiến giai linh căn thì tâm pháp đổi theo. Tâm pháp từ nhiệm vụ giữ mãi. ---------- */
+function asTamIds() { return Object.keys(ACTION_LB_DESIGN).filter(id => ACTION_LB_DESIGN[id][0] === 'tam' && typeof LINH_BAO_MAP !== 'undefined' && LINH_BAO_MAP[id]); }
+function asTamScore(id, path, els) {
+    const lb = LINH_BAO_MAP[id];
+    return (lb.path === path ? ACTION_TAM_SCORE.path : 0) + (els.includes(lb.element) ? ACTION_TAM_SCORE.root : 0) + (els.some(e => ACTION_ELEMENT_GEN[e] === lb.element) ? ACTION_TAM_SCORE.sinh : 0);
+}
+function asTamTier(id) { return asDesignOf(id).band + 1; }
+function asTamStage(item, realm = actionRealm()) { return Math.max(1, actionBandOfRealm(realm) - asLbBand(item) + 1); }
+/* Tâm pháp lĩnh ngộ được: mỗi tier đã tới dải thì lấy mọi tâm pháp hợp hệ tu / linh căn, không có thì lấy tâm pháp gần nhất */
+function actionTamPool(realm = actionRealm(), path = state.daoPath, els = (state.root && state.root.elements) || []) {
+    const band = actionBandOfRealm(realm);
+    const ids = asTamIds().filter(id => !LINH_BAO_MAP[id].quest);
+    const pool = [];
+    for (let b = 0; b <= Math.min(band, ACTION_PASSIVE_SLOTS - 1); b++) {
+        const tier = ids.filter(id => asDesignOf(id).band === b).sort((x, y) => asTamScore(y, path, els) - asTamScore(x, path, els));
+        const fit = tier.filter(id => asTamScore(id, path, els) >= ACTION_TAM_SCORE.match);
+        pool.push(...(fit.length ? fit : tier.slice(0, 1)));
+    }
+    return pool;
+}
+function asTamElements(id, rarity, els) {
+    const base = LINH_BAO_MAP[id].element;
+    const n = 1 + (ACTION_RARITY_EXTRA_ELEMENTS[rarity] || 0);
+    const out = [base, ...els.filter(e => e !== base && ACTION_ELEMENTS.includes(e))];
+    let cur = base;
+    while (out.length < n) { cur = ACTION_ELEMENT_GEN[cur]; if (!out.includes(cur)) out.push(cur); }
+    return out.slice(0, n);
+}
+function asTamMake(id, grade, rarity) {
+    const it = typeof makeLinhBao === 'function' ? makeLinhBao(id, grade, 1, rarity) : null;
+    if (!it) return null;
+    it.innate = true;
+    it.affixes = [];
+    return it;
+}
+function asTamRefresh(it, grade, rarity, els) {
+    it.innate = true;
+    it.grade = grade;
+    it.rarity = Math.max(rarity, it.questRarity || 0);
+    it.elements = asTamElements(asLbId(it), it.rarity, els);
+}
+function actionSyncTamPhap(force = false) {
+    if (typeof state === 'undefined' || !state || typeof LINH_BAO_MAP === 'undefined' || typeof ensureBoardState !== 'function' || !state.root) return;
+    const s = state.actionSkills;
+    if (!s) return;
+    if (!Array.isArray(s.tam)) s.tam = [];
+    ensureBoardState();
+    const realm = actionRealm(), path = state.daoPath || '', els = (state.root.elements || []).slice(), rootRank = state.root.rank || 0;
+    const open = Math.max(0, Math.min(ACTION_PASSIVE_SLOTS, state.board.length - ACTION_ACTIVE_SLOTS));
+    const build = [path, els.join(''), rootRank].join('|');
+    const sig = [realm, build, open, s.tam.length].join('|');
+    if (!force && s.tamSig === sig) return;
+    s.tamSig = sig;
+    const rebuild = s.tamBuild !== build;
+    const band = actionBandOfRealm(realm);
+    const rarity = ACTION_TAM_RANK_RARITY[Math.max(0, Math.min(ACTION_TAM_RANK_RARITY.length - 1, rootRank))];
+    const grade = typeof maxLinhBaoGradeForRealm === 'function' ? maxLinhBaoGradeForRealm(realm) : 0;
+    const pool = actionTamPool(realm, path, els);
+    const had = s.tam.length > 0;
+    const gone = [], got = [], fills = [], swaps = [];
+    s.tam = s.tam.filter(it => {
+        if (it.quest || pool.includes(asLbId(it))) return true;
+        const at = state.board.indexOf(it.uid);
+        if (at >= 0) state.board[at] = null;
+        gone.push(it.name);
+        return false;
+    });
+    pool.forEach(id => {
+        if (s.tam.some(it => asLbId(it) === id)) return;
+        const it = asTamMake(id, grade, rarity);
+        if (it) { s.tam.push(it); got.push(it); }
+    });
+    s.tam.forEach(it => asTamRefresh(it, grade, rarity, els));
+    const score = it => asTamScore(asLbId(it), path, els);
+    for (let k = 0; k < open; k++) {
+        const i = ACTION_ACTIVE_SLOTS + k;
+        const cur = state.board[i] ? lbFindItem(state.board[i]) : null;
+        const free = s.tam.filter(it => asLbBand(it) === k && !it.quest && state.board.indexOf(it.uid) < 0).sort((a, b) => score(b) - score(a));
+        if (!cur) {
+            const best = free[0] || s.tam.find(it => asLbBand(it) === k && state.board.indexOf(it.uid) < 0);
+            if (best) { state.board[i] = best.uid; fills.push(`◇${k + 1} ${best.name}`); }
+        } else if (rebuild && had && cur.innate && !cur.quest && free[0] && score(free[0]) > score(cur)) {
+            /* Đổi hệ tu, thêm linh căn: tâm pháp mặc định đổi theo (tâm pháp nhiệm vụ, Chung Nguyên giữ nguyên) */
+            state.board[i] = free[0].uid;
+            swaps.push(`◇${k + 1} ${cur.name} → ${free[0].name}`);
+        }
+    }
+    const stageUp = had && s.tamBand != null && band > s.tamBand;
+    s.tamBand = band;
+    s.tamBuild = build;
+    if (typeof log !== 'function') return;
+    if (gone.length) log(`◇ Tâm pháp không còn hợp hệ tu, linh căn: ${gone.join(', ')} tan đi.`);
+    if (swaps.length) log(`◇ Tâm pháp đổi theo căn cơ mới: ${swaps.join('; ')}.`);
+    if (fills.length) log(`◇ ${had ? 'Lĩnh ngộ' : 'Tâm pháp bẩm sinh'}: ${fills.join('; ')}.`);
+    const spare = got.filter(it => state.board.indexOf(it.uid) < 0);
+    if (spare.length && had) log(`◇ Lĩnh ngộ thêm ${spare.map(it => `${it.name} (◇${asLbBand(it) + 1})`).join(', ')} — đổi trong bảng Kỹ năng (K).`);
+    if (stageUp) log(`◇ Cảnh giới vượt dải: mọi tâm pháp lên tầng mới, uy lực +${Math.round(ACTION_TAM_STAGE_POWER * 100)}%.`);
+}
+
+/* Nhiệm vụ thưởng tâm pháp thay thế: giữ mãi, độ hiếm tối thiểu theo nhiệm vụ */
+function actionGrantTamPhap(id, opts = {}) {
+    const s = ensureActionSkills();
+    if (!s || typeof LINH_BAO_MAP === 'undefined' || !LINH_BAO_MAP[id] || asDesignOf(id).cat !== 'tam') return null;
+    if (!Array.isArray(s.tam)) s.tam = [];
+    let it = s.tam.find(x => asLbId(x) === id);
+    const grade = typeof maxLinhBaoGradeForRealm === 'function' ? maxLinhBaoGradeForRealm(actionRealm()) : 0;
+    const rarity = Math.max(opts.rarity || 0, ACTION_TAM_RANK_RARITY[Math.max(0, Math.min(ACTION_TAM_RANK_RARITY.length - 1, (state.root && state.root.rank) || 0))]);
+    if (!it) { it = asTamMake(id, grade, rarity); if (!it) return null; s.tam.push(it); }
+    it.quest = true;
+    it.questRarity = Math.max(it.questRarity || 0, opts.rarity || 0);
+    asTamRefresh(it, grade, rarity, (state.root && state.root.elements) || []);
+    s.tamSig = null;
+    if (typeof log === 'function') log(`◇ ${opts.source ? `${opts.source} — ` : ''}lĩnh ngộ tâm pháp ${it.name} [${actionRarityName(it)}]. Đặt vào ô ◇${asLbBand(it) + 1} · ${ACTION_TAM_TIERS[asLbBand(it)]} trong bảng Kỹ năng (K).`);
+    return it;
+}
+
 function actionLbInfo(item) {
     if (!item) return null;
     const d = asDesign(item);
     const r = asLbRarity(item);
     return {
         cat: d.cat, catName: actionCatLabel(asLbId(item)), band: d.band, bandLabel: actionBandLabel(d.band), rarity: r, rarityName: ACTION_RARITY[r].name, color: ACTION_RARITY[r].color,
-        elements: asItemElements(item), set: d.set, setName: (ACTION_SETS[d.set] || {}).name || '', falloff: actionFalloff(item), open: asBandOpen(item), pose: d.pose, template: d.t, passive: d.pas
+        elements: asItemElements(item), set: d.set, setName: (ACTION_SETS[d.set] || {}).name || '', falloff: actionFalloff(item), open: asBandOpen(item), pose: d.pose, template: d.t, passive: d.pas,
+        flex: asIsFlex(item), tam: d.cat === 'tam', tamTier: d.cat === 'tam' ? d.band + 1 : 0, tamTierName: d.cat === 'tam' ? ACTION_TAM_TIERS[d.band] || '' : '',
+        tamStage: d.cat === 'tam' ? asTamStage(item, actionRealm()) : 0, innate: !!item.innate, quest: !!item.quest
     };
 }
 
@@ -1121,7 +1323,7 @@ function asAfterCast(ctx, caster, def, item) {
 
 function asItemOfDef(def) {
     if (!def || !def.uid || typeof state === 'undefined' || !state) return null;
-    return (state.inventory || []).find(x => x && x.uid === def.uid) || null;
+    return asFindLb(def.uid);
 }
 
 function actionLastCast() { return { def: AS_RT.lastCast || null, base: AS_RT.lastBase || null }; }
@@ -2585,7 +2787,7 @@ function actionTickPassives(dt, ctx) {
     const items = asSlotLayout().passive;
     AS_RT.passives.forEach((slot, i) => {
         if (!slot) return;
-        const def = actionLbSkill(items[i], 'passive');
+        const def = asPassiveOk(items[i]) ? actionLbSkill(items[i], 'passive') : null;
         const handler = def && ACTION_PASSIVE_HANDLERS[def.kind];
         if (!handler) return;
         slot.t -= step * rate / asCdrMul(c);
@@ -2623,7 +2825,7 @@ function actionHud() {
     });
     const open = Math.max(0, Math.min(ACTION_PASSIVE_SLOTS, lay.size - ACTION_ACTIVE_SLOTS));
     const passives = lay.passive.map((it, i) => {
-        const def = i < open ? actionLbSkill(it, 'passive') : null;
+        const def = i < open && asPassiveOk(it) ? actionLbSkill(it, 'passive') : null;
         const run = AS_RT.passives[i];
         return {
             kind: 'passive', passive: true, slot: ACTION_ACTIVE_SLOTS + i, key: '', id: def ? def.id : null, uid: it ? it.uid : null, icon: def ? def.icon : '', name: def ? def.name : '',
@@ -2729,6 +2931,14 @@ const ActionSkills = {
     elementLinks: ACTION_ELEMENT_LINK,
     categories: ACTION_CATEGORIES,
     ultCat: ACTION_ULT_CAT,
+    tamCat: ACTION_TAM_CAT,
+    tamTiers: ACTION_TAM_TIERS,
+    tamOwned: () => { const s = ensureActionSkills(); return s && Array.isArray(s.tam) ? s.tam : []; },
+    syncTam: actionSyncTamPhap,
+    grantTam: actionGrantTamPhap,
+    isFlex: asIsFlex,
+    isTam: asIsTam,
+    findItem: asFindLb,
     bands: ACTION_BANDS,
     rarities: ACTION_RARITY,
     design: ACTION_LB_DESIGN,
@@ -2765,6 +2975,7 @@ if (typeof window !== 'undefined') {
     Object.assign(window, {
         ActionSkills, ensureActionSkills, ACTION_SKILLS, ACTION_PASSIVES, ACTION_SKILL_MAP, ACTION_PASSIVE_MAP, ACTION_ACTIVE_SLOTS, ACTION_PASSIVE_SLOTS,
         actionLbSkill, actionLbTemplates, actionEquip, actionEquipRelic, actionRelicSkill, actionEquipUlt, actionUltItem, actionUltSkill, actionAutoEquip,
-        actionPickLinhBao, actionRollRarity, actionRarityName, actionRarityColor, actionCatLabel, actionElementsFor, actionStarterKit, actionBandLabel, actionLbInfo
+        actionPickLinhBao, actionRollRarity, actionRarityName, actionRarityColor, actionCatLabel, actionElementsFor, actionStarterKit, actionBandLabel, actionLbInfo,
+        actionGrantTamPhap, actionSyncTamPhap
     });
 }

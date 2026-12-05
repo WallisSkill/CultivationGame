@@ -117,7 +117,7 @@ const MAIN_QUESTS = [
             { go: 'thanh_van', say: [['to_dao', 'Đệ tử mới à? Khôi lỗi thí luyện không biết nương tay đâu.'], ['lang_phong', '{taunt}']] },
             { hunt: { loc: 'thanh_van', name: 'Khôi Lỗi Thí Luyện', n: 3 }, say: [['chuong_mon', 'Từ nay ngươi là ngoại môn đệ tử. Động phủ sau núi linh khí dày gấp đôi dưới chân núi. Hãy bế quan.'], ['to_dao', 'Nhớ nhé: thân thể chỉ là cái nền. Ở cảnh giới này, kẻ có đồ tốt đánh ngã kẻ có tu vi cao.']] }
         ],
-        reward: { hours: 6, goldRefs: 15, gear: ['boots', 1] }
+        reward: { hours: 6, goldRefs: 15, gear: ['boots', 1], tam: 'thanh_van_kiem_quyet' }
     },
     {
         id: 'm03', act: 1, title: 'Tiểu Tỷ Nội Môn', unlock: 2, needs: [1, 2],
@@ -163,7 +163,7 @@ const MAIN_QUESTS = [
             { boss: 'tuyet_long' },
             { gather: { loc: 'bang_phong', hours: 6, label: 'Tĩnh tọa trong băng' }, say: [['han_bang', 'Hồn còn nóng, nhưng đủ dùng. Nhớ rằng: người ở trên kia cũng từng tĩnh tọa như thế này.']] }
         ],
-        reward: { hours: 24, goldRefs: 50 }
+        reward: { hours: 24, goldRefs: 50, tam: 'bang_tam_quyet' }
     },
     {
         id: 'm08', act: 1, title: 'Xuống Ma Uyên', unlock: 7, needs: [6, 2],
@@ -226,7 +226,7 @@ const MAIN_QUESTS = [
             { gather: { loc: 'dao_tri', hours: 6, label: 'Rút kiếm khí' } },
             { boss: 'cu_linh', say: [['dao_tri_mau', 'Hạo Thiên đã ký một khế ước, với kẻ không ở Tiên Giới. Ta từng là vợ hắn mà chưa bao giờ thấy mặt kẻ đó.']] }
         ],
-        reward: { hours: 36, goldRefs: 180, gear: ['helm', 3], lb: 1 }
+        reward: { hours: 36, goldRefs: 180, gear: ['helm', 3], lb: 1, tam: 'thien_kiem_lac_tran', tamRarity: 3 }
     },
     {
         id: 'm15', act: 2, title: 'Đóng Cửa Vô Quang', unlock: 14, needs: [13, 2],
@@ -304,7 +304,7 @@ const MAIN_QUESTS = [
             { go: 'ngoc_hu', say: [['nguyen_thuy', 'Biết chuyện rồi thì đừng giả vờ nữa. Ta cũng không nhường hết như Thái Thanh đâu.']] },
             { boss: 'nguyen_thuy', say: [['nguyen_thuy', 'Sáu phần sức mà ngươi còn đứng. Ngươi không có trong thiên mệnh ta chép. Ai đã xóa tên ngươi?']] }
         ],
-        reward: { hours: 48, goldRefs: 300, gear: ['amulet', 3] }
+        reward: { hours: 48, goldRefs: 300, gear: ['amulet', 3], tam: 'thuan_thien_dao_kinh', tamRarity: 3 }
     },
     {
         id: 'm21', act: 3, title: 'Mở Rộng Thánh Giới', needs: [21, 0],
@@ -510,8 +510,8 @@ const ENDINGS = [
 
 const SIDE_QUESTS = [
     { id: 's_thuoc', loc: 'thanh_thuy', npc: 'thuy_ba', title: 'Thảo Dược Cho Làng', needs: [1, 0], steps: [{ gather: { loc: 'vu_moc_lam', hours: 2, label: 'Hái linh thảo' } }, { go: 'thanh_thuy', say: [['thuy_ba', 'Làng này còn có người nhớ tới. Cầm lấy, gói bánh và chút bạc của làng.']] }], reward: { hours: 4, goldRefs: 8 } },
-    { id: 's_khoi', loc: 'thanh_van', npc: 'to_dao', title: 'Luyện Kiếm Cùng Sư Tỷ', needs: [1, 0], steps: [{ hunt: { loc: 'thanh_van', name: 'Khôi Lỗi Thí Luyện', n: 5 }, say: [['to_dao', 'Khá hơn rồi. Cái này ta giữ từ hồi Trúc Cơ, cho đệ.']] }], reward: { hours: 8, goldRefs: 10, gear: ['amulet', 1] } },
-    { id: 's_bang', loc: 'bang_phong', npc: 'han_bang', title: 'Băng Hồn Không Yên', needs: [5, 0], steps: [{ hunt: { loc: 'bang_phong', name: 'Băng Hồn', n: 6 }, say: [['han_bang', 'Họ từng là đệ tử của ta. Cảm ơn ngươi đã tiễn họ.']] }], reward: { hours: 12, goldRefs: 20, gear: ['boots', 2] } },
+    { id: 's_khoi', loc: 'thanh_van', npc: 'to_dao', title: 'Luyện Kiếm Cùng Sư Tỷ', needs: [1, 0], steps: [{ hunt: { loc: 'thanh_van', name: 'Khôi Lỗi Thí Luyện', n: 5 }, say: [['to_dao', 'Khá hơn rồi. Cái này ta giữ từ hồi Trúc Cơ, cho đệ.']] }], reward: { hours: 8, goldRefs: 10, gear: ['amulet', 1], tam: 'ho_tam_kiem_y' } },
+    { id: 's_bang', loc: 'bang_phong', npc: 'han_bang', title: 'Băng Hồn Không Yên', needs: [5, 0], steps: [{ hunt: { loc: 'bang_phong', name: 'Băng Hồn', n: 6 }, say: [['han_bang', 'Họ từng là đệ tử của ta. Cảm ơn ngươi đã tiễn họ.']] }], reward: { hours: 12, goldRefs: 20, gear: ['boots', 2], tam: 'han_bang_ho_the' } },
     { id: 's_thu', loc: 'van_tien', npc: 'van_nguyet', title: 'Thư Về Phàm Giới', needs: [10, 0], steps: [{ gather: { loc: 'thien_ha', hours: 4, label: 'Tìm khe truyền âm' }, say: [['to_dao', '(Giọng nói vọng từ rất xa) Đệ còn sống là được rồi. Thanh Vân vẫn còn lửa.']] }], reward: { hours: 16, goldRefs: 30, statBless: 0.02 } },
     { id: 's_cho', loc: 'da_bao', npc: 'da_bao', title: 'Món Nợ Của Đa Bảo', needs: [18, 1], steps: [{ hunt: { loc: 'da_bao', name: 'Thánh Giới Đạo Tặc', n: 6 }, say: [['da_bao', 'Làm ăn phải sòng phẳng. Đây là phần của ngươi.']] }], reward: { hours: 24, goldRefs: 80, gear: ['ring', 3] } },
     { id: 's_quan', loc: 'vo_cuong', npc: 'ly_khach', title: 'Bữa Cơm Ở Vô Cương', needs: [25, 0], steps: [{ hunt: { loc: 'khai_thien', name: 'Hư Không Thú', n: 6 }, say: [['ly_khach', 'Thịt dai, nhưng ít ra là thật. Ngồi xuống ăn đi.']] }], reward: { hours: 36, goldRefs: 100, statBless: 0.02 } },

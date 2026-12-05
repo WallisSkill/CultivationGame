@@ -1,4 +1,4 @@
-/* Bảng Kỹ năng: 5 ô theo loại chiêu (phím 1-5), tâm pháp tự do, Tuyệt kỹ (R), hợp chiêu (Alt + phím) và liên kết */
+/* Bảng Kỹ năng: 5 ô theo loại chiêu (phím 1-5), 4 ô tâm pháp ◇ theo tier, Tuyệt kỹ (R), hợp chiêu (Alt + phím) và liên kết */
 const ACTION_UI = { pick: null, pairFrom: null, detail: null };
 const ACTION_UI_MODAL = 'actionSkillsModal';
 const ACTION_UI_INK = { paper: '#e8dcc4', paperDeep: '#ddcfb2', ink: '#1a1714', charcoal: '#2a2622', cinnabar: '#a8322a', gold: '#c9a35a', teal: '#3e5a52', faded: '#6b6156' };
@@ -88,14 +88,14 @@ function actionUiLocked() { return (typeof ActionArena !== 'undefined' && Action
 function actionUiBoard() {
     if (typeof ensureBoardState !== 'function' || typeof state === 'undefined') return [];
     ensureBoardState();
-    return state.board.map(uid => uid ? state.inventory.find(it => it && it.uid === uid) || null : null);
+    return state.board.map(uid => uid ? ActionSkills.findItem(uid) : null);
 }
 
 function actionUiOpenPassives(size) { return Math.max(0, Math.min(ACTION_PASSIVE_SLOTS, size - ACTION_ACTIVE_SLOTS)); }
 
 function actionUiSlotLabel(i) {
     if (i < ACTION_ACTIVE_SLOTS) return { key: String(i + 1), cls: '', name: ActionSkills.categories[i].name };
-    if (i < ACTION_ACTIVE_SLOTS + ACTION_PASSIVE_SLOTS) return { key: `◇${i - ACTION_ACTIVE_SLOTS + 1}`, cls: 'p', name: `Tâm pháp ${i - ACTION_ACTIVE_SLOTS + 1}` };
+    if (i < ACTION_ACTIVE_SLOTS + ACTION_PASSIVE_SLOTS) return { key: `◇${i - ACTION_ACTIVE_SLOTS + 1}`, cls: 'p', name: `Tâm pháp ${ActionSkills.tamTiers[i - ACTION_ACTIVE_SLOTS]}` };
     return { key: '·', cls: 'p', name: 'Ô dự bị' };
 }
 
@@ -191,12 +191,13 @@ function actionUiSlotRow(item, i, size) {
     const def = item && !reserve ? ActionSkills.lbSkill(item, kind) : null;
     const pair = kind === 'active' ? ActionSkills.pairOf(i) : null;
     const pairTag = pair ? ` <span class="ask-link">☯ hợp với ô ${pair[0] === i ? pair[1] + 1 : pair[0] + 1}</span>` : '';
-    const head = kind === 'active' ? `${lab.name}${def ? ` · ${actionUiRarity(def)}` : ''}` : `Tâm pháp${def ? ` · ${actionUiRarity(def)}` : ''}`;
+    const stage = def && def.tamStage ? ` · tầng ${def.tamStage}` : '';
+    const head = `${lab.name}${def ? ` · ${actionUiRarity(def)}${stage}` : ''}${def && def.quest ? ' · nhiệm vụ' : ''}`;
     const body = item
         ? `<div class="ask-n" style="color:${def ? def.color : actionUiColor(item.element)}">${actionUiEsc(item.name)} <span class="ask-m">· ${head}</span>${pairTag}</div>
            <div class="ask-m">${actionUiItemMeta(item)}</div>${actionUiAffixLine(item)}
            <div class="ask-m">${reserve ? 'Ô dự bị: không ra chiêu trong trận.' : actionUiSkillLine(def)}</div>${actionUiFalloff(def)}${kind === 'active' ? actionUiCombos(def) : ''}`
-        : `<div class="ask-n">${head}</div><div class="ask-m">${picked ? (kind === 'active' ? `Chọn một pháp bảo loại ${lab.name} bên dưới.` : 'Chọn bất kỳ pháp bảo nào bên dưới làm tâm pháp.') : 'Trống — bấm để chọn ô.'}</div>`;
+        : `<div class="ask-n">${head}</div><div class="ask-m">${picked ? (kind === 'active' ? `Chọn một pháp bảo loại ${lab.name} bên dưới.` : `Chọn một ${lab.name.toLowerCase()} bên dưới (tâm pháp đã lĩnh ngộ, hoặc Chung Nguyên Chí Lực).`) : 'Trống — bấm để chọn ô.'}</div>`;
     const icon = item ? (def ? actionUiIcon(def) : (typeof lbItemIcon === 'function' ? lbItemIcon(item) : '⚜️')) : '·';
     const acts = [];
     if (item) acts.push(`<button class="ask-btn" onclick="event.stopPropagation();actionUiUnequip(${i})">Gỡ</button>`);
@@ -252,7 +253,7 @@ function actionUiLinksHTML() {
 function actionUiUltHTML() {
     const s = ensureActionSkills();
     const relics = ActionSkills.relics();
-    const ultItems = (state.inventory || []).filter(it => it && it.type === 'linhbao' && ActionSkills.lbInfo(it).cat === 'U');
+    const ultItems = (state.inventory || []).filter(it => it && it.type === 'linhbao' && (ActionSkills.lbInfo(it).cat === 'U' || ActionSkills.isFlex(it)));
     const curRef = s ? s.ult : null;
     const cur = ActionSkills.ultSkill();
     const hud = ActionSkills.relicHud();
@@ -286,38 +287,41 @@ function actionUiUltHTML() {
 /* Pháp bảo sở hữu: theo loại, trong loại theo độ hiếm cao trước */
 function actionUiOwnedHTML(board) {
     const inv = Array.isArray(state.inventory) ? state.inventory : [];
-    const owned = inv.map((it, idx) => ({ it, idx, info: it && it.type === 'linhbao' ? ActionSkills.lbInfo(it) : null })).filter(x => x.info);
+    const owned = inv.map((it, idx) => ({ it, idx, info: it && it.type === 'linhbao' ? ActionSkills.lbInfo(it) : null }))
+        .concat(ActionSkills.tamOwned().map(it => ({ it, idx: -1, info: ActionSkills.lbInfo(it) }))).filter(x => x.info);
     if (!owned.length) return '<div class="ask-empty">Chưa có pháp bảo nào. Pháp bảo đến từ kỳ ngộ, cửa hàng, Truyền thừa, Chợ Đen và phần thưởng sau trận.</div>';
     const pick = ACTION_UI.pick;
     const size = board.length;
-    const groups = [...ActionSkills.categories.map(c => ({ id: c.id, name: c.name })), { id: 'U', name: ActionSkills.ultCat.name }];
+    const groups = [{ id: 'tam', name: 'Tâm pháp đã lĩnh ngộ' }, ...ActionSkills.categories.map(c => ({ id: c.id, name: c.name })), { id: 'U', name: ActionSkills.ultCat.name }];
     return groups.map(g => {
         const list = owned.filter(x => x.info.cat === g.id).sort((a, b) => b.info.rarity - a.info.rarity || b.info.band - a.info.band || (b.it.level || 1) - (a.it.level || 1));
         if (!list.length) return '';
         const rows = list.map(({ it, idx, info }) => {
             const at = board.findIndex(b => b && b.uid === it.uid);
-            const kind = info.cat === 'U' ? 'ult' : 'active';
-            const def = ActionSkills.lbSkill(it, kind), pas = ActionSkills.lbSkill(it, 'passive');
+            const tam = info.cat === 'tam';
+            const kind = tam ? 'passive' : info.cat === 'U' ? 'ult' : 'active';
+            const def = ActionSkills.lbSkill(it, kind), pas = info.flex ? ActionSkills.lbSkill(it, 'passive') : null, ult = info.flex && info.cat !== 'U' ? ActionSkills.lbSkill(it, 'ult') : null;
             const where = at >= 0 ? `<b>đang ở ${actionUiEsc(actionUiSlotLabel(at).name.toLowerCase())}</b>` : ActionSkills.ultItem() === it ? '<b>đang ở ô R</b>' : 'trong túi';
             const btns = [];
             if (pick != null && at !== pick) {
                 const check = ActionSkills.canEquip(pick, it);
                 btns.push(`<button class="ask-btn ${check.ok ? 'main' : ''}" ${check.ok ? '' : 'disabled'} title="${actionUiEsc(check.msg || '')}" onclick="actionUiEquip('${it.uid}')">Gắn vào ${actionUiEsc(actionUiSlotLabel(pick).name.toLowerCase())}</button>`);
             } else if (pick == null && at < 0) {
-                btns.push(`<button class="ask-btn main" onclick="actionUiAuto('${it.uid}')">${info.cat === 'U' ? 'Đặt vào R' : `Gắn ô ${(ActionSkills.categories.findIndex(c => c.id === info.cat) + 1)}`}</button>`);
+                btns.push(`<button class="ask-btn main" onclick="actionUiAuto('${it.uid}')">${info.cat === 'U' ? 'Đặt vào R' : tam ? `Gắn ◇${info.tamTier}` : `Gắn ô ${(ActionSkills.categories.findIndex(c => c.id === info.cat) + 1)}`}</button>`);
             }
             if (!info.open) btns.push(`<span class="ask-m" style="color:${ACTION_UI_INK.cinnabar}">Chưa tới dải cảnh giới</span>`);
-            if (typeof lbFuseReady === 'function' && typeof fuseLinhBao === 'function' && lbGradeOf(it) < LB_MAX_GRADE) {
+            if (idx >= 0 && typeof lbFuseReady === 'function' && typeof fuseLinhBao === 'function' && lbGradeOf(it) < LB_MAX_GRADE) {
                 btns.push(`<button class="ask-btn" ${lbFuseReady(it) ? '' : 'disabled'} title="${lbFuseReady(it) ? 'Hợp nhất lên giai sau' : 'Cần thành thạo 100%'}" onclick="actionUiFuse(${idx})">🔥 Hợp nhất</button>`);
             }
-            if ((it.gems || []).length && typeof detachGems === 'function') btns.push(`<button class="ask-btn" onclick="actionUiDetach('${it.uid}')">⛏️ Tháo ngọc</button>`);
+            if (idx >= 0 && (it.gems || []).length && typeof detachGems === 'function') btns.push(`<button class="ask-btn" onclick="actionUiDetach('${it.uid}')">⛏️ Tháo ngọc</button>`);
             const open = ACTION_UI.detail === it.uid;
             return `<div class="ask-row ${at >= 0 ? 'equipped' : ''}" style="border-left-color:${info.color};cursor:pointer" onclick="actionUiDetail('${it.uid}')">
                 <span class="ask-key ${at >= ACTION_ACTIVE_SLOTS ? 'p' : ''}">${at >= 0 ? actionUiSlotLabel(at).key : '–'}</span><span class="ask-ic">${def ? actionUiIcon(def) : '⚜️'}</span>
                 <div class="ask-b"><div class="ask-n" style="color:${info.color}">${actionUiEsc(it.name)}</div>
                 <div class="ask-m">${actionUiItemMeta(it)} · ${where}</div>${actionUiAffixLine(it)}
-                <div class="ask-m">${info.cat === 'U' ? 'Tuyệt kỹ' : 'Chủ động'}: ${actionUiSkillLine(def)}</div>
-                ${open ? `<div class="ask-m">Tâm pháp: ${actionUiSkillLine(pas)}</div>${actionUiCombos(def)}` : ''}${actionUiFalloff(def)}</div>
+                <div class="ask-m">${tam ? `◇${info.tamTier} · ${actionUiEsc(info.tamTierName)} · tầng ${info.tamStage}${info.quest ? ' · từ nhiệm vụ' : ' · bẩm sinh, đổi theo hệ tu và linh căn'}` : info.cat === 'U' ? 'Tuyệt kỹ' : 'Chủ động'}${tam ? '' : `: ${actionUiSkillLine(def)}`}</div>${tam ? `<div class="ask-m">${actionUiSkillLine(def)}</div>` : ''}
+                ${info.flex ? `<div class="ask-m" style="color:${ACTION_UI_INK.gold}">Chung Nguyên Chí Lực: đặt được mọi ô — ô 1-5 ra chiêu, ô ◇ thành tâm pháp mạnh, ô R thành tuyệt kỹ.</div>` : ''}
+                ${open && pas ? `<div class="ask-m">Ở ô ◇: ${actionUiSkillLine(pas)}</div>` : ''}${open && ult ? `<div class="ask-m">Ở ô R: ${actionUiSkillLine(ult)}</div>` : ''}${open && !tam ? actionUiCombos(def) : ''}${tam ? '' : actionUiFalloff(def)}</div>
                 <div class="ask-acts" onclick="event.stopPropagation()">${btns.join('')}</div></div>`;
         }).join('');
         return `<div class="ask-sub">${actionUiEsc(g.name)} <span class="ask-m">(${list.length})</span></div>${rows}`;
@@ -337,7 +341,7 @@ function actionSkillBarHTML(fromSide) {
         const def = it && !locked ? ActionSkills.lbSkill(it, i < ACTION_ACTIVE_SLOTS ? 'active' : 'passive') : null;
         const pair = i < ACTION_ACTIVE_SLOTS ? ActionSkills.pairOf(i) : null;
         const click = locked ? '' : fromSide ? `openActionSkills(${i})` : `actionUiPickSlot(${i})`;
-        const label = i < ACTION_ACTIVE_SLOTS ? `${lab.name}${def ? ` · ${def.rarityName}` : ''}` : `Tâm pháp${def ? ` · ${def.rarityName}` : ''}`;
+        const label = `${lab.name}${def ? ` · ${def.rarityName}` : ''}`;
         cells.push(`<div class="ask-slotwrap"><div class="ask-cell ${lab.cls} ${ACTION_UI.pick === i && !fromSide ? 'pick' : ''} ${locked ? 'lock' : ''} ${pair ? 'linked' : ''}" style="${def ? `border-color:${def.color}` : ''}" title="${actionUiEsc(it ? `${label}: ${it.name}` : label)}" ${click ? `onclick="${click}"` : ''}><i>${lab.key}</i>${locked ? '🔒' : def ? actionUiIcon(def) : it ? '⚜️' : ''}${pair ? '<b class="ask-pairmark">☯</b>' : ''}</div><div class="ask-cap" style="${def ? `color:${def.color}` : ''}">${actionUiEsc(label)}</div></div>`);
         if (i === ACTION_ACTIVE_SLOTS - 1) cells.push('<span class="ask-gap"></span>');
     }
@@ -358,7 +362,7 @@ function renderActionSkillsModal() {
     for (let i = 0; i < Math.max(size, ACTION_ACTIVE_SLOTS + ACTION_PASSIVE_SLOTS); i++) rows.push(actionUiSlotRow(board[i] || null, i, size));
     const body = `<div class="ask-root">
         <div class="ask-h">Thanh kỹ năng</div>
-        <div class="ask-hint">Ô 1-5 là năm loại chiêu: Võ kỹ, Linh kỹ, Thân pháp, Pháp thuật, Thần thông; mỗi ô chỉ nhận chiêu đúng loại. Các ô ◇ là tâm pháp tự phát, nhận bất kỳ pháp bảo nào, xếp tự do. R là Tuyệt kỹ. Chiêu hiếm hơn mạnh hơn; chiêu của dải cảnh giới thấp sẽ lỗi thời khi ngươi vượt dải, giảm sát thương. Giữ Alt rồi bấm phím của một cặp hợp chiêu để phát Song Kỹ.</div>
+        <div class="ask-hint">Ô 1-5 là năm loại chiêu: Võ kỹ, Linh kỹ, Thân pháp, Pháp thuật, Thần thông; mỗi ô chỉ nhận chiêu đúng loại. Bốn ô ◇ là tâm pháp tự phát theo tier: ◇1 Căn cơ, ◇2 Hộ thể, ◇3 Sát phạt, ◇4 Áo nghĩa; mỗi ô chỉ nhận tâm pháp đúng tier. Mở ô ◇ là tự lĩnh ngộ tâm pháp theo hệ tu và linh căn, phẩm linh căn quyết định độ hiếm; đổi hệ tu, thêm hay tiến giai linh căn thì tâm pháp đổi theo; nhiệm vụ chính, phụ thưởng tâm pháp thay thế. Chung Nguyên Chí Lực đặt được mọi ô. R là Tuyệt kỹ. Chiêu hiếm hơn mạnh hơn; chiêu của dải cảnh giới thấp sẽ lỗi thời khi ngươi vượt dải, giảm sát thương. Giữ Alt rồi bấm phím của một cặp hợp chiêu để phát Song Kỹ.</div>
         ${actionUiRoleHint()}
         ${actionSkillBarHTML(false)}
         <div class="ask-rows">${rows.join('')}</div>
@@ -369,7 +373,7 @@ function renderActionSkillsModal() {
         <div class="ask-h">Liên kết</div>
         <div class="ask-rows">${actionUiLinksHTML()}</div>
         <div class="ask-h">Pháp bảo sở hữu</div>
-        <div class="ask-hint">Bấm một món để xem bản tâm pháp và các liên kích. Giai và thành thạo tăng uy lực, giảm hồi chiêu; thành thạo tăng khi dùng chiêu và hạ quái lúc đang bày trận. Linh ngọc: Lực tăng uy lực, Tốc giảm hồi chiêu, Hấp hút máu, Hộ ngưng hộ thuẫn khi ra chiêu.</div>
+        <div class="ask-hint">Bấm một món để xem chi tiết và các liên kích. Giai và thành thạo tăng uy lực, giảm hồi chiêu; thành thạo tăng khi dùng chiêu và hạ quái lúc đang bày trận. Linh ngọc: Lực tăng uy lực, Tốc giảm hồi chiêu, Hấp hút máu, Hộ ngưng hộ thuẫn khi ra chiêu.</div>
         <div class="ask-rows">${actionUiOwnedHTML(board)}</div>
         <div class="ask-tools">
             ${typeof openGemFusionModal === 'function' ? '<button class="ask-btn" onclick="openGemFusionModal()">💎 Hợp nhất linh ngọc</button>' : ''}
@@ -423,7 +427,7 @@ function actionUiPickSlot(slot) {
     const pick = ACTION_UI.pick;
     if (pick === slot) ACTION_UI.pick = null;
     else if (pick != null && typeof state !== 'undefined' && Array.isArray(state.board) && (state.board[pick] || state.board[slot])) {
-        const find = uid => uid ? state.inventory.find(x => x && x.uid === uid) : null;
+        const find = uid => uid ? ActionSkills.findItem(uid) : null;
         const a = find(state.board[pick]), b = find(state.board[slot]);
         const okA = !a || ActionSkills.canEquip(slot, a).ok, okB = !b || ActionSkills.canEquip(pick, b).ok;
         if (actionUiLocked()) log('🔒 Đang giao chiến — không thể sắp trận.');
