@@ -1,17 +1,64 @@
-/* Kỹ năng chiến đấu hành động: chủ động (phím 1-5, tốn linh lực) và bị động (tự phát theo nhịp) */
-const ACTION_SLOT_REALMS = [0, 3, 8, 14, 20];
-const ACTION_PASSIVE_SLOT_REALMS = [0, 5, 12, 20];
-const ACTION_PASSIVE_MAX_LV = 10;
+/* Kỹ năng chiến đấu hành động: mỗi linh bảo trên trận là một kỹ năng; ô 1-5 chủ động (tốn linh lực), các ô sau tự phát theo nhịp */
+const ACTION_ACTIVE_SLOTS = 5;
+const ACTION_PASSIVE_SLOTS = 4;
 const ACTION_SKILL_SCALE = 1.1;
-const ACTION_PASSIVE_LV_POWER = 0.15;
-const ACTION_PASSIVE_LV_HASTE = 0.03;
-const ACTION_PASSIVE_COST_KILLS = 4;
-const ACTION_PASSIVE_COST_EXP = 1.6;
+const ACTION_LEGACY_KEYS = ['learned', 'active', 'passive', 'passiveLv', 'seenA', 'seenP'];
+const ACTION_LB_MAX_TIER = 6;
+const ACTION_LB_REF_MASTERY = 1.5;
+const ACTION_LB_REF_DPS = 0.6;
+const ACTION_LB_REF_DPS_AOE = 0.35;
+const ACTION_LB_DPS_CLAMP = [0.6, 1.6];
+const ACTION_LB_QUALITY_CLAMP = [0.4, 1.8];
+const ACTION_LB_SUPPORT_CLAMP = [0.6, 1.5];
+const ACTION_LB_SUPPORT_REF = { heal: 0.1, regen: 0.1, shield: 0.15, thorns: 0.5, atkUp: 0.06, haste: 0.06 };
+const ACTION_LB_SUPPORT_SOURCE = { heal: ['heal'], regen: ['heal'], shield: ['shield'], thorns: ['parry'], atkUp: ['buffAtk'], haste: ['buffAtk'] };
+const ACTION_SUPPORT_CAPS = { heal: 0.2, regen: 0.04, shield: 0.3, atkUp: 0.5, haste: 0.6, thorns: 0.8 };
+const ACTION_LB_OFFENSE = ['damage', 'burn', 'stun', 'freeze', 'lifesteal'];
+const ACTION_LB_TAG_WEIGHT = 3;
+const ACTION_LB_MISS_WEIGHT = 0.5;
+const ACTION_LB_ELEMENT_WEIGHT = 2;
+const ACTION_LB_PATH_WEIGHT = 1.5;
+const ACTION_LB_AOE_WEIGHT = 2;
+const ACTION_LB_TIER_WEIGHT = 0.8;
+const ACTION_LB_BURN_WEIGHT = 2;
+const ACTION_LB_BURN_SHARE = 0.6;
+const ACTION_LB_BURN_CAP = 0.5;
+const ACTION_LB_FREEZE_SLOW = 0.35;
+const ACTION_LB_FREEZE_MAX = 3;
+const ACTION_LB_STUN_SHARE = 0.6;
+const ACTION_LB_STUN_MAX = 1;
+const ACTION_LB_STUN_CHANCE = 0.5;
+const ACTION_LB_LEECH_CAP = 0.6;
+const ACTION_LB_QI_GRADE = 0.08;
+const ACTION_LB_MIN_INTERVAL = 0.8;
+const ACTION_LB_MIN_CD = 0.8;
+const ACTION_REMOTE_PARAM_MAX = 4;
+const ACTION_REMOTE_POWER_MAX = 12;
+const ACTION_REMOTE_EXTRA_PARAMS = { burn: 0.5, burnDur: 5, slow: [0.9, 3], stun: 1, stunChance: 1, lifesteal: 0.6, root: 2, shield: 0.3, heal: 0.2, thorns: 0.8, atkUp: 0.5, haste: 0.6, regen: 0.04 };
+const ACTION_LB_TYPE_MIN_CD = { dash: 2, beam: 1.2 };
+const ACTION_LB_GUARD_SHIELD = 0.05;
+const ACTION_LB_GUARD_DUR = 2.5;
+const ACTION_LB_CACHE_MAX = 200;
+const ACTION_PERSIST_TYPES = ['orbit', 'summon', 'vortex', 'trap', 'shield', 'heal', 'buff'];
+const ACTION_PASSIVE_AOE_KINDS = ['swordRain', 'thornAura', 'frostRing', 'starfall', 'holyPulse', 'demonDomain', 'daoMark', 'orbitFire', 'rebirth'];
+const ACTION_RELIC_POWER = 1.5;
+const ACTION_RELIC_CD_MULT = 1.5;
+const ACTION_RELIC_MIN_CD = 6;
+const ACTION_RELIC_MIN_TIER = 2;
+const ACTION_RELIC_TIER_WEIGHT = 0.4;
+const ACTION_RELIC_SUPPORT_MULT = 2;
+const ACTION_RELIC_CHARGES = [3, 5];
+const ACTION_RELIC_CHARGE_REALM = 18;
+const ACTION_RELIC_CHARGE_STEP = 5;
+const ACTION_RELIC_ICON = '💠';
+const ACTION_RELIC_KEYWORDS = [
+    [/giết|kết liễu|tru tiên/, ['damage', 'stun']], [/phản/, ['shield', 'parry']], [/bất tử|bảo hộ|tránh/, ['shield', 'heal']],
+    [/thu phục|hấp|hút/, ['lifesteal']], [/phần thưởng|yêu/, ['damage', 'freeze']], [/gọi|triệu|tam thanh/, ['damage', 'burn']]
+];
 const ACTION_FOE_CD_MULT = 1.5;
 const ACTION_ORBIT_PIERCE = 1e9;
 const ACTION_FOE_MIN_DELAY = 0.6;
 const ACTION_BOSS_CONTROL = 0.5;
-const ACTION_REWARD_LATE_REALMS = 4;
 const ACTION_PATH_BONUS = 1.2;
 const ACTION_PATH_CD = { phap: 0.9, cam: 0.8, ho: 0.85 };
 const ACTION_QI_TIER_STEP = 0.15;
@@ -112,124 +159,312 @@ const ACTION_PASSIVES = [
 ];
 const ACTION_PASSIVE_MAP = ACTION_PASSIVES.reduce((m, d) => (m[d.id] = d, m), {});
 
-/* ---------- trạng thái lưu & di chuyển save cũ ---------- */
+/* ---------- thanh kỹ năng = trận pháp bảo: ô 1-5 chủ động, các ô sau là tâm pháp tự phát ---------- */
 function actionRealm() { return (typeof state !== 'undefined' && state && state.realmIndex) || 0; }
-function actionUnlockedCount(list, realm) { return list.filter(r => realm >= r).length; }
-function actionAutoLearned(def, realm) {
-    return def.source === 'reward' ? realm >= def.realm + ACTION_REWARD_LATE_REALMS : realm >= def.realm;
-}
 
 function ensureActionSkills() {
     if (typeof state === 'undefined' || !state) return null;
-    const realm = actionRealm();
     let s = state.actionSkills;
-    const fresh = !s || typeof s !== 'object';
-    if (fresh) s = state.actionSkills = { active: [], passive: [], passiveLv: {}, learned: [] };
-    if (!Array.isArray(s.active)) s.active = [];
-    if (!Array.isArray(s.passive)) s.passive = [];
-    if (!s.passiveLv || typeof s.passiveLv !== 'object') s.passiveLv = {};
-    if (!Array.isArray(s.learned)) s.learned = [];
-    s.learned = [...new Set(s.learned.filter(id => ACTION_SKILL_MAP[id] || ACTION_PASSIVE_MAP[id]))];
-    const gained = [];
-    [...ACTION_SKILLS, ...ACTION_PASSIVES].forEach(def => {
-        if (!s.learned.includes(def.id) && actionAutoLearned(def, realm)) { s.learned.push(def.id); gained.push(def); }
-    });
-    s.active = actionCleanSlots(s.active, 5, id => ACTION_SKILL_MAP[id] && s.learned.includes(id));
-    s.passive = actionCleanSlots(s.passive, 4, id => ACTION_PASSIVE_MAP[id] && s.learned.includes(id));
-    s.learned.forEach(id => {
-        if (!ACTION_PASSIVE_MAP[id]) return;
-        s.passiveLv[id] = Math.max(1, Math.min(ACTION_PASSIVE_MAX_LV, Math.floor(s.passiveLv[id] || 1)));
-    });
-    const openA = actionUnlockedCount(ACTION_SLOT_REALMS, realm);
-    const openP = actionUnlockedCount(ACTION_PASSIVE_SLOT_REALMS, realm);
-    if (fresh) {
-        actionMigrateFromBoard(s, openA, openP);
-        s.seenA = 0;
-        s.seenP = 0;
-    }
-    if ((s.seenA || 0) < openA) { actionAutoFill(s, 'active', openA, s.seenA || 0); s.seenA = openA; }
-    if ((s.seenP || 0) < openP) { actionAutoFill(s, 'passive', openP, s.seenP || 0); s.seenP = openP; }
-    if (!fresh && gained.length && typeof log === 'function') {
-        gained.forEach(def => log(`📜 Lĩnh ngộ ${ACTION_PASSIVE_MAP[def.id] ? 'tâm pháp' : 'kỹ năng'} mới: ${def.icon} ${def.name}.`));
-    }
+    if (!s || typeof s !== 'object' || Array.isArray(s)) s = state.actionSkills = {};
+    ACTION_LEGACY_KEYS.forEach(k => { delete s[k]; });
+    if (s.relic && !asRelicItem(s.relic)) s.relic = null;
+    if (s.relic === undefined) s.relic = null;
     return s;
 }
 
-function actionCleanSlots(list, size, ok) {
-    const seen = new Set();
-    const out = [];
-    for (let i = 0; i < size; i++) {
-        const id = list[i];
-        if (id && ok(id) && !seen.has(id)) { out.push(id); seen.add(id); }
-        else out.push(null);
-    }
-    return out;
+function asBoardItems() {
+    if (typeof state === 'undefined' || !state || typeof boardItems !== 'function') return [];
+    return boardItems();
 }
 
-function actionPrefScore(def) {
-    const els = (state.root && state.root.elements) || [];
-    return (els.includes(def.element) ? 2 : 0) + (def.path && def.path === state.daoPath ? 1.5 : 0) + def.realm * 0.05;
+function asLbBase(item) { return typeof lbDefOf === 'function' ? lbDefOf(item) : item; }
+function asLbEffects(item) { return typeof lbEffectList === 'function' ? lbEffectList(item) : (item.effects || []); }
+function asLbGrade(item) { return typeof lbGradeOf === 'function' ? lbGradeOf(item) : Math.max(0, item.grade || 0); }
+function asLbLevel(item) { return typeof lbLevelOf === 'function' ? lbLevelOf(item) : Math.max(1, item.level || 1); }
+function asLbTier(item) { return Math.min(ACTION_LB_MAX_TIER, Math.round(asLbGrade(item) / 2)); }
+function asLbAoe(item) { return asLbBase(item).target === 'aoe'; }
+function asLbPath(item) { return asLbBase(item).path || null; }
+function asLbElement(item) { return item.element || asLbBase(item).element || ''; }
+function asLbMag(item, action) { return asLbEffects(item).filter(e => e.action === action).reduce((sum, e) => sum + (e.magnitude || 0), 0); }
+function asLbGems(item) { return typeof lbGemMods === 'function' ? lbGemMods(item) : { powerMul: 1, cdMul: 1, leech: 0, guard: 0 }; }
+function asLbIcon(item) { return item.icon || (typeof lbItemIcon === 'function' ? lbItemIcon(item) : '⚜️'); }
+function asLbBaseCd(item) { return item.cooldown || asLbBase(item).cooldown || 2.5; }
+function asLbEffCd(item) { return typeof lbEffCooldown === 'function' ? lbEffCooldown(item) : asLbBaseCd(item); }
+
+function asSlotLayout() {
+    const items = asBoardItems();
+    return {
+        active: Array.from({ length: ACTION_ACTIVE_SLOTS }, (_, i) => items[i] || null),
+        passive: Array.from({ length: ACTION_PASSIVE_SLOTS }, (_, i) => items[ACTION_ACTIVE_SLOTS + i] || null),
+        size: items.length
+    };
 }
 
-function actionAutoFill(s, kind, open, from) {
-    const slots = kind === 'active' ? s.active : s.passive;
-    const map = kind === 'active' ? ACTION_SKILL_MAP : ACTION_PASSIVE_MAP;
-    const pool = s.learned.map(id => map[id]).filter(Boolean).filter(d => !slots.includes(d.id))
-        .sort((a, b) => actionPrefScore(b) - actionPrefScore(a));
-    if (kind === 'active') {
-        const offense = pool.filter(d => d.power > 0);
-        const support = pool.filter(d => d.power <= 0);
-        pool.length = 0;
-        pool.push(...offense.slice(0, 3), ...support.slice(0, 1), ...offense.slice(3), ...support.slice(1));
-    }
-    for (let i = 0; i < open; i++) {
-        if (slots[i]) continue;
-        const next = pool.shift();
-        if (next) slots[i] = next.id;
-    }
+/* Lực của pháp bảo so với mốc cân bằng: pháp bảo đúng giai cảnh giới, thành thạo một nửa, không ngọc = actionGradeScale */
+function asLbScale(item, realm) {
+    const ref = actionGradeScale(realm);
+    if (typeof lbPowerScale !== 'function' || typeof LB_GRADE_POWER === 'undefined' || typeof maxLinhBaoGradeForRealm !== 'function') return ref;
+    const realmPower = (LB_GRADE_POWER[maxLinhBaoGradeForRealm(realm)] || 1) * ACTION_LB_REF_MASTERY;
+    return ref * lbPowerScale(item) * asLbGems(item).powerMul / realmPower;
 }
 
-/* Save cũ: pháp bảo đang bày trên trận được quy đổi thành kỹ năng/tâm pháp gần nghĩa nhất */
-function actionMigrateFromBoard(s, openA, openP) {
-    const inv = Array.isArray(state.inventory) ? state.inventory : [];
-    const board = Array.isArray(state.board) ? state.board : [];
-    const items = board.map(uid => uid && inv.find(it => it && it.uid === uid)).filter(Boolean);
-    const offensive = ['damage', 'burn', 'freeze', 'stun'];
-    items.forEach(item => {
-        const def = typeof LINH_BAO_MAP !== 'undefined' ? (LINH_BAO_MAP[item.linhBaoId || item.id] || item) : item;
-        const effects = (Array.isArray(item.effects) ? item.effects : def.effects) || [];
-        const acts = effects.map(e => e.action);
-        const element = item.element || def.element;
-        const aoe = def.target === 'aoe';
-        const grade = Math.max(0, item.grade != null ? item.grade : (item.tier || 0));
-        const level = Math.max(1, item.level || 1);
-        const isOffense = acts.some(a => offensive.includes(a));
-        const score = d => (d.tags || []).filter(t => acts.includes(t)).length * 3 + (d.element === element ? 2 : 0)
-            + (d.path && d.path === def.path ? 1 : 0) + ((ACTION_AOE_TYPES.includes(d.type) === aoe) ? 1 : 0);
-        const pickActive = () => {
-            const i = s.active.slice(0, openA).indexOf(null);
-            if (i < 0) return false;
-            const best = s.learned.map(id => ACTION_SKILL_MAP[id]).filter(d => d && !s.active.includes(d.id))
-                .sort((a, b) => score(b) - score(a))[0];
-            if (!best) return false;
-            s.active[i] = best.id;
-            return true;
-        };
-        const pickPassive = () => {
-            const i = s.passive.slice(0, openP).indexOf(null);
-            const best = s.learned.map(id => ACTION_PASSIVE_MAP[id]).filter(d => d && !s.passive.includes(d.id))
-                .sort((a, b) => score(b) - score(a))[0];
-            if (!best) return false;
-            const lv = Math.min(ACTION_PASSIVE_MAX_LV, 1 + Math.floor(grade * 0.75) + Math.floor(level / 50));
-            s.passiveLv[best.id] = Math.max(s.passiveLv[best.id] || 1, lv);
-            if (i < 0) return false;
-            s.passive[i] = best.id;
-            return true;
-        };
-        if (isOffense) { if (!pickActive()) pickPassive(); }
-        else if (!pickPassive()) pickActive();
+function asLbActs(item) {
+    const acts = asLbEffects(item).map(e => e.action);
+    if (acts.includes('parry') && !acts.includes('shield')) acts.push('shield');
+    return acts;
+}
+
+function asTemplateScore(t, item, acts, aoe, multi) {
+    const tags = t.tags || [];
+    const hits = tags.filter(x => acts.includes(x)).length;
+    const miss = tags.filter(x => !acts.includes(x)).length;
+    return hits * ACTION_LB_TAG_WEIGHT - miss * ACTION_LB_MISS_WEIGHT
+        + (t.element === asLbElement(item) ? ACTION_LB_ELEMENT_WEIGHT : 0)
+        + (t.path && t.path === asLbPath(item) ? ACTION_LB_PATH_WEIGHT : 0)
+        + (multi === aoe ? ACTION_LB_AOE_WEIGHT : 0)
+        - Math.abs((t.tier || 0) - asLbTier(item)) * ACTION_LB_TIER_WEIGHT
+        + (asHash(`${item.linhBaoId || item.id || item.name}|${t.id}`) % 1000) / 10000;
+}
+
+function asPickTemplate(item, kind) {
+    const acts = asLbActs(item);
+    const aoe = asLbAoe(item);
+    const offense = acts.some(a => ACTION_LB_OFFENSE.includes(a));
+    const all = kind === 'passive' ? ACTION_PASSIVES : ACTION_SKILLS;
+    const fit = all.filter(t => ((t.power || 0) > 0) === offense);
+    let best = null, bs = -Infinity;
+    (fit.length ? fit : all).forEach(t => {
+        const multi = kind === 'passive' ? ACTION_PASSIVE_AOE_KINDS.includes(t.kind) : ACTION_AOE_TYPES.includes(t.type);
+        const sc = asTemplateScore(t, item, acts, aoe, multi);
+        if (sc > bs) { bs = sc; best = t; }
     });
-    if (items.length && typeof log === 'function') log('🎴 Trận pháp bảo đã giải tán: linh bảo trên trận được lĩnh hội thành kỹ năng và tâm pháp.');
+    return best;
+}
+
+function asSupportRatio(item, key) {
+    const src = ACTION_LB_SUPPORT_SOURCE[key];
+    if (!src) return 1;
+    const mag = src.reduce((sum, a) => sum + asLbMag(item, a), 0);
+    if (!mag) return 1;
+    return Math.max(ACTION_LB_SUPPORT_CLAMP[0], Math.min(ACTION_LB_SUPPORT_CLAMP[1], mag / ACTION_LB_SUPPORT_REF[key]));
+}
+
+/* Hiệu ứng của pháp bảo phủ lên tham số mẫu: thiêu, băng, choáng, hút máu, ngọc */
+function asLbParams(item, t, quality) {
+    const p = JSON.parse(JSON.stringify(t.params || {}));
+    const burn = asLbMag(item, 'burn'), freeze = asLbMag(item, 'freeze'), stun = asLbMag(item, 'stun'), steal = asLbMag(item, 'lifesteal');
+    if (burn && !p.burn) { p.burn = Math.min(ACTION_LB_BURN_CAP, burn * ACTION_LB_BURN_SHARE); p.burnDur = p.burnDur || 3; }
+    if (freeze && !p.slow && !p.root) p.slow = [ACTION_LB_FREEZE_SLOW, Math.min(ACTION_LB_FREEZE_MAX, freeze)];
+    if (stun && !p.stun) { p.stun = Math.min(ACTION_LB_STUN_MAX, stun * ACTION_LB_STUN_SHARE); if (p.stunChance == null) p.stunChance = ACTION_LB_STUN_CHANCE; }
+    const leech = (p.lifesteal || 0) + steal + asLbGems(item).leech;
+    if (leech) p.lifesteal = Math.min(ACTION_LB_LEECH_CAP, leech);
+    Object.keys(ACTION_SUPPORT_CAPS).forEach(k => {
+        if (typeof p[k] === 'number') p[k] = Math.min(ACTION_SUPPORT_CAPS[k], p[k] * quality * asSupportRatio(item, k));
+    });
+    return p;
+}
+
+const AS_LB_CACHE = new Map();
+const ACTION_CDR_MAX = 0.6;
+
+function asCdrMul(unit) {
+    return 1 - Math.min(ACTION_CDR_MAX, Math.max(0, (unit && unit.cdr) || 0));
+}
+
+/* Mẫu chiêu đang gắn với pháp bảo; Hư Vô công pháp giữ mẫu của món nó thay */
+function asLockedTemplate(item, kind) {
+    const id = item && item.lockTemplate ? item.lockTemplate[kind] : null;
+    const map = kind === 'passive' ? ACTION_PASSIVE_MAP : ACTION_SKILL_MAP;
+    return id && map[id] ? map[id] : null;
+}
+
+function actionLbTemplates(item) {
+    if (!item) return null;
+    const a = asLockedTemplate(item, 'active') || asPickTemplate(item, 'active');
+    const p = asLockedTemplate(item, 'passive') || asPickTemplate(item, 'passive');
+    return { active: a ? a.id : null, passive: p ? p.id : null };
+}
+
+function asLbDmgType(item) {
+    const own = typeof lbDmgTypeOf === 'function' ? lbDmgTypeOf(item) : null;
+    if (own) return own;
+    return typeof pathRole === 'function' && typeof state !== 'undefined' && state ? pathRole(state.daoPath).dmg : 'phys';
+}
+
+/* Mỗi pháp bảo thành một kỹ năng: mẫu hành vi gần nhất, giữ tên và biểu tượng riêng */
+function actionLbSkill(item, kind, realm = actionRealm()) {
+    if (!item) return null;
+    const gems = asLbGems(item);
+    const key = [item.uid || item.name, item.linhBaoId || item.id, item.huVo ? 'hv' : '', item.huVoFrom || '', asLbGrade(item), asLbLevel(item).toFixed(2), gems.powerMul, gems.cdMul, gems.leech, gems.guard, realm, kind,
+        typeof state !== 'undefined' && state ? state.daoPath : ''].join('|');
+    const hit = AS_LB_CACHE.get(key);
+    if (hit) return hit;
+    const t = asLockedTemplate(item, kind) || asPickTemplate(item, kind);
+    if (!t) return null;
+    const scale = asLbScale(item, realm);
+    const quality = Math.max(ACTION_LB_QUALITY_CLAMP[0], Math.min(ACTION_LB_QUALITY_CLAMP[1], scale / actionGradeScale(realm)));
+    const baseCd = asLbBaseCd(item), effCd = asLbEffCd(item);
+    const dmg = asLbMag(item, 'damage') + asLbMag(item, 'burn') * ACTION_LB_BURN_WEIGHT;
+    const ref = asLbAoe(item) ? ACTION_LB_REF_DPS_AOE : ACTION_LB_REF_DPS;
+    const k = dmg > 0 ? Math.max(ACTION_LB_DPS_CLAMP[0], Math.min(ACTION_LB_DPS_CLAMP[1], dmg / baseCd / ref)) : ACTION_LB_DPS_CLAMP[0];
+    const grade = asLbGrade(item);
+    const def = {
+        id: `lb:${item.uid || item.name}`, uid: item.uid || null, name: item.name, icon: asLbIcon(item), slotKind: kind,
+        element: asLbElement(item) || t.element, tier: t.tier, path: asLbPath(item), tags: t.tags, fx: t.fx,
+        template: t.id, templateName: t.name, scale, quality, grade, level: asLbLevel(item), guard: gems.guard, dmgType: asLbDmgType(item), huVo: !!item.huVo,
+        params: asLbParams(item, t, quality), desc: t.desc
+    };
+    if (kind === 'passive') {
+        Object.assign(def, { kind: t.kind, power: t.power * k, interval: Math.max(ACTION_LB_MIN_INTERVAL, t.interval * effCd / baseCd), qi: 0 });
+    } else {
+        const stretch = ACTION_PERSIST_TYPES.includes(t.type) ? Math.max(1, t.cooldown / baseCd) : 1;
+        def.type = t.type;
+        def.power = t.power * (baseCd * stretch / t.cooldown) * k;
+        def.cooldown = Math.max(ACTION_LB_TYPE_MIN_CD[t.type] || ACTION_LB_MIN_CD, effCd * stretch);
+        def.qi = Math.min(ACTION_QI_CAP, Math.round(((ACTION_TYPE_QI[t.type] || 12) + def.power * ACTION_QI_PER_POWER) * (1 + grade * ACTION_LB_QI_GRADE)));
+    }
+    if (AS_LB_CACHE.size > ACTION_LB_CACHE_MAX) AS_LB_CACHE.clear();
+    AS_LB_CACHE.set(key, def);
+    return def;
+}
+
+function actionSlotSkill(slot) {
+    const lay = asSlotLayout();
+    if (slot < ACTION_ACTIVE_SLOTS) return actionLbSkill(lay.active[slot], 'active');
+    return actionLbSkill(lay.passive[slot - ACTION_ACTIVE_SLOTS], 'passive');
+}
+
+function actionActiveTemplates() {
+    return asSlotLayout().active.map(it => it && actionLbSkill(it, 'active')).filter(Boolean).map(d => d.template);
+}
+
+/* Gắn pháp bảo trong túi vào một ô trận; pháp bảo đã ở ô khác thì đổi chỗ */
+function actionEquip(slot, uid) {
+    if (typeof state === 'undefined' || !state || typeof ensureBoardState !== 'function') return false;
+    if ((typeof ActionArena !== 'undefined' && ActionArena.running) || (typeof window !== 'undefined' && window._battleActive)) { log('🔒 Đang giao chiến — không thể sắp trận.'); return false; }
+    ensureBoardState();
+    if (slot < 0 || slot >= state.board.length) return false;
+    if (!uid) { state.board[slot] = null; if (typeof renderAll === 'function') renderAll(); return true; }
+    const it = (state.inventory || []).find(x => x && x.uid === uid && x.type === 'linhbao');
+    if (!it) return false;
+    if (typeof canUseLinhBaoGrade === 'function' && !canUseLinhBaoGrade(asLbGrade(it))) { log(`⚠️ Cảnh giới chưa đủ để điều khiển ${it.name}.`); return false; }
+    const prev = state.board.indexOf(uid);
+    if (prev >= 0) state.board[prev] = state.board[slot];
+    state.board[slot] = uid;
+    log(`⚜️ ${it.name} vào ${slot < ACTION_ACTIVE_SLOTS ? `phím ${slot + 1}` : `ô tâm pháp ${slot - ACTION_ACTIVE_SLOTS + 1}`}.`);
+    if (typeof renderAll === 'function') renderAll();
+    return true;
+}
+
+/* ---------- Thánh bảo: chiêu tuyệt kỹ của Thánh Nhân, chỉ dùng khi đối đầu Boss, hết lượt thì tan biến ---------- */
+function asRelicItems() {
+    if (typeof state === 'undefined' || !state || !Array.isArray(state.inventory)) return [];
+    return state.inventory.filter(it => it && it.type === 'relic');
+}
+function asRelicItem(name) { return asRelicItems().find(it => it.name === name) || null; }
+function asRelicSaint(item) {
+    return typeof SAINTS !== 'undefined' && Array.isArray(SAINTS) ? SAINTS.find(s => s && s.drop && s.drop.name === item.name) || null : null;
+}
+function asRelicRealm(item) {
+    const saint = asRelicSaint(item);
+    return Math.max(saint ? saint.realm : (item.realm || 0), actionRealm());
+}
+function asRelicCharges(item) {
+    if (!(item.uses > 0) && item.uses !== 0) {
+        const saint = asRelicSaint(item);
+        const r = saint ? saint.realm : actionRealm();
+        item.uses = Math.max(ACTION_RELIC_CHARGES[0], Math.min(ACTION_RELIC_CHARGES[1], ACTION_RELIC_CHARGES[0] + Math.floor((r - ACTION_RELIC_CHARGE_REALM) / ACTION_RELIC_CHARGE_STEP)));
+    }
+    if (!item.maxUses) item.maxUses = item.uses;
+    return item.uses;
+}
+
+function asRelicTags(item) {
+    const text = `${item.effect || ''} ${item.name || ''}`.toLowerCase();
+    const tags = [];
+    ACTION_RELIC_KEYWORDS.forEach(([re, t]) => { if (re.test(text)) tags.push(...t); });
+    return tags.length ? tags : ['damage'];
+}
+
+function actionRelicSkill(item) {
+    if (!item) return null;
+    const tags = asRelicTags(item);
+    const realm = asRelicRealm(item);
+    let best = null, bs = -Infinity;
+    ACTION_SKILLS.filter(t => t.tier >= ACTION_RELIC_MIN_TIER).forEach(t => {
+        const sc = (t.tags || []).filter(x => tags.includes(x)).length * ACTION_LB_TAG_WEIGHT + t.tier * ACTION_RELIC_TIER_WEIGHT + (asHash(`${item.name}|${t.id}`) % 1000) / 1000;
+        if (sc > bs) { bs = sc; best = t; }
+    });
+    if (!best) return null;
+    const p = JSON.parse(JSON.stringify(best.params || {}));
+    Object.keys(ACTION_SUPPORT_CAPS).forEach(k => { if (typeof p[k] === 'number') p[k] = Math.min(ACTION_SUPPORT_CAPS[k], p[k] * ACTION_RELIC_SUPPORT_MULT); });
+    const saint = asRelicSaint(item);
+    return {
+        id: `relic:${item.name}`, name: item.name, icon: item.icon || ACTION_RELIC_ICON, type: best.type, element: best.element, tier: best.tier,
+        path: null, tags: best.tags, fx: best.fx, template: best.id, templateName: best.name, params: p, qi: 0, relic: true,
+        power: best.power * ACTION_RELIC_POWER, cooldown: Math.max(ACTION_RELIC_MIN_CD, best.cooldown * ACTION_RELIC_CD_MULT),
+        scale: actionGradeScale(realm), saint: saint ? saint.name : null, desc: item.effect || best.desc
+    };
+}
+
+function actionEquipRelic(name) {
+    const s = ensureActionSkills();
+    if (!s) return false;
+    if (typeof ActionArena !== 'undefined' && ActionArena.running) { log('🔒 Đang giao chiến — không thể đổi Thánh bảo.'); return false; }
+    if (name && !asRelicItem(name)) return false;
+    s.relic = name || null;
+    if (name) log(`💠 ${name} vào ô Thánh bảo (phím R, chỉ dùng khi đối đầu Boss).`);
+    if (typeof renderAll === 'function') renderAll();
+    return true;
+}
+
+function asRelicBossPresent(ctx) {
+    const foes = (ctx && (ctx.foes || ctx.allFoes)) || [];
+    return foes.some(f => asAlive(f) && (f.boss === true || !!(f.ref && (f.ref.bossId || f.ref.tier === 'Boss'))));
+}
+
+function asSay(ctx, text) {
+    if (ctx && typeof ctx.say === 'function') ctx.say(text);
+    else if (ctx && ctx.arena && typeof ctx.arena.say === 'function') ctx.arena.say(text);
+}
+
+function actionCastRelic(ctx, seed) {
+    const s = ensureActionSkills();
+    if (!s || !s.relic || !ctx || !ctx.player) return false;
+    const item = asRelicItem(s.relic);
+    if (!item) { s.relic = null; return false; }
+    if (asRelicCharges(item) <= 0) return false;
+    if (!asRelicBossPresent(ctx)) { asSay(ctx, 'Thánh bảo chỉ thức tỉnh trước Boss'); return false; }
+    const def = actionRelicSkill(item);
+    if (!def || !asCastDef(ctx.player, def, ctx.aim, ctx, seed != null ? seed : ctx.seed)) return false;
+    item.uses = Math.max(0, item.uses - 1);
+    if (item.uses <= 0) {
+        const i = state.inventory.indexOf(item);
+        if (i >= 0) state.inventory.splice(i, 1);
+        s.relic = null;
+        log(`✨ ${item.name} thi triển ${def.templateName} lần cuối rồi tan biến.`);
+    } else {
+        log(`💠 ${item.name} thi triển ${def.templateName} — còn ${item.uses} lần.`);
+    }
+    return true;
+}
+
+function actionRelicHud() {
+    const s = ensureActionSkills();
+    const item = s && s.relic ? asRelicItem(s.relic) : null;
+    if (!item) return { icon: '', name: '', charges: 0, maxCharges: 0, cdLeft: 0, cdTotal: 0, usable: false, empty: true, key: 'R' };
+    const def = actionRelicSkill(item);
+    const p = AS_RT.player;
+    const cds = p && p.cooldowns;
+    const k = def ? asCdKey(def.id) : '';
+    const cdLeft = cds ? Math.max(0, (cds[k] || 0) - AS_RT.clock) : 0;
+    const charges = asRelicCharges(item);
+    const ctx = AS_RT.ctx;
+    return {
+        icon: def ? def.icon : ACTION_RELIC_ICON, name: item.name, charges, maxCharges: item.maxUses || charges, cdLeft,
+        cdTotal: (cds && cds[k + ':total']) || (def ? def.cooldown : 0), usable: !!def && charges > 0 && cdLeft <= 0 && !!ctx && asRelicBossPresent(ctx),
+        empty: false, key: 'R', skill: def ? def.templateName : ''
+    };
 }
 
 /* ---------- con số ---------- */
@@ -239,111 +474,9 @@ function actionGradeScale(realm) {
     return (table[grade] || 1) * ACTION_SKILL_SCALE;
 }
 
-function actionPassiveLevel(id) {
-    const s = state && state.actionSkills;
-    return Math.max(1, Math.min(ACTION_PASSIVE_MAX_LV, (s && s.passiveLv && s.passiveLv[id]) || 1));
-}
-
-function actionPassiveValues(def, lv) {
-    const m = 1 + ACTION_PASSIVE_LV_POWER * (lv - 1);
-    const p = Object.assign({}, def.params);
-    const caps = { heal: 0.12, shield: 0.2, atkUp: 0.5, haste: 0.6, thorns: 0.8 };
-    Object.keys(caps).forEach(k => { if (p[k] != null) p[k] = Math.min(caps[k], p[k] * m); });
-    if (p.burn) p.burn *= m;
-    return { power: def.power * m, interval: def.interval * (1 - ACTION_PASSIVE_LV_HASTE * (lv - 1)), p };
-}
-
-function actionPassiveUpgradeCost(id) {
-    const def = ACTION_PASSIVE_MAP[id];
-    if (!def) return Infinity;
-    const lv = actionPassiveLevel(id);
-    if (lv >= ACTION_PASSIVE_MAX_LV) return Infinity;
-    const ref = typeof goldRef === 'function' ? goldRef(Math.max(actionRealm(), def.realm)) : 60;
-    return Math.ceil(ref * ACTION_PASSIVE_COST_KILLS * Math.pow(lv, ACTION_PASSIVE_COST_EXP));
-}
-
-function upgradeActionPassive(id) {
-    const s = ensureActionSkills();
-    const def = ACTION_PASSIVE_MAP[id];
-    if (!s || !def) return false;
-    if (typeof ActionArena !== 'undefined' && ActionArena.running) { log('🔒 Đang giao chiến — không thể tu luyện tâm pháp.'); return false; }
-    if (!s.learned.includes(id)) { log(`🔒 Chưa lĩnh ngộ ${def.name}.`); return false; }
-    const lv = actionPassiveLevel(id);
-    if (lv >= ACTION_PASSIVE_MAX_LV) { log(`🏆 ${def.name} đã đại thành.`); return false; }
-    const cost = actionPassiveUpgradeCost(id);
-    if ((state.gold || 0) < cost) { log(`⚠️ Cần ${cost.toLocaleString()} linh thạch để tu luyện ${def.name} (hiện có ${(state.gold || 0).toLocaleString()}).`); return false; }
-    state.gold -= cost;
-    s.passiveLv[id] = lv + 1;
-    log(`${def.icon} ${def.name} lên tầng ${lv + 1} (−${cost.toLocaleString()} linh thạch).`);
-    if (typeof renderAll === 'function') renderAll();
-    return true;
-}
-
-function learnActionSkill(id, source) {
-    const s = ensureActionSkills();
-    const def = ACTION_SKILL_MAP[id] || ACTION_PASSIVE_MAP[id];
-    if (!s || !def || s.learned.includes(id)) return false;
-    s.learned.push(id);
-    if (typeof log === 'function') log(`📜 ${source || 'Kỳ ngộ'} — lĩnh ngộ ${def.icon} ${def.name}!`);
-    return true;
-}
-
-function grantRandomActionSkill(source) {
-    const s = ensureActionSkills();
-    if (!s) return null;
-    const realm = actionRealm();
-    const pool = [...ACTION_SKILLS, ...ACTION_PASSIVES].filter(d => !s.learned.includes(d.id) && d.realm <= realm + 2);
-    if (!pool.length) return null;
-    const def = pool[Math.floor(Math.random() * pool.length)];
-    learnActionSkill(def.id, source);
-    return def;
-}
-
-/* Thưởng thay cho pháp bảo cũ: lĩnh ngộ thêm, hoặc mọi tâm pháp đang dùng lên bậc */
-const ACTION_SCROLL_GOLD_REFS = 20;
-const ACTION_PASSIVE_MAX_LEVEL = 10;
-
-function actionScrollPrice(def) {
-    return Math.ceil(goldRef(Math.max(actionRealm(), def.realm)) * ACTION_SCROLL_GOLD_REFS);
-}
-
-function grantActionInsight(source, steps = 1) {
-    const s = ensureActionSkills();
-    if (!s) return false;
-    const raised = s.passive.filter(id => id && (s.passiveLv[id] || 1) < ACTION_PASSIVE_MAX_LEVEL);
-    raised.forEach(id => { s.passiveLv[id] = Math.min(ACTION_PASSIVE_MAX_LEVEL, (s.passiveLv[id] || 1) + steps); });
-    if (raised.length) {
-        log(`☯️ ${source || 'Kỳ ngộ'} — ${raised.map(id => ACTION_PASSIVE_MAP[id].name).join(', ')} lên bậc.`);
-        return true;
-    }
-    return !!grantRandomActionSkill(source);
-}
-
-function grantActionScroll(source) {
-    return grantRandomActionSkill(source) || grantActionInsight(source);
-}
-
-function assignActionSkill(kind, slot, id) {
-    const s = ensureActionSkills();
-    if (!s) return false;
-    if (typeof ActionArena !== 'undefined' && ActionArena.running) { log('🔒 Đang giao chiến — không thể đổi kỹ năng.'); return false; }
-    const isActive = kind === 'active';
-    const slots = isActive ? s.active : s.passive;
-    const open = actionUnlockedCount(isActive ? ACTION_SLOT_REALMS : ACTION_PASSIVE_SLOT_REALMS, actionRealm());
-    if (slot < 0 || slot >= open) { log('🔒 Ô này chưa mở.'); return false; }
-    if (id) {
-        const def = (isActive ? ACTION_SKILL_MAP : ACTION_PASSIVE_MAP)[id];
-        if (!def || !s.learned.includes(id)) return false;
-        const prev = slots.indexOf(id);
-        if (prev >= 0) slots[prev] = slots[slot];
-    }
-    slots[slot] = id || null;
-    if (typeof renderAll === 'function') renderAll();
-    return true;
-}
 
 /* ---------- vận hành trong trận ---------- */
-const AS_RT = { player: null, clock: 0, timers: [], constructs: [], dots: [], pushes: [], passives: [] };
+const AS_RT = { player: null, ctx: null, clock: 0, timers: [], constructs: [], dots: [], pushes: [], passives: [], passiveSig: '' };
 
 function asReset(player) {
     AS_RT.player = player || null;
@@ -352,12 +485,28 @@ function asReset(player) {
     AS_RT.constructs = [];
     AS_RT.dots = [];
     AS_RT.pushes = [];
-    const s = typeof state !== 'undefined' && state ? ensureActionSkills() : null;
-    AS_RT.passives = (s ? s.passive : []).map((id, i) => ({ id, t: 1 + i * 0.4 }));
+    AS_RT.passives = [];
+    AS_RT.passiveSig = null;
+    asSyncPassives();
+}
+
+/* Ô tâm pháp đổi giữa trận (gắn pháp bảo trên đồng) thì giữ nhịp của pháp bảo còn ở lại */
+function asSyncPassives() {
+    const items = asSlotLayout().passive;
+    const sig = items.map(it => (it && it.uid) || '').join('|');
+    if (sig === AS_RT.passiveSig) return;
+    const old = AS_RT.passives;
+    AS_RT.passives = items.map((it, i) => {
+        if (!it) return null;
+        const prev = old.find(x => x && x.uid === it.uid);
+        return prev || { uid: it.uid, t: 1 + i * 0.4, total: 0 };
+    });
+    AS_RT.passiveSig = sig;
 }
 
 function asSync(ctx) {
     if (ctx && ctx.player && ctx.player !== AS_RT.player) asReset(ctx.player);
+    if (ctx) AS_RT.ctx = ctx;
 }
 
 function asDt(dt) {
@@ -424,14 +573,14 @@ function asInDuel(ctx) {
 /* Lực tuyệt đối của hệ số 1: công × giai pháp bảo theo cảnh giới cho người chơi; quái đã có dmgScale trong sàn đấu */
 function asBaseAtk(caster, def, ctx) {
     const atk = caster.atk || 10;
-    const scale = caster.side === 'player' && !asInDuel(ctx) ? actionGradeScale(asRealmOf(caster)) : 1;
+    const scale = caster.side === 'player' && !asInDuel(ctx) ? (def.scale != null ? def.scale : actionGradeScale(asRealmOf(caster))) : 1;
     const path = caster.side === 'player' && def.path && typeof state !== 'undefined' && def.path === state.daoPath ? ACTION_PATH_BONUS : 1;
     return atk * scale * path;
 }
 
 function asDealFlat(source, target, power, def, ctx, extra) {
     if (!asAlive(target) || !(power > 0)) return 0;
-    const r = ctx.dealDamage(source, target, power, Object.assign({ flat: true, element: def.element, skill: def.id, source: 'skill', aoe: ACTION_AOE_TYPES.includes(def.type) }, extra || {}));
+    const r = ctx.dealDamage(source, target, power, Object.assign({ flat: true, element: def.element, skill: def.id, source: 'skill', aoe: ACTION_AOE_TYPES.includes(def.type), dmgType: def.dmgType || source.dmgType }, extra || {}));
     return asAmount(r);
 }
 
@@ -452,11 +601,11 @@ function asOnHit(caster, target, def, p, ctx, dealt) {
     const control = asIsBoss(target) ? ACTION_BOSS_CONTROL : 1;
     if (p.slow) asAddStatus(ctx, target, 'slow', p.slow[1] * control, p.slow[0], caster);
     if (p.root) asAddStatus(ctx, target, 'root', p.root * control, 1, caster);
-    const stun = p.stun && (p.stunChance == null || Math.random() < p.stunChance) ? p.stun : 0;
+    const stun = p.stun && (p.stunChance == null || asRand(p)() < p.stunChance) ? p.stun : 0;
     if (stun) asAddStatus(ctx, target, 'stun', stun * control, 1, caster);
     if (p.burn) {
         const dps = asBaseAtk(caster, def, ctx) * p.burn;
-        AS_RT.dots.push({ source: caster, target, dps, until: AS_RT.clock + (p.burnDur || 3), next: AS_RT.clock + ACTION_DOT_TICK, element: def.element, skill: def.id });
+        AS_RT.dots.push({ source: caster, target, dps, until: AS_RT.clock + (p.burnDur || 3), next: AS_RT.clock + ACTION_DOT_TICK, element: def.element, skill: def.id, dmgType: def.dmgType || caster.dmgType });
         asAddStatus(ctx, target, 'burn', p.burnDur || 3, 0, caster, 'skill_burn');
     }
     if (p.knock) {
@@ -554,7 +703,7 @@ const ACTION_TYPE_HANDLERS = {
         const delay = c.side === 'foe' ? Math.max(p.delay || 0, ACTION_FOE_MIN_DELAY) : (p.delay || 0);
         for (let i = 0; i < n; i++) {
             asAfter(i * (p.duration || 2) / n, () => {
-                const a = Math.random() * Math.PI * 2, r = Math.random() * p.radius;
+                const rng = asRand(p), a = rng() * Math.PI * 2, r = rng() * p.radius;
                 const s = asClamp(pt.x + Math.cos(a) * r, pt.y + Math.sin(a) * r, ctx);
                 asArea(ctx, c, def, s.x, s.y, p.strikeR, delay, 0.3);
                 asAfter(delay, () => { asCircle(c, s.x, s.y, p.strikeR, def.power, def, p, ctx); asShake(ctx, p.shake); });
@@ -692,7 +841,7 @@ function asCooldownOf(caster, def) {
     const rate = asCastRate(caster);
     const path = caster.side === 'player' && typeof state !== 'undefined' ? (ACTION_PATH_CD[state.daoPath] || 1) : 1;
     const foe = caster.side === 'foe' ? ACTION_FOE_CD_MULT : 1;
-    return def.cooldown * path * foe / rate;
+    return def.cooldown * path * foe * asCdrMul(caster) / rate;
 }
 
 function asCastRate(unit) {
@@ -708,16 +857,31 @@ function asCanAct(caster, ctx) {
     return !((caster.stunUntil || 0) > asNowMs(ctx));
 }
 
-function asCastDef(caster, def, aim, ctx) {
+/* Số ngẫu nhiên có hạt giống (mulberry32): hai máy PvP dựng cùng một chiêu thì ra cùng đạn, cùng điểm rơi */
+function asSeeded(seed) {
+    let a = (Number(seed) >>> 0) || 1;
+    return () => {
+        a = (a + 0x6D2B79F5) >>> 0;
+        let t = a;
+        t = Math.imul(t ^ (t >>> 15), t | 1);
+        t ^= t + Math.imul(t ^ (t >>> 7), t | 61);
+        return ((t ^ (t >>> 14)) >>> 0) / 4294967296;
+    };
+}
+function asRand(p) { return (p && typeof p.rng === 'function') ? p.rng : Math.random; }
+function asNewSeed() { return (Math.random() * 4294967296) >>> 0; }
+
+/* free: chiêu đã trả hồi chiêu và linh lực ở máy gửi (PvP), chỉ dựng lại hiệu ứng */
+function asCastDef(caster, def, aim, ctx, seed, free) {
     asSync(ctx);
-    if (!def || !asCanAct(caster, ctx)) return false;
+    if (!def || !caster || !asAlive(caster) || (!free && !asCanAct(caster, ctx))) return false;
     caster.cooldowns = caster.cooldowns || {};
     const key = asCdKey(def.id);
-    if ((caster.cooldowns[key] || 0) > AS_RT.clock) return false;
+    if (!free && (caster.cooldowns[key] || 0) > AS_RT.clock) return false;
     const cd = asCooldownOf(caster, def);
     caster.cooldowns[key] = AS_RT.clock + cd;
     caster.cooldowns[key + ':total'] = cd;
-    const p = def.params || {};
+    const p = Object.assign({}, def.params || {}, { rng: asSeeded(seed != null ? seed : asNewSeed()) });
     const point = aim || { x: caster.x + Math.cos(caster.facing || 0) * 100, y: caster.y + Math.sin(caster.facing || 0) * 100 };
     if (def.type !== 'dash') caster.anim = { name: 'cast', t: 0, skill: def.id, type: def.type };
     caster.facing = Math.atan2(point.y - caster.y, point.x - caster.x);
@@ -726,13 +890,71 @@ function asCastDef(caster, def, aim, ctx) {
     return true;
 }
 
-function actionCast(slot, ctx) {
-    const s = ensureActionSkills();
-    if (!s || !ctx || !ctx.player) return false;
-    const open = actionUnlockedCount(ACTION_SLOT_REALMS, actionRealm());
-    if (slot < 0 || slot >= open) return false;
-    const def = ACTION_SKILL_MAP[s.active[slot]];
-    return asCastDef(ctx.player, def, ctx.aim, ctx);
+/* Ngọc hộ: mỗi lần pháp bảo khai hỏa ngưng một lớp hộ thuẫn mỏng */
+function asGuard(ctx, caster, def) {
+    if (!(def.guard > 0)) return;
+    asAddStatus(ctx, caster, 'shield', ACTION_LB_GUARD_DUR, (caster.maxHp || 100) * def.guard * ACTION_LB_GUARD_SHIELD, caster);
+}
+
+/* Linh lực do kỹ năng tự trừ theo giai pháp bảo; sàn đấu không còn tìm thấy kỹ năng qua state.actionSkills.active nên không trừ lần hai */
+function actionCast(slot, ctx, seed) {
+    if (!ctx || !ctx.player || !(slot >= 0 && slot < ACTION_ACTIVE_SLOTS)) return false;
+    const def = actionSlotSkill(slot);
+    if (!def) return false;
+    const p = ctx.player;
+    const free = p.qiFree > 0 && Math.random() < p.qiFree;
+    if (!free && typeof p.qi === 'number' && p.qi < def.qi) { asSay(ctx, 'Không đủ linh lực'); return false; }
+    if (!asCastDef(p, def, ctx.aim, ctx, seed != null ? seed : ctx.seed)) return false;
+    if (!free && typeof p.qi === 'number') p.qi = Math.max(0, p.qi - def.qi);
+    asGuard(ctx, p, def);
+    return true;
+}
+
+function actionQiCost(slot) {
+    const def = slot >= 0 && slot < ACTION_ACTIVE_SLOTS ? actionSlotSkill(slot) : null;
+    return def ? def.qi : 0;
+}
+
+/* Dựng lại chiêu đã phân giải (def thuần dữ liệu từ slotSkill) của máy khác: mọi số được kẹp quanh mẫu để def lạ không phá trận */
+function asSafeNum(v, lo, hi, fallback) {
+    const n = Number(v);
+    return Number.isFinite(n) ? Math.max(lo, Math.min(hi, n)) : fallback;
+}
+
+function asSanitizeDef(raw) {
+    if (!raw || typeof raw !== 'object') return null;
+    const t = ACTION_SKILL_MAP[raw.template] || ACTION_SKILL_MAP[raw.id];
+    if (!t) return null;
+    const src = raw.params && typeof raw.params === 'object' ? raw.params : {};
+    const params = {};
+    Object.keys(t.params || {}).forEach(k => {
+        const base = t.params[k];
+        const cap = ACTION_REMOTE_EXTRA_PARAMS[k];
+        if (Array.isArray(base)) params[k] = base.map((b, i) => asSafeNum(Array.isArray(src[k]) ? src[k][i] : b, 0, Array.isArray(cap) ? cap[i] : Math.max(b, 1) * ACTION_REMOTE_PARAM_MAX, b));
+        else if (typeof base === 'number') params[k] = asSafeNum(src[k], 0, typeof cap === 'number' ? Math.max(cap, base) : Math.max(base, 1) * ACTION_REMOTE_PARAM_MAX, base);
+        else params[k] = base;
+    });
+    Object.keys(ACTION_REMOTE_EXTRA_PARAMS).forEach(k => {
+        if (params[k] != null || src[k] == null) return;
+        const cap = ACTION_REMOTE_EXTRA_PARAMS[k];
+        if (Array.isArray(cap)) { if (Array.isArray(src[k])) params[k] = cap.map((c, i) => asSafeNum(src[k][i], 0, c, 0)); }
+        else params[k] = asSafeNum(src[k], 0, cap, 0);
+    });
+    return {
+        id: typeof raw.id === 'string' ? raw.id.slice(0, 80) : t.id, name: typeof raw.name === 'string' ? raw.name.slice(0, 60) : t.name,
+        icon: typeof raw.icon === 'string' ? raw.icon.slice(0, 8) : t.icon, type: t.type, template: t.id, templateName: t.name,
+        element: ACTION_ELEMENT_TINT[raw.element] ? raw.element : t.element, tier: t.tier, path: typeof raw.path === 'string' ? raw.path : null,
+        tags: t.tags, fx: t.fx, params, qi: 0, dmgType: raw.dmgType === 'magic' ? 'magic' : raw.dmgType === 'phys' ? 'phys' : null,
+        power: asSafeNum(raw.power, 0, Math.max(t.power, 1) * ACTION_REMOTE_POWER_MAX, t.power),
+        cooldown: asSafeNum(raw.cooldown, ACTION_LB_MIN_CD, Math.max(t.cooldown, 1) * ACTION_REMOTE_PARAM_MAX, t.cooldown)
+    };
+}
+
+function actionCastDef(entity, def, aim, ctx, seed) {
+    const safe = asSanitizeDef(def);
+    if (!safe || !entity || !ctx) return false;
+    const point = aim && Number.isFinite(Number(aim.x)) && Number.isFinite(Number(aim.y)) ? { x: Number(aim.x), y: Number(aim.y) } : null;
+    return asCastDef(entity, safe, point, ctx, seed, true);
 }
 
 function actionCastFor(entity, skillId, target, ctx) {
@@ -748,7 +970,7 @@ function actionSkillReady(entity, skillId) {
 }
 
 function actionSkillInfo(id) {
-    const def = ACTION_SKILL_MAP[id];
+    const def = ACTION_SKILL_MAP[id] || asSlotLayout().active.map(it => it && actionLbSkill(it, 'active')).find(d => d && d.id === id);
     if (!def) return null;
     const p = def.params || {};
     let reach;
@@ -815,7 +1037,7 @@ function asUpdate(dt, ctx) {
         if (!asAlive(d.target) || now > d.until + 0.001) return false;
         while (d.next <= now && d.next <= d.until) {
             if (d.hps && typeof ctx.heal === 'function') ctx.heal(d.target, d.hps * ACTION_DOT_TICK);
-            else if (d.dps && d.source) ctx.dealDamage(d.source, d.target, d.dps * ACTION_DOT_TICK, { flat: true, element: d.element, skill: d.skill, source: 'dot', dot: true, noDodge: true, noCrit: true });
+            else if (d.dps && d.source) ctx.dealDamage(d.source, d.target, d.dps * ACTION_DOT_TICK, { flat: true, element: d.element, skill: d.skill, source: 'dot', dot: true, noDodge: true, noCrit: true, dmgType: d.dmgType });
             d.next += ACTION_DOT_TICK;
         }
         return now <= d.until && asAlive(d.target);
@@ -932,10 +1154,6 @@ const ACTION_CONSTRUCT_END = {
 };
 
 /* ---------- tâm pháp bị động ---------- */
-function asPassiveDef(def) {
-    return { id: def.id, name: def.name, element: def.element, fx: def.fx, path: null, power: def.power };
-}
-
 const ACTION_PASSIVE_HANDLERS = {
     swordRain(c, def, v, ctx) {
         const foes = asEnemiesOf(c, ctx).sort(() => Math.random() - 0.5).slice(0, v.p.strikes || 2);
@@ -1045,49 +1263,50 @@ const ACTION_PASSIVE_HANDLERS = {
 function actionTickPassives(dt, ctx) {
     if (!ctx || !ctx.player) return;
     asSync(ctx);
+    asSyncPassives();
     const step = asDt(dt);
     asUpdate(step, ctx);
     const c = ctx.player;
     if (!asAlive(c)) return;
     const rate = asCastRate(c);
-    AS_RT.passives.forEach(slot => {
-        const def = ACTION_PASSIVE_MAP[slot.id];
-        if (!def) return;
-        slot.t -= step * rate;
+    const items = asSlotLayout().passive;
+    AS_RT.passives.forEach((slot, i) => {
+        if (!slot) return;
+        const def = actionLbSkill(items[i], 'passive');
+        const handler = def && ACTION_PASSIVE_HANDLERS[def.kind];
+        if (!handler) return;
+        slot.t -= step * rate / asCdrMul(c);
+        slot.total = def.interval;
         if (slot.t > 0) return;
-        const v = actionPassiveValues(def, actionPassiveLevel(def.id));
-        const r = ACTION_PASSIVE_HANDLERS[def.kind](c, asPassiveDef(def), v, ctx);
-        slot.t = r === false || r === 'wait' ? 0.5 : v.interval;
-        slot.total = v.interval;
+        const r = handler(c, def, { power: def.power, interval: def.interval, p: def.params }, ctx);
+        if (r !== false && r !== 'wait') asGuard(ctx, c, def);
+        slot.t = r === false || r === 'wait' ? 0.5 : def.interval;
     });
 }
 
 function actionHud() {
-    const s = ensureActionSkills();
-    if (!s) return [];
-    const realm = actionRealm();
+    const lay = asSlotLayout();
     const p = AS_RT.player;
     const now = AS_RT.clock;
-    const actives = s.active.map((id, i) => {
-        const def = ACTION_SKILL_MAP[id];
-        const locked = realm < ACTION_SLOT_REALMS[i];
-        const cds = p && p.cooldowns;
-        const ready = cds ? (cds[asCdKey(id)] || 0) : 0;
+    const cds = p && p.cooldowns;
+    const actives = lay.active.map((it, i) => {
+        const def = actionLbSkill(it, 'active');
+        const k = def ? asCdKey(def.id) : '';
         return {
-            kind: 'active', passive: false, slot: i, key: String(i + 1), id: id || null, icon: def ? def.icon : '', name: def ? def.name : '',
-            cdLeft: def ? Math.max(0, ready - now) : 0, cdTotal: def ? ((cds && cds[asCdKey(id) + ':total']) || def.cooldown) : 0,
-            qi: def ? def.qi : 0, element: def ? def.element : null, locked, unlockRealm: ACTION_SLOT_REALMS[i]
+            kind: 'active', passive: false, slot: i, key: String(i + 1), id: def ? def.id : null, uid: it ? it.uid : null, icon: def ? def.icon : '', name: def ? def.name : '',
+            cdLeft: def && cds ? Math.max(0, (cds[k] || 0) - now) : 0, cdTotal: def ? ((cds && cds[k + ':total']) || def.cooldown) : 0,
+            qi: def ? def.qi : 0, element: def ? def.element : null, grade: def ? def.grade : 0, level: def ? Math.floor(def.level) : 0,
+            template: def ? def.template : null, locked: i >= lay.size, unlockRealm: null
         };
     });
-    const passives = s.passive.map((id, i) => {
-        const def = ACTION_PASSIVE_MAP[id];
-        const locked = realm < ACTION_PASSIVE_SLOT_REALMS[i];
-        const run = AS_RT.passives.find(x => x.id === id);
-        const total = def ? actionPassiveValues(def, actionPassiveLevel(id)).interval : 0;
+    const passives = lay.passive.map((it, i) => {
+        const def = actionLbSkill(it, 'passive');
+        const run = AS_RT.passives[i];
         return {
-            kind: 'passive', passive: true, slot: i, key: '', id: id || null, icon: def ? def.icon : '', name: def ? def.name : '',
-            cdLeft: run ? Math.max(0, run.t) : 0, cdTotal: total, level: def ? actionPassiveLevel(id) : 0,
-            element: def ? def.element : null, locked, unlockRealm: ACTION_PASSIVE_SLOT_REALMS[i]
+            kind: 'passive', passive: true, slot: ACTION_ACTIVE_SLOTS + i, key: '', id: def ? def.id : null, uid: it ? it.uid : null, icon: def ? def.icon : '', name: def ? def.name : '',
+            cdLeft: def && run ? Math.max(0, run.t) : 0, cdTotal: def ? def.interval : 0, element: def ? def.element : null,
+            grade: def ? def.grade : 0, level: def ? Math.floor(def.level) : 0, template: def ? def.template : null,
+            locked: ACTION_ACTIVE_SLOTS + i >= lay.size, unlockRealm: null
         };
     });
     return [...actives, ...passives];
@@ -1126,6 +1345,8 @@ function actionEndBattle() {
 const ActionSkills = {
     cast: actionCast,
     castFor: actionCastFor,
+    castDef: actionCastDef,
+    newSeed: asNewSeed,
     tickPassives: actionTickPassives,
     hud: actionHud,
     foeSkills: actionFoeSkills,
@@ -1135,19 +1356,22 @@ const ActionSkills = {
     endBattle: actionEndBattle,
     ready: actionSkillReady,
     info: actionSkillInfo,
-    learn: learnActionSkill,
-    insight: grantActionInsight,
-    scroll: grantActionScroll,
-    price: actionScrollPrice,
-    grantRandom: grantRandomActionSkill,
-    assign: assignActionSkill,
-    upgradePassive: upgradeActionPassive,
-    upgradeCost: actionPassiveUpgradeCost,
-    passiveLevel: actionPassiveLevel,
-    passiveValues: actionPassiveValues,
+    castRelic: actionCastRelic,
+    relicHud: actionRelicHud,
+    equipRelic: actionEquipRelic,
+    relicSkill: actionRelicSkill,
+    relics: asRelicItems,
+    equip: actionEquip,
+    slotSkill: actionSlotSkill,
+    lbSkill: actionLbSkill,
+    lbTemplates: actionLbTemplates,
+    qiCost: actionQiCost,
+    activeTemplates: actionActiveTemplates,
     gradeScale: actionGradeScale,
-    unlockedActive: () => actionUnlockedCount(ACTION_SLOT_REALMS, actionRealm()),
-    unlockedPassive: () => actionUnlockedCount(ACTION_PASSIVE_SLOT_REALMS, actionRealm()),
+    activeSlots: ACTION_ACTIVE_SLOTS,
+    passiveSlots: ACTION_PASSIVE_SLOTS,
+    unlockedActive: () => ACTION_ACTIVE_SLOTS,
+    unlockedPassive: () => Math.max(0, Math.min(ACTION_PASSIVE_SLOTS, asSlotLayout().size - ACTION_ACTIVE_SLOTS)),
     typeName: type => ACTION_TYPE_NAMES[type] || type,
     skills: ACTION_SKILLS,
     passives: ACTION_PASSIVES,
@@ -1157,7 +1381,7 @@ const ActionSkills = {
 
 if (typeof window !== 'undefined') {
     Object.assign(window, {
-        ActionSkills, ensureActionSkills, ACTION_SKILLS, ACTION_PASSIVES, ACTION_SLOT_REALMS, ACTION_PASSIVE_SLOT_REALMS,
-        ACTION_SKILL_MAP, ACTION_PASSIVE_MAP, upgradeActionPassive, assignActionSkill, learnActionSkill, grantRandomActionSkill
+        ActionSkills, ensureActionSkills, ACTION_SKILLS, ACTION_PASSIVES, ACTION_SKILL_MAP, ACTION_PASSIVE_MAP, ACTION_ACTIVE_SLOTS, ACTION_PASSIVE_SLOTS,
+        actionLbSkill, actionLbTemplates, actionEquip, actionEquipRelic, actionRelicSkill
     });
 }

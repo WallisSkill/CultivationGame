@@ -554,6 +554,12 @@ function onMatchMessage(ev) {
             case 'bstate':
                 pvpBoardState(msg.data);
                 break;
+            case 'ps':
+                if (typeof pvpNetOnState === 'function') pvpNetOnState(msg.data);
+                break;
+            case 'pe':
+                if (typeof pvpNetOnEvent === 'function') pvpNetOnEvent(msg.data);
+                break;
             case 'attack': {
                 /* Đòn từ bản cũ chưa tính khắc chế cảnh giới thì máy người nhận tự tính */
                 const self = { realmIndex: state.realmIndex || 0, realmStage: state.realmStage || 0, dodge: gearSubTotals().dodge };

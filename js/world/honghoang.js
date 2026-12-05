@@ -11,16 +11,16 @@ Object.assign(NPCS, {
     van_tieu: { name: 'Vân Tiêu Tiên Tử', title: 'Đại tỷ Tam Tiêu, Tiệt Giáo', look: NPC_LOOK('f', 2, '#1b1b22', '#3f6f9e', { weapon: 'orb', weaponColor: '#9fd3ff', aura: '#9fd3ff' }) },
     quynh_tieu: { name: 'Quỳnh Tiêu Tiên Tử', title: 'Nhị tỷ Tam Tiêu, Tiệt Giáo', look: NPC_LOOK('f', 1, '#1b1b22', '#8a5a9e', { weapon: 'sword', weaponColor: '#e0b3ff' }) },
     kim_linh: { name: 'Kim Linh Thánh Mẫu', title: 'Thân truyền Tiệt Giáo', look: NPC_LOOK('f', 3, '#1b1b22', '#b5832e', { crown: 'guan', crownColor: '#ffd479', weapon: 'orb', weaponColor: '#ffd479' }) },
-    duong_tien: { name: 'Dương Tiễn', title: 'Nhị Lang Hiển Thánh Chân Quân', look: NPC_LOOK('m', 2, '#1b1b22', '#c9c9d6', { weapon: 'spear', weaponColor: '#dbe8f7', eyes: '#ffd479' }) },
-    na_tra: { name: 'Na Tra', title: 'Tam Đàn Hải Hội Đại Thần', look: NPC_LOOK('m', 3, '#1b1b22', '#c23a3a', { weapon: 'spear', weaponColor: '#ff6b3d', aura: '#ff9a6b' }) },
+    duong_tien: { name: 'Dương Tiễn', title: 'Nhị Lang Hiển Thánh Chân Quân', look: NPC_LOOK('m', 2, '#1b1b22', '#c9c9d6', { weapon: 'trident', weaponColor: '#dbe8f7', eyes: '#ffd479', special: 'third_eye', props: ['dog', 'armor'], crown: 'guan', crownColor: '#dbe8f7', trim: '#8fb8e0' }) },
+    na_tra: { name: 'Na Tra', title: 'Tam Đàn Hải Hội Đại Thần', look: NPC_LOOK('m', 3, '#1b1b22', '#c23a3a', { weapon: 'firespear', weaponColor: '#ffcf40', aura: '#ff9a6b', special: 'child', props: ['wheels', 'sash_ribbon'], trim: '#ffd479' }) },
     ly_tinh: { name: 'Lý Tịnh', title: 'Thác Tháp Thiên Vương', look: NPC_LOOK('m', 0, '#1b1b22', '#b5832e', { beard: true, crown: 'guan', crownColor: '#ffd479', weapon: 'orb', weaponColor: '#ffcf40' }) },
-    ngo_khong: { name: 'Tôn Ngộ Không', title: 'Tề Thiên Đại Thánh', look: NPC_LOOK('m', 4, '#b5832e', '#c26a2a', { skin: '#d9a066', eyes: '#ffcf40', crown: 'guan', crownColor: '#ffd479', weapon: 'staff', weaponColor: '#ffcf40' }) },
-    bat_gioi: { name: 'Trư Bát Giới', title: 'Thiên Bồng Nguyên Soái năm xưa', look: NPC_LOOK('m', 5, '#1b1b22', '#2f5f9e', { skin: '#f0b8b8', weapon: 'axe', weaponColor: '#c9c9d6' }) },
-    sa_tang: { name: 'Sa Ngộ Tĩnh', title: 'Quyển Liêm Đại Tướng năm xưa', look: NPC_LOOK('m', 5, '#2b2b35', '#55524a', { beard: true, skin: '#b8a48a', weapon: 'staff', weaponColor: '#c9c9d6' }) },
-    kim_thien: { name: 'Kim Thiền Tử', title: 'Đệ tử thứ hai của Phật môn', look: NPC_LOOK('m', 5, '#1b1b22', '#d9a520', { crown: 'wheel', crownColor: '#ffd479' }) },
-    nhien_dang: { name: 'Nhiên Đăng Cổ Phật', title: 'Quá Khứ Phật', look: NPC_LOOK('m', 5, '#c9c9d6', '#d9a520', { beard: true, crown: 'wheel', crownColor: '#ffcf40', weapon: 'staff', weaponColor: '#ffd479' }) },
+    ngo_khong: { name: 'Tôn Ngộ Không', title: 'Tề Thiên Đại Thánh', look: NPC_LOOK('m', 4, '#b5832e', '#d9a520', { skin: '#c98a4a', eyes: '#ffcf40', trim: '#c23a3a', sash: '#c23a3a', boots: '#3a2a1e', crown: 'guan', crownColor: '#ffd479', weapon: 'ruyi', weaponColor: '#ffcf40', special: 'monkey', props: ['feathers', 'armor'] }) },
+    bat_gioi: { name: 'Trư Bát Giới', title: 'Thiên Bồng Nguyên Soái năm xưa', look: NPC_LOOK('m', 5, '#1b1b22', '#2b2b35', { skin: '#f0b8b8', weapon: 'rake', weaponColor: '#c9c9d6', special: 'pig', trim: '#8a6a3a', sash: '#6b4a2a' }) },
+    sa_tang: { name: 'Sa Ngộ Tĩnh', title: 'Quyển Liêm Đại Tướng năm xưa', look: NPC_LOOK('m', 5, '#9a2f1c', '#55524a', { beard: true, skin: '#b8a48a', weapon: 'crescent', weaponColor: '#c9c9d6', props: ['beads'] }) },
+    kim_thien: { name: 'Kim Thiền Tử', title: 'Đệ tử thứ hai của Phật môn', look: NPC_LOOK('m', 5, '#1b1b22', '#d9a520', { crown: 'wheel', crownColor: '#ffd479', special: 'monk', weapon: 'khakkhara', weaponColor: '#ffd479' }) },
+    nhien_dang: { name: 'Nhiên Đăng Cổ Phật', title: 'Quá Khứ Phật', look: NPC_LOOK('m', 5, '#c9c9d6', '#d9a520', { beard: true, special: 'elder', crown: 'wheel', crownColor: '#ffcf40', weapon: 'staff', weaponColor: '#ffd479' }) },
     quan_am: { name: 'Quan Thế Âm Bồ Tát', title: 'Xưa là Từ Hàng Đạo Nhân', look: NPC_LOOK('f', 3, '#1b1b22', '#e8e4d8', { crown: 'halo', crownColor: '#ffffff', weapon: 'orb', weaponColor: '#bfe3ff' }) },
-    tran_nguyen: { name: 'Trấn Nguyên Tử', title: 'Địa Tiên Chi Tổ', look: NPC_LOOK('m', 0, '#c9c9d6', '#8c6a3a', { beard: true, weapon: 'fan', weaponColor: '#d9d4c5' }) },
+    tran_nguyen: { name: 'Trấn Nguyên Tử', title: 'Địa Tiên Chi Tổ', look: NPC_LOOK('m', 0, '#c9c9d6', '#8c6a3a', { beard: true, special: 'elder', weapon: 'fan', weaponColor: '#d9d4c5' }) },
     hau_tho: { name: 'Hậu Thổ Nương Nương', title: 'Thánh Nhân Âm Giới, Tổ Vu hóa Luân Hồi', look: NPC_LOOK('f', 3, '#1b1b22', '#55402a', { crown: 'halo', crownColor: '#c9a46a', aura: '#8c6a3a' }) },
     manh_ba: { name: 'Mạnh Bà', title: 'Người nấu canh quên', look: NPC_LOOK('f', 0, '#c9c9d6', '#55402a', { weapon: 'staff', weaponColor: '#8a6a4a' }) },
     diem_vuong: { name: 'Tần Quảng Vương', title: 'Điện thứ nhất Thập Điện Diêm La', look: NPC_LOOK('m', 4, '#1b1b22', '#2b0b12', { beard: true, crown: 'guan', crownColor: '#c9a46a' }) },
@@ -37,7 +37,7 @@ Object.assign(NPCS, {
     thoi_than: { name: 'Thời Thần', title: 'Hỗn Độn Ma Thần', look: NPC_LOOK('m', 0, '#dbe8f7', '#2a4f8f', { beard: true, aura: '#9fd3ff' }) },
     duong_mi: { name: 'Dương Mi Đại Tiên', title: 'Hỗn Độn Ma Thần', look: NPC_LOOK('m', 1, '#1b1b22', '#3e7d5a', { aura: '#7be4a8', weapon: 'staff', weaponColor: '#7be4a8' }) },
     la_hau: { name: 'La Hầu', title: 'Ma Tổ, Hỗn Độn Ma Thần', look: NPC_LOOK('m', 2, '#2b2b35', '#2b0b12', { aura: '#a8342a', eyes: '#ff3b3b', weapon: 'sword', weaponColor: '#a8342a' }) },
-    ban_co: { name: 'Bàn Cổ', title: 'Người khai thiên', look: NPC_LOOK('m', 4, '#55402a', '#3a2a1a', { beard: true, aura: '#ffcf40', weapon: 'axe', weaponColor: '#ffd479' }) }
+    ban_co: { name: 'Bàn Cổ', title: 'Người khai thiên', look: NPC_LOOK('m', 4, '#2b1b12', '#6b4a2a', { beard: true, skin: '#c98a5a', aura: '#ffcf40', weapon: 'great_axe', weaponColor: '#ffd479', special: 'giant', props: ['leaves'] }) }
 });
 Object.assign(NPCS.bich_tieu, { title: 'Tam muội Tam Tiêu, Tiệt Giáo', look: NPC_LOOK('f', 1, '#1b1b22', '#3e7d5a', { weapon: 'orb', weaponColor: '#7be4a8' }) });
 Object.assign(NPCS.di_lac, { title: 'Vị Lai Phật' });

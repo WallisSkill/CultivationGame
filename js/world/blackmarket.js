@@ -27,14 +27,15 @@ function randomGearSlot() {
 }
 
 function addMarketBoardSlot() {
-    grantActionInsight('Thiên Ma Cốt', 2);
+    state.maxBoardSlots = (state.maxBoardSlots || LB_BOARD_SLOTS) + 1;
+    log(`🎴 Trận pháp mở rộng: ${state.maxBoardSlots} ô.`);
 }
 
 const MARKET_GOODS = [
     { id: 'mat', icon: '🧱', name: 'Linh Tài Lậu', refs: 15, desc: `${MARKET_MAT_AMOUNT} nguyên liệu rèn của Giới này.`, use: () => { const w = currentLocation().world; state.mats[w] = (state.mats[w] || 0) + MARKET_MAT_AMOUNT; } },
     { id: 'xp', icon: '🌫️', name: 'Tụ Linh Tán', refs: 25, desc: `Cộng tu vi bằng ${MARKET_XP_HOURS} giờ bế quan.`, use: () => gainCultivationHours(MARKET_XP_HOURS) },
     { id: 'age', icon: '🍑', name: 'Diên Thọ Đan', refs: 50, desc: 'Thêm 5% tuổi thọ tối đa.', use: () => { state.maxAge = Math.floor(state.maxAge * (1 + MARKET_AGE_SHARE)); } },
-    { id: 'lb', icon: '🏺', name: 'Bí Kíp Vô Danh', refs: 60, desc: 'Một chiêu thức hoặc tâm pháp ngẫu nhiên, không ai biết từ đâu ra.', use: () => grantActionScroll('Chợ Đen') },
+    { id: 'lb', icon: '🏺', name: 'Pháp Bảo Vô Danh', refs: 60, desc: 'Một pháp bảo ngẫu nhiên, không ai biết từ đâu ra.', use: () => grantLinhBaoDrop({ source: 'Chợ Đen', gradeBonus: 0 }) },
     { id: 'gear', icon: '🧥', name: 'Đồ Trộm Từ Tiên Phủ', refs: 120, desc: 'Một món đồ phẩm Tiên đúng cảnh giới, cửa hàng thường không bán.', use: () => addItemToInventory(makeGearItem(state.realmIndex, randomGearSlot(), MARKET_THEFT_QUALITY)) },
     { id: 'heal', icon: '💊', name: 'Bổ Căn Đan', refs: 400, desc: `Hồi ${MARKET_HEAL}% căn cơ đã tổn.`, use: () => { state.flaw = Math.max(0, (state.flaw || 0) - MARKET_HEAL); }, ready: () => (state.flaw || 0) > 0 },
     { id: 'pha_canh', icon: '💥', name: 'Phá Cảnh Đan', refs: 80, flaw: 3, desc: `Cộng tu vi bằng ${FORBIDDEN_XP_HOURS} giờ bế quan.`, use: () => gainCultivationHours(FORBIDDEN_XP_HOURS) },
@@ -45,8 +46,8 @@ const MARKET_GOODS = [
 
 const AUCTION_ITEMS = [
     { id: 'thanh_giap', icon: '🛡️', name: 'Thánh Vật: Đồ Phẩm Thần', refs: 400, desc: 'Một món đồ phẩm Thần đúng cảnh giới.', use: () => addItemToInventory(makeGearItem(state.realmIndex, randomGearSlot(), AUCTION_HOLY_QUALITY)) },
-    { id: 'thanh_bao', icon: '🔱', name: 'Thánh Vật: Bí Kíp Thượng Cổ', refs: 500, desc: 'Lĩnh ngộ một chiêu thức mới và mọi tâm pháp đang dùng lên một bậc.', use: () => { grantRandomActionSkill('Bí Kíp Thượng Cổ'); grantActionInsight('Bí Kíp Thượng Cổ'); } },
-    { id: 'ma_cot', icon: '🦴', name: 'Cấm Vật: Thiên Ma Cốt', refs: 800, flaw: 8, desc: 'Ghép vào xương sống, mọi tâm pháp đang dùng lên 2 bậc.', use: addMarketBoardSlot },
+    { id: 'thanh_bao', icon: '🔱', name: 'Thánh Vật: Pháp Bảo Thượng Cổ', refs: 500, desc: 'Pháp bảo giai cao nhất cảnh giới của ngươi dùng được.', use: () => addItemToInventory(makeLinhBao(LINH_BAO[Math.floor(Math.random() * LINH_BAO.length)].id, maxLinhBaoGradeForRealm(state.realmIndex), 1)) },
+    { id: 'ma_cot', icon: '🦴', name: 'Cấm Vật: Thiên Ma Cốt', refs: 800, flaw: 8, desc: 'Ghép vào xương sống, mở thêm 1 ô trận pháp.', use: addMarketBoardSlot },
     { id: 'co_thu_dan', icon: '🌳', name: 'Thánh Vật: Cổ Thụ Tâm', refs: 450, desc: 'Thêm 50% tuổi thọ tối đa.', use: () => { state.maxAge = Math.floor(state.maxAge * 1.5); } },
     { id: 'ma_chu', icon: '📕', name: 'Cấm Vật: Ma Chủ Tâm Kinh', refs: 700, flaw: 6, desc: 'Cộng tu vi bằng 7 ngày bế quan.', use: () => gainCultivationHours(168) }
 ];

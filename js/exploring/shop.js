@@ -473,54 +473,64 @@ function getRealmLinhBaoGradeRange(realmIdx) {
     return { min: Math.max(0, max - 1), max, tierName: LB_GRADE_NAMES[max] };
 }
 
-/* Chợ bí kíp: chiêu thức và tâm pháp chưa lĩnh ngộ, tối đa hai đại cảnh giới trên mình */
-const SCROLL_SHOP_COUNT = 4;
-const SCROLL_SHOP_AHEAD = 2;
-
 function lbRollShopOffer() {
-    if (typeof ACTION_SKILLS === 'undefined') { window._lbShopOffer = []; return; }
-    const learned = ensureActionSkills().learned;
-    const realm = state.realmIndex || 0;
-    const pool = [...ACTION_SKILLS, ...ACTION_PASSIVES].filter(def => !learned.includes(def.id) && def.realm <= realm + SCROLL_SHOP_AHEAD);
+    if (typeof LINH_BAO === 'undefined') { window._lbShopOffer = []; return; }
+    const maxG = (typeof LB_MAX_GRADE !== 'undefined' ? LB_MAX_GRADE : 11);
+    const realmGrade = getRealmLinhBaoGradeRange(state.realmIndex || 0);
+    const pool = [...LINH_BAO];
     for (let i = pool.length - 1; i > 0; i--) {
         const j = Math.floor(Math.random() * (i + 1));
         [pool[i], pool[j]] = [pool[j], pool[i]];
     }
-    window._lbShopOffer = pool.slice(0, SCROLL_SHOP_COUNT).map(def => ({ id: def.id, price: actionScrollPrice(def) }));
-    if (window._lbShopOffer.length) log('📜 Bí kíp mới xuất hiện tại cửa hàng!');
+    const pick = pool.slice(0, 4);
+    window._lbShopOffer = pick.map(def => {
+        // Random grade within realm's allowed range, with some variance
+        const variance = Math.random() < 0.3 ? (Math.random() < 0.5 ? -1 : 1) : 0;
+        const g = Math.max(realmGrade.min, Math.min(realmGrade.max, realmGrade.min + Math.floor(Math.random() * (realmGrade.max - realmGrade.min + 1)) + variance));
+        return { id: def.id, grade: Math.min(maxG, Math.max(0, g)), price: lbShopPrice(def.cost, g) };
+    });
+    log(`🎴 ${realmGrade.tierName} xuất hiện tại cửa hàng!`);
 }
 
 function renderLinhBaoShop(listEl) {
-    if (typeof ACTION_SKILLS === 'undefined') return;
+    if (typeof LINH_BAO === 'undefined' || typeof LINH_BAO_MAP === 'undefined') return;
     if (!Array.isArray(window._lbShopOffer)) lbRollShopOffer();
+
     const header = document.createElement('div');
     header.style.cssText = 'display:flex;justify-content:space-between;align-items:center;margin:18px 0 10px;border-top:1px solid rgba(255,255,255,0.12);padding-top:14px;';
     header.innerHTML = `
-        <div style="color:#ffd166;font-weight:700;">📜 Chợ Bí Kíp <span class="small" style="color:#9fb3c8">(chiêu thức và tâm pháp)</span></div>
+        <div style="color:#ffd166;font-weight:700;">🎴 Chợ Linh Bảo <span class="small" style="color:#9fb3c8">(pháp bảo bày trận)</span></div>
         <button onclick="refreshLinhBaoShop()" style="white-space:nowrap;">🔄 Làm mới</button>`;
     listEl.appendChild(header);
+
     if (!window._lbShopOffer.length) {
         const empty = document.createElement('div');
         empty.className = 'small';
-        empty.textContent = 'Hết bí kíp hợp cảnh giới — bấm “Làm mới” hoặc đợi lên cảnh giới.';
+        empty.textContent = 'Hết linh bảo — bấm “Làm mới” để lấy lô mới.';
         listEl.appendChild(empty);
         return;
     }
+
     window._lbShopOffer.forEach((offer, idx) => {
-        const def = ACTION_SKILL_MAP[offer.id] || ACTION_PASSIVE_MAP[offer.id];
+        const def = LINH_BAO_MAP[offer.id];
         if (!def) return;
-        const passive = !!ACTION_PASSIVE_MAP[offer.id];
+        const view = { ...def, grade: offer.grade, level: 1 };
+        const col = (typeof LB_ELEMENT_COLORS !== 'undefined' && LB_ELEMENT_COLORS[def.element]) || '#a6ffd1';
+        const icons = (typeof lbEffectIcons === 'function') ? lbEffectIcons(view) : '⚜️';
+        const summary = (typeof lbEffectSummary === 'function') ? lbEffectSummary(view) : '';
+        const gradeLabel = (typeof LB_GRADE_NAMES !== 'undefined') ? LB_GRADE_NAMES[offer.grade] : `G${offer.grade}`;
+        const cd = (typeof lbEffCooldown === 'function') ? lbEffCooldown(view).toFixed(1) : def.cooldown;
         const row = document.createElement('div');
         row.className = 'shop-item';
-        row.style.cssText = 'display:flex;justify-content:space-between;align-items:center;padding:10px 12px;margin-bottom:10px;border-radius:8px;background:rgba(255,255,255,0.05);border-left:3px solid #c9a35a;';
+        row.style.cssText = 'display:flex;justify-content:space-between;align-items:center;padding:10px 12px;margin-bottom:10px;border-radius:8px;background:rgba(255,255,255,0.05);border-left:3px solid ' + col + ';';
         row.innerHTML = `
             <div style="flex:1;">
-                <div style="font-weight:600;color:#e8d2a0;">${def.icon} ${def.name} <span class="small">(${passive ? 'Tâm pháp' : 'Chiêu thức'} · ${REALMS[def.realm]})</span></div>
-                <div class="small" style="margin-top:4px;line-height:1.4;">${def.desc}</div>
+                <div style="font-weight:600;color:${col};">${icons} ${def.name} <span class="small">(${gradeLabel})</span></div>
+                <div class="small" style="margin-top:4px;line-height:1.4;">${summary} · CD ${cd}s · ${def.desc}</div>
             </div>
             <div style="text-align:right;margin-left:12px;">
                 <div class="small" style="color:#ffd166;">${offer.price.toLocaleString()} linh thạch</div>
-                <button onclick="buyLinhBao(${idx})" style="margin-top:6px;white-space:nowrap;">Lĩnh ngộ</button>
+                <button onclick="buyLinhBao(${idx})" style="margin-top:6px;white-space:nowrap;">Mua</button>
             </div>`;
         listEl.appendChild(row);
     });
@@ -538,10 +548,15 @@ function buyLinhBao(idx) {
         return;
     }
     const offer = (window._lbShopOffer || [])[idx];
-    if (!offer) return;
+    if (!offer) { log('Không tìm thấy linh bảo.'); return; }
     if (state.gold < offer.price) { log(`Không đủ linh thạch (${offer.price.toLocaleString()}).`); return; }
-    if (!learnActionSkill(offer.id, 'Cửa hàng')) { window._lbShopOffer.splice(idx, 1); renderShop(); return; }
+    if (typeof makeLinhBao !== 'function') { log('Hệ thống linh bảo chưa sẵn sàng.'); return; }
+
+    const lb = makeLinhBao(offer.id, offer.grade);
+    if (!lb) { log('Không thể tạo linh bảo.'); return; }
     state.gold -= offer.price;
+    addItemToInventory(lb);
+    log(`🛒 Thỉnh được linh bảo ${lb.name} (${(typeof lbGradePlain === 'function' ? lbGradePlain(lb) : lb.grade)}) — ${offer.price.toLocaleString()} linh thạch.`);
     window._lbShopOffer.splice(idx, 1);
     renderShop();
 }

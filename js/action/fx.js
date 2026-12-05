@@ -1689,24 +1689,70 @@ const ActionFx = (() => {
         }
     });
 
+    /* Bầy linh thú: mỗi khung (quầng sáng, vệt bay, thân vỗ cánh) vẽ sẵn một lần, mỗi con chỉ còn một lần drawImage */
+    const SWARM_FRAMES = 8;
+    const swarmSprites = new Map();
+    function swarmSprite(kind, color, streak, i, trail) {
+        const key = kind + color + streak + i + (trail ? 't' : '');
+        let c = swarmSprites.get(key);
+        if (c) return c;
+        c = document.createElement('canvas');
+        c.width = 128; c.height = 64;
+        const g = c.getContext('2d');
+        const grad = g.createRadialGradient(88, 32, 0, 88, 32, 30);
+        grad.addColorStop(0, rgba(color, 0.55));
+        grad.addColorStop(0.35, rgba(color, 0.22));
+        grad.addColorStop(1, rgba(color, 0));
+        g.fillStyle = grad;
+        g.fillRect(56, 0, 64, 64);
+        if (trail) {
+            g.lineCap = 'round';
+            for (let j = -1; j <= 1; j++) {
+                const gr = g.createLinearGradient(76, 0, 20, 0);
+                gr.addColorStop(0, rgba(streak, 0.6));
+                gr.addColorStop(1, rgba(streak, 0));
+                g.strokeStyle = gr;
+                g.lineWidth = j ? 1.2 : 1.8;
+                g.beginPath();
+                g.moveTo(76, 32 + j * 6);
+                g.quadraticCurveTo(52, 32 + j * 6 + Math.sin(i / SWARM_FRAMES * TAU + j) * 3, j ? 34 : 22, 32 + j * 7);
+                g.stroke();
+            }
+        }
+        const flap = kind === 'fox' ? 0.92 + Math.sin(i / SWARM_FRAMES * TAU) * 0.08 : 0.55 + Math.abs(Math.sin(i / SWARM_FRAMES * Math.PI)) * 0.45;
+        g.save();
+        g.translate(88, 32);
+        g.scale(0.62, 0.62 * flap);
+        g.drawImage(silhouette(kind, color), -36, -20);
+        g.restore();
+        g.globalCompositeOperation = 'lighter';
+        const core = g.createRadialGradient(94, 31, 0, 94, 31, 6);
+        core.addColorStop(0, 'rgba(255,255,255,.7)');
+        core.addColorStop(1, 'rgba(255,255,255,0)');
+        g.fillStyle = core;
+        g.fillRect(86, 23, 16, 16);
+        swarmSprites.set(key, c);
+        return c;
+    }
+
+    function drawSwarm(g, kind, color, streak, x, y, ang, scale, frame, trail, alpha = 1) {
+        const c = swarmSprite(kind, color, streak, ((frame % SWARM_FRAMES) + SWARM_FRAMES) % SWARM_FRAMES, trail);
+        const cs = Math.cos(ang) * scale, sn = Math.sin(ang) * scale;
+        const prevA = g.globalAlpha;
+        g.globalAlpha = prevA * alpha;
+        g.save();
+        g.transform(cs, sn, -sn, cs, x, y);
+        g.drawImage(c, -88, -32);
+        g.restore();
+        g.globalAlpha = prevA;
+    }
+
     function swarmProj(kind, color, streak, flapRate) {
         return (g, p, o) => {
             const s = o.r / 8;
             g.globalCompositeOperation = 'lighter';
-            g.strokeStyle = rgba(streak, 0.55);
-            g.lineWidth = 1.2;
-            g.lineCap = 'round';
-            for (let i = -1; i <= 1; i++) {
-                const nx = -Math.sin(o.ang) * i * 5 * s, ny = Math.cos(o.ang) * i * 5 * s;
-                const l = (18 + (i ? 0 : 10)) * s;
-                g.beginPath();
-                g.moveTo(o.x + nx - Math.cos(o.ang) * 12 * s, o.y + ny - Math.sin(o.ang) * 12 * s);
-                g.lineTo(o.x + nx - Math.cos(o.ang) * (12 * s + l), o.y + ny - Math.sin(o.ang) * (12 * s + l));
-                g.stroke();
-            }
-            glow(g, o.x, o.y, 22 * s, color, 0.45);
-            const flap = flapRate ? 0.55 + Math.abs(Math.sin(o.now / flapRate + o.seed)) * 0.45 : 1;
-            drawSilhouette(g, kind, color, o.x, o.y, o.ang, 0.62 * s, flap, 1);
+            const rate = flapRate || 90;
+            drawSwarm(g, kind, color, streak, o.x, o.y, o.ang, s, Math.floor(o.now / rate * SWARM_FRAMES / 3 + o.seed * 7), true);
         };
     }
 
@@ -1720,7 +1766,7 @@ const ActionFx = (() => {
                 const px = o.x + Math.cos(ang) * rr, py = o.y + Math.sin(ang) * rr * 0.7 - height;
                 const head = ang + dirn * Math.PI / 2;
                 if (height) blot(g, px, py + height, 7, 3, '#000000', 0.25 * o.fade);
-                drawSilhouette(g, kind, color, px, py, Math.atan2(Math.sin(head) * 0.7, Math.cos(head)), 0.5, kind === 'fox' ? 1 : 0.55 + Math.abs(Math.sin(o.now / 80 + i)) * 0.45, o.fade);
+                drawSwarm(g, kind, color, color, px, py, Math.atan2(Math.sin(head) * 0.7, Math.cos(head)), 0.8, Math.floor(o.now / 40) + i * 3, false, o.fade);
             }
         };
     }
@@ -2546,7 +2592,14 @@ const ActionFx = (() => {
         g.restore();
     }
 
-    function drawBackground(g, W, H, locId, now) {
+    /* Vết trên mặt đất theo tọa độ thế giới: bản đồ có camera gọi trong phép biến đổi camera */
+    let groundAt = -1e9;
+    function drawGround(g, now = performance.now()) {
+        groundAt = performance.now();
+        drawShapes(g, now, true);
+    }
+
+    function drawBackground(g, W, H, locId, now, opts = {}) {
         const key = `${locId}|${W}|${H}`;
         let entry = bgCache.get(key);
         if (!entry) {
@@ -2557,7 +2610,7 @@ const ActionFx = (() => {
         }
         g.drawImage(entry.canvas, 0, 0);
         drawMotes(g, W, H, entry.theme, now);
-        drawShapes(g, now, true);
+        if (opts.ground !== false && performance.now() - groundAt > 500) drawShapes(g, now, true);
     }
 
     /* ---------- nhân vật ---------- */
@@ -2627,6 +2680,34 @@ const ActionFx = (() => {
         g.fillRect(x - w / 2, y, w * k, 1);
     }
 
+    /* Tư thế vẽ của một thực thể: chạy/đi theo vận tốc, chớp giật khi vừa mất máu, chết thì ngã rồi tan */
+    function poseOf(e, m, now, st, moving, ht, dead) {
+        if (dead) return { pose: 'dead', t: (now - m.deadAt) / 1000 };
+        const s = e.state;
+        if (s === 'move' || s === 'run' || s === 'walk' || (s === 'idle' && moving)) {
+            const pace = clamp(Number(typeof e.speed === 'object' ? e.speed?.rate : e.speed) || 1, 0.6, 2);
+            const run = s === 'run' || e.running;
+            if (ht < 0.16) return { pose: 'hit', t: ht };
+            return { pose: run ? 'run' : 'walk', t: now / 1000 * pace + m.seed };
+        }
+        if (s === 'idle' || !s) return ht < 0.16 ? { pose: 'hit', t: ht } : { pose: 'idle', t: now / 1000 + m.seed };
+        if (s === 'stagger') return { pose: 'hit', t: st };
+        if (s === 'fly' || s === 'fly_sword' || s === 'meditate' || s === 'sit') return { pose: s, t: now / 1000 + m.seed };
+        if (s === 'cast' && (e.castType === 'meditate' || e.anim?.castType === 'meditate')) return { pose: 'meditate', t: now / 1000 + m.seed };
+        return { pose: s, t: st };
+    }
+
+    function viewFacing(m, ang, dir, human) {
+        const lr = dir < 0 ? 'left' : 'right';
+        if (!human) return lr;
+        const sn = Math.sin(ang);
+        let vv = m.vv || 'side';
+        if (vv === 'side') { if (sn > 0.8) vv = 'down'; else if (sn < -0.8) vv = 'up'; }
+        else if (vv === 'down' ? sn < 0.62 : sn > -0.62) vv = 'side';
+        m.vv = vv;
+        return vv === 'side' ? lr : vv + '-' + lr;
+    }
+
     function drawEntity(g, e, now) {
         const Sp = SP();
         const m = memoOf(entMemo, e, now);
@@ -2648,27 +2729,34 @@ const ActionFx = (() => {
         m.lx = e.x; m.ly = e.y;
         const st = (now - m.at) / 1000;
         const dead = e.state === 'dead';
-        const deathK = dead ? (now - m.deadAt) / 900 : 0;
-        if (dead && deathK >= 1) return;
+        const deathT = dead ? (now - m.deadAt) / 1000 : 0;
+        if (dead && deathT >= 1.05) return;
         const boss = isBoss(e, src);
         const elite = !boss && (src.tier === 'Thống lĩnh' || src.tier === 'Tinh anh');
         const scale = clamp((e.r || 16) / 16, 0.75, 2.4) * (boss ? 1.15 : 1);
-        const w = ACTION_SPRITE_W * scale, h = ACTION_SPRITE_H * scale;
-        const sprite = Sp.spriteFor(e, now);
+        const fig = Sp.figureOf(e, now);
         let ang = Sp.facingAngle(e.facing);
         if (e.facing == null && m.dirX) ang = m.dirX < 0 ? Math.PI : 0;
         const dir = Math.cos(ang) < -0.05 ? -1 : 1;
-        const flip = dir * sprite.base < 0;
         const moving = e.state === 'move' || now - m.moveAt < 120;
         const foe = e.side === 'foe';
+        const ht = (now - m.hitAt) / 1000;
+        const pz = poseOf(e, m, now, st, moving, ht, dead);
+        const rec = Sp.frameFor(fig, {
+            state: pz.pose, t: pz.t, castType: e.castType || e.anim?.castType || null,
+            facing: viewFacing(m, ang, dir, fig.type === 'char'), rim: foe ? '#f0c9b4' : '#e6f1f4'
+        });
+        const w = ACTION_SPRITE_W * scale;
+        const h = (rec ? rec.height : ACTION_SPRITE_H) * scale;
 
         if (e.telegraph) drawTelegraph(g, e.telegraph, e.telegraph.progress ?? 0.5, now);
         if (!dead) {
             if (boss) {
-                const kind = src.kind || e.kind;
-                if (kind === 'beast' || kind === 'spirit') drawTails(g, e.x, e.y, w, h, now, 9, '#bfe0ff');
-                else drawInkAura(g, e.x, e.y, w, h, now, src.look?.aura || col, m.seed);
+                if (rec && rec.tails) { g.save(); g.globalCompositeOperation = 'lighter'; glow(g, e.x, e.y - h * 0.7, h * 1.6, rec.aura || '#bfe0ff', 0.26 + Math.sin(now / 380) * 0.06); g.restore(); }
+                else if ((fig.type === 'char' || !rec) && /^(beast|spirit)$/.test(src.kind || e.kind || '')) drawTails(g, e.x, e.y, w, h, now, 9, '#cfe6ff');
+                else drawInkAura(g, e.x, e.y, w, h, now, src.look?.aura || rec?.aura || col, m.seed);
             } else if (elite) drawInkAura(g, e.x, e.y, w * 0.8, h * 0.8, now, src.tier === 'Thống lĩnh' ? '#f2c87a' : '#a8d0e8', m.seed);
+            if (fig.type === 'char' && rec && rec.aura && !boss) { g.save(); g.globalCompositeOperation = 'lighter'; glow(g, e.x, e.y - h * 0.55, h * 0.62, rec.aura, 0.14 + Math.sin(now / 420) * 0.03); g.restore(); }
         }
         if (e.state === 'cast' && !dead) {
             g.save();
@@ -2686,68 +2774,57 @@ const ActionFx = (() => {
                 if (m.trail.length > 6) m.trail.shift();
                 m.trailAt = now;
             }
-            const ghost = sprite.canvas && Sp.tinted(sprite.canvas, rgba(col === '#d8d2c2' ? '#bfd8e8' : col, 1), sprite.key);
+            const ghost = rec && Sp.tinted(rec.canvas, rgba(col === '#d8d2c2' ? '#bfd8e8' : col, 1), rec.key);
             m.trail.forEach(q => {
                 const a = 1 - (now - q.t) / 240;
-                if (a > 0 && ghost) Sp.drawSprite(g, ghost, q.x, q.y, { w, h, flip, alpha: a * 0.35 });
+                if (a > 0 && ghost) Sp.drawFrame(g, rec, q.x, q.y, { scale, alpha: a * 0.35, canvas: ghost });
             });
         } else if (m.trail.length) m.trail.length = 0;
 
-        let ox = 0, oy = 0, rot = 0, sx = 1, sy = 1, alpha = 1, legs = null, lift = 0;
         if (dead) {
-            Sp.drawDissolve(g, sprite.canvas, e.x, e.y, { w, h, flip }, clamp(deathK, 0, 1), m.seed);
+            if (!rec) return;
+            const fall = rec.state === 'death' && deathT > 0.45;
+            if (fall) Sp.dissolveFrame(g, rec, e.x, e.y, scale, clamp((deathT - 0.45) / 0.6, 0, 1), m.seed);
+            else Sp.drawFrame(g, rec, e.x, e.y, { scale });
             return;
         }
+        let ox = 0, oy = 0, alpha = 1;
         switch (e.state) {
-            case 'dodge': {
-                const k = clamp(st / 0.3, 0, 1);
-                rot = dir * k * TAU;
-                sy = 0.82;
-                alpha = 0.7;
+            case 'dodge':
+                alpha = 0.85;
                 break;
-            }
             case 'attack': {
                 const k = clamp(st / 0.28, 0, 1);
-                const lunge = Math.sin(k * Math.PI) * 7 * scale;
+                const lunge = Math.sin(k * Math.PI) * 4 * scale;
                 ox = Math.cos(ang) * lunge;
                 oy = Math.sin(ang) * lunge * 0.5;
-                rot = dir * Math.sin(k * Math.PI) * 0.12;
                 break;
             }
             case 'cast':
-                lift = 3 + Math.sin(now / 200) * 1.5;
-                sy = 1 + Math.sin(now / 150) * 0.015;
+                oy = -(3 + Math.sin(now / 200) * 1.5);
                 break;
             case 'stagger':
-                ox = Math.sin(now / 22) * 3;
-                rot = Math.sin(now / 60) * 0.12;
+                ox = Math.sin(now / 22) * 2;
                 break;
             case 'parry':
                 ox = -Math.cos(ang) * 2;
                 break;
-            default:
-                if (moving) {
-                    const pace = typeof e.speed === 'object' ? e.speed?.rate : e.speed;
-                    const phase = now / (95 / clamp(Number(pace) || 1, 0.6, 2));
-                    legs = phase;
-                    oy = -Math.abs(Math.sin(phase)) * 2.4;
-                    rot = Math.sin(phase) * 0.035;
-                } else sy = 1 + Math.sin(now / 520 + m.seed) * 0.014;
         }
-        const ht = (now - m.hitAt) / 1000;
-        if (ht < 0.12) { sx *= 1.07; sy *= 0.94; ox += (Math.random() - 0.5) * 2; }
-        const opts = { w, h, flip, rot, sx, sy, alpha, legs, lift, ox, color: foe ? '#6a5a5a' : '#5a6a72' };
-        if (sprite.canvas) {
-            const rim = Sp.tinted(sprite.canvas, foe ? '#f0c9b4' : '#e6f1f4', sprite.key);
-            for (const [dx, dy] of [[-1.6, 0], [1.6, 0], [0, -1.6], [0, 1.6]]) Sp.drawSprite(g, rim, e.x + dx, e.y + oy + dy, { ...opts, alpha: alpha * 0.8 });
-        }
-        Sp.drawSprite(g, sprite.canvas, e.x, e.y + oy, opts);
-        if (ht < 0.14 && sprite.canvas) Sp.drawSprite(g, Sp.tinted(sprite.canvas, '#ffffff', sprite.key), e.x, e.y + oy, { ...opts, alpha: (1 - ht / 0.14) * 0.85 });
+        if (ht < 0.12) ox += (Math.random() - 0.5) * 2;
+        const x = e.x + ox, y = e.y + oy;
+        const sq = ht < 0.22 ? Math.sin((ht / 0.22) * Math.PI) * (1 - ht / 0.22) : 0;
+        const opts = { scale, alpha, sx: 1 + sq * 0.12, sy: 1 - sq * 0.1 };
+        if (rec) {
+            Sp.drawFrame(g, rec, x, y, opts);
+            if (ht < 0.14) Sp.drawFrame(g, rec, x, y, { ...opts, alpha: (1 - ht / 0.14) * 0.85, canvas: Sp.tinted(rec.canvas, '#ffffff', rec.key) });
+        } else Sp.drawSprite(g, null, x, y, { w, h, color: foe ? '#6a5a5a' : '#5a6a72' });
 
         const status = statusNames(e);
-        if (status && sprite.canvas) {
-            if (/freeze|frozen|slow|chill|băng/.test(status)) Sp.drawSprite(g, Sp.tinted(sprite.canvas, '#bfe3f7', sprite.key), e.x, e.y + oy, { ...opts, alpha: 0.35 });
-            if (/poison|độc/.test(status)) Sp.drawSprite(g, Sp.tinted(sprite.canvas, '#9ac860', sprite.key), e.x, e.y + oy, { ...opts, alpha: 0.25 });
+        if (status && rec) {
+            if (/freeze|frozen|slow|chill|băng/.test(status)) Sp.drawFrame(g, rec, x, y, { ...opts, alpha: 0.35, canvas: Sp.tinted(rec.canvas, '#bfe3f7', rec.key) });
+            if (/poison|độc/.test(status)) Sp.drawFrame(g, rec, x, y, { ...opts, alpha: 0.25, canvas: Sp.tinted(rec.canvas, '#9ac860', rec.key) });
+        }
+        if (status) {
             if (/burn|fire|hỏa|thiêu/.test(status) && due(m, now, 90)) emit(e.x + (Math.random() - 0.5) * w * 0.6, e.y - Math.random() * h * 0.7, 0, -50, 0.5, 2.5, '#f2904a', K.EMBER);
             if (/shield|hộ|thuẫn/.test(status)) {
                 g.save();
@@ -2836,7 +2913,7 @@ const ActionFx = (() => {
     }
 
     return {
-        drawBackground, drawEntity, drawProjectile, drawArea, drawEffects, drawTelegraph,
+        drawBackground, drawGround, drawEntity, drawProjectile, drawArea, drawEffects, drawTelegraph,
         spawn, impact, number, shake, applyShake, hitStop, flash, reset, emit, burst,
         frozen: () => performance.now() < freezeUntil,
         shakeOffset: () => shakeOff,

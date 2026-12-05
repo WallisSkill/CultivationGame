@@ -1090,6 +1090,8 @@ function showStatDetails() {
     const pct = value => `${(value * 100).toFixed(1)}%`;
     const subRow = (label, value, cap) => `<div>${label}: <span style="color:#fff">${pct(value)}</span>${value >= cap ? ' <span style="color:#ffa94d">(đạt trần)</span>' : ` <span style="color:#888">/ trần ${pct(cap)}</span>`}</div>`;
     const bootSpeed = equippedInSlot('boots')?.speed || 0;
+    const specials = typeof lbSpecialTotals === 'function' ? lbSpecialTotals() : {};
+    const role = pathRole(state.daoPath);
 
     // Cultivation boost
     const cultivateBoost = state.cultivateBoost || 1.0;
@@ -1144,6 +1146,7 @@ function showStatDetails() {
                 <div style="color:#ccc;font-size:0.9em;line-height:1.8;">
                     <div>${raceOf().icon} Chủng tộc: <span style="color:#fff">${raceOf().name}</span> · ${raceOf().desc}</div>
                     <div>${path.icon} Hệ tu: <span style="color:#fff">${path.name}</span> (hành ${path.hanh}) · ${path.desc}</div>
+                    <div>🎭 Lối đánh: <span style="color:#fff">${role.label}</span> · đòn thường ${role.range === 'ranged' ? 'bắn tầm xa' : 'chém cận chiến'}, sát thương ${DMG_TYPES[role.dmg].label.toLowerCase()}</div>
                     <div>🏛️ Tiên vị: <span style="color:#fff">${tienViName()}</span>${tienViRegistered() ? ` · ${formatNumber(state.merit)} công lao` : ''}</div>
                     ${typeof lucNguyenStatHTML === 'function' ? lucNguyenStatHTML() : ''}
                     ${typeof congDucStatHTML === 'function' ? congDucStatHTML() : ''}
@@ -1162,6 +1165,17 @@ function showStatDetails() {
                     ${subRow('🩸 Hút máu từ đồ', subs.lifesteal, GEAR_SUBS.lifesteal.cap)}
                     <div>🍀 May mắn: <span style="color:#fff">${pct(totalLuck())}</span> <span style="color:#888">(đồ ${pct(subs.luck)})</span></div>
                     <div>🥾 Tốc hành: <span style="color:#fff">+${Math.round(bootSpeed * 100)}%</span></div>
+                    ${subRow('🗡️ Tốc độ ra đòn', subs.atkSpeed, GEAR_SUBS.atkSpeed.cap)}
+                    ${subRow('👣 Tốc độ di chuyển', subs.moveSpeed, GEAR_SUBS.moveSpeed.cap)}
+                    ${subRow('💚 Hồi thể lực', subs.staminaRegen, GEAR_SUBS.staminaRegen.cap)}
+                    ${subRow('💙 Hồi linh lực', subs.qiRegen, GEAR_SUBS.qiRegen.cap)}
+                    ${subRow('⏳ Giảm hồi chiêu', subs.cdr, GEAR_SUBS.cdr.cap)}
+                    ${subRow('🪓 Xuyên giáp vật lý', subs.physPen, GEAR_SUBS.physPen.cap)}
+                    ${subRow('🔮 Xuyên kháng phép', subs.magPen, GEAR_SUBS.magPen.cap)}
+                    ${subRow('⚔️ Sát thương vật lý', subs.physDmg, GEAR_SUBS.physDmg.cap)}
+                    ${subRow('✨ Sát thương phép', subs.magDmg, GEAR_SUBS.magDmg.cap)}
+                    ${Object.entries(specials).filter(([, v]) => v > 0).map(([k, v]) => subRow(`🌌 ${HU_VO_SPECIALS[k].label}`, v, HU_VO_SPECIALS[k].cap)).join('')}
+                    <div style="color:#888;font-size:0.85em">Gồm dòng phụ của trang bị và của linh bảo trên trận.</div>
                     <div>⚡ Mọi việc nhanh: <span style="color:#fff">x${realmHaste(state.realmIndex).toFixed(2)}</span></div>
                 </div>
             </div>
@@ -1202,6 +1216,7 @@ function showStatDetails() {
                     <div style="border-top:1px solid rgba(255,255,255,0.1);margin-top:6px;padding-top:6px;color:#e6c97a;font-weight:600;">
                         🛡️ Tổng: ${formatNumber(totalDef)}
                     </div>
+                    ${(() => { const d = defenseSplit(state.totalDef || totalDef, baseDef, state.inventory.filter(i => i.equipped && i.slot)); return `<div>🪨 ${DEF_TYPE_LABELS.physDef}: <span style="color:#fff">${formatNumber(d.physDef)}</span></div><div>🔯 ${DEF_TYPE_LABELS.magDef}: <span style="color:#fff">${formatNumber(d.magDef)}</span></div><div style="color:#888;font-size:0.85em">Đạo bào, vân hài nghiêng về giáp vật lý; đạo quan, ngọc bội nghiêng về kháng phép.</div>`; })()}
                 </div>
             </div>
 
@@ -1454,6 +1469,8 @@ function showItemDetailModal(itemIndex) {
     } else if (item.type === 'armor') {
         statsHtml = `<div style="color:#69db7c;margin:8px 0;">❤️ Máu: +${item.hp || 0}</div>`;
         statsHtml += `<div style="color:#74c0fc;margin:8px 0;">🛡️ Phòng thủ: +${item.def || 0}</div>`;
+        const lean = item.def && GEAR_DEF_LEAN[item.slot];
+        if (lean) statsHtml += `<div style="color:#74c0fc;margin:4px 0;font-size:0.85em;">${DEF_TYPE_LABELS.physDef} +${Math.floor(item.def * lean[0])} · ${DEF_TYPE_LABELS.magDef} +${Math.floor(item.def * lean[1])}</div>`;
         if (item.atk) statsHtml += `<div style="color:#ff6b6b;margin:8px 0;">⚔️ Sát thương: +${item.atk}</div>`;
     } else if (item.type === 'relic') {
         statsHtml = `<div style="color:#9775fa;margin:8px 0;">💠 ${item.effect || 'Linh Bảo'}</div>`;
@@ -1486,9 +1503,14 @@ function showItemDetailModal(itemIndex) {
         if (effectSummary) statsHtml += `<div style="color:#74c0fc;margin:4px 0;font-size:0.85em;">${effectSummary}</div>`;
         if (damageInfo) statsHtml += `<div style="color:#ff9f43;margin:4px 0;font-size:0.85em;">📊 ${damageInfo}</div>`;
         if (effectEvolution) statsHtml += `<div style="color:#c77dff;margin:4px 0;font-size:0.8em;">🔄 ${effectEvolution.replace(/\n/g, '<br>')}</div>`;
+        const dmgType = typeof lbDmgTypeOf === 'function' ? lbDmgTypeOf(item) : null;
+        statsHtml += `<div style="color:#e6c97a;margin:4px 0;font-size:0.85em;">Loại sát thương: ${dmgType ? DMG_TYPES[dmgType].label : `theo hệ tu (${DMG_TYPES[pathRole(state.daoPath).dmg].label})`}</div>`;
+        const affixHtml = typeof lbAffixHTML === 'function' ? lbAffixHTML(item) : '';
+        if (affixHtml) statsHtml += `<div style="margin:6px 0;font-size:0.85em;line-height:1.6;">${affixHtml}</div>`;
         if (gemInfo) statsHtml += `<div style="color:#5cd85c;margin:4px 0;font-size:0.8em;">${gemInfo.replace(/\n/g, '<br>')}</div>`;
     }
 
+    if (item.subs?.length) statsHtml += `<div style="color:#b197fc;margin:6px 0;font-size:0.85em;line-height:1.6;">${item.subs.map(sub => `◆ ${gearSubText(sub)}`).join('<br>')}</div>`;
     const typeColor = item.type === 'weapon' ? '#ff6b6b' : item.type === 'armor' ? '#74c0fc' : item.type === 'linhbao' ? '#a6ffd1' : '#e6c97a';
 
     modal.innerHTML = `
@@ -1831,8 +1853,10 @@ function getEquippedHp() {
 
 function gearSubTotals() {
     const totals = {};
+    const affixes = typeof lbAffixTotals === 'function' ? lbAffixTotals() : {};
+    const lines = state.inventory.filter(i => i.equipped).flatMap(i => i.subs || []);
     Object.entries(GEAR_SUBS).forEach(([kind, sub]) => {
-        const sum = state.inventory.filter(i => i.equipped).flatMap(i => i.subs || []).filter(s => s.kind === kind).reduce((a, s) => a + s.value, 0);
+        const sum = lines.filter(s => s.kind === kind).reduce((a, s) => a + s.value, 0) + (affixes[kind] || 0);
         totals[kind] = Math.min(sub.cap, sum);
     });
     return totals;

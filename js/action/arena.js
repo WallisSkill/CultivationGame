@@ -30,7 +30,27 @@ const ACTION_MSG_MS = 1300;
 const ACTION_FLOAT_MS = 800;
 const ACTION_MELEE_REACH = 70;
 const ACTION_SLOT_COUNT = 5;
+const ACTION_ACCEL_S = 0.08;
+const ACTION_DECEL_S = 0.06;
+const ACTION_LERP_SNAP = 200;
+const ACTION_HITSTOP_MS = { crit: 60, heavy: 45 };
+const ACTION_HITSTOP_GAP_MS = 120;
+const ACTION_HEAVY_POWER = 2;
+const ACTION_COMBO_WINDOW_MS = 380;
+const ACTION_COMBO = { power: [0.9, 1.0, 1.35], arc: [1.0, 1.0, 1.35], reach: [0, 6, 18], knockback: [8, 10, 28], recover: [1, 1, 1.25], ranged: [1, 1, 3] };
+const ACTION_PROJECTILE_CAP = 300;
+const ACTION_HUD_EASE = 14;
+const ACTION_TRAIL_DELAY_MS = 450;
+const ACTION_TRAIL_EASE = 5;
 const ACTION_PASSIVE_COUNT = 4;
+const ACTION_CHAIN_RANGE = 240;
+const ACTION_CHAIN_POWER = 0.5;
+const ACTION_TELE_S = 0.3;
+const ACTION_TELE_RANGE_MAX = 1000;
+const ACTION_TELE_RADIUS_MAX = 400;
+const ACTION_TELE_LINE = ['bolt', 'beam', 'chain', 'dash'];
+const ACTION_TELE_CIRCLE = ['blast', 'rain', 'vortex', 'trap', 'summon'];
+const ACTION_TELE_RING = ['nova', 'orbit'];
 const ACTION_PALETTE = {
     ink: '#0d0f12', frame: '#2a221b', frameEdge: '#6b5a44', frameInner: '#16130f', text: '#d8ccb4', dim: '#8a7f6c',
     hp: '#8e3b34', hpBack: '#2b1714', qi: '#3d5f82', qiBack: '#141e2a', stamina: '#4f7350', staminaBack: '#18241a',
@@ -41,7 +61,10 @@ const ACTION_FALLBACK_SKILL = { id: '_qi_slash', name: 'Kiếm Khí Trảm', ico
 const ACTION_MOVE_KEYS = {
     KeyW: [0, -1], ArrowUp: [0, -1], KeyS: [0, 1], ArrowDown: [0, 1], KeyA: [-1, 0], ArrowLeft: [-1, 0], KeyD: [1, 0], ArrowRight: [1, 0]
 };
-const ACTION_TOUCH = { stick: { x: 130, y: ACTION_H - 130, r: 70 }, attack: { x: ACTION_W - 110, y: ACTION_H - 120, r: 52 }, dodge: { x: ACTION_W - 215, y: ACTION_H - 62, r: 34 }, parry: { x: ACTION_W - 205, y: ACTION_H - 190, r: 34 } };
+function actionTouchLayout(W, H) {
+    return { stick: { x: 130, y: H - 130, r: 70 }, attack: { x: W - 110, y: H - 120, r: 52 }, dodge: { x: W - 215, y: H - 62, r: 34 }, parry: { x: W - 205, y: H - 190, r: 34 }, relic: { x: W - 300, y: H - 150, r: 30 } };
+}
+const ACTION_TOUCH = actionTouchLayout(ACTION_W, ACTION_H);
 
 /* Ước lượng số giây hạ một kẻ địch: đòn thường cộng vòng kỹ năng, không cần DOM */
 function actionTimeToKill(attacker, foe, opts = {}) {
@@ -82,6 +105,18 @@ function actionTimeToKill(attacker, foe, opts = {}) {
     };
 }
 
+/* Tăng tốc ~80ms, dừng ~60ms để không giật */
+function actionApproach(e, tvx, tvy, dt, max) {
+    const dvx = tvx - e.vx, dvy = tvy - e.vy;
+    const d = Math.hypot(dvx, dvy);
+    if (d < 0.01) { e.vx = tvx; e.vy = tvy; return; }
+    const rate = Math.max(1, max) / (tvx || tvy ? ACTION_ACCEL_S : ACTION_DECEL_S);
+    const step = rate * dt;
+    if (step >= d) { e.vx = tvx; e.vy = tvy; return; }
+    e.vx += dvx / d * step;
+    e.vy += dvy / d * step;
+}
+
 function actionIsTyping(target) {
     return ['INPUT', 'TEXTAREA', 'SELECT'].includes(target?.tagName) || !!target?.isContentEditable;
 }
@@ -92,10 +127,14 @@ function actionFmt(v) {
 }
 
 const ActionArena = {
+    instance: true,
     running: false,
     ctx: null,
     W: ACTION_W,
     H: ACTION_H,
+    viewW: ACTION_W,
+    viewH: ACTION_H,
+    top: ACTION_TOP,
 
     start(opts = {}) {
         if (this.running) return false;
@@ -107,6 +146,8 @@ const ActionArena = {
         this.foes = foes;
         this.allies = allies;
         this.projectiles = [];
+        this.projPool = [];
+        this.hitStopUntil = 0;
         this.areas = [];
         this.floats = [];
         this.onEnd = opts.onEnd || null;
@@ -116,7 +157,7 @@ const ActionArena = {
         this.timedOut = false;
         this.endAt = 0;
         this.msg = null;
-        this.input = { keys: new Set(), aim: { x: ACTION_W / 2, y: ACTION_H / 2 }, attackHeld: false, queue: [], touch: false, stickId: null, stick: { x: 0, y: 0 }, attackId: null };
+        this.input = { keys: new Set(), aim: { x: this.W / 2, y: this.H / 2 }, attackHeld: false, queue: [], touch: false, stickId: null, stick: { x: 0, y: 0 }, attackId: null };
         this.hudSlots = [];
         this.placeUnits();
         this.now = actionNow();
@@ -160,7 +201,7 @@ const ActionArena = {
         };
         return {
             now: this.now, nowMs: this.now, dt: 0, player: this.player, foes: [], allies: [], allFoes: this.foes, allAllies: this.allies,
-            aim: this.input.aim, fx, W: ACTION_W, H: ACTION_H, arena: this,
+            aim: this.input.aim, fx, W: this.W, H: this.H, arena: this,
             spawnProjectile: o => A.spawnProjectile(o),
             spawnArea: o => A.spawnArea(o),
             dealDamage: (s, t, power, o) => A.dealDamage(s, t, power, o),
@@ -172,7 +213,8 @@ const ActionArena = {
             nearestFoe: (x, y) => actionNearest({ x, y }, A.livingFoes()),
             entities: () => [A.player, ...A.allies, ...A.foes],
             stagger: (e, ms) => A.stagger(e, ms),
-            kill: e => A.kill(e)
+            kill: e => A.kill(e),
+            say: text => A.say(text)
         };
     },
 
@@ -182,24 +224,140 @@ const ActionArena = {
     alliesOf(e) { return (e.side === 'foe' ? this.livingFoes() : this.livingFriends()); },
     sideOpponents(side) { return side === 'foe' ? this.livingFriends() : this.livingFoes(); },
 
-    setAction(e, name, ms) {
+    setAction(e, name, ms, castType = null) {
+        e.castType = name === 'cast' ? castType || (e.anim?.name === 'cast' ? e.anim.type : null) || null : null;
         e.lockState = name === 'windup' ? 'attack' : name;
         e.lockUntil = this.now + ms;
         e.state = e.lockState;
-        e.anim = { name, t: 0 };
+        e.anim = { name, t: 0, type: e.castType };
     },
 
+    /* ---------- PvP thật: sự kiện gửi đi và phát lại từ máy bên kia ---------- */
+    emitLocal(evt) {
+        if (this !== ActionArena || typeof this.onLocalEvent !== 'function' || !this.foes?.some(f => f.remote)) return;
+        try { this.onLocalEvent(Object.assign({ t: this.now }, evt)); } catch (err) { console.warn(err); }
+    },
+
+    localState() {
+        const p = this.player;
+        if (!p) return null;
+        return {
+            x: p.x, y: p.y, facing: p.facing, state: p.state, castType: p.castType || null, hp: p.hp, maxHp: p.maxHp,
+            qi: p.qi, stamina: p.stamina, shield: p.shield, dodgeUntil: p.dodgeUntil, parryUntil: p.parryUntil, t: actionNow()
+        };
+    },
+
+    replayRemoteEvent(e, evt) {
+        if (!this.running || !e || !evt || e.state === 'dead') return false;
+        const aim = evt.aim && Number.isFinite(evt.aim.x) ? { x: evt.aim.x, y: evt.aim.y } : { x: e.x + Math.cos(e.facing) * 100, y: e.y + Math.sin(e.facing) * 100 };
+        e.facing = actionAngle(e, aim);
+        this.remoteTelegraph(e, evt, aim);
+        if (evt.kind === 'basic') { this.basicAttack(e, Number.isFinite(evt.angle) ? evt.angle : e.facing, !!evt.ranged, evt.combo || 0); return true; }
+        if (evt.kind === 'dodge') {
+            e.dodgeUntil = this.now + ACTION_DODGE_MS;
+            this.ctx.fx.spawn?.('dodge', e.x, e.y, { angle: e.facing });
+            return true;
+        }
+        if (evt.kind === 'parry') { e.parryUntil = this.now + ACTION_PARRY_MS; return true; }
+        if (evt.kind !== 'cast' && evt.kind !== 'relic') return false;
+        if (typeof ActionSkills === 'undefined') return false;
+        e.cooldowns = {};
+        const ctx = Object.assign({}, this.ctx, { aim, player: this.ctx.player });
+        let ok = false;
+        try {
+            if (evt.def && typeof ActionSkills.castDef === 'function') ok = ActionSkills.castDef(e, evt.def, aim, ctx, evt.seed);
+            else if (evt.template && typeof ActionSkills.castFor === 'function') ok = ActionSkills.castFor(e, evt.template, aim, ctx);
+        } catch (err) { console.warn(err); }
+        if (ok) this.setAction(e, 'cast', 320, evt.def?.type || null);
+        return !!ok;
+    },
+
+    /* PvP: đòn của đối thủ hiện vùng cảnh báo đỏ theo dạng chiêu, như boss */
+    remoteTelegraph(e, evt, aim) {
+        const num = (v, lo, hi, d) => { const n = Number(v); return Number.isFinite(n) ? Math.max(lo, Math.min(hi, n)) : d; };
+        const angle = actionAngle(e, aim);
+        const base = { x: e.x, y: e.y, delay: ACTION_TELE_S, duration: 0.05 };
+        let o = null;
+        if (evt.kind === 'basic') {
+            o = evt.ranged ? { shape: 'line', angle, length: 560, width: 12, radius: 10 }
+                : { shape: 'cone', angle, radius: e.r + ACTION_MELEE_REACH, arc: 1.7, follow: e };
+        } else if (evt.kind === 'cast' || evt.kind === 'relic') {
+            const map = typeof ACTION_SKILL_MAP !== 'undefined' ? ACTION_SKILL_MAP : {};
+            const t = map[evt.def?.template] || map[evt.template] || null;
+            if (!t) return;
+            const p = Object.assign({}, t.params || {}, evt.def && typeof evt.def.params === 'object' ? evt.def.params : {});
+            const range = num(p.range ?? p.distance, 60, ACTION_TELE_RANGE_MAX, 480);
+            const radius = num(p.radius, 20, ACTION_TELE_RADIUS_MAX, 80);
+            if (ACTION_TELE_LINE.includes(t.type)) o = { shape: 'line', angle, length: range, width: num(p.width, 16, 120, Math.max(16, radius * 2)), radius: 12 };
+            else if (t.type === 'fan' || t.type === 'swarm' || t.type === 'wave') o = { shape: 'cone', angle, radius: Math.min(range, 520), arc: num(p.spread, 0.3, Math.PI * 2, 0.9) + 0.2, follow: e };
+            else if (ACTION_TELE_CIRCLE.includes(t.type)) {
+                const d = Math.min(actionDist(e, aim), range);
+                o = { shape: 'circle', x: e.x + Math.cos(angle) * d, y: e.y + Math.sin(angle) * d, radius };
+            } else if (ACTION_TELE_RING.includes(t.type)) o = { shape: 'circle', radius: num(p.radius ?? p.orbitR, 40, ACTION_TELE_RADIUS_MAX, 150), follow: e };
+        }
+        if (!o) return;
+        actionTelegraph(this.ctx, e, Object.assign(base, o));
+    },
+
+    /* Đạn có trần ACTION_PROJECTILE_CAP: đầy thì bỏ viên cũ nhất. Tái dùng đối tượng chỉ khi ActionFx báo an toàn (bộ nhớ vệt theo pid) */
     spawnProjectile(o) {
         const owner = o.owner || this.player;
         const angle = o.angle ?? 0;
         const speed = o.speed ?? 500;
-        const p = Object.assign({ pierce: 0, range: 600, radius: 8, power: 1, fx: actionFxId('qi', 'sword') }, o, {
+        if (this.projectiles.length >= ACTION_PROJECTILE_CAP) {
+            const old = this.projectiles.shift();
+            old.dead = true;
+            this.recycleProjectile(old);
+        }
+        const pool = this.projPool && typeof ActionFx !== 'undefined' && ActionFx.projectilePoolSafe ? this.projPool : null;
+        const reuse = pool && pool.length ? pool.pop() : null;
+        let hit = new Set();
+        if (reuse) {
+            if (reuse.hit instanceof Set) { hit = reuse.hit; hit.clear(); }
+            for (const k in reuse) reuse[k] = undefined;
+        }
+        this.projSeq = (this.projSeq || 0) + 1;
+        const p = Object.assign(reuse || {}, { pierce: 0, range: 600, radius: 8, power: 1, fx: actionFxId('qi', 'sword') }, o, {
             owner, side: owner.side === 'foe' ? 'foe' : 'player', x: o.x ?? owner.x, y: o.y ?? owner.y, angle, speed,
-            vx: Math.cos(angle) * speed, vy: Math.sin(angle) * speed, traveled: 0, hit: new Set(), born: this.now, t: 0, dead: false,
-            element: o.element || owner.elements?.[0] || null
+            vx: Math.cos(angle) * speed, vy: Math.sin(angle) * speed, traveled: 0, hit, born: this.now, t: 0, dead: false,
+            element: o.element || owner.elements?.[0] || null, pid: this.projSeq
         });
+        p.px = p.x;
+        p.py = p.y;
         this.projectiles.push(p);
         return p;
+    },
+
+    recycleProjectile(p) {
+        if (this.projPool && this.projPool.length < ACTION_PROJECTILE_CAP) this.projPool.push(p);
+    },
+
+    hitStop(ms) {
+        const real = actionNow();
+        if (real < (this.hitStopUntil || 0) + ACTION_HITSTOP_GAP_MS) return;
+        this.hitStopUntil = real + ms;
+    },
+
+    /* Vẽ nội suy giữa hai bước mô phỏng cố định */
+    lerpList() {
+        return [this.player, ...this.allies, ...this.foes, ...this.projectiles];
+    },
+
+    capturePrev() {
+        for (const e of this.lerpList()) { if (e) { e.px = e.x; e.py = e.y; } }
+    },
+
+    lerpDraw(alpha) {
+        const list = this.lerpList().filter(Boolean);
+        for (const e of list) {
+            e.rx = e.x;
+            e.ry = e.y;
+            if (e.px == null || e.remote || Math.abs(e.x - e.px) + Math.abs(e.y - e.py) > ACTION_LERP_SNAP) continue;
+            e.x = e.px + (e.x - e.px) * alpha;
+            e.y = e.py + (e.y - e.py) * alpha;
+        }
+        try { this.draw(); } catch (err) { console.warn(err); }
+        for (const e of list) { e.x = e.rx; e.y = e.ry; }
     },
 
     spawnArea(o) {
@@ -234,6 +392,7 @@ const ActionArena = {
             return 0;
         }
         const capped = opts.basic || opts.flat ? power : Math.min(power, ACTION_BALANCE.skillPowerCap);
+        const dmgType = typeof DMG_TYPES !== 'undefined' && DMG_TYPES[opts.dmgType] ? opts.dmgType : (source.dmgType || 'phys');
         const crit = !opts.noCrit && Math.random() < (typeof edgeCrit === 'function' ? edgeCrit(source, target) : source.crit || 0);
         const critMult = typeof edgeCritMult === 'function' ? edgeCritMult(source, target) : source.critMult || 1.5;
         const counter = source.path && target.path && typeof pathDamageMult === 'function' && typeof DAO_PATHS !== 'undefined'
@@ -243,12 +402,24 @@ const ActionArena = {
         const reach = opts.aoe ? source.aoeBonus || 1 : source.singleBonus || 1;
         const buff = 1 + actionStatusValue(source, 'buffAtk', now);
         const grade = opts.basic && !opts.flat && source.side !== 'foe' && typeof actionGradeScale === 'function' ? actionGradeScale(source.realmIndex || 0) : 1;
-        const base = (opts.flat ? 1 : source.atk) * capped * grade * (source.dmgScale || 1) * buff * counter * edge * elemMod * reach * (crit ? critMult : 1);
-        let dmg = typeof computeDamage === 'function'
+        const amp = typeof damageTypeAmp === 'function' ? damageTypeAmp(source, dmgType) : 1;
+        const base = (opts.flat ? 1 : source.atk) * capped * grade * (source.dmgScale || 1) * buff * counter * edge * elemMod * reach * amp * (crit ? critMult : 1);
+        const armor = typeof effectiveDefense === 'function' ? effectiveDefense(target, source, dmgType) : (target.def || 0);
+        const mitigated = defVal => (typeof computeDamage === 'function'
             ? computeDamage(base, source.elements || [], source.rootRank || 0, source.realmIndex || 0, source.realmStage || 0,
-                target.def || 0, target.elements || [], target.rootRank || 0, target.realmIndex || 0, target.realmStage || 0).final
-            : Math.max(1, Math.floor(base * base / Math.max(1, base + (target.def || 0))));
+                defVal, target.elements || [], target.rootRank || 0, target.realmIndex || 0, target.realmStage || 0).final
+            : Math.max(1, Math.floor(base * base / Math.max(1, base + defVal))));
+        let dmg = mitigated(armor);
+        const pure = Math.min(1, source.trueDmg || 0);
+        if (pure > 0) dmg = dmg * (1 - pure) + mitigated(0) * pure;
         dmg *= 1 + actionStatusValue(target, 'vulnerable', now);
+        dmg *= 1 - Math.min(0.9, target.dmgReduce || 0);
+        if (target.remote) {
+            fx.number?.(target.x + (Math.random() - 0.5) * 16, target.y - target.r - 14, Math.max(0, Math.floor(dmg)), crit ? 'crit' : 'dmg');
+            fx.spawn?.('hit', target.x, target.y - target.r * 0.6, { element: opts.element || source.elements?.[0], crit, power: capped });
+            target.hitAt = now;
+            return 0;
+        }
         const dealt = this.applyRaw(target, dmg, crit ? 'crit' : null);
         const thorns = actionStatusValue(target, 'thorns', now);
         if (dealt > 0 && thorns > 0 && source !== target && source.state !== 'dead') this.applyRaw(source, dealt * thorns, 'dot');
@@ -257,17 +428,48 @@ const ActionArena = {
             this.heal(source, dealt * leech, true);
         }
         fx.spawn?.('hit', target.x, target.y - target.r * 0.6, { element: opts.element || source.elements?.[0], crit, power: capped });
+        const heavy = crit || opts.finisher || (!opts.basic && capped >= ACTION_HEAVY_POWER);
+        if (dealt > 0 && heavy && (source === this.player || target === this.player)) this.hitStop(crit ? ACTION_HITSTOP_MS.crit : ACTION_HITSTOP_MS.heavy);
+        if (dealt > 0 && heavy && source === this.player) {
+            fx.shake?.(crit ? 3 : 2);
+            fx.spawn?.('splash', target.x, target.y, { radius: 12 + Math.min(10, capped * 2) });
+        }
         if (opts.knockback && target.state !== 'dead' && !target.boss) {
             const a = actionAngle(source, target);
-            target.x += Math.cos(a) * opts.knockback;
-            target.y += Math.sin(a) * opts.knockback;
+            const nx = target.x + Math.cos(a) * opts.knockback, ny = target.y + Math.sin(a) * opts.knockback;
+            if (!this.blocked || !this.blocked(nx, ny, target.r)) { target.x = nx; target.y = ny; }
         }
         if (opts.status && target.state !== 'dead') actionAddStatus(target, opts.status, now);
+        if (target.state === 'dead' && source.killRefund > 0) this.refundCooldowns(source, source.killRefund);
+        if (dealt > 0 && source.chainHit > 0 && !opts.chained && Math.random() < source.chainHit) this.chainHit(source, target, power, opts);
         return dealt;
     },
 
+    /* Hư Vô liên kích: đòn trúng nảy sang kẻ địch gần nhất với nửa lực */
+    chainHit(source, from, power, opts) {
+        let best = null, bestD = ACTION_CHAIN_RANGE;
+        for (const t of this.opponentsOf(source)) {
+            if (t === from || t.state === 'dead') continue;
+            const d = actionDist(from, t);
+            if (d < bestD) { best = t; bestD = d; }
+        }
+        if (!best) return 0;
+        this.ctx.fx.spawn?.('hit', best.x, best.y - best.r * 0.6, { element: opts.element || source.elements?.[0] });
+        return this.dealDamage(source, best, power * ACTION_CHAIN_POWER, Object.assign({}, opts, { chained: true, knockback: 0, status: null }));
+    },
+
+    /* Hư Vô hoàn hồi chiêu: hạ địch thì mọi kỹ năng đang hồi rút ngắn một phần tổng thời gian hồi */
+    refundCooldowns(unit, share) {
+        const cds = unit.cooldowns || {};
+        Object.keys(cds).forEach(k => {
+            if (!k.startsWith('skill:') || k.endsWith(':total')) return;
+            const total = cds[k + ':total'] || 0;
+            if (total > 0) cds[k] -= total * share;
+        });
+    },
+
     applyRaw(target, amount, kind = null) {
-        if (!target || target.state === 'dead') return 0;
+        if (!target || target.state === 'dead' || target.remote) return 0;
         let dmg = Math.max(0, Math.floor(amount));
         if (target.shield > 0) {
             const absorbed = Math.min(target.shield, dmg);
@@ -284,7 +486,7 @@ const ActionArena = {
     },
 
     heal(target, amount, quiet = false) {
-        if (!target || target.state === 'dead' || !(amount > 0)) return 0;
+        if (!target || target.state === 'dead' || target.remote || !(amount > 0)) return 0;
         const before = target.hp;
         target.hp = Math.min(target.maxHp, target.hp + amount);
         const gained = target.hp - before;
@@ -326,10 +528,17 @@ const ActionArena = {
         if (!this.running) return;
         if (this.stub && this.stub.running === false) { this.close(); return; }
         const real = actionNow();
+        if (real < (this.hitStopUntil || 0)) {
+            this.last = real;
+            this.lerpDraw(Math.min(1, this.acc / ACTION_STEP_MS));
+            this.raf = requestAnimationFrame(() => this.frame());
+            return;
+        }
         this.acc += real - this.last;
         this.last = real;
         let steps = 0;
         while (this.acc >= ACTION_STEP_MS && steps < ACTION_MAX_STEPS) {
+            this.capturePrev();
             this.now += ACTION_STEP_MS;
             this.step(this.now, ACTION_STEP_MS / 1000);
             this.acc -= ACTION_STEP_MS;
@@ -337,7 +546,7 @@ const ActionArena = {
             if (!this.running) return;
         }
         if (steps >= ACTION_MAX_STEPS) { this.acc = 0; this.now = Math.max(this.now, real); }
-        try { this.draw(); } catch (err) { console.warn(err); }
+        this.lerpDraw(Math.min(1, this.acc / ACTION_STEP_MS));
         this.raf = requestAnimationFrame(() => this.frame());
     },
 
@@ -356,10 +565,11 @@ const ActionArena = {
             if (e.state === 'dead') continue;
             e.speed = actionSpeedOf(e, now);
             if (e === this.player) continue;
+            if (e.remote) { actionRemoteTick(e); continue; }
             const blocked = now < e.staggerUntil || now < e.stunUntil;
             if (blocked) { e.vx = 0; e.vy = 0; continue; }
             try {
-                if (e.side === 'foe') actionFoeThink(ctx, e, dt, now);
+                if (e.side === 'foe') { if (!e.idleWander) actionFoeThink(ctx, e, dt, now); }
                 else actionAllyThink(ctx, e, dt, now);
             } catch (err) { console.warn(err); }
         }
@@ -386,12 +596,12 @@ const ActionArena = {
         if (typeof ActionFx !== 'undefined' && typeof ActionFx.update === 'function') ActionFx.update(dt, now);
         this.regenResources(now, dt);
         this.floats = this.floats.filter(f => now - f.born < ACTION_FLOAT_MS);
-        if (typeof coopBattleTick === 'function') { try { coopBattleTick(this.stub); } catch (err) { console.warn(err); } }
+        if (this.stub && typeof coopBattleTick === 'function') { try { coopBattleTick(this.stub); } catch (err) { console.warn(err); } }
         this.checkEnd(now);
     },
 
     moveEntity(e, now, dt) {
-        if (e.state === 'dead') return;
+        if (e.state === 'dead' || e.remote) return;
         if (e.dash) {
             if (now >= e.dash.until) { e.dash = null; e.vx = 0; e.vy = 0; }
             else {
@@ -409,19 +619,31 @@ const ActionArena = {
         } else if (now < e.staggerUntil || now < e.stunUntil) {
             e.vx = 0; e.vy = 0;
         }
-        e.x = Math.max(e.r + ACTION_EDGE, Math.min(ACTION_W - e.r - ACTION_EDGE, e.x + e.vx * dt));
-        e.y = Math.max(e.r + ACTION_TOP, Math.min(ACTION_H - e.r - ACTION_EDGE, e.y + e.vy * dt));
+        let nx = Math.max(e.r + ACTION_EDGE, Math.min(this.W - e.r - ACTION_EDGE, e.x + e.vx * dt));
+        let ny = Math.max(e.r + this.top, Math.min(this.H - e.r - ACTION_EDGE, e.y + e.vy * dt));
+        if (this.blocked) {
+            if (this.blocked(nx, e.y, e.r)) nx = e.x;
+            if (this.blocked(nx, ny, e.r)) ny = e.y;
+        }
+        e.x = nx;
+        e.y = ny;
         e.flip = Math.cos(e.facing) < 0 ? -1 : 1;
     },
 
     deriveState(e, now) {
         let s;
         if (e.state === 'dead') return;
+        if (e.remote) {
+            s = e.netState || 'idle';
+            if (s !== e.state) { e.state = s; e.anim = { name: s, t: 0, type: e.castType }; }
+            return;
+        }
         if (now < e.staggerUntil || now < e.stunUntil) s = 'stagger';
         else if (now < e.dodgeUntil) s = 'dodge';
         else if (now < e.parryUntil) s = 'parry';
         else if (now < e.lockUntil) s = e.lockState || 'attack';
-        else s = Math.hypot(e.vx, e.vy) > 8 ? 'move' : 'idle';
+        else if (e.flying) s = e.flyState || 'fly_sword';
+        else s = Math.hypot(e.vx, e.vy) > 8 ? (e.isPlayer || e.remote ? 'run' : 'walk') : 'idle';
         if (s === e.state) return;
         e.state = s;
         if (s === 'move' || s === 'idle' || e.anim.name !== s) e.anim = { name: s, t: 0 };
@@ -436,7 +658,7 @@ const ActionArena = {
                 const d = Math.hypot(dx, dy) || 0.01;
                 const overlap = a.r + b.r - d;
                 if (overlap <= 0) continue;
-                const wa = a.boss ? 0.15 : b.boss ? 0.85 : 0.5;
+                const wa = a.remote ? 0 : b.remote ? 1 : a.boss ? 0.15 : b.boss ? 0.85 : 0.5;
                 a.x -= dx / d * overlap * wa;
                 a.y -= dy / d * overlap * wa;
                 b.x += dx / d * overlap * (1 - wa);
@@ -446,11 +668,12 @@ const ActionArena = {
     },
 
     updateProjectiles(now, dt) {
+        const opp = { foe: this.livingFriends(), player: this.livingFoes() };
         for (const p of this.projectiles) {
             if (p.dead) continue;
             p.t = (now - p.born) / 1000;
             if (p.homing) {
-                const target = actionNearest(p, this.sideOpponents(p.side));
+                const target = actionNearest(p, opp[p.side] || []);
                 if (target) {
                     const want = actionAngle(p, target);
                     let diff = want - p.angle;
@@ -464,9 +687,9 @@ const ActionArena = {
             p.x += p.vx * dt;
             p.y += p.vy * dt;
             p.traveled += p.speed * dt;
-            if (p.traveled > p.range || p.x < -40 || p.y < -40 || p.x > ACTION_W + 40 || p.y > ACTION_H + 40) { p.dead = true; continue; }
-            for (const t of this.sideOpponents(p.side)) {
-                if (p.hit.has(t.id) || actionDist(p, t) > p.radius + t.r) continue;
+            if (p.traveled > p.range || p.x < -40 || p.y < -40 || p.x > this.W + 40 || p.y > this.H + 40) { p.dead = true; continue; }
+            for (const t of opp[p.side] || []) {
+                if (t.state === 'dead' || p.hit.has(t.id) || actionDist(p, t) > p.radius + t.r) continue;
                 if (now < t.dodgeUntil || now < t.invulnUntil) continue;
                 if (now < t.parryUntil && !p.noParry) { this.reflect(p, t); break; }
                 p.hit.add(t.id);
@@ -475,7 +698,12 @@ const ActionArena = {
                 if (p.pierce-- <= 0) { p.dead = true; break; }
             }
         }
-        this.projectiles = this.projectiles.filter(p => !p.dead);
+        let j = 0;
+        for (const p of this.projectiles) {
+            if (p.dead) this.recycleProjectile(p);
+            else this.projectiles[j++] = p;
+        }
+        this.projectiles.length = j;
     },
 
     reflect(p, by) {
@@ -548,8 +776,8 @@ const ActionArena = {
     regenResources(now, dt) {
         const p = this.player;
         if (p.state === 'dead') return;
-        if (now - p.staminaAt > ACTION_STAMINA_DELAY_MS) p.stamina = Math.min(p.staminaMax, p.stamina + ACTION_STAMINA_REGEN * dt);
-        p.qi = Math.min(p.qiMax, p.qi + ACTION_QI_REGEN * dt);
+        if (now - p.staminaAt > ACTION_STAMINA_DELAY_MS) p.stamina = Math.min(p.staminaMax, p.stamina + ACTION_STAMINA_REGEN * (1 + (p.staminaRegen || 0)) * dt);
+        p.qi = Math.min(p.qiMax, p.qi + ACTION_QI_REGEN * (1 + (p.qiRegen || 0)) * dt);
     },
 
     checkEnd(now) {
@@ -599,36 +827,65 @@ const ActionArena = {
         if (len > 1) { mx /= len; my /= len; }
         p.speed = actionSpeedOf(p, now);
         if (!p.dash) {
-            p.vx = canAct ? mx * p.speed.move : 0;
-            p.vy = canAct ? my * p.speed.move : 0;
+            actionApproach(p, canAct ? mx * p.speed.move : 0, canAct ? my * p.speed.move : 0, dt, p.speed.move);
+            this.faceFor(p, mx, my, now);
         }
-        if (!p.dash) p.facing = Math.atan2(inp.aim.y - p.y, inp.aim.x - p.x);
         for (const action of queue) {
             if (action === 'flee') { this.stop('flee'); return; }
             if (!canAct) continue;
             if (action === 'dodge') this.playerDodge(now, mx, my);
             else if (action === 'parry') this.playerParry(now);
+            else if (action === 'relic') this.playerRelic();
             else if (action.startsWith('skill:')) this.playerSkill(Number(action.slice(6)));
         }
         if (inp.attackHeld && canAct && !p.dash && now >= (p.cooldowns.basic || 0)) this.playerBasic(now);
     },
 
+    /* Ra đòn hay thi pháp thì nhìn theo chuột, còn lại nhìn theo hướng đi */
+    faceFor(p, mx, my, now) {
+        const inp = this.input;
+        const aiming = inp.attackHeld || now < p.lockUntil || now < (p.aimFaceUntil || 0);
+        if (aiming) p.facing = Math.atan2(inp.aim.y - p.y, inp.aim.x - p.x);
+        else if (mx || my) p.facing = Math.atan2(my, mx);
+    },
+
+    /* Đòn thường nối ba nhịp khi giữ hoặc bấm đều tay; nhịp ba mạnh hơn, hồi lâu hơn, sức tổng như cũ */
     playerBasic(now) {
         const p = this.player;
+        const interval = ACTION_BALANCE.basicIntervalMs / p.speed.rate;
+        p.combo = now - (p.comboAt || -1e9) < interval + ACTION_COMBO_WINDOW_MS ? ((p.combo ?? -1) + 1) % 3 : 0;
+        p.comboAt = now;
+        p.cooldowns.basic = now + interval * ACTION_COMBO.recover[p.combo];
+        p.facing = Math.atan2(this.input.aim.y - p.y, this.input.aim.x - p.x);
+        p.aimFaceUntil = now + interval;
+        this.basicAttack(p, p.facing, p.ranged, p.combo);
+        this.emitLocal({ kind: 'basic', aim: { x: this.input.aim.x, y: this.input.aim.y }, angle: p.facing, ranged: !!p.ranged, combo: p.combo });
+    },
+
+    basicAttack(unit, angle, ranged, step = 0) {
         const b = ACTION_BALANCE;
-        p.cooldowns.basic = now + b.basicIntervalMs / p.speed.rate;
-        const angle = p.facing;
-        if (p.ranged) {
-            this.setAction(p, 'attack', 220);
-            this.spawnProjectile({
-                owner: p, x: p.x + Math.cos(angle) * p.r, y: p.y + Math.sin(angle) * p.r, angle, speed: 640, radius: 8,
-                power: b.basicPower * b.rangedBasicMul, pierce: 0, range: 560, basic: true, fx: actionElementFx(p.elements?.[0])
-            });
+        const C = ACTION_COMBO;
+        const k = Math.max(0, Math.min(2, step | 0));
+        unit.comboStep = k;
+        const finisher = k === 2;
+        if (ranged) {
+            this.setAction(unit, 'attack', finisher ? 280 : 220);
+            const n = C.ranged[k];
+            for (let i = 0; i < n; i++) {
+                const a = angle + (n > 1 ? (i / (n - 1) - 0.5) * 0.28 : 0);
+                this.spawnProjectile({
+                    owner: unit, x: unit.x + Math.cos(a) * unit.r, y: unit.y + Math.sin(a) * unit.r, angle: a, speed: finisher ? 700 : 640, radius: 8,
+                    power: b.basicPower * b.rangedBasicMul * C.power[k] / n * (finisher ? 1.25 : 1), pierce: 0, range: 560, basic: true,
+                    knockback: finisher ? C.knockback[k] : 0, fx: actionElementFx(unit.elements?.[0])
+                });
+            }
             return;
         }
-        this.setAction(p, 'attack', 260);
-        for (const t of this.livingFoes()) {
-            if (actionInCone(p, angle, p.r + ACTION_MELEE_REACH, 1.0, t)) this.dealDamage(p, t, b.basicPower, { melee: true, basic: true, element: p.elements?.[0] });
+        this.setAction(unit, 'attack', finisher ? 320 : 260);
+        for (const t of this.opponentsOf(unit)) {
+            if (actionInCone(unit, angle, unit.r + ACTION_MELEE_REACH + C.reach[k], C.arc[k], t)) {
+                this.dealDamage(unit, t, b.basicPower * C.power[k], { melee: true, basic: true, finisher, knockback: C.knockback[k], element: unit.elements?.[0] });
+            }
         }
     },
 
@@ -639,6 +896,9 @@ const ActionArena = {
         const angle = Math.hypot(mx, my) > 0.1 ? Math.atan2(my, mx) : p.facing;
         const v = Math.max(ACTION_BASE_MOVE, p.speed.move) * ACTION_DODGE_SPEED;
         p.dash = { vx: Math.cos(angle) * v, vy: Math.sin(angle) * v, until: now + ACTION_DODGE_MS, dodge: true };
+        p.lockUntil = 0;
+        p.lockState = null;
+        p.combo = -1;
         p.dodgeUntil = now + ACTION_DODGE_MS;
         p.cooldowns.dodge = now + ACTION_DODGE_CD;
         p.stamina -= ACTION_DODGE_STAMINA;
@@ -646,6 +906,7 @@ const ActionArena = {
         p.state = 'dodge';
         p.anim = { name: 'dodge', t: 0 };
         this.ctx.fx.spawn?.('dodge', p.x, p.y, { angle });
+        this.emitLocal({ kind: 'dodge', angle });
     },
 
     playerParry(now) {
@@ -658,25 +919,64 @@ const ActionArena = {
         p.staminaAt = now;
         p.state = 'parry';
         p.anim = { name: 'parry', t: 0 };
+        this.emitLocal({ kind: 'parry' });
     },
 
     slotSkill(i) {
-        const id = typeof state !== 'undefined' ? state.actionSkills?.active?.[i] : null;
-        if (!id || typeof ACTION_SKILLS === 'undefined' || !Array.isArray(ACTION_SKILLS)) return null;
-        return ACTION_SKILLS.find(s => s.id === id) || null;
+        if (typeof ActionSkills === 'undefined' || typeof ActionSkills.slotSkill !== 'function') return null;
+        try { return ActionSkills.slotSkill(i) || null; } catch (err) { return null; }
+    },
+
+    netDef(def) {
+        if (!def) return null;
+        const plain = (v, depth) => {
+            if (v == null || typeof v === 'number' || typeof v === 'string' || typeof v === 'boolean') return v;
+            if (typeof v === 'function' || depth > 2) return undefined;
+            if (Array.isArray(v)) return v.slice(0, 16).map(x => plain(x, depth + 1)).filter(x => x !== undefined);
+            const out = {};
+            Object.keys(v).forEach(k => { const x = plain(v[k], depth + 1); if (x !== undefined) out[k] = x; });
+            return out;
+        };
+        try { return plain(def, 1); } catch (err) { return { id: def.id, type: def.type, template: def.template, power: def.power }; }
     },
 
     playerSkill(i) {
         const p = this.player;
         if (typeof ActionSkills === 'undefined' || typeof ActionSkills.cast !== 'function') return this.fallbackSkill(i);
         const def = this.slotSkill(i);
-        const cost = def?.qi || 0;
-        if (p.qi < cost) return this.say('Không đủ linh lực');
+        const seed = Math.floor(Math.random() * 1e9);
         let ok = false;
         try { ok = ActionSkills.cast(i, this.ctx); } catch (err) { console.warn(err); }
         if (!ok) return;
-        p.qi -= cost;
-        if (p.lockState !== 'cast' || this.now >= p.lockUntil) this.setAction(p, 'cast', 320);
+        if (p.lockState !== 'cast' || this.now >= p.lockUntil) this.setAction(p, 'cast', 320, def?.type || null);
+        p.facing = Math.atan2(this.input.aim.y - p.y, this.input.aim.x - p.x);
+        this.emitLocal({ kind: 'cast', slot: i, template: def?.template || null, def: this.netDef(def), aim: { x: this.input.aim.x, y: this.input.aim.y }, power: def?.power || 0, seed });
+    },
+
+    relicDef() {
+        if (typeof ActionSkills === 'undefined' || typeof ActionSkills.relicSkill !== 'function' || typeof ActionSkills.relics !== 'function') return null;
+        try {
+            const name = state.actionSkills?.relic;
+            const item = name ? (ActionSkills.relics() || []).find(it => it && it.name === name) : null;
+            return item ? ActionSkills.relicSkill(item) : null;
+        } catch (err) { return null; }
+    },
+
+    playerRelic() {
+        const p = this.player;
+        if (typeof ActionSkills === 'undefined' || typeof ActionSkills.castRelic !== 'function') return false;
+        const def = this.relicDef();
+        let ok = false;
+        try { ok = ActionSkills.castRelic(this.ctx); } catch (err) { console.warn(err); }
+        if (!ok) return false;
+        if (p.lockState !== 'cast' || this.now >= p.lockUntil) this.setAction(p, 'cast', 320, def?.type || null);
+        this.emitLocal({ kind: 'relic', template: def?.template || null, def: this.netDef(def), aim: { x: this.input.aim.x, y: this.input.aim.y }, power: def?.power || 0, seed: Math.floor(Math.random() * 1e9) });
+        return true;
+    },
+
+    relicData() {
+        if (typeof ActionSkills === 'undefined' || typeof ActionSkills.relicHud !== 'function') return null;
+        try { return ActionSkills.relicHud(this.ctx) || null; } catch (err) { console.warn(err); return null; }
     },
 
     fallbackSkill(i) {
@@ -796,6 +1096,7 @@ const ActionArena = {
         if (ACTION_MOVE_KEYS[code]) this.input.keys.add(code);
         else if (code === 'ShiftLeft' || code === 'ShiftRight' || code === 'Space') { if (!ev.repeat) this.input.queue.push('dodge'); }
         else if (code === 'KeyF') { if (!ev.repeat) this.input.queue.push('parry'); }
+        else if (code === 'KeyR') { if (!ev.repeat) this.input.queue.push('relic'); }
         else if (/^(Digit|Numpad)[1-5]$/.test(code)) { if (!ev.repeat) this.input.queue.push(`skill:${Number(code.slice(-1)) - 1}`); }
         else if (code === 'Escape') this.input.queue.push('flee');
         else handled = false;
@@ -805,7 +1106,11 @@ const ActionArena = {
 
     hitSlot(pt) {
         const slot = this.hudSlots.find(s => pt.x >= s.x && pt.x <= s.x + s.w && pt.y >= s.y && pt.y <= s.y + s.h);
-        return slot ? slot.index : -1;
+        return slot ? slot.action : null;
+    },
+
+    touchLayout() {
+        return this.viewW === ACTION_W && this.viewH === ACTION_H ? ACTION_TOUCH : actionTouchLayout(this.viewW, this.viewH);
     },
 
     onPointerDown(ev) {
@@ -815,14 +1120,15 @@ const ActionArena = {
         try { this.canvas.setPointerCapture(ev.pointerId); } catch (err) { }
         ev.preventDefault();
         const slot = this.hitSlot(pt);
-        if (slot >= 0) { inp.queue.push(`skill:${slot}`); return; }
+        if (slot) { inp.queue.push(slot); return; }
         if (inp.touch && ev.pointerType !== 'mouse') {
-            const T = ACTION_TOUCH;
+            const T = this.touchLayout();
             const near = b => Math.hypot(pt.x - b.x, pt.y - b.y) <= b.r * 1.25;
             if (near(T.attack)) { inp.attackId = ev.pointerId; inp.attackHeld = true; return; }
             if (near(T.dodge)) { inp.queue.push('dodge'); return; }
             if (near(T.parry)) { inp.queue.push('parry'); return; }
-            if (pt.x < ACTION_W / 2) { inp.stickId = ev.pointerId; this.updateStick(pt); return; }
+            if (near(T.relic)) { inp.queue.push('relic'); return; }
+            if (pt.x < this.viewW / 2) { inp.stickId = ev.pointerId; this.updateStick(pt); return; }
             inp.attackId = ev.pointerId;
             inp.attackHeld = true;
             return;
@@ -847,7 +1153,7 @@ const ActionArena = {
     },
 
     updateStick(pt) {
-        const s = ACTION_TOUCH.stick;
+        const s = this.touchLayout().stick;
         let dx = (pt.x - s.x) / s.r, dy = (pt.y - s.y) / s.r;
         const len = Math.hypot(dx, dy);
         if (len > 1) { dx /= len; dy /= len; }
@@ -953,7 +1259,7 @@ const ActionArena = {
         g.ellipse(e.x, e.y + e.r * 0.8, e.r * 1.1, e.r * 0.4, 0, 0, Math.PI * 2);
         g.fill();
         const img = this.unitImage(e);
-        const bob = e.state === 'move' ? Math.sin(e.anim.t * 14) * 2 : Math.sin(now / 400) * 1;
+        const bob = e.state === 'run' || e.state === 'walk' ? Math.sin(e.anim.t * 14) * 2 : Math.sin(now / 400) * 1;
         const shake = e.state === 'stagger' ? Math.sin(now / 25) * 3 : 0;
         if (img) {
             const h = e.r * 3.2, w = h * 0.74;
@@ -1070,28 +1376,9 @@ const ActionArena = {
     drawHud(g, now) {
         const P = ACTION_PALETTE;
         const p = this.player;
+        const VW = this.viewW, VH = this.viewH;
         g.textBaseline = 'middle';
-        const seconds = Math.floor((now - this.startAt) / 1000);
-        g.font = '13px serif';
-        g.textAlign = 'left';
-        g.fillStyle = P.dim;
-        g.fillText(`⏱ ${Math.floor(seconds / 60)}:${String(seconds % 60).padStart(2, '0')} · Địch còn ${this.livingFoes().length}/${this.foes.length}`, 150, 26);
-
-        const boss = this.foes.find(f => f.boss && f.state !== 'dead') || this.foes.find(f => f.boss);
-        if (boss) {
-            const w = 460, x = (ACTION_W - w) / 2, y = 34;
-            g.textAlign = 'center';
-            g.font = '14px serif';
-            g.fillStyle = P.text;
-            g.fillText(boss.name, ACTION_W / 2, 18);
-            g.fillStyle = 'rgba(0,0,0,.6)';
-            g.fillRect(x - 1, y - 1, w + 2, 8);
-            g.fillStyle = P.boss;
-            g.fillRect(x, y, w * Math.max(0, boss.hp / boss.maxHp), 6);
-            g.font = '11px serif';
-            g.fillStyle = P.dim;
-            g.fillText(`${actionFmt(Math.ceil(boss.hp))}/${actionFmt(boss.maxHp)}`, ACTION_W / 2, y + 16);
-        }
+        this.drawHudTop(g, now);
         this.drawMinimap(g);
         this.drawPanel(g, now, p);
         if (now - this.startAt < ACTION_HINT_MS) {
@@ -1099,27 +1386,63 @@ const ActionArena = {
             g.textAlign = 'center';
             g.font = '13px serif';
             g.fillStyle = P.dim;
-            g.fillText(this.input.touch ? 'Cần trái di chuyển · Nút phải đánh, né, đỡ · Chạm ô để dùng kỹ năng'
-                : 'WASD di chuyển · Chuột phải đánh · Shift né · F đỡ · 1-5 kỹ năng · Esc rút lui', ACTION_W / 2, ACTION_H - 182);
+            g.fillText(this.hintText(), VW / 2, VH - 182);
             g.globalAlpha = 1;
         }
         if (this.msg && now < this.msg.until) {
             g.textAlign = 'center';
             g.font = '14px serif';
             g.fillStyle = '#c9a77a';
-            g.fillText(this.msg.text, ACTION_W / 2, ACTION_H - 200);
+            g.fillText(this.msg.text, VW / 2, VH - 200);
         }
         if (this.endResult) {
             g.textAlign = 'center';
             g.font = '34px serif';
             g.fillStyle = this.endResult === 'win' ? P.gold : P.hp;
-            g.fillText(this.endResult === 'win' ? 'Đắc Thắng' : 'Bại Trận', ACTION_W / 2, ACTION_H / 2 - 60);
+            g.fillText(this.endResult === 'win' ? 'Đắc Thắng' : 'Bại Trận', VW / 2, VH / 2 - 60);
         }
         if (this.input.touch) this.drawTouch(g);
     },
 
+    hintText() {
+        return this.input.touch ? 'Cần trái di chuyển · Nút phải đánh, né, đỡ · Chạm ô để dùng kỹ năng'
+            : 'WASD di chuyển · Chuột phải đánh · Shift né · F đỡ · 1-5 kỹ năng · R thánh bảo · Esc rút lui';
+    },
+
+    drawHudTop(g, now) {
+        const P = ACTION_PALETTE;
+        const seconds = Math.floor((now - this.startAt) / 1000);
+        g.font = '13px serif';
+        g.textAlign = 'left';
+        g.fillStyle = P.dim;
+        g.fillText(`⏱ ${Math.floor(seconds / 60)}:${String(seconds % 60).padStart(2, '0')} · Địch còn ${this.livingFoes().length}/${this.foes.length}`, 150, 26);
+
+        const boss = this.foes.find(f => f.boss && f.state !== 'dead') || this.foes.find(f => f.boss);
+        if (boss) this.drawBossBar(g, boss);
+    },
+
+    drawBossBar(g, boss) {
+        const P = ACTION_PALETTE;
+        const w = 460, x = (this.viewW - w) / 2, y = 34;
+        g.textAlign = 'center';
+        g.font = '14px serif';
+        g.fillStyle = P.text;
+        g.fillText(boss.name, this.viewW / 2, 18);
+        const t = this.easeTrack('boss', boss, Math.max(0, boss.hp));
+        const max = Math.max(1, boss.maxHp);
+        g.fillStyle = 'rgba(0,0,0,.6)';
+        g.fillRect(x - 1, y - 1, w + 2, 8);
+        g.fillStyle = 'rgba(240,232,214,.7)';
+        g.fillRect(x, y, w * Math.max(0, Math.min(1, t.trail / max)), 6);
+        g.fillStyle = P.boss;
+        g.fillRect(x, y, w * Math.max(0, Math.min(1, t.shown / max)), 6);
+        g.font = '11px serif';
+        g.fillStyle = P.dim;
+        g.fillText(`${actionFmt(Math.ceil(boss.hp))}/${actionFmt(boss.maxHp)}`, this.viewW / 2, y + 16);
+    },
+
     drawMinimap(g) {
-        const w = 150, h = 84, x = ACTION_W - w - 12, y = 12;
+        const w = 150, h = 84, x = this.viewW - w - 12, y = 12;
         g.fillStyle = 'rgba(14,12,10,.72)';
         g.fillRect(x, y, w, h);
         g.strokeStyle = ACTION_PALETTE.frameEdge;
@@ -1138,12 +1461,17 @@ const ActionArena = {
         dot(this.player, ACTION_PALETTE.player, 3.5);
     },
 
-    drawBar(g, x, y, w, h, value, max, color, back, label) {
+    drawBar(g, x, y, w, h, value, max, color, back, label, shown = value, trail = null) {
         const P = ACTION_PALETTE;
+        const frac = v => Math.max(0, Math.min(1, v / Math.max(1, max)));
         g.fillStyle = back;
         g.fillRect(x, y, w, h);
+        if (trail != null && trail > shown) {
+            g.fillStyle = 'rgba(240,232,214,.75)';
+            g.fillRect(x, y, w * frac(trail), h);
+        }
         g.fillStyle = color;
-        g.fillRect(x, y, w * Math.max(0, Math.min(1, value / Math.max(1, max))), h);
+        g.fillRect(x, y, w * frac(shown), h);
         g.strokeStyle = 'rgba(0,0,0,.6)';
         g.strokeRect(x + 0.5, y + 0.5, w - 1, h - 1);
         g.font = '11px serif';
@@ -1152,6 +1480,27 @@ const ActionArena = {
         g.fillText(label, x + 6, y + h / 2 + 0.5);
         g.textAlign = 'right';
         g.fillText(`${actionFmt(Math.ceil(value))}/${actionFmt(max)}`, x + w - 6, y + h / 2 + 0.5);
+    },
+
+    /* Thanh trượt dần tới giá trị mới; máu mất để lại vệt trắng một lúc rồi mới rút */
+    easeTrack(key, unit, value) {
+        this.ease = this.ease || {};
+        const real = actionNow();
+        let t = this.ease[key];
+        if (!t || t.unit !== unit) t = this.ease[key] = { unit, shown: value, trail: value, last: value, hitAt: 0, at: real };
+        const dt = Math.min(0.1, (real - t.at) / 1000);
+        t.at = real;
+        t.shown += (value - t.shown) * (1 - Math.exp(-dt * ACTION_HUD_EASE));
+        if (value < t.last) t.hitAt = real;
+        t.last = value;
+        if (value >= t.trail) t.trail = value;
+        else if (real - t.hitAt > ACTION_TRAIL_DELAY_MS) t.trail += (value - t.trail) * (1 - Math.exp(-dt * ACTION_TRAIL_EASE));
+        return t;
+    },
+
+    easeBars(p) {
+        const hp = this.easeTrack('hp', p, p.hp);
+        return { hp: hp.shown, trail: hp.trail, qi: this.easeTrack('qi', p, p.qi).shown, st: this.easeTrack('st', p, p.stamina).shown };
     },
 
     drawCooldown(g, cx, cy, r, frac) {
@@ -1166,7 +1515,8 @@ const ActionArena = {
 
     drawPanel(g, now, p) {
         const P = ACTION_PALETTE;
-        const w = 560, h = 156, x = (ACTION_W - w) / 2, y = ACTION_H - h - 8;
+        const w = 560, h = 156, x = (this.viewW - w) / 2, y = this.viewH - h - 8;
+        this.panelRect = { x, y, w, h };
         g.fillStyle = P.frame;
         g.fillRect(x, y, w, h);
         g.strokeStyle = P.frameEdge;
@@ -1184,13 +1534,14 @@ const ActionArena = {
             g.fill();
         });
         const bx = x + 20, bw = w - 120;
-        this.drawBar(g, bx, y + 16, bw, 14, p.hp, p.maxHp, P.hp, P.hpBack, 'Sinh lực');
+        const ease = this.easeBars(p);
+        this.drawBar(g, bx, y + 16, bw, 14, p.hp, p.maxHp, P.hp, P.hpBack, 'Sinh lực', ease.hp, ease.trail);
         if (p.shield > 0) {
             g.fillStyle = 'rgba(184,176,143,.45)';
             g.fillRect(bx, y + 16, bw * Math.min(1, p.shield / p.maxHp), 3);
         }
-        this.drawBar(g, bx, y + 34, bw, 12, p.qi, p.qiMax, P.qi, P.qiBack, 'Linh lực');
-        this.drawBar(g, bx, y + 50, bw, 12, p.stamina, p.staminaMax, P.stamina, P.staminaBack, 'Thể lực');
+        this.drawBar(g, bx, y + 34, bw, 12, p.qi, p.qiMax, P.qi, P.qiBack, 'Linh lực', ease.qi);
+        this.drawBar(g, bx, y + 50, bw, 12, p.stamina, p.staminaMax, P.stamina, P.staminaBack, 'Thể lực', ease.st);
 
         const pip = (cx, cy, label, cdKey, total) => {
             g.fillStyle = '#1d1915';
@@ -1214,7 +1565,7 @@ const ActionArena = {
         let sx = x + 20;
         const sy = y + 76;
         hud.active.forEach((s, i) => {
-            const qi = s.qi ?? this.slotSkill(i)?.qi ?? 0;
+            const qi = s.qi ?? (typeof ActionSkills !== 'undefined' && typeof ActionSkills.qiCost === 'function' ? ActionSkills.qiCost(i) : 0) ?? 0;
             g.fillStyle = s.locked ? '#141210' : '#1f1b16';
             g.fillRect(sx, sy, size, size);
             g.strokeStyle = s.locked ? '#3a3229' : P.frameEdge;
@@ -1247,10 +1598,11 @@ const ActionArena = {
             g.font = '10px serif';
             g.fillStyle = P.gold;
             g.fillText(String(s.key ?? i + 1), sx + 7, sy + 7.5);
-            if (!s.locked) this.hudSlots.push({ x: sx, y: sy, w: size, h: size, index: i });
+            if (!s.locked) this.hudSlots.push({ x: sx, y: sy, w: size, h: size, index: i, action: `skill:${i}` });
             sx += size + gap;
         });
-        sx += 14;
+        this.drawRelicSlot(g, sx - gap + 6, sy, size);
+        sx += size + 6 + 14 - gap;
         for (let i = 0; i < ACTION_PASSIVE_COUNT; i++) {
             const s = hud.passive[i];
             const cx = sx + 20, cy = sy + size / 2;
@@ -1275,8 +1627,56 @@ const ActionArena = {
         }
     },
 
+    drawRelicSlot(g, sx, sy, size) {
+        const P = ACTION_PALETTE;
+        const raw = this.relicData();
+        const r = raw && !raw.empty ? raw : null;
+        const usable = !!(r && r.usable && (r.charges ?? 1) > 0);
+        g.fillStyle = usable ? '#2a1f16' : '#141210';
+        g.fillRect(sx, sy, size, size);
+        g.strokeStyle = usable ? P.gold : '#3a3229';
+        g.lineWidth = usable ? 1.5 : 1;
+        g.strokeRect(sx + 0.5, sy + 0.5, size - 1, size - 1);
+        g.lineWidth = 1;
+        g.textAlign = 'center';
+        if (r) {
+            g.globalAlpha = usable ? 1 : 0.35;
+            g.font = '24px serif';
+            g.fillStyle = P.text;
+            g.fillText(r.icon || '✴', sx + size / 2, sy + size / 2 + 1);
+            g.globalAlpha = 1;
+            const total = r.cdTotal || 0;
+            if (r.cdLeft > 0 && total > 0) {
+                g.fillStyle = P.cooldown;
+                g.fillRect(sx, sy, size, size * Math.min(1, r.cdLeft / total));
+                g.font = '13px serif';
+                g.fillStyle = P.text;
+                g.fillText(r.cdLeft >= 1 ? String(Math.ceil(r.cdLeft)) : r.cdLeft.toFixed(1), sx + size / 2, sy + size / 2 + 1);
+            }
+            if (!usable) {
+                g.fillStyle = 'rgba(20,18,16,.55)';
+                g.fillRect(sx, sy, size, size);
+            }
+            g.fillStyle = '#0c0a08';
+            g.fillRect(sx + size - 16, sy + size - 14, 16, 14);
+            g.font = '10px serif';
+            g.fillStyle = usable ? P.gold : P.dim;
+            g.fillText(String(r.charges ?? 0), sx + size - 8, sy + size - 6.5);
+            this.hudSlots.push({ x: sx, y: sy, w: size, h: size, index: 'relic', action: 'relic' });
+        } else {
+            g.font = '12px serif';
+            g.fillStyle = '#4a4036';
+            g.fillText('—', sx + size / 2, sy + size / 2 + 1);
+        }
+        g.fillStyle = '#0c0a08';
+        g.fillRect(sx, sy, 14, 14);
+        g.font = '10px serif';
+        g.fillStyle = P.gold;
+        g.fillText('R', sx + 7, sy + 7.5);
+    },
+
     drawTouch(g) {
-        const T = ACTION_TOUCH;
+        const T = this.touchLayout();
         const ring = (b, label, alpha = 0.35) => {
             g.fillStyle = `rgba(30,26,22,${alpha})`;
             g.beginPath();
@@ -1297,6 +1697,8 @@ const ActionArena = {
         ring(T.attack, 'Đánh');
         ring(T.dodge, 'Né');
         ring(T.parry, 'Đỡ');
+        const relic = this.relicData();
+        if (relic && !relic.empty) ring(T.relic, 'R');
     }
 };
 
@@ -1307,13 +1709,15 @@ function actionBattleFromEnemy(enemy, opts = {}) {
     if (enemy.isPvP && !opts.pvp) return false;
     if (ActionArena.running) return false;
     if (window.__boardBattle && window.__boardBattle.running) return false;
+    if (!opts.pvp && !opts.instance && typeof actionFieldTakeEnemy === 'function' && actionFieldTakeEnemy(enemy)) return true;
     state.currentEnemy = enemy;
     window._battleActive = true;
     if (window.stopAutoTrainingHard) window.stopAutoTrainingHard();
     if (typeof ensureBoardState === 'function') ensureBoardState();
 
+    const remote = !!(opts.pvp && opts.remote);
     const base = actionPlayerCombatant();
-    const allyBases = enemy.duel ? [] : actionAllyCombatants(base);
+    const allyBases = enemy.duel || remote ? [] : actionAllyCombatants(base);
     const members = typeof enemyPackMembers === 'function' ? enemyPackMembers(enemy) : [enemy, ...(enemy.escorts || [])];
     const foeBases = members.map(m => (typeof lbBuildEnemyCombatant === 'function' ? lbBuildEnemyCombatant(m) : null));
     let ownBond = null;
@@ -1323,10 +1727,11 @@ function actionBattleFromEnemy(enemy, opts = {}) {
     }
     const player = actionPlayerEntity(base);
     const allies = allyBases.map(actionAllyEntity);
-    const foes = members.map((m, i) => actionFoeEntity(m, foeBases[i]));
+    const foes = members.map((m, i) => actionFoeEntity(m, foeBases[i], { remote: remote && i === 0 }));
     const started = ActionArena.start({ player, allies, foes, enemy, onEnd: (result, summary) => (opts.pvp ? actionFinishPvp(result, summary) : actionFinishBattle(enemy, result, summary)) });
     if (!started) { window._battleActive = !!state.currentEnemy; return false; }
     ActionArena.pvp = !!opts.pvp;
+    ActionArena.remotePvp = remote;
     if (typeof syncBattleOverlay === 'function') syncBattleOverlay();
     if (typeof log === 'function') {
         log(`⚔️ Khai chiến: ${1 + allies.length} đấu ${foes.length}!`);
@@ -1338,12 +1743,18 @@ function actionBattleFromEnemy(enemy, opts = {}) {
 }
 
 /* PvP: mỗi bên đấu hóa thân của bên kia, ai xong trước báo kết quả cho cả hai */
-function actionPvpBattle(enemy) {
-    return actionBattleFromEnemy(enemy, { pvp: true });
+function actionPvpBattle(enemy, opts = {}) {
+    return actionBattleFromEnemy(enemy, Object.assign({}, opts, { pvp: true }));
+}
+
+function actionRemoteFoe() {
+    return ActionArena.running ? (ActionArena.foes || []).find(f => f.remote) || null : null;
 }
 
 function actionFinishPvp(result, summary) {
+    if (typeof pvpNetArenaEnd === 'function' && pvpNetArenaEnd(result, summary)) return;
     ActionArena.pvp = false;
+    ActionArena.remotePvp = false;
     window._battleActive = false;
     if (summary?.timeout) {
         const foe = summary.foes[0];
@@ -1392,6 +1803,7 @@ function actionFinishBattle(enemy, result, summary) {
         if (typeof log === 'function') log('🔥 Khí huyết sôi trào — HP hồi phục toàn phần sau chiến thắng!');
         const elite = enemy && enemy.tier && enemy.tier !== 'Thường';
         if (Math.random() < (elite ? 0.6 : 0.1) && typeof showActionRewardChoice === 'function') showActionRewardChoice('Chiến thắng');
+        else if (Math.random() < 0.15 && typeof grantGemDrop === 'function') grantGemDrop({ source: 'Chiến thắng' });
     } else {
         if (enemy) window.__lastDeathInfo = { enemyName: enemy.name || 'Kẻ thù không rõ', killMethod: 'Giao chiến' };
         state.currentEnemy = null;
@@ -1403,5 +1815,5 @@ function actionFinishBattle(enemy, result, summary) {
     if (typeof renderAll === 'function') renderAll();
 }
 
-if (typeof window !== 'undefined') Object.assign(window, { ActionArena, actionBattleFromEnemy, actionFinishBattle, actionTimeToKill, ACTION_BALANCE });
+if (typeof window !== 'undefined') Object.assign(window, { ActionArena, actionBattleFromEnemy, actionFinishBattle, actionPvpBattle, actionFinishPvp, actionRemoteFoe, actionTimeToKill, actionTouchLayout, ACTION_BALANCE });
 if (typeof module !== 'undefined' && module.exports) module.exports = { ACTION_BALANCE, actionTimeToKill };

@@ -251,7 +251,7 @@ function lbIsMaxed(item) { return lbGradeOf(item) >= LB_MAX_GRADE && lbLevelOf(i
 // combat power multiplier from grade + level (kẻ địch dùng flatPower, đã tính sẵn trong HP của chúng)
 function lbPowerScale(item) {
     if (item.flatPower) return 1;
-    return LB_GRADE_POWER[lbGradeOf(item)] * (1 + (lbLevelOf(item) - 1) / (LB_MAX_LEVEL - 1) * LB_MASTERY_POWER);
+    return LB_GRADE_POWER[lbGradeOf(item)] * (1 + (lbLevelOf(item) - 1) / (LB_MAX_LEVEL - 1) * LB_MASTERY_POWER) * (item.huVo ? HU_VO_LB_POWER : 1);
 }
 // gentler scale for durations (freeze / stun)
 function lbDurScale(item) {
@@ -334,7 +334,100 @@ function lbEffectIcons(item) {
     return lbEffectList(item).map(e => LB_ACTIONS[e.action] ? LB_ACTIONS[e.action].icon : '❔').join('');
 }
 function lbDefOf(item) {
+    if (item && item.huVoFrom && LINH_BAO_MAP[item.huVoFrom]) return LINH_BAO_MAP[item.huVoFrom];
     return LINH_BAO_MAP[item.linhBaoId || item.id] || item;
+}
+
+/* ---------- dòng phụ của linh bảo ---------- */
+function lbAffixList(item) {
+    const grade = lbGradeOf(item);
+    return (item && Array.isArray(item.affixes) ? item.affixes : []).filter(a => GEAR_SUBS[a.kind]).map(a => ({
+        kind: a.kind, tier: a.tier, label: GEAR_SUBS[a.kind].label, value: lbAffixValue(a, grade, !!item.huVo),
+        tierName: item.huVo ? 'Hư Vô' : (LB_AFFIX_TIERS[a.tier] || LB_AFFIX_TIERS[0]).name,
+        color: item.huVo ? '#b388ff' : (LB_AFFIX_TIERS[a.tier] || LB_AFFIX_TIERS[0]).color
+    }));
+}
+
+function lbSpecialList(item) {
+    return (item && Array.isArray(item.huVoSpecials) ? item.huVoSpecials : []).filter(x => HU_VO_SPECIALS[x.kind])
+        .map(x => ({ kind: x.kind, value: x.value, label: HU_VO_SPECIALS[x.kind].label, desc: HU_VO_SPECIALS[x.kind].desc }));
+}
+
+function lbBoardItemsQuiet() {
+    const inv = state.inventory || [];
+    return state.board.filter(Boolean).map(uid => inv.find(it => it && it.uid === uid && it.type === 'linhbao')).filter(Boolean);
+}
+
+function lbAffixTotals() {
+    const totals = {};
+    if (typeof state === 'undefined' || !state || !Array.isArray(state.board)) return totals;
+    lbBoardItemsQuiet().forEach(it => lbAffixList(it).forEach(a => { totals[a.kind] = (totals[a.kind] || 0) + a.value; }));
+    return totals;
+}
+
+function lbSpecialTotals() {
+    const totals = {};
+    Object.keys(HU_VO_SPECIALS).forEach(k => { totals[k] = 0; });
+    if (typeof state === 'undefined' || !state || !Array.isArray(state.board)) return totals;
+    lbBoardItemsQuiet().forEach(it => lbSpecialList(it).forEach(x => { totals[x.kind] += x.value; }));
+    Object.keys(totals).forEach(k => { totals[k] = Math.min(HU_VO_SPECIALS[k].cap, totals[k]); });
+    return totals;
+}
+
+function lbAffixText(item) {
+    const rows = lbAffixList(item).map(a => `${a.label} +${statPctText(a.value)} (${a.tierName})`);
+    lbSpecialList(item).forEach(x => rows.push(`✦ ${x.label} ${statPctText(x.value)}`));
+    return rows;
+}
+
+function lbAffixHTML(item) {
+    const rows = lbAffixList(item).map(a => `<div style="color:${a.color}">◆ ${a.label} +${statPctText(a.value)} <span style="opacity:.7">· ${a.tierName}</span></div>`);
+    lbSpecialList(item).forEach(x => rows.push(`<div style="color:#d6b8ff">✦ ${x.label} ${statPctText(x.value)} <span style="opacity:.7">· ${x.desc}</span></div>`));
+    return rows.join('');
+}
+
+function lbDmgTypeOf(item) {
+    const base = item ? lbDefOf(item) : null;
+    if (item && DMG_TYPES[item.dmgType]) return item.dmgType;
+    if (base && DMG_TYPES[base.dmgType]) return base.dmgType;
+    if (base && base.path && DAO_PATHS[base.path]) return DAO_PATHS[base.path].dmg;
+    return null;
+}
+
+/* Hư Vô công pháp: kế thừa chỉ số, mẫu chiêu và dòng phụ của món bị thay, mọi dòng lên mức cao nhất, thêm 1–2 dòng đặc biệt */
+function lbHuVoForge(item, from = null) {
+    if (!item) return item;
+    if (from && from.type === 'linhbao') {
+        const fromId = from.huVoFrom || from.linhBaoId || from.id;
+        Object.assign(item, {
+            name: `Hư Vô · ${String(from.name || '').replace(/^Hư Vô · /, '')}`,
+            huVoFrom: LINH_BAO_MAP[fromId] ? fromId : null,
+            element: from.element || item.element,
+            cooldown: from.cooldown || item.cooldown,
+            effects: JSON.parse(JSON.stringify(lbEffectList(from))),
+            desc: from.desc || item.desc
+        });
+        if (from.dmgType) item.dmgType = from.dmgType;
+        if (from.lockTemplate) item.lockTemplate = { ...from.lockTemplate };
+        else if (typeof actionLbTemplates === 'function') item.lockTemplate = actionLbTemplates(from);
+    }
+    const keep = (from && Array.isArray(from.affixes) ? from.affixes : Array.isArray(item.affixes) ? item.affixes : []).map(a => a.kind);
+    item.huVo = true;
+    item.grade = LB_MAX_GRADE;
+    item.level = LB_MAX_LEVEL;
+    item.affixes = rollLbAffixes(LB_MAX_GRADE, true, keep, Math.max(HU_VO_AFFIX_COUNT, keep.length));
+    if (!Array.isArray(item.huVoSpecials) || !item.huVoSpecials.length) item.huVoSpecials = rollHuVoSpecials();
+    item.huVoForged = true;
+    return item;
+}
+
+function lbMigrateAffixes(it) {
+    if (it.linhBaoId === HU_VO_LB) {
+        if (!it.huVoForged) lbHuVoForge(it);
+        return;
+    }
+    if (!Array.isArray(it.affixes)) it.affixes = rollLbAffixes(lbGradeOf(it));
+    else if (it.affixes.length < lbAffixCount(lbGradeOf(it))) it.affixes = it.affixes.concat(rollLbAffixes(lbGradeOf(it), false, [], lbAffixCount(lbGradeOf(it))).filter(a => !it.affixes.some(b => b.kind === a.kind))).slice(0, lbAffixCount(lbGradeOf(it)));
 }
 function lbIsAoe(item) { return lbDefOf(item).target === 'aoe'; }
 function lbPathOf(item) { return lbDefOf(item).path || null; }
@@ -499,6 +592,7 @@ function getGemIcon(gemKind) {
 // ==================== ENHANCED DISPLAY FORMAT ====================
 // Enhanced grade label showing max level instead of current level
 function lbGradeLabelEnhanced(item) {
+    if (item && item.huVo) return `<span style="color:#b388ff;text-shadow:0 0 8px #b388ff">🌌 Hư Vô Pháp ${lbMaxLevelFor()}%</span>`;
     const g = lbGradeOf(item);
     const icon = LB_GRADE_ICONS[g] || '';
     const name = LB_GRADE_NAMES[g] || `Giai ${g}`;
@@ -514,6 +608,7 @@ if (typeof window !== 'undefined') window.getLinhBaoGemEffectInfo = getLinhBaoGe
 if (typeof window !== 'undefined') window.lbGradeLabelEnhanced = lbGradeLabelEnhanced;
 
 function lbGradeLabel(item) {
+    if (item && item.huVo) return `<span style="color:#b388ff;text-shadow:0 0 8px #b388ff">🌌 Hư Vô Pháp · Thành thạo ${Math.floor(lbLevelOf(item))}%</span>`;
     const g = lbGradeOf(item);
     const icon = LB_GRADE_ICONS[g] || '';
     const name = LB_GRADE_NAMES[g] || `Giai ${g}`;
@@ -524,6 +619,7 @@ function lbGradeLabel(item) {
     return `<span style="color:${col};${glowStyle}">${icon} ${name} · Thành thạo ${Math.floor(lvl)}%</span>`;
 }
 function lbGradePlain(item) {
+    if (item && item.huVo) return `🌌 Hư Vô Pháp · Thành thạo ${lbMasteryPct(item)}%`;
     const g = lbGradeOf(item);
     const icon = LB_GRADE_ICONS[g] || '';
     const name = LB_GRADE_NAMES[g] || `Giai ${g}`;
@@ -540,7 +636,7 @@ function lbGemIcons(item) {
     return s;
 }
 if (typeof window !== 'undefined') {
-    Object.assign(window, { lbGradeOf, lbLevelOf, lbMaxLevelFor, lbIsMaxed, lbEffCooldown, lbGradeLabel, lbGradePlain, lbEffectIcons, lbEffectSummary, lbItemIcon, lbSockets, lbGemMods, lbGemIcons });
+    Object.assign(window, { lbAffixList, lbSpecialList, lbAffixTotals, lbSpecialTotals, lbAffixText, lbAffixHTML, lbDmgTypeOf, lbHuVoForge, lbGradeOf, lbLevelOf, lbMaxLevelFor, lbIsMaxed, lbEffCooldown, lbGradeLabel, lbGradePlain, lbEffectIcons, lbEffectSummary, lbItemIcon, lbSockets, lbGemMods, lbGemIcons });
 }
 
 /* ---------- item / board state helpers ---------- */
@@ -564,6 +660,7 @@ function makeLinhBao(id, grade = 0, level = 1) {
         gems: [],
         cost: base.cost, desc: base.desc
     };
+    it.affixes = rollLbAffixes(it.grade);
     ensureItemUid(it);
     return it;
 }
@@ -585,6 +682,7 @@ function ensureBoardState() {
                 it.mastery = true;
             }
             if (!Array.isArray(it.gems)) it.gems = [];
+            lbMigrateAffixes(it);
         }
         if (it && it.type === 'gem') ensureItemUid(it);
     });
@@ -609,7 +707,7 @@ function placeOnBoard(inventoryIndex) {
     ensureItemUid(it);
     if (state.board.includes(it.uid)) { log(`⚠️ ${it.name} đã ở trên trận.`); return; }
     const slot = state.board.indexOf(null);
-    if (slot < 0) { log('⚠️ Trận pháp đã đầy (6 ô). Gỡ bớt linh bảo trước.'); return; }
+    if (slot < 0) { log(`⚠️ Trận pháp đã đầy (${state.board.length} ô). Gỡ bớt linh bảo trước.`); return; }
     if (!canUseLinhBaoGrade(lbGradeOf(it))) { log(`⚠️ Cảnh giới chưa đủ để điều khiển ${LB_GRADE_NAMES[lbGradeOf(it)]}.`); return; }
     state.board[slot] = it.uid;
     log(`⚜️ Đặt ${it.name} vào ô ${slot + 1} của trận pháp.`);
@@ -632,7 +730,6 @@ if (typeof window !== 'undefined') window.removeFromBoard = removeFromBoard;
 
 /* ---------- reward drops (kỳ ngộ / Thánh Nhân) ---------- */
 function grantLinhBaoDrop(opts = {}) {
-    if (typeof grantActionScroll === 'function') return grantActionScroll(opts.source || 'Kỳ ngộ');
     if (typeof LINH_BAO === 'undefined' || typeof addItemToInventory !== 'function') return null;
     const realm = state.realmIndex || 0;
     let grade = lbClamp(Math.floor(realm / 5) + (opts.gradeBonus || 0), 0, LB_MAX_GRADE);
@@ -1206,6 +1303,16 @@ function lbBuildPlayerCombatant() {
     return c;
 }
 
+const LB_KIT_STATS = ['atkSpeed', 'moveSpeed', 'staminaRegen', 'qiRegen', 'cdr', 'physPen', 'magPen', 'physDmg', 'magDmg'];
+const LB_KIT_NUMBERS = ['physDef', 'magDef', 'physPen', 'magPen', 'physDmg', 'magDmg', 'crit', 'critMult', 'dodge', 'lifesteal', 'atkSpeed', 'moveSpeed', 'staminaRegen', 'qiRegen', 'cdr', 'trueDmg', 'chainHit', 'killRefund', 'qiFree', 'dmgReduce'];
+
+/* Chỉ số chiến đấu của người chơi: đồ + dòng phụ linh bảo + dòng Hư Vô, phòng ngự tách vật lý / phép */
+function lbPlayerDefSplit(totalDef) {
+    const base = typeof bodyStats === 'function' ? bodyStats().baseDef : (state.defense || 0);
+    const items = (state.inventory || []).filter(it => it && it.equipped && it.slot);
+    return defenseSplit(totalDef, base, items);
+}
+
 function lbApplyCombatKit(c) {
     lbApplyPathPassive(c);
     const subs = gearSubTotals();
@@ -1213,6 +1320,32 @@ function lbApplyCombatKit(c) {
     c.critMult = CRIT_BASE_MULT + subs.critDmg;
     c.dodge = subs.dodge;
     c.lifesteal = (c.lifesteal || 0) + subs.lifesteal;
+    LB_KIT_STATS.forEach(k => { c[k] = subs[k] || 0; });
+    Object.assign(c, lbSpecialTotals(), lbPlayerDefSplit(c.def));
+    c.dmgType = pathRole(c.path).dmg;
+}
+
+/* Bộ chỉ số gửi qua mạng: số âm, NaN hay vượt trần đều bị kẹp lại */
+function lbKitStats(c) {
+    const out = {};
+    LB_KIT_NUMBERS.forEach(k => { if (Number.isFinite(c[k])) out[k] = c[k]; });
+    out.dmgType = DMG_TYPES[c.dmgType] ? c.dmgType : 'phys';
+    return out;
+}
+
+function lbCleanKitStats(raw, def) {
+    if (!raw || typeof raw !== 'object') return null;
+    const out = {};
+    const capOf = k => GEAR_SUBS[k]?.cap ?? HU_VO_SPECIALS[k]?.cap ?? null;
+    LB_KIT_NUMBERS.forEach(k => {
+        const v = Number(raw[k]);
+        if (!Number.isFinite(v) || v < 0) return;
+        if (k === 'physDef' || k === 'magDef') out[k] = Math.min(v, Math.max(0, def || 0) * 2);
+        else if (k === 'critMult') out[k] = Math.min(v, CRIT_BASE_MULT + GEAR_SUBS.critDmg.cap);
+        else out[k] = Math.min(v, capOf(k) ?? 1);
+    });
+    out.dmgType = DMG_TYPES[raw.dmgType] ? raw.dmgType : 'phys';
+    return out;
 }
 
 /* Đồng đội: đệ tử của tông môn và hộ pháp thuê theo trận */
@@ -1270,10 +1403,13 @@ function lbBuildEnemyCombatant(enemy) {
         realmIndex: enemy.realmIndex || 0, realmStage: enemy.realmStage || 0, tier: enemy.tier || null, shownRealm: enemy.shownRealm, duel: enemy.duel,
         slots: defs.map(lbMakeSlot), ref: enemy, avatar: enemyAvatarSvg(enemy)
     });
+    Object.assign(c, foeDefenseSplit(c.def, enemy.kind || 'human', c.path), { dmgType: pathRole(c.path).dmg });
     if (enemy.duel) {
         c.rootRank = state.root?.rank || 0;
-        lbApplyCombatKit(c);
+        if (!enemy.kitStats) lbApplyCombatKit(c);
+        else lbApplyPathPassive(c);
     }
+    if (enemy.kitStats) Object.assign(c, enemy.kitStats);
     return c;
 }
 
@@ -1589,8 +1725,9 @@ function pvpSendKit() {
     pvpRelay('kit', {
         slots: boardItems().filter(Boolean).map(lb => ({ id: lb.linhBaoId || lb.id, grade: lbGradeOf(lb), level: lbLevelOf(lb) })),
         realmIndex: c.realmIndex, realmStage: c.realmStage, maxHp: c.maxHp, atk: c.atk, def: c.def,
-        dodge: c.dodge, path: c.path, rootRank: c.rootRank, elements: c.elements,
-        skills: (state.actionSkills?.active || []).filter(Boolean), look: typeof playerLook === 'function' ? playerLook() : null
+        dodge: c.dodge, path: c.path, rootRank: c.rootRank, elements: c.elements, stats: lbKitStats(c),
+        skills: typeof ActionSkills !== 'undefined' && ActionSkills.activeTemplates ? ActionSkills.activeTemplates() : [], look: typeof playerLook === 'function' ? playerLook() : null,
+        net: typeof pvpNetKitFlag === 'function' ? pvpNetKitFlag() : 0
     });
 }
 
@@ -1629,10 +1766,12 @@ function runPvpBoard(kit) {
         boardDefs: defs.length ? defs : [LB_DEFAULT_ATTACK]
     });
     if (Array.isArray(kit.elements) && kit.elements.length) enemy.elements = kit.elements.slice(0, 5);
+    enemy.kitStats = lbCleanKitStats(kit.stats, enemy.def);
     if (typeof actionPvpBattle === 'function') {
         enemy.duel = true;
         if (kit.look && typeof kit.look === 'object') enemy.look = kit.look;
         enemy.pvpSkills = (Array.isArray(kit.skills) ? kit.skills : []).filter(id => typeof ACTION_SKILL_MAP !== 'undefined' && ACTION_SKILL_MAP[id]).slice(0, 5);
+        if (typeof pvpNetStart === 'function' && pvpNetStart(enemy, kit)) return;
         if (actionPvpBattle(enemy)) return;
     }
     const player = lbBuildPlayerCombatant();
@@ -1696,6 +1835,7 @@ function pvpBoardLost() {
 
 function pvpStopBoard() {
     if (typeof ActionArena !== 'undefined' && ActionArena.running && ActionArena.pvp) ActionArena.forfeit();
+    if (typeof pvpNetStop === 'function') pvpNetStop();
     clearInterval(pvpSession.kitTimer);
     pvpSession.oppKit = null;
     pvpSession.legacy = false;
@@ -1859,6 +1999,14 @@ function renderBoardArena() {
     el.classList.remove('lb-active');
     if (state.currentEnemy?.isPvP && pvpSession.active) {
         el.innerHTML = lbPvpDuelHTML(state.currentEnemy);
+        return;
+    }
+    if (typeof actionSkillBarHTML === 'function') {
+        if (typeof actionUiRefresh === 'function') actionUiRefresh();
+        const enemyHint = state.currentEnemy && !state.currentEnemy.isPvP ? `<div class="small" style="margin-bottom:6px">Kẻ địch chờ giao chiến: <b>${state.currentEnemy.name}</b>.</div>` : '';
+        el.innerHTML = `<div class="lb-editor-head">🎴 Trận Pháp Bảo · thanh kỹ năng <span class="small">(ô 1-5 là phím 1-5, ô ◇ tự phát, R là Thánh bảo)</span></div>
+            ${enemyHint}${actionSkillBarHTML(true)}
+            <button class="mini-btn" onclick="openActionSkills()">📜 Mở bảng Kỹ năng để sắp trận</button>`;
         return;
     }
     ensureBoardState();

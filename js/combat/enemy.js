@@ -19,18 +19,20 @@ function randomHumanPath() {
 
 function buildEnemy({ name, realmIndex, realmStage = 0, tier = 'Thường', scale = 1, elements, rootRank, kind = 'human', look = null, boardSize = 3, path = null }) {
     const stats = enemyStatsFor(realmIndex, realmStage, tier, scale);
+    const foePath = path || KIND_PATHS[kind] || randomHumanPath();
     return {
         name,
         tier,
         kind,
         look,
         boardSize,
-        path: path || KIND_PATHS[kind] || randomHumanPath(),
+        path: foePath,
         realmIndex,
         realmStage,
         elements: elements && elements.length ? elements : randomHybridElements(realmIndex, false),
         rootRank: rootRank != null ? rootRank : rollEnemyRootRank(realmIndex),
-        ...stats
+        ...stats,
+        ...foeDefenseSplit(stats.def, kind, foePath)
     };
 }
 

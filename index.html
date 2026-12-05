@@ -5,11 +5,11 @@
     <meta charset="utf-8" />
     <meta name="viewport" content="width=device-width,initial-scale=1" />
     <title>Tu Tiên Hồng Hoang Chi Giới</title>
-    <link rel="stylesheet" href="style.css?v=20261205_143053_Ilsww8">
+    <link rel="stylesheet" href="style.css?v=20261205_155423_DlK0o5">
     <link href="https://fonts.googleapis.com/css2?family=Ma+Shan+Zheng&family=Noto+Serif:wght@400;600;700&display=swap" rel="stylesheet">
 </head>
 
-<body data-game-version="20261205_143053_Ilsww8">
+<body data-game-version="20261205_155423_DlK0o5">
     <div id="toastLayer" aria-live="polite"></div>
     <div id="confirmLayer"></div>
     <div class="app">
@@ -29,45 +29,65 @@
             <div id="introNarration"></div>
         </div>
 
-        <header>
-            <h1>Tu Tiên Hồng Hoang Chi Giới</h1>
-            <div class="small" id="gameVersion"></div>
-            <div class="controls">
-                <button id="saveBtn">Lưu</button>
-                <button id="loadBtn">Tải</button>
-                <button id="openLook">Ngoại hình</button>
-                <button onclick="openGuide()">❓ Hướng dẫn</button>
-                <button id="testBtn" style="display:none" onclick="toggleTestPanel()">🧪 Test</button>
-                <button id="clearStorage">Bắt đầu lại</button>
-            </div>
-        </header>
-
-        <div class="topline" id="statsTop"></div>
-        <div class="activity-bar" id="activityBar" role="status"></div>
-        <div class="panel test-panel" id="testPanel" style="display:none"></div>
-
-        <div class="grid">
+        <div id="gameField" class="game-field">
             <main class="stage">
                 <div class="panel panel-world">
-                    <div id="locationPanel"></div>
-                    <div id="worldViewTabs" class="filter-chips"></div>
                     <div id="sceneHost"></div>
-                    <div id="worldMap"></div>
                 </div>
             </main>
+        </div>
 
-            <aside class="side">
-                <nav class="side-tabs" id="sideTabs" aria-label="Bảng chức năng">
-                    <button data-tab="hero" onclick="setSideTab('hero')">🧙 Nhân vật</button>
-                    <button onclick="openActionSkills()">📜 Kỹ năng</button>
-                    <button data-tab="bag" onclick="setSideTab('bag')">🎒 Túi đồ</button>
-                    <button data-tab="quest" onclick="setSideTab('quest')">📜 Nhiệm vụ</button>
-                    <button data-tab="sect" onclick="setSideTab('sect')">⛩️ Tông môn</button>
-                    <button data-tab="friends" onclick="setSideTab('friends')">👥 Bạn bè</button>
-                    <button data-tab="log" class="side-tab-log" onclick="setSideTab('log')">📖 Nhật ký</button>
-                </nav>
+        <div id="hudLayer" class="hud-layer">
+            <div class="hud-top-left">
+                <div id="hudStatus" class="hud-status" role="button" tabindex="0" title="Nhân vật (C)"></div>
+                <div class="activity-bar" id="activityBar" role="status"></div>
+            </div>
+            <aside id="hudQuest" class="hud-quest" aria-label="Theo dõi nhiệm vụ"></aside>
+            <div id="hudChat" class="hud-chat">
+                <div id="hudFeed" class="hud-feed" aria-live="off"></div>
+                <div class="hud-chat-row">
+                    <button id="hudInteract" class="seal-btn" title="Tương tác (E)">E</button>
+                    <input id="hudChatInput" type="text" maxlength="120" placeholder="Nói với mọi người tại đây (Enter)" aria-label="Nói với mọi người tại đây">
+                </div>
+            </div>
+            <nav class="hud-menu" id="sideTabs" aria-label="Bảng chức năng">
+                <button data-tab="hero" data-win="hero" title="Nhân vật (C)"><span>人</span><kbd>C</kbd></button>
+                <button data-tab="bag" data-win="bag" title="Túi đồ (B)"><span>囊</span><kbd>B</kbd></button>
+                <button data-win="skills" title="Kỹ năng (K)"><span>技</span><kbd>K</kbd></button>
+                <button data-tab="quest" data-win="quest" title="Nhiệm vụ (J)"><span>任</span><kbd>J</kbd></button>
+                <button data-win="map" title="Thiên Hạ Đồ (M)"><span>圖</span><kbd>M</kbd></button>
+                <button data-win="loc" title="Khu vực (N)"><span>境</span><kbd>N</kbd></button>
+                <button data-tab="sect" data-win="sect" title="Tông môn (P)"><span>宗</span><kbd>P</kbd></button>
+                <button data-tab="friends" data-win="friends" title="Bạn bè (O)"><span>友</span><kbd>O</kbd></button>
+                <button data-tab="log" data-win="log" title="Nhật ký (L)"><span>錄</span><kbd>L</kbd></button>
+                <button data-win="system" class="hud-menu-sys" title="Hệ thống (Esc)"><span>☰</span><kbd>Esc</kbd></button>
+            </nav>
+        </div>
 
-                <div class="side-pane">
+        <div id="winLayer" class="win-layer">
+            <section class="ink-win" data-win="system" aria-label="Hệ thống">
+                <div class="win-head"><b>Hệ thống</b><button class="win-close" aria-label="Đóng">✕</button></div>
+                <div class="win-body">
+                    <header>
+                        <h1>Tu Tiên Hồng Hoang Chi Giới</h1>
+                        <div class="small" id="gameVersion"></div>
+                        <div class="controls">
+                            <button id="saveBtn">Lưu</button>
+                            <button id="loadBtn">Tải</button>
+                            <button id="openLook">Ngoại hình</button>
+                            <button onclick="openGuide()">❓ Hướng dẫn</button>
+                            <button id="testBtn" style="display:none" onclick="toggleTestPanel()">🧪 Test</button>
+                            <button id="clearStorage">Bắt đầu lại</button>
+                        </div>
+                    </header>
+                    <div class="win-keys small">C nhân vật · B/I túi đồ · K kỹ năng · J nhiệm vụ · M Thiên Hạ Đồ · N khu vực · P tông môn · O bạn bè · L nhật ký · Esc đóng cửa sổ</div>
+                </div>
+            </section>
+
+            <section class="ink-win" data-win="hero" aria-label="Nhân vật">
+                <div class="win-head"><b>Nhân vật · Chỉ số</b><button class="win-close" aria-label="Đóng">✕</button></div>
+                <div class="win-body">
+                    <div class="topline" id="statsTop"></div>
                     <div class="panel panel-hero" data-tab="hero">
                         <strong>Hình tượng & Trang bị</strong>
                         <div id="appearancePanel"></div>
@@ -77,20 +97,47 @@
                         <div id="realms"></div>
                         <div id="rootTable" class="small"></div>
                     </div>
-                    <div class="panel panel-combat" data-tab="board">
-                        <button id="runBtn" class="mini-btn" style="display:none">Chạy khỏi trận</button>
-                        <div id="battleInfo" class="small"></div>
-                        <div id="boardArena" class="board-arena"></div>
-                    </div>
+                </div>
+            </section>
+
+            <section class="ink-win ink-win-wide" data-win="bag" aria-label="Túi đồ">
+                <div class="win-head"><b>Túi đồ</b><button class="win-close" aria-label="Đóng">✕</button></div>
+                <div class="win-body side-pane">
                     <div class="panel panel-inventory" data-tab="bag">
                         <strong>Kho đồ & Hỗn nguyên</strong>
                         <div class="small">Nhấn vật Phẩm để dùng / trang bị / hợp linh căn.</div>
                         <div class="items" id="inventory"></div>
                     </div>
+                </div>
+            </section>
+
+            <section class="ink-win" data-win="quest" aria-label="Nhiệm vụ">
+                <div class="win-head"><b>Nhiệm vụ</b><button class="win-close" aria-label="Đóng">✕</button></div>
+                <div class="win-body">
                     <div class="panel panel-quest" data-tab="quest">
-                        <strong>Nhiệm vụ</strong>
                         <div id="questPanel"></div>
                     </div>
+                </div>
+            </section>
+
+            <section class="ink-win ink-win-wide" data-win="map" aria-label="Thiên Hạ Đồ">
+                <div class="win-head"><b>Thiên Hạ Đồ</b><button class="win-close" aria-label="Đóng">✕</button></div>
+                <div class="win-body win-body-map">
+                    <div id="worldMap"></div>
+                </div>
+            </section>
+
+            <section class="ink-win" data-win="loc" aria-label="Khu vực">
+                <div class="win-head"><b>Khu vực</b><button class="win-close" aria-label="Đóng">✕</button></div>
+                <div class="win-body">
+                    <div id="locationPanel"></div>
+                    <div id="worldViewTabs" class="filter-chips"></div>
+                </div>
+            </section>
+
+            <section class="ink-win" data-win="sect" aria-label="Tông môn">
+                <div class="win-head"><b>Tông môn</b><button class="win-close" aria-label="Đóng">✕</button></div>
+                <div class="win-body">
                     <div class="panel panel-sect" data-tab="sect">
                         <strong>Tông môn của ta</strong>
                         <div id="sectPanel"></div>
@@ -99,74 +146,106 @@
                         <strong>Phòng tổ đội</strong>
                         <div id="roomPanel"></div>
                     </div>
+                </div>
+            </section>
+
+            <section class="ink-win" data-win="friends" aria-label="Bạn bè">
+                <div class="win-head"><b>Bạn bè</b><button class="win-close" aria-label="Đóng">✕</button></div>
+                <div class="win-body">
                     <div class="panel panel-friends" data-tab="friends">
                         <div id="friendsPanel"></div>
                     </div>
                 </div>
+            </section>
 
-                <div class="panel panel-log panel-log-small" data-tab="log">
-                    <strong>Nhật ký tu luyện</strong>
-                    <div class="log" id="log"></div>
+            <section class="ink-win" data-win="log" aria-label="Nhật ký">
+                <div class="win-head"><b>Nhật ký tu luyện</b><button class="win-close" aria-label="Đóng">✕</button></div>
+                <div class="win-body win-body-log">
+                    <div class="panel panel-log panel-log-small" data-tab="log">
+                        <div class="log" id="log"></div>
+                    </div>
                 </div>
-            </aside>
+            </section>
+
+            <div class="board-home">
+                <div class="panel panel-combat" data-tab="board">
+                    <button id="runBtn" class="mini-btn" style="display:none">Chạy khỏi trận</button>
+                    <div id="battleInfo" class="small"></div>
+                    <div id="boardArena" class="board-arena"></div>
+                </div>
+            </div>
         </div>
+
+        <div class="panel test-panel" id="testPanel" style="display:none"></div>
 
     </div>
     <div id="dialogueLayer"></div>
-    <script src="js/world/balance.js?v=20261205_143053_Ilsww8"></script>
-    <script src="js/world/avatar.js?v=20261205_143053_Ilsww8"></script>
-    <script src="js/world/atlas.js?v=20261205_143053_Ilsww8"></script>
-    <script src="js/world/storyline.js?v=20261205_143053_Ilsww8"></script>
-    <script src="js/world/storychapters.js?v=20261205_143053_Ilsww8"></script>
-    <script src="js/world/tienarc.js?v=20261205_143053_Ilsww8"></script>
-    <script src="js/world/honghoang.js?v=20261205_143053_Ilsww8"></script>
-    <script src="js/world/storyscenes.js?v=20261205_143053_Ilsww8"></script>
-    <script src="js/world/storylore.js?v=20261205_143053_Ilsww8"></script>
-    <script src="js/world/storylore2.js?v=20261205_143053_Ilsww8"></script>
-    <script src="js/world/storylore3.js?v=20261205_143053_Ilsww8"></script>
-    <script src="js/world/storylore_side1.js?v=20261205_143053_Ilsww8"></script>
-    <script src="js/world/storylore_side2.js?v=20261205_143053_Ilsww8"></script>
-    <script src="js/world/renown.js?v=20261205_143053_Ilsww8"></script>
-    <script src="js/base/cultivation.js?v=20261205_143053_Ilsww8"></script>
-    <script src="js/exploring/shop.js?v=20261205_143053_Ilsww8"></script>
-    <script src="js/combat/enemy.js?v=20261205_143053_Ilsww8"></script>
-    <script src="js/combat/bonus.js?v=20261205_143053_Ilsww8"></script>
-    <script src="js/combat/dmgCalculate.js?v=20261205_143053_Ilsww8"></script>
-    <script src="js/combat/fight.js?v=20261205_143053_Ilsww8"></script>
-    <script src="js/combat/board.js?v=20261205_143053_Ilsww8"></script>
-    <script src="js/exploring/explore.js?v=20261205_143053_Ilsww8"></script>
-    <script src="js/exploring/saint.js?v=20261205_143053_Ilsww8"></script>
-    <script src="js/base/story.js?v=20261205_143053_Ilsww8"></script>
-    <script src="js/social/chat.js?v=20261205_143053_Ilsww8"></script>
-    <script src="js/social/playersect.js?v=20261205_143053_Ilsww8"></script>
-    <script src="js/social/presence.js?v=20261205_143053_Ilsww8"></script>
-    <script src="js/social/ranked.js?v=20261205_143053_Ilsww8"></script>
-    <script src="js/social/worldboss.js?v=20261205_143053_Ilsww8"></script>
-    <script src="js/social/huvo.js?v=20261205_143053_Ilsww8"></script>
-    <script src="js/social/coop.js?v=20261205_143053_Ilsww8"></script>
-    <script src="js/social/friends.js?v=20261205_143053_Ilsww8"></script>
+    <script src="js/world/balance.js?v=20261205_155423_DlK0o5"></script>
+    <script src="js/world/avatar.js?v=20261205_155423_DlK0o5"></script>
+    <script src="js/world/atlas.js?v=20261205_155423_DlK0o5"></script>
+    <script src="js/world/storyline.js?v=20261205_155423_DlK0o5"></script>
+    <script src="js/world/storychapters.js?v=20261205_155423_DlK0o5"></script>
+    <script src="js/world/tienarc.js?v=20261205_155423_DlK0o5"></script>
+    <script src="js/world/honghoang.js?v=20261205_155423_DlK0o5"></script>
+    <script src="js/world/sieges.js?v=20261205_155423_DlK0o5"></script>
+    <script src="js/world/mythic.js?v=20261205_155423_DlK0o5"></script>
+    <script src="js/world/storyscenes.js?v=20261205_155423_DlK0o5"></script>
+    <script src="js/world/storylore.js?v=20261205_155423_DlK0o5"></script>
+    <script src="js/world/storylore2.js?v=20261205_155423_DlK0o5"></script>
+    <script src="js/world/storylore3.js?v=20261205_155423_DlK0o5"></script>
+    <script src="js/world/storylore_side1.js?v=20261205_155423_DlK0o5"></script>
+    <script src="js/world/storylore_side2.js?v=20261205_155423_DlK0o5"></script>
+    <script src="js/world/renown.js?v=20261205_155423_DlK0o5"></script>
+    <script src="js/base/cultivation.js?v=20261205_155423_DlK0o5"></script>
+    <script src="js/exploring/shop.js?v=20261205_155423_DlK0o5"></script>
+    <script src="js/combat/enemy.js?v=20261205_155423_DlK0o5"></script>
+    <script src="js/combat/bonus.js?v=20261205_155423_DlK0o5"></script>
+    <script src="js/combat/dmgCalculate.js?v=20261205_155423_DlK0o5"></script>
+    <script src="js/combat/fight.js?v=20261205_155423_DlK0o5"></script>
+    <script src="js/combat/board.js?v=20261205_155423_DlK0o5"></script>
+    <script src="js/exploring/explore.js?v=20261205_155423_DlK0o5"></script>
+    <script src="js/exploring/saint.js?v=20261205_155423_DlK0o5"></script>
+    <script src="js/base/story.js?v=20261205_155423_DlK0o5"></script>
+    <script src="js/social/chat.js?v=20261205_155423_DlK0o5"></script>
+    <script src="js/social/playersect.js?v=20261205_155423_DlK0o5"></script>
+    <script src="js/social/presence.js?v=20261205_155423_DlK0o5"></script>
+    <script src="js/social/ranked.js?v=20261205_155423_DlK0o5"></script>
+    <script src="js/social/worldboss.js?v=20261205_155423_DlK0o5"></script>
+    <script src="js/social/huvo.js?v=20261205_155423_DlK0o5"></script>
+    <script src="js/social/coop.js?v=20261205_155423_DlK0o5"></script>
+    <script src="js/social/friends.js?v=20261205_155423_DlK0o5"></script>
 
-    <script src="js/base/core.js?v=20261205_143053_Ilsww8"></script>
-    <script src="js/world/world.js?v=20261205_143053_Ilsww8"></script>
-    <script src="js/world/tienvi.js?v=20261205_143053_Ilsww8"></script>
-    <script src="js/world/congduc.js?v=20261205_143053_Ilsww8"></script>
-    <script src="js/world/rings.js?v=20261205_143053_Ilsww8"></script>
-    <script src="js/world/voices.js?v=20261205_143053_Ilsww8"></script>
-    <script src="js/world/guides.js?v=20261205_143053_Ilsww8"></script>
-    <script src="js/world/trials.js?v=20261205_143053_Ilsww8"></script>
-    <script src="js/world/guide.js?v=20261205_143053_Ilsww8"></script>
-    <script src="js/world/blackmarket.js?v=20261205_143053_Ilsww8"></script>
-    <script src="js/world/scene.js?v=20261205_143053_Ilsww8"></script>
-    <script src="js/world/shell.js?v=20261205_143053_Ilsww8"></script>
-    <script src="js/action/sprites.js?v=20261205_143053_Ilsww8"></script>
-    <script src="js/action/fx.js?v=20261205_143053_Ilsww8"></script>
-    <script src="js/action/skills.js?v=20261205_143053_Ilsww8"></script>
-    <script src="js/action/entities.js?v=20261205_143053_Ilsww8"></script>
-    <script src="js/action/arena.js?v=20261205_143053_Ilsww8"></script>
-    <script src="js/action/skillsui.js?v=20261205_143053_Ilsww8"></script>
-    <script src="js/action/zones.js?v=20261205_143053_Ilsww8"></script>
-    <script src="js/action/travel.js?v=20261205_143053_Ilsww8"></script>
-    <script src="js/action/travelui.js?v=20261205_143053_Ilsww8"></script>
+    <script src="js/base/core.js?v=20261205_155423_DlK0o5"></script>
+    <script src="js/world/world.js?v=20261205_155423_DlK0o5"></script>
+    <script src="js/world/tienvi.js?v=20261205_155423_DlK0o5"></script>
+    <script src="js/world/congduc.js?v=20261205_155423_DlK0o5"></script>
+    <script src="js/world/rings.js?v=20261205_155423_DlK0o5"></script>
+    <script src="js/world/voices.js?v=20261205_155423_DlK0o5"></script>
+    <script src="js/world/storychoices.js?v=20261205_155423_DlK0o5"></script>
+    <script src="js/world/storyarcs.js?v=20261205_155423_DlK0o5"></script>
+    <script src="js/world/guides.js?v=20261205_155423_DlK0o5"></script>
+    <script src="js/world/trials.js?v=20261205_155423_DlK0o5"></script>
+    <script src="js/world/guide.js?v=20261205_155423_DlK0o5"></script>
+    <script src="js/world/blackmarket.js?v=20261205_155423_DlK0o5"></script>
+    <script src="js/world/scene.js?v=20261205_155423_DlK0o5"></script>
+    <script src="js/world/shell.js?v=20261205_155423_DlK0o5"></script>
+    <script src="js/action/sprites.js?v=20261205_155423_DlK0o5"></script>
+    <script src="js/action/painter.js?v=20261205_155423_DlK0o5"></script>
+    <script src="js/action/bestiary.js?v=20261205_155423_DlK0o5"></script>
+    <script src="js/action/fx.js?v=20261205_155423_DlK0o5"></script>
+    <script src="js/action/skills.js?v=20261205_155423_DlK0o5"></script>
+    <script src="js/action/entities.js?v=20261205_155423_DlK0o5"></script>
+    <script src="js/action/arena.js?v=20261205_155423_DlK0o5"></script>
+    <script src="js/action/pvpnet.js?v=20261205_155423_DlK0o5"></script>
+    <script src="js/action/skillsui.js?v=20261205_155423_DlK0o5"></script>
+    <script src="js/action/zones.js?v=20261205_155423_DlK0o5"></script>
+    <script src="js/action/field.js?v=20261205_155423_DlK0o5"></script>
+    <script src="js/action/events.js?v=20261205_155423_DlK0o5"></script>
+    <script src="js/action/cutscene.js?v=20261205_155423_DlK0o5"></script>
+    <script src="js/action/travel.js?v=20261205_155423_DlK0o5"></script>
+    <script src="js/action/travelui.js?v=20261205_155423_DlK0o5"></script>
+    <script src="js/world/questchain.js?v=20261205_155423_DlK0o5"></script>
+    <script src="js/world/hud.js?v=20261205_155423_DlK0o5"></script>
 </body>
 
 </html>

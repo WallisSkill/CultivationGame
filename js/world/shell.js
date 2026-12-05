@@ -1,49 +1,173 @@
 /* ===========================
-    KHUNG TOÀN MÀN HÌNH: cột phải chia tab, màn hẹp thì cột phải thành ngăn kéo
+    KHUNG TOÀN MÀN HÌNH: cánh đồng chiếm cả màn, các bảng cũ thành cửa sổ thủy mặc bật/tắt
 =========================== */
-const SIDE_TAB_KEY = 'tt_side_tab';
-const SIDE_DRAWER_WIDTH = 900;
+const WIN_Z_BASE = 40;
+const WIN_EDGE = 8;
+const WIN_HEAD_KEEP = 48;
+const WIN_DRAG_MIN_WIDTH = 720;
+const SIDE_TAB_WINDOWS = { hero: 'hero', bag: 'bag', quest: 'quest', sect: 'sect', friends: 'friends', log: 'log' };
+const winStack = [];
 
-function sideIsDrawer() {
-    return window.innerWidth <= SIDE_DRAWER_WIDTH;
+function gameWindow(name) {
+    return document.querySelector(`.ink-win[data-win="${name}"]`);
 }
 
+function gameWindowOpen(name) {
+    return !!gameWindow(name)?.classList.contains('open');
+}
+
+function syncWindowButtons() {
+    document.querySelectorAll('#sideTabs button[data-win]').forEach(btn => {
+        const name = btn.dataset.win;
+        const on = name === 'skills' ? modalIsVisible(document.getElementById('actionSkillsModal')) : gameWindowOpen(name);
+        btn.classList.toggle('active', on);
+    });
+}
+
+function raiseWindow(win) {
+    const i = winStack.indexOf(win);
+    if (i >= 0) winStack.splice(i, 1);
+    winStack.push(win);
+    winStack.forEach((w, idx) => { w.style.zIndex = WIN_Z_BASE + idx; });
+}
+
+function openGameWindow(name) {
+    const win = gameWindow(name);
+    if (!win) return;
+    win.classList.add('open');
+    raiseWindow(win);
+    clampWindow(win);
+    const logEl = name === 'log' && document.getElementById('log');
+    if (logEl) logEl.scrollTop = logEl.scrollHeight;
+    syncWindowButtons();
+}
+
+function closeGameWindow(name) {
+    const win = gameWindow(name);
+    if (!win || !win.classList.contains('open')) return;
+    win.classList.remove('open');
+    const i = winStack.indexOf(win);
+    if (i >= 0) winStack.splice(i, 1);
+    if (name === 'map' && typeof sceneState !== 'undefined' && sceneState.view === 'map' && !travelLayerOpen()) setWorldView('scene');
+    syncWindowButtons();
+}
+
+function travelLayerOpen() {
+    return typeof actionTravel !== 'undefined' && !!actionTravel.open;
+}
+
+function toggleGameWindow(name) {
+    if (name === 'skills') { toggleSkillsWindow(); return; }
+    if (name === 'map' && !gameWindowOpen('map')) { openMapWindow(); return; }
+    const win = gameWindow(name);
+    if (!win) return;
+    if (!win.classList.contains('open')) openGameWindow(name);
+    else if (winStack[winStack.length - 1] !== win) raiseWindow(win);
+    else closeGameWindow(name);
+}
+
+function toggleSkillsWindow() {
+    const modal = document.getElementById('actionSkillsModal');
+    if (modalIsVisible(modal)) closeModal(modal);
+    else if (typeof openActionSkills === 'function') openActionSkills();
+    syncWindowButtons();
+}
+
+function openMapWindow() {
+    if (typeof actionTravelOpen === 'function') { actionTravelOpen(); return; }
+    if (typeof setWorldView === 'function') setWorldView('map');
+    openGameWindow('map');
+}
+
+function syncMapWindow() {
+    if (typeof sceneState === 'undefined') return;
+    const want = sceneState.view === 'map' && !travelLayerOpen();
+    if (want && !gameWindowOpen('map')) openGameWindow('map');
+    else if (!want && gameWindowOpen('map')) closeGameWindow('map');
+}
+
+/* Mã cũ gọi setSideTab: giờ mở cửa sổ tương ứng */
 function showSideTab(tab) {
-    document.querySelectorAll('#sideTabs button').forEach(btn => btn.classList.toggle('active', btn.dataset.tab === tab));
-    document.querySelectorAll('.side [data-tab]:not(button)').forEach(panel => panel.classList.toggle('tab-on', panel.dataset.tab === tab));
+    const name = SIDE_TAB_WINDOWS[tab];
+    if (name) openGameWindow(name);
 }
 
 function setSideTab(tab) {
-    const closing = sideIsDrawer() && document.body.classList.contains('side-open') && document.querySelector(`#sideTabs button.active`)?.dataset.tab === tab;
-    document.body.classList.toggle('side-open', !closing);
     showSideTab(tab);
-    document.querySelector('.side-pane').scrollLeft = 0;
-    try { localStorage.setItem(SIDE_TAB_KEY, tab); } catch { }
 }
 
-/* Không cuộn: nội dung dài chia cột ngang, nút trang lật từng cột; trận đấu thì thu nhỏ cho vừa */
-const PAGED_SELECTOR = '.side-pane, .world-modal-box, #itemDetailModal > div, #shopModalList, #gemFusionList, #testPanel';
-const PAGE_GAP = 24;
-const PAGER_MS = 300;
-
-function pagerFlip(el, delta) {
-    el.scrollLeft += delta * (el.clientWidth + PAGE_GAP);
+/* ---------- hộp thoại nổi: world-modal và các hộp dựng bằng JS ---------- */
+function modalIsVisible(el) {
+    return !!el && el.isConnected && getComputedStyle(el).display !== 'none';
 }
 
-function ensurePager(el) {
-    if (el.__pager?.isConnected) return el.__pager;
-    const pager = document.createElement('div');
-    pager.className = 'pager';
-    pager.innerHTML = '<button aria-label="Trang trước">⬅</button><span></span><button aria-label="Trang sau">➡</button>';
-    const [prev, next] = pager.querySelectorAll('button');
-    prev.onclick = () => { pagerFlip(el, -1); refreshPagers(); };
-    next.onclick = () => { pagerFlip(el, 1); refreshPagers(); };
-    el.after(pager);
-    el.classList.add('paged');
-    el.__pager = pager;
-    return pager;
+function visibleModals() {
+    return [...document.querySelectorAll('.world-modal, body > [id$="Modal"]')].filter(modalIsVisible);
 }
 
+function modalCloseButton(modal) {
+    return modal.querySelector('.world-modal-head button, #closeShopBtn, [aria-label="Đóng"]')
+        || [...modal.querySelectorAll('button')].find(b => /^\s*(✕|✖|×|Đóng)\s*$/.test(b.textContent));
+}
+
+function closeModal(modal) {
+    const btn = modalCloseButton(modal);
+    if (!btn) return false;
+    btn.click();
+    return true;
+}
+
+function topModal() {
+    const list = visibleModals();
+    if (!list.length) return null;
+    const z = el => parseInt(getComputedStyle(el).zIndex, 10) || 0;
+    return list.reduce((top, el) => (z(el) >= z(top) ? el : top), list[0]);
+}
+
+/* Esc: đóng hộp thoại trên cùng rồi tới cửa sổ trên cùng; hộp không có nút đóng (chọn thưởng) thì giữ nguyên */
+function closeTopLayer(includeWindows = true) {
+    const modal = topModal();
+    if (modal) { closeModal(modal); syncWindowButtons(); return true; }
+    if (!includeWindows || !winStack.length) return false;
+    closeGameWindow(winStack[winStack.length - 1].dataset.win);
+    return true;
+}
+
+/* ---------- kéo cửa sổ ---------- */
+function clampWindow(win) {
+    if (!win.classList.contains('moved')) return;
+    const r = win.getBoundingClientRect();
+    const left = Math.max(WIN_EDGE, Math.min(window.innerWidth - r.width - WIN_EDGE, r.left));
+    const top = Math.max(WIN_EDGE, Math.min(window.innerHeight - WIN_HEAD_KEEP, r.top));
+    win.style.left = `${left}px`;
+    win.style.top = `${top}px`;
+}
+
+function startWindowDrag(win, event) {
+    if (event.button !== 0 || event.target.closest('button') || window.innerWidth <= WIN_DRAG_MIN_WIDTH) return;
+    const r = win.getBoundingClientRect();
+    const dx = event.clientX - r.left, dy = event.clientY - r.top;
+    win.classList.add('moved');
+    win.style.left = `${r.left}px`;
+    win.style.top = `${r.top}px`;
+    const head = event.currentTarget;
+    head.setPointerCapture(event.pointerId);
+    const move = e => {
+        win.style.left = `${e.clientX - dx}px`;
+        win.style.top = `${e.clientY - dy}px`;
+    };
+    const up = () => {
+        head.removeEventListener('pointermove', move);
+        head.removeEventListener('pointerup', up);
+        head.removeEventListener('pointercancel', up);
+        clampWindow(win);
+    };
+    head.addEventListener('pointermove', move);
+    head.addEventListener('pointerup', up);
+    head.addEventListener('pointercancel', up);
+}
+
+/* Trận bảng pháp bảo cũ vẫn phủ lên cánh đồng: thu nhỏ cho vừa khung */
 function fitBattle() {
     const panel = document.querySelector('.panel-combat');
     if (!panel) return;
@@ -52,23 +176,19 @@ function fitBattle() {
     panel.style.zoom = (parseFloat(panel.style.zoom) || 1) * panel.clientHeight / panel.scrollHeight;
 }
 
-function refreshPagers() {
-    if (document.hidden) return;
-    document.querySelectorAll(PAGED_SELECTOR).forEach(el => {
-        const pager = ensurePager(el);
-        const step = el.clientWidth + PAGE_GAP;
-        const pages = step > PAGE_GAP ? Math.round((el.scrollWidth + PAGE_GAP) / step) : 1;
-        const page = Math.min(pages, Math.round(el.scrollLeft / step) + 1);
-        pager.classList.toggle('on', pages > 1);
-        writeText(pager.querySelector('span'), `Trang ${page}/${pages}`);
-    });
-    fitBattle();
-}
-
 (function initShell() {
-    let tab = 'hero';
-    try { tab = localStorage.getItem(SIDE_TAB_KEY) || tab; } catch { }
-    if (!document.querySelector(`#sideTabs button[data-tab="${tab}"]`)) tab = 'hero';
-    showSideTab(tab);
-    setInterval(refreshPagers, PAGER_MS);
+    document.querySelectorAll('.ink-win').forEach(win => {
+        win.querySelector('.win-close')?.addEventListener('click', () => closeGameWindow(win.dataset.win));
+        win.querySelector('.win-head')?.addEventListener('pointerdown', e => startWindowDrag(win, e));
+        win.addEventListener('pointerdown', () => { if (win.classList.contains('open')) raiseWindow(win); });
+    });
+    document.querySelectorAll('#sideTabs button[data-win]').forEach(btn => {
+        btn.addEventListener('click', () => toggleGameWindow(btn.dataset.win));
+    });
+    window.addEventListener('resize', () => winStack.forEach(clampWindow));
+    setInterval(fitBattle, 300);
 })();
+
+if (typeof window !== 'undefined') Object.assign(window, {
+    setSideTab, showSideTab, openGameWindow, closeGameWindow, toggleGameWindow, gameWindowOpen, closeTopLayer, syncMapWindow, syncWindowButtons
+});

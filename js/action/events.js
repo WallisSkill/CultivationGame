@@ -1,0 +1,1859 @@
+/* ===========================================================
+   SỰ KIỆN TRÊN BẢN ĐỒ — chạy ngay trong ActionField, dùng chung ngân sách thực thể.
+   Thủ thành, chiếm cứ điểm, công thành, hộ tống, trụ vững, góc khuất, tà tu, giải cứu, khám phá, giải đố.
+   Thêm phần sống của bản đồ: tinh anh có danh, bá chủ theo giờ, toán tà tu, lính gác và thương nhân.
+=========================================================== */
+const FE_CAP = 60;
+const FE_OWN_FOES = 34;
+const FE_TOWER = { range: 560, every: 2300, windup: 700, power: 1.0 };
+const FE_SPECIAL_MS = [7000, 9500];
+const FE_CAPTURE = { r: 130, fill: 22, contested: 3, captainBoost: 2.5, decay: 60, guards: 4, guardEvery: 7000, near: 800 };
+const FE_ESCORT = { wait: 420, ambush: 260, arrive: 44, mul: 0.55 };
+const FE_HIDDEN = { see: 260, clueR: 420 };
+const FE_LANDMARK = { see: 520, touch: 110 };
+const FE_TOUCH = 90;
+const FE_SPAWN_MS = 1100;
+const FE_SWEEP_STEPS = 60;
+const FE_ALLY_GONE_MS = 1500;
+const FE_ROAM = { speed: 42, notice: 300, leave: 1500 };
+const FE_AMBIENT = { eliteMs: [150000, 240000], bossMs: [420000, 600000], evilMs: [240000, 360000], eliteMax: 2, room: 15 };
+const FE_BARK_MS = 3200;
+const FE_ALLY_STAT = { soldier: { atk: 0.3, hp: 0.55, def: 0.7 }, officer: { atk: 0.45, hp: 1.1, def: 0.85 }, escort: { atk: 0.25, hp: 2.5, def: 1 } };
+
+const FE_SURNAMES = ['Hắc', 'Huyết', 'Lệ', 'Mạc', 'Cừu', 'Diêm', 'Sát', 'Tư Đồ', 'Âu Dương', 'Công Tôn', 'Liễu', 'Tần', 'Đồ', 'Yến'];
+const FE_GIVEN = ['Cuồng', 'Liệt', 'Vô Tâm', 'Thiên Sát', 'Tàn Nguyệt', 'Độc Long', 'Bá', 'Kiêu', 'Ảnh', 'Lãnh Phong', 'Huyết Đao', 'Tà Nhãn', 'Cửu U', 'Phệ Hồn'];
+const FE_BEAST = ['Huyết Nha', 'Thiết Trảo', 'Cuồng Phong', 'Hắc Giáp', 'Ngân Bối', 'Độc Nhãn', 'Lôi Hống', 'Cốt Dực'];
+const FE_FRIENDS = ['Trần Võ', 'Lâm Phong', 'Mộ Dung Tuyết', 'Tần Sơn', 'Diệp Thanh', 'Cố Hàn', 'Bạch Kỳ', 'Hứa Đông', 'Thẩm Dao', 'Lục Minh'];
+const FE_EVIL_SECTS = ['Huyết Ảnh', 'Thi Âm', 'Hắc Liên', 'Phệ Cốt', 'Quỷ Diện', 'Vô Nhân'];
+const FE_RUNE_SYMBOLS = ['Kim', 'Mộc', 'Thủy', 'Hỏa', 'Thổ', 'Phong', 'Lôi'];
+const FE_DIRS = ['Đông', 'Đông Nam', 'Nam', 'Tây Nam', 'Tây', 'Tây Bắc', 'Bắc', 'Đông Bắc'];
+
+const FE_ROLES = {
+    gate: { tier: 'Boss', title: 'Thủ Môn Tướng', patterns: ['charge', 'combo'], special: 'quake' },
+    tower: { tier: 'Boss', title: 'Tháp Lâu Tướng', patterns: ['barrage', 'nova'], special: 'arrows' },
+    point: { tier: 'Boss', title: 'Tướng Thủ', patterns: ['combo', 'nova'], special: 'warcry', scale: 0.85 },
+    commander: { tier: 'Boss', title: 'Thống Soái', patterns: ['combo', 'nova', 'barrage', 'charge'], special: 'summon', scale: 1.3 },
+    vanguard: { tier: 'Boss', title: 'Tiên Phong', patterns: ['charge', 'barrage'], special: 'warcry', scale: 0.8 },
+    mini: { tier: 'Thống lĩnh', title: 'Hiệu Úy', special: 'quake' },
+    captor: { tier: 'Boss', title: 'Đầu Lĩnh', patterns: ['combo', 'charge'], special: 'summon', scale: 0.9 },
+    evil: { tier: 'Thống lĩnh', title: 'Tà Chủ', special: 'arrows' },
+    guardian: { tier: 'Boss', title: 'Thủ Hộ', patterns: ['nova', 'combo', 'barrage'], special: 'quake' },
+    fieldBoss: { tier: 'Boss', title: 'Bá Chủ', patterns: ['combo', 'nova', 'barrage', 'charge'], special: 'summon', scale: 1.2 },
+    ambient: { tier: 'Thống lĩnh', title: 'Hung Danh', special: 'warcry' }
+};
+
+const FE_BARKS = {
+    guard: ['Đường này yên, cứ đi.', 'Đêm qua có kẻ lạ lảng vảng ngoài cổng.', 'Ta gác ở đây ba năm rồi, chưa từng được ngồi.'],
+    merchant: ['Hàng mới về, đạo hữu xem thử?', 'Giá này là giá bạn bè đấy.', 'Đường xa, mua ít đan dược phòng thân đi.'],
+    soldier: ['Tuần tra xong vòng này là được đổi ca.', 'Nghe nói phía bắc lại có quái lớn.', 'Đứng thẳng lên, đội trưởng đang nhìn.'],
+    disciple: ['Sư huynh dặn không cho người lạ vào.', 'Hôm nay sư phụ giảng kiếm, ta lại phải gác cổng.'],
+    scout: ['Dấu chân to thế này thì đừng đi sâu.', 'Lửa trại nhỏ thôi, kẻo chúng thấy.']
+};
+
+let feSeq = 0;
+
+function feClamp(v, a, b) { return Math.max(a, Math.min(b, v)); }
+
+function feHash(text) {
+    let h = 7;
+    for (const ch of String(text || '')) h = (h * 31 + ch.charCodeAt(0)) >>> 0;
+    return h;
+}
+
+function feRand(seed) {
+    let v = (seed % 2147483646) + 1;
+    return () => (v = (v * 16807) % 2147483647) / 2147483647;
+}
+
+function fePick(rand, list) { return list[Math.floor(rand() * list.length) % list.length]; }
+
+function feBetween(rand, range) { return range[0] + rand() * (range[1] - range[0]); }
+
+function feNote(text) { if (typeof log === 'function') log(text); }
+
+/* ---------- khung bản đồ và chỗ đặt ---------- */
+function feFrame(F) {
+    const P = scenePlaza();
+    const top = 240;
+    const bottom = Math.max(top + 600, P.cy - P.ry - 140);
+    return { W: F.W, H: F.H, P, top, bottom, cy: (top + bottom) / 2, band: bottom - top, stage: { x: P.cx, y: P.cy - P.ry - 50 } };
+}
+
+function fePlace(F, x, y, r = 30) {
+    x = feClamp(x, 120, F.W - 120);
+    y = feClamp(y, 120, F.H - 120);
+    if (!F.blocked(x, y, r)) return { x, y };
+    for (let i = 1; i <= 30; i++) {
+        const a = i * 2.4, d = 60 * Math.sqrt(i);
+        const px = feClamp(x + Math.cos(a) * d, 120, F.W - 120), py = feClamp(y + Math.sin(a) * d, 120, F.H - 120);
+        if (!F.blocked(px, py, r)) return { x: px, y: py };
+    }
+    return { x, y };
+}
+
+function feSpread(F, rand, n, minGap, test) {
+    const out = [];
+    for (let i = 0; i < n; i++) {
+        let best = null;
+        for (let t = 0; t < 40; t++) {
+            const p = { x: 200 + rand() * (F.W - 400), y: 200 + rand() * (F.H - 400) };
+            if (!test(p)) continue;
+            const gap = out.reduce((m, o) => Math.min(m, Math.hypot(o.x - p.x, o.y - p.y)), Infinity);
+            if (!best || gap > best.gap) best = { ...p, gap };
+            if (gap >= minGap) break;
+        }
+        const p = best || { x: F.W / 2, y: F.H / 3 };
+        out.push(fePlace(F, p.x, p.y, 40));
+    }
+    return out;
+}
+
+function feDirection(from, to) {
+    const a = Math.atan2(to.y - from.y, to.x - from.x);
+    const i = Math.round(((a + Math.PI * 2) % (Math.PI * 2)) / (Math.PI / 4)) % 8;
+    return FE_DIRS[i];
+}
+
+/* ---------- cảnh giới và quân số ---------- */
+function feRealm(locId) {
+    const loc = LOCATIONS[locId];
+    const [lo, hi] = enemyRealmRange(loc);
+    const me = state.realmIndex || 0;
+    const realm = feClamp(me, lo, hi);
+    const stage = realm === me ? state.realmStage || 0 : realm < me ? 3 : 0;
+    return { realm, stage: realm === loc.maxR && loc.maxS != null ? Math.min(stage, loc.maxS) : stage };
+}
+
+function fePool(ev) {
+    const loc = LOCATIONS[ev.loc];
+    return (ev.foes && ev.foes.length ? ev.foes : loc.enemies || []).map(e => ({ name: e.name, kind: e.kind || 'human' }));
+}
+
+function feAlive(list) { return list.filter(e => e.state !== 'dead'); }
+
+function feRoom(F) {
+    let n = 0;
+    for (const e of F.foes) if (e.state !== 'dead') n++;
+    for (const e of F.allies) if (e.state !== 'dead') n++;
+    return FE_CAP - n;
+}
+
+function feCaptainLook(rand, kind) {
+    if (kind && kind !== 'human') return null;
+    if (typeof NPC_LOOK !== 'function') return null;
+    const robes = ['#2a2622', '#5a1f1a', '#1f2f3a', '#3a2a4a', '#2f3a2a'];
+    return NPC_LOOK(rand() < 0.75 ? 'm' : 'f', Math.floor(rand() * 6), '#1b1b22', fePick(rand, robes), { weapon: fePick(rand, ['sword', 'spear', 'staff']), weaponColor: '#c9a35a', aura: '#a8322a' });
+}
+
+function feTitled(rand, spec, title) {
+    const own = spec.kind === 'human' ? `${fePick(rand, FE_SURNAMES)} ${fePick(rand, FE_GIVEN)}` : `${fePick(rand, FE_BEAST)} ${spec.name}`;
+    return `${title} ${own}`;
+}
+
+/* ---------- dựng thực thể ---------- */
+function feFoe(F, owner, o) {
+    if (feRoom(F) <= 0) return null;
+    const spec = o.spec;
+    const role = o.role ? FE_ROLES[o.role] : null;
+    const tier = o.tier || role?.tier || 'Thường';
+    const rand = owner.rand || Math.random;
+    try {
+        const unit = buildEnemy({ name: o.name || spec.name, kind: spec.kind, realmIndex: o.realm, realmStage: o.stage, tier, scale: (role?.scale || 1) * (o.scale || 1), look: o.look || null, path: o.path || undefined });
+        if (o.reward && typeof zoneFinishUnit === 'function') zoneFinishUnit(unit, zoneHuntSeconds(1));
+        const c = typeof lbBuildEnemyCombatant === 'function' ? lbBuildEnemyCombatant(unit) : null;
+        const e = actionFoeEntity(unit, c);
+        const p = fePlace(F, o.x, o.y, e.r);
+        Object.assign(e, {
+            x: p.x, y: p.y, fieldEvent: owner.id, evRole: o.role || null, idleWander: !!o.roam, brain: actionNewBrain(), enemy: unit,
+            objective: o.objective || null, title: role ? role.title : null, wave: o.wave || 0, band: o.band || null, roam: o.roam || null,
+            home: o.home || null, facing: Math.PI / 2
+        });
+        if (role?.patterns && e.ai === 'boss') e.patterns = role.patterns.slice();
+        if (role?.special) { e.special = role.special; e.nextSpecial = F.now + feBetween(rand, FE_SPECIAL_MS); }
+        F.foes.push(e);
+        owner.foes.push(e);
+        return e;
+    } catch (err) {
+        console.warn(err);
+        return null;
+    }
+}
+
+function feStructure(F, owner, o) {
+    const p = o.exact ? { x: o.x, y: o.y } : fePlace(F, o.x, o.y, o.r);
+    const e = actionMakeEntity({
+        side: o.side, name: o.name, hp: o.hp, maxHp: o.hp, atk: o.atk || 1, def: o.def || 0, realmIndex: o.realm, realmStage: o.stage,
+        elements: o.elements || [], rootRank: 0, r: o.r, tier: 'Tinh anh', boss: true, ai: null, brain: actionNewBrain()
+    });
+    Object.assign(e, { x: p.x, y: p.y, anchor: { x: p.x, y: p.y }, structure: o.kind, fieldEvent: owner.id, evRole: 'structure', dmgScale: o.dmgScale || 1, nextShot: F.now + 1500 + Math.random() * 1500, facing: Math.PI / 2 });
+    (o.side === 'foe' ? F.foes : F.allies).push(e);
+    owner.structs.push(e);
+    return e;
+}
+
+function feAlly(F, owner, o) {
+    const p = F.player;
+    const k = FE_ALLY_STAT[o.stat || 'soldier'];
+    const look = o.look || (typeof NPC_LOOK === 'function' ? NPC_LOOK(o.female ? 'f' : 'm', o.hair ?? 2, '#1b1b22', o.robe || '#3e5a52', { weapon: o.weapon || 'spear', weaponColor: '#c9b27a' }) : null);
+    const c = {
+        name: o.name, hp: Math.round(p.maxHp * k.hp), maxHp: Math.round(p.maxHp * k.hp), atk: Math.max(1, Math.round(p.atk * k.atk)), def: Math.round(p.def * k.def),
+        realmIndex: p.realmIndex, realmStage: p.realmStage, elements: p.elements, rootRank: p.rootRank, path: o.path || null, viewLook: look
+    };
+    const e = actionAllyEntity(c);
+    const at = fePlace(F, o.x, o.y, e.r);
+    Object.assign(e, { x: at.x, y: at.y, fieldEvent: owner.id, evRole: o.role, rally: o.rally || null, follow: !!o.follow, look, title: o.title || null });
+    F.allies.push(e);
+    owner.allies.push(e);
+    return e;
+}
+
+function feSquad(F, E, at, n, officers, opts = {}) {
+    const loc = LOCATIONS[E.loc];
+    const word = loc.type === 'sect' ? 'Đệ Tử' : loc.type === 'town' ? 'Hương Dũng' : 'Nghĩa Quân';
+    const robes = ['#3e5a52', '#2f4a5a', '#4a3e2a'];
+    for (let i = 0; i < officers; i++) {
+        const name = `Đội Trưởng ${FE_FRIENDS[(E.seed + i * 3) % FE_FRIENDS.length]}`;
+        feAlly(F, E, { name, role: 'officer', stat: 'officer', x: at.x + (i - (officers - 1) / 2) * 90, y: at.y + 40, rally: opts.follow ? null : { x: at.x, y: at.y }, follow: !!opts.follow, robe: '#a8322a', weapon: 'sword', hair: 1, title: 'officer' });
+    }
+    for (let i = 0; i < n; i++) {
+        const a = (i / Math.max(1, n)) * Math.PI * 2;
+        feAlly(F, E, {
+            name: `${word} ${i + 1}`, role: 'soldier', x: at.x + Math.cos(a) * 110, y: at.y + Math.sin(a) * 70, rally: opts.follow ? null : { x: at.x + Math.cos(a) * 80, y: at.y + Math.sin(a) * 50 },
+            follow: !!opts.follow, robe: robes[i % robes.length], weapon: i % 3 === 2 ? 'staff' : 'spear', hair: i % 6, female: i % 4 === 3, path: i % 3 === 2 ? 'phap' : null
+        });
+    }
+}
+
+function feRally(E, at, spread = 90) {
+    let i = 0;
+    E.allies.forEach(a => {
+        if (a.evRole !== 'soldier' && a.evRole !== 'officer') return;
+        const ang = i++ * 2.4;
+        a.rally = { x: at.x + Math.cos(ang) * spread, y: at.y + Math.sin(ang) * spread * 0.6 };
+        a.follow = false;
+    });
+}
+
+function feMark(F, x, y, r, delay) {
+    F.spawnArea({ owner: { side: 'foe', elements: [], x, y }, x, y, radius: r, delay, duration: 0.05, power: 0, visual: true, telegraph: true });
+}
+
+/* Đợi một nhịp cho dấu báo hiện rồi mới gọi quân ra */
+function feSpawnGroup(F, E, at, list) {
+    feMark(F, at.x, at.y, 70 + list.length * 8, FE_SPAWN_MS / 1000);
+    E.pending.push({
+        at: F.now + FE_SPAWN_MS, fn: () => list.forEach((o, i) => {
+            const a = (i / list.length) * Math.PI * 2;
+            feFoe(F, E, { realm: E.realm, stage: E.stage, ...o, x: at.x + Math.cos(a) * 55, y: at.y + Math.sin(a) * 40 });
+        })
+    });
+}
+
+function feCaptain(F, E, role, at, extra = {}) {
+    const spec = extra.spec || fePick(E.rand, E.pool);
+    const name = feTitled(E.rand, spec, FE_ROLES[role].title);
+    return feFoe(F, E, { spec, role, name, realm: E.realm, stage: E.stage, x: at.x, y: at.y, look: feCaptainLook(E.rand, spec.kind), ...extra });
+}
+
+function feWaveList(E, count, extra = {}) {
+    const out = [];
+    for (let i = 0; i < count; i++) out.push({ spec: fePick(E.rand, E.pool), ...extra });
+    return out;
+}
+
+/* ---------- trí khôn: tướng có chiêu riêng, quân nhắm mục tiêu, công trình đứng yên ---------- */
+function feSpecial(ctx, e, now) {
+    if (!e.special || now < e.nextSpecial || actionBusy(e, now) || e.dash) return false;
+    const target = e.brain?.target && e.brain.target.state !== 'dead' ? e.brain.target : ctx.player;
+    if (!target || target.state === 'dead' || actionDist(e, target) > 720) return false;
+    e.nextSpecial = now + feBetween(Math.random, FE_SPECIAL_MS) / e.speed.rate;
+    const el = e.elements?.[0];
+    const fx = actionElementFx(el);
+    const shout = text => ctx.fx?.number?.(e.x, e.y - e.r - 46, text, 'parry');
+    if (e.special === 'quake') {
+        ctx.setAction(e, 'cast', 900);
+        ctx.spawnArea({ owner: e, x: e.x, y: e.y, radius: 150 + e.r, delay: 1.1, duration: 0.3, power: 1.5, telegraph: true, fx, element: el });
+        e.brain.until = now + 1300;
+        shout('Chấn Địa!');
+    } else if (e.special === 'arrows') {
+        ctx.setAction(e, 'cast', 700);
+        for (let i = 0; i < 5; i++) {
+            const a = Math.random() * Math.PI * 2, d = i ? 60 + Math.random() * 120 : 0;
+            ctx.spawnArea({ owner: e, x: target.x + Math.cos(a) * d, y: target.y + Math.sin(a) * d, radius: 70, delay: 0.9 + i * 0.15, duration: 0.3, power: 1.0, telegraph: true, fx, element: el });
+        }
+        e.brain.until = now + 900;
+        shout('Vạn Tiễn!');
+    } else if (e.special === 'warcry') {
+        ctx.setAction(e, 'cast', 600);
+        ctx.spawnArea({ owner: e, x: e.x, y: e.y, radius: 320, delay: 0.4, duration: 0.05, power: 0, visual: true, telegraph: true });
+        ctx.alliesOf(e).forEach(a => { if (actionDist(a, e) < 320) ctx.addStatus(a, { kind: 'buffAtk', value: 0.3, duration: 6, id: 'fe_warcry' }); });
+        e.brain.until = now + 600;
+        shout('Hô Quân!');
+    } else if (e.special === 'summon') {
+        const owner = FieldEvents.ownerOf(e);
+        if (!owner || !ctx.arena) return false;
+        ctx.setAction(e, 'cast', 900);
+        feSpawnGroup(ctx.arena, owner, { x: e.x + (Math.random() - 0.5) * 160, y: e.y + 90 }, feWaveList(owner, 3, { objective: e.objective, wave: e.wave, band: e.band }));
+        e.brain.until = now + 900;
+        shout('Triệu Binh!');
+    }
+    return true;
+}
+
+function feAim(ctx, e) {
+    const goal = e.objective;
+    if (!goal || goal.state === 'dead' || !e.brain) return;
+    const near = actionNearest(e, ctx.opponentsOf(e).filter(t => t !== goal && actionDist(e, t) < 240));
+    e.brain.target = near || goal;
+}
+
+function feTowerThink(ctx, e, now) {
+    actionHold(e);
+    if (e.structure !== 'tower' || now < e.nextShot) return;
+    const t = actionNearest(e, ctx.opponentsOf(e).filter(o => actionDist(e, o) < FE_TOWER.range));
+    if (!t) return;
+    e.nextShot = now + FE_TOWER.every;
+    const angle = actionAngle(e, t);
+    actionTelegraph(ctx, e, { x: e.x, y: e.y - 20, radius: 14, shape: 'line', angle, length: FE_TOWER.range, width: 18, delay: FE_TOWER.windup / 1000 });
+    actionSchedule(e, FE_TOWER.windup, () => {
+        if (e.state === 'dead') return;
+        const a = t.state !== 'dead' ? actionAngle(e, t) : angle;
+        ctx.spawnProjectile({ owner: e, x: e.x, y: e.y - 20, angle: a, speed: 430, radius: 10, power: FE_TOWER.power, pierce: 0, range: FE_TOWER.range + 80, fx: actionElementFx(e.elements[0]), element: e.elements[0] });
+    }, now);
+}
+
+function feSoldierThink(base, ctx, e, dt, now) {
+    const all = ctx.opponentsOf(e);
+    const fighters = all.filter(t => !t.structure && actionDist(e, t) < 320);
+    const list = fighters.length ? fighters : all.filter(t => actionDist(e, t) < 650);
+    if (list.length) {
+        const shim = Object.create(ctx, { opponentsOf: { value: () => list } });
+        return base(shim, e, dt, now);
+    }
+    const goal = e.follow ? ctx.player : e.rally;
+    if (goal && actionDist(e, goal) > (e.follow ? 130 : 50)) actionSteer(e, actionAngle(e, goal), 0.85);
+    else actionHold(e);
+}
+
+function feEscortThink(ctx, e, dt, now) {
+    const owner = FieldEvents.ownerOf(e);
+    const path = owner?.path;
+    if (!path || owner.arrived) return actionHold(e);
+    const danger = ctx.opponentsOf(e).some(t => actionDist(e, t) < FE_ESCORT.ambush);
+    const far = ctx.player && actionDist(e, ctx.player) > FE_ESCORT.wait;
+    e.waiting = danger ? 'danger' : far ? 'far' : null;
+    if (e.waiting) return actionHold(e);
+    const wp = path[owner.pathIdx];
+    if (!wp) { owner.arrived = true; return actionHold(e); }
+    if (actionDist(e, wp) < FE_ESCORT.arrive) { owner.pathIdx++; return; }
+    e.facing = actionAngle(e, wp);
+    actionSteer(e, e.facing, FE_ESCORT.mul);
+}
+
+/* ---------- các loại sự kiện ---------- */
+const FE_KINDS = {};
+
+FE_KINDS.defend = {
+    setup(F, E) {
+        const fr = feFrame(F);
+        const loc = LOCATIONS[E.loc];
+        const kind = E.ev.structure || (['town', 'sect', 'gate'].includes(loc.type) ? 'gate' : 'pillar');
+        const p = F.player;
+        E.waves = E.ev.waves;
+        E.target = feStructure(F, E, {
+            side: 'ally', kind, name: kind === 'gate' ? 'Cổng thành' : 'Trận trụ', hp: Math.round(p.maxHp * (4 + E.waves * 0.6)), def: p.def,
+            realm: E.realm, stage: E.stage, x: fr.stage.x, y: fr.stage.y - 130, r: kind === 'gate' ? 70 : 46
+        });
+        E.gates = [0.2, 0.5, 0.8].map(fx => fePlace(F, fr.W * fx, fr.top + 60, 40));
+        E.wave = 0;
+        E.nextWaveAt = F.now + 4000;
+        E.waveOn = false;
+        feSquad(F, E, { x: E.target.x, y: E.target.y - 90 }, 4, 1);
+        E.area = (x, y) => y < E.target.y + 160;
+        E.watch = [E.target];
+    },
+    startWave(F, E) {
+        const n = ++E.wave;
+        const last = n === E.waves;
+        const normal = Math.min(22, 6 + 2 * n);
+        const elites = Math.floor(n / 2);
+        const groups = [[], [], []];
+        feWaveList(E, normal, { objective: E.target, wave: n }).forEach((o, i) => groups[i % 3].push(o));
+        for (let i = 0; i < elites; i++) groups[(i + 1) % 3].push({ spec: fePick(E.rand, E.pool), tier: 'Tinh anh', objective: E.target, wave: n });
+        if (n >= Math.ceil(E.waves / 2)) groups[0].push({ spec: fePick(E.rand, E.pool), role: 'mini', name: feTitled(E.rand, fePick(E.rand, E.pool), FE_ROLES.mini.title), objective: E.target, wave: n });
+        groups.forEach((list, gi) => {
+            const gate = E.gates[gi];
+            const half = Math.ceil(list.length / 2);
+            [list.slice(0, half), list.slice(half)].forEach((part, k) => {
+                if (!part.length) return;
+                E.pending.push({ at: F.now + k * 2500, fn: () => feSpawnGroup(F, E, { x: gate.x + (k ? 80 : -80), y: gate.y }, part) });
+            });
+        });
+        if (last) {
+            const spec = fePick(E.rand, E.pool);
+            E.pending.push({ at: F.now + 4000, fn: () => feCaptain(F, E, 'vanguard', E.gates[1], { spec, objective: E.target, wave: n }) });
+        }
+        E.waveOn = true;
+        E.waveGrace = F.now + 6000;
+        F.say(last ? `Đợt cuối! ${E.target.name} phải đứng vững` : `Đợt ${n}/${E.waves} kéo tới`);
+    },
+    tick(F, E) {
+        if (E.target.state === 'dead') return FieldEvents.fail(`${E.target.name} đã đổ`);
+        if (E.waveOn) {
+            const left = E.foes.some(f => f.state !== 'dead' && f.wave === E.wave);
+            if (!left && F.now > E.waveGrace && !E.pending.length) {
+                E.waveOn = false;
+                if (E.wave >= E.waves) return FieldEvents.succeed();
+                E.nextWaveAt = F.now + 5000;
+                F.say(`Đợt ${E.wave} đã lui. Chỉnh đốn, đợt sau sắp tới`);
+            }
+        } else if (F.now >= E.nextWaveAt) this.startWave(F, E);
+    },
+    hud(F, E) {
+        const pct = Math.round(E.target.hp / E.target.maxHp * 100);
+        const wave = E.waveOn ? `Đợt ${E.wave}/${E.waves}` : E.wave ? `Nghỉ trước đợt ${E.wave + 1}/${E.waves}` : `Chuẩn bị · ${E.waves} đợt`;
+        return { line: `${wave} · ${E.target.name} ${pct}%`, frac: E.target.hp / E.target.maxHp };
+    },
+    marks(E, mark) {
+        mark(E.target.x, E.target.y, '#7fd0b0', 5, 'diamond');
+        E.gates.forEach(g => mark(g.x, g.y, '#e06a50', 3.5, 'ring'));
+    },
+    ground(F, E, g, now) { E.gates.forEach(p => feDrawPortal(g, p.x, p.y, now)); }
+};
+
+/* Cứ điểm: đứng trong vòng để lấp đầy, tướng thủ còn sống thì chậm, có địch trong vòng thì càng chậm */
+function feMakePoints(F, E, spots) {
+    E.points = spots.map((s, i) => {
+        const p = fePlace(F, s.x, s.y, 40);
+        const pt = { x: p.x, y: p.y, r: FE_CAPTURE.r, prog: 0, held: false, idx: i, nextGuard: F.now + 3000 };
+        pt.captain = feCaptain(F, E, 'point', { x: p.x, y: p.y - 30 }, { home: { x: p.x, y: p.y } });
+        feWaveList(E, 2).forEach((o, k) => feFoe(F, E, { ...o, realm: E.realm, stage: E.stage, x: p.x + (k ? 70 : -70), y: p.y + 40, home: { x: p.x, y: p.y } }));
+        return pt;
+    });
+}
+
+function fePointsTick(F, E, dt) {
+    const p = F.player;
+    const alive = feAlive(E.foes);
+    for (const pt of E.points) {
+        if (pt.held) continue;
+        const inside = p.state !== 'dead' && Math.hypot(p.x - pt.x, p.y - pt.y) < pt.r;
+        const helpers = Math.min(2, E.allies.filter(a => a.state !== 'dead' && !a.structure && Math.hypot(a.x - pt.x, a.y - pt.y) < pt.r).length);
+        const enemies = alive.some(f => !f.structure && Math.hypot(f.x - pt.x, f.y - pt.y) < pt.r);
+        if (inside || helpers) {
+            let rate = (inside ? 1 : 0.4) * (1 + helpers * 0.3) / FE_CAPTURE.fill;
+            if (!pt.captain || pt.captain.state === 'dead') rate *= FE_CAPTURE.captainBoost;
+            if (enemies) rate /= FE_CAPTURE.contested;
+            pt.prog = Math.min(1, pt.prog + rate * dt);
+        } else pt.prog = Math.max(0, pt.prog - dt / FE_CAPTURE.decay);
+        pt.active = inside;
+        if (pt.prog >= 1) {
+            pt.held = true;
+            F.say(`Đã chiếm cứ điểm ${pt.idx + 1}`);
+            F.ctx.fx.spawn?.('splash', pt.x, pt.y, { radius: pt.r, tint: '#7fd0b0' });
+            continue;
+        }
+        const near = Math.hypot(p.x - pt.x, p.y - pt.y) < FE_CAPTURE.near;
+        const guards = alive.filter(f => f.home && f.home.x === pt.x && f.home.y === pt.y).length;
+        if (near && F.now >= pt.nextGuard && guards < FE_CAPTURE.guards && feAlive(E.foes).length < FE_OWN_FOES) {
+            pt.nextGuard = F.now + FE_CAPTURE.guardEvery;
+            const a = Math.random() * Math.PI * 2;
+            feSpawnGroup(F, E, { x: pt.x + Math.cos(a) * 260, y: pt.y + Math.sin(a) * 180 }, feWaveList(E, 2, { home: { x: pt.x, y: pt.y } }));
+        }
+    }
+}
+
+function fePointsText(E) {
+    const held = E.points.filter(pt => pt.held).length;
+    const cur = E.points.find(pt => !pt.held && pt.active) || E.points.filter(pt => !pt.held).sort((a, b) => b.prog - a.prog)[0];
+    const capt = cur && cur.captain && cur.captain.state !== 'dead' ? ` · ${cur.captain.name}` : '';
+    return { held, line: `Cứ điểm ${held}/${E.points.length}${cur && cur.prog > 0 ? ` · Đang chiếm ${Math.round(cur.prog * 100)}%` : ''}${capt}`, frac: (held + (cur ? cur.prog : 0)) / E.points.length };
+}
+
+function fePointsGround(g, E, now) {
+    E.points.forEach(pt => feDrawPoint(g, pt, now));
+}
+
+function fePointsMarks(E, mark) {
+    E.points.forEach(pt => mark(pt.x, pt.y, pt.held ? '#7fd0b0' : '#f2d070', 5, 'flag'));
+}
+
+FE_KINDS.capture = {
+    setup(F, E) {
+        const fr = feFrame(F);
+        const n = E.ev.points;
+        const spots = Array.from({ length: n }, (_, i) => ({ x: fr.W * (i + 1) / (n + 1), y: fr.cy + (i % 2 ? 1 : -1) * fr.band * 0.18 }));
+        feMakePoints(F, E, spots);
+        feSquad(F, E, { x: F.player.x, y: F.player.y + 60 }, 3, 1, { follow: true });
+        E.area = (x, y) => E.points.some(pt => Math.hypot(pt.x - x, pt.y - y) < 420);
+    },
+    tick(F, E, dt) {
+        fePointsTick(F, E, dt);
+        if (E.points.every(pt => pt.held)) FieldEvents.succeed();
+    },
+    hud(F, E) { return fePointsText(E); },
+    marks(E, mark) { fePointsMarks(E, mark); },
+    ground(F, E, g, now) { fePointsGround(g, E, now); }
+};
+
+FE_KINDS.siege = {
+    setup(F, E) {
+        const fr = feFrame(F);
+        const W = fr.W;
+        const gateY = fr.bottom - fr.band * 0.18;
+        const towers = E.ev.towers || 3, points = E.ev.points || 2;
+        const boss = enemyStatsFor(E.realm, E.stage, 'Boss', 1).maxHp;
+        const elite = enemyStatsFor(E.realm, E.stage, 'Tinh anh', 1);
+        E.wall = { y: gateY, half: 22, gap: 90 };
+        E.gate = feStructure(F, E, { side: 'foe', kind: 'gate', name: 'Cổng thành', hp: Math.round(boss * 3 * actionFoeHpScale({ tier: 'Boss' })), def: elite.def, realm: E.realm, stage: E.stage, x: W / 2, y: gateY, r: 70, exact: true });
+        E.towers = Array.from({ length: towers }, (_, i) => feStructure(F, E, {
+            side: 'foe', kind: 'tower', name: `Tháp canh ${i + 1}`, hp: Math.round(boss * 0.9 * actionFoeHpScale({ tier: 'Boss' })), def: elite.def, atk: elite.str,
+            dmgScale: actionFoeDmgScale({ realmIndex: E.realm, tier: 'Tinh anh' }), realm: E.realm, stage: E.stage, elements: ['Hỏa'],
+            x: W * (0.22 + 0.56 * (towers > 1 ? i / (towers - 1) : 0.5)), y: gateY - fr.band * 0.32 + (i % 2 ? 60 : -30), r: 40
+        }));
+        E.pointSpots = Array.from({ length: points }, (_, i) => ({ x: W * (0.28 + 0.44 * (points > 1 ? i / (points - 1) : 0.5)), y: gateY - fr.band * 0.6 + (i % 2 ? 50 : 0) }));
+        E.commanderAt = fePlace(F, W / 2, fr.top + fr.band * 0.08, 40);
+        E.muster = fePlace(F, fr.stage.x, Math.max(gateY + 260, fr.stage.y - 40), 40);
+        E.points = [];
+        E.phase = 'gate';
+        E.gateCaptain = feCaptain(F, E, 'gate', { x: W / 2, y: gateY + 120 });
+        feSquad(F, E, E.muster, 10, 2);
+        feRally(E, { x: W / 2, y: gateY + 170 }, 130);
+        E.nextSally = F.now + 6000;
+        E.area = (x, y) => y < gateY + 260;
+        if (F.player.y < gateY + 60) {
+            Object.assign(F.player, { x: E.muster.x, y: E.muster.y, dash: null });
+            sceneState.x = F.player.x;
+            sceneState.y = F.player.y;
+            F.sx = sceneState.x;
+            F.sy = sceneState.y;
+            F.camReady = false;
+        }
+    },
+    tick(F, E, dt) {
+        const alive = feAlive(E.foes).filter(f => !f.structure).length;
+        if (E.phase === 'gate') {
+            if (F.now >= E.nextSally && alive < 14) {
+                E.nextSally = F.now + 8000;
+                feSpawnGroup(F, E, { x: E.gate.x + (Math.random() - 0.5) * 300, y: E.wall.y + 110 }, feWaveList(E, 3));
+            }
+            if (E.gate.state === 'dead') {
+                E.phase = 'towers';
+                F.say('Cổng thành đã vỡ! Dọn tháp canh');
+                F.ctx.fx.shake?.(10);
+                const c = E.towers.reduce((s, t) => ({ x: s.x + t.x / E.towers.length, y: s.y + t.y / E.towers.length }), { x: 0, y: 0 });
+                E.towerCaptain = feCaptain(F, E, 'tower', { x: c.x, y: c.y + 40 });
+                feSpawnGroup(F, E, { x: c.x, y: c.y + 80 }, feWaveList(E, 4));
+                feRally(E, { x: c.x, y: c.y + 120 }, 160);
+            }
+        }
+        if (E.phase === 'towers' && E.towers.every(t => t.state === 'dead')) {
+            E.phase = 'points';
+            F.say('Tháp canh đã sập! Chiếm nội thành');
+            feMakePoints(F, E, E.pointSpots);
+            feRally(E, E.points[0], 110);
+        }
+        if (E.phase === 'points') {
+            fePointsTick(F, E, dt);
+            const next = E.points.find(pt => !pt.held);
+            if (next && E.rallyAt !== next) { E.rallyAt = next; feRally(E, next, 110); }
+            if (!next) {
+                E.phase = 'commander';
+                F.say('Nội thành đã về tay ta! Thống soái hiện thân');
+                feMark(F, E.commanderAt.x, E.commanderAt.y, 160, 1.4);
+                E.pending.push({
+                    at: F.now + 1400, fn: () => {
+                        E.commander = feCaptain(F, E, 'commander', E.commanderAt);
+                        for (let i = 0; i < 4; i++) feFoe(F, E, { spec: fePick(E.rand, E.pool), tier: 'Tinh anh', realm: E.realm, stage: E.stage, x: E.commanderAt.x + (i - 1.5) * 90, y: E.commanderAt.y + 90 });
+                    }
+                });
+                feRally(E, E.commanderAt, 140);
+            }
+        }
+        if (E.phase === 'commander' && E.commander && E.commander.state === 'dead') FieldEvents.succeed();
+    },
+    hud(F, E) {
+        if (E.phase === 'gate') return { line: `Cổng thành ${Math.round(E.gate.hp / E.gate.maxHp * 100)}%${E.gateCaptain && E.gateCaptain.state !== 'dead' ? ` · ${E.gateCaptain.name}` : ''}`, frac: 1 - E.gate.hp / E.gate.maxHp };
+        if (E.phase === 'towers') {
+            const down = E.towers.filter(t => t.state === 'dead').length;
+            return { line: `Tháp canh ${down}/${E.towers.length}${E.towerCaptain && E.towerCaptain.state !== 'dead' ? ` · ${E.towerCaptain.name}` : ''}`, frac: down / E.towers.length };
+        }
+        if (E.phase === 'points') return fePointsText(E);
+        const c = E.commander;
+        return { line: c ? `Thống soái: ${c.name} ${Math.round(c.hp / c.maxHp * 100)}%` : 'Thống soái sắp hiện thân', frac: c ? 1 - c.hp / c.maxHp : 0 };
+    },
+    marks(E, mark) {
+        if (E.gate.state !== 'dead') mark(E.gate.x, E.gate.y, '#e06a50', 5, 'diamond');
+        E.towers.forEach(t => { if (t.state !== 'dead') mark(t.x, t.y, '#d8a050', 4, 'diamond'); });
+        if (E.phase === 'points' || E.phase === 'commander') fePointsMarks(E, mark);
+        else E.pointSpots.forEach(p => mark(p.x, p.y, 'rgba(242,208,112,.5)', 3, 'flag'));
+        mark(E.commanderAt.x, E.commanderAt.y, '#ff4a3a', E.phase === 'commander' ? 6 : 3.5, 'ring');
+    },
+    ground(F, E, g, now) {
+        feDrawWall(F, g, E);
+        if (E.points.length) fePointsGround(g, E, now);
+    }
+};
+
+FE_KINDS.escort = {
+    setup(F, E) {
+        const fr = feFrame(F);
+        const flip = E.rand() < 0.5;
+        const fx = x => (flip ? fr.W - x : x);
+        const raw = [
+            { x: fr.stage.x, y: fr.stage.y - 60 }, { x: fx(fr.W * 0.32), y: fr.bottom - fr.band * 0.1 }, { x: fx(fr.W * 0.18), y: fr.cy },
+            { x: fx(fr.W * 0.34), y: fr.top + fr.band * 0.15 }, { x: fx(fr.W * 0.62), y: fr.top + fr.band * 0.25 }, { x: fx(fr.W * 0.82), y: fr.cy }, { x: fx(fr.W * 0.86), y: fr.bottom - fr.band * 0.05 }
+        ];
+        E.path = raw.map(p => fePlace(F, p.x, p.y, 30));
+        E.pathIdx = 1;
+        E.npc = feAlly(F, E, { name: NPCS[E.ev.npc]?.name || 'Người được hộ tống', role: 'escort', stat: 'escort', x: E.path[0].x, y: E.path[0].y, look: NPCS[E.ev.npc]?.look });
+        E.ambush = [2, 3, 4, 5].map((i, k) => ({ at: E.path[i], idx: k, done: false }));
+        E.area = (x, y) => E.path.some(p => Math.hypot(p.x - x, p.y - y) < 360);
+        E.watch = [E.npc];
+    },
+    tick(F, E) {
+        if (E.npc.state === 'dead') return FieldEvents.fail(`${E.npc.name} đã ngã xuống`);
+        feAmbushes(F, E, E.npc);
+        if (E.arrived) FieldEvents.succeed();
+    },
+    hud(F, E) { return feEscortHud(E, E.npc); },
+    marks(E, mark) { feEscortMarks(E, mark, E.npc); },
+    ground(F, E, g, now) { feDrawPath(g, E.path, E.pathIdx, now); }
+};
+
+function feAmbushes(F, E, npc) {
+    E.ambush.forEach(a => {
+        if (a.done || Math.hypot(npc.x - a.at.x, npc.y - a.at.y) > 300) return;
+        a.done = true;
+        const last = a.idx === E.ambush.length - 1;
+        const side = a.idx % 2 ? 1 : -1;
+        const at = { x: a.at.x + side * 260, y: a.at.y - 120 };
+        const list = feWaveList(E, 3 + a.idx, { objective: npc });
+        list.push({ spec: fePick(E.rand, E.pool), tier: 'Tinh anh', objective: npc });
+        feSpawnGroup(F, E, at, list);
+        if (last && E.kind === 'escort') E.pending.push({ at: F.now + 1600, fn: () => feCaptain(F, E, 'captor', { x: at.x - side * 120, y: at.y }, { objective: npc }) });
+        F.say(last ? 'Phục binh lớn! Giữ chặt người được hộ tống' : 'Có phục binh!');
+    });
+}
+
+function feEscortHud(E, npc) {
+    const total = E.path.length - 1;
+    const done = Math.min(total, Math.max(0, E.pathIdx - 1));
+    const prev = E.path[Math.max(0, E.pathIdx - 1)], next = E.path[Math.min(total, E.pathIdx)];
+    const seg = prev && next ? Math.max(0, 1 - Math.hypot(npc.x - next.x, npc.y - next.y) / Math.max(1, Math.hypot(next.x - prev.x, next.y - prev.y))) : 0;
+    const frac = Math.min(1, (done + seg) / total);
+    const wait = npc.waiting === 'far' ? ' · đang đợi ngươi' : npc.waiting === 'danger' ? ' · đang nấp' : '';
+    return { line: `Hộ tống ${npc.name}: ${Math.round(frac * 100)}% đường · Máu ${Math.round(npc.hp / npc.maxHp * 100)}%${wait}`, frac };
+}
+
+function feEscortMarks(E, mark, npc) {
+    mark(npc.x, npc.y, '#7fd0b0', 4.5, 'diamond');
+    const end = E.path[E.path.length - 1];
+    mark(end.x, end.y, '#f2d070', 4, 'flag');
+    E.ambush.forEach(a => { if (!a.done) mark(a.at.x, a.at.y, 'rgba(224,106,80,.55)', 2.5, 'ring'); });
+}
+
+FE_KINDS.survive = {
+    setup(F, E) {
+        E.center = { x: F.player.x, y: F.player.y };
+        E.seconds = E.ev.seconds;
+        E.startT = F.now;
+        E.nextSpawn = F.now + 2000;
+        E.surge = 0;
+        E.miniDone = false;
+        E.vanDone = false;
+        E.area = (x, y) => Math.hypot(x - E.center.x, y - E.center.y) < 950;
+    },
+    tick(F, E) {
+        const t = (F.now - E.startT) / 1000;
+        const frac = t / E.seconds;
+        if (t >= E.seconds) return FieldEvents.succeed();
+        const p = F.player;
+        const ring = () => { const a = Math.random() * Math.PI * 2, d = 560 + Math.random() * 140; return { x: p.x + Math.cos(a) * d, y: p.y + Math.sin(a) * d * 0.8 }; };
+        if (F.now >= E.nextSpawn && feAlive(E.foes).length < FE_OWN_FOES) {
+            E.nextSpawn = F.now + Math.max(1400, 4200 - t * 30);
+            E.surge++;
+            const list = feWaveList(E, 2 + Math.floor(t / 20));
+            if (frac > 0.3 && E.surge % 3 === 0) list.push({ spec: fePick(E.rand, E.pool), tier: 'Tinh anh' });
+            feSpawnGroup(F, E, ring(), list);
+        }
+        if (!E.miniDone && frac > 0.5) { E.miniDone = true; const at = ring(); feMark(F, at.x, at.y, 120, 1.2); E.pending.push({ at: F.now + 1200, fn: () => feCaptain(F, E, 'mini', at) }); }
+        if (!E.vanDone && frac > 0.82) { E.vanDone = true; const at = ring(); feMark(F, at.x, at.y, 140, 1.3); E.pending.push({ at: F.now + 1300, fn: () => feCaptain(F, E, 'vanguard', at) }); F.say('Kẻ cầm đầu xuất hiện!'); }
+    },
+    hud(F, E) {
+        const left = Math.max(0, Math.ceil(E.seconds - (F.now - E.startT) / 1000));
+        return { line: `Trụ vững: còn ${left}s · Sóng ${E.surge}`, frac: 1 - left / E.seconds };
+    },
+    marks(E, mark) { mark(E.center.x, E.center.y, '#f2d070', 4, 'ring'); }
+};
+
+FE_KINDS.hidden = {
+    setup(F, E) {
+        const P = scenePlaza();
+        const corners = [[230, 230], [F.W - 230, 230], [230, F.H - 230], [F.W - 230, F.H - 230]].map(([x, y]) => ({ x, y }));
+        const decor = (sceneState.decor || []).filter(d => d.r > 30 && Math.hypot(d.x - P.cx, d.y - P.cy) > P.rx + 500).map(d => ({ x: d.x, y: d.y + d.r + 50 }));
+        const pool = [...corners, ...decor];
+        const raw = pool[Math.floor(E.rand() * pool.length)];
+        E.spot = fePlace(F, raw.x, raw.y, 40);
+        const a = E.rand() * Math.PI * 2, d = E.rand() * FE_HIDDEN.clueR * 0.6;
+        E.clueAt = { x: E.spot.x + Math.cos(a) * d, y: E.spot.y + Math.sin(a) * d };
+        E.revealed = false;
+        E.chestOpen = false;
+        E.area = (x, y) => Math.hypot(x - E.spot.x, y - E.spot.y) < 420;
+    },
+    tick(F, E) {
+        const p = F.player;
+        if (!E.revealed && Math.hypot(p.x - E.spot.x, p.y - E.spot.y) < FE_HIDDEN.see) {
+            E.revealed = true;
+            F.say('Phát hiện một góc khuất!');
+            feNote(`🕳️ Ngươi tìm thấy góc khuất: ${E.label}.`);
+            feMark(F, E.spot.x, E.spot.y, 200, 1.2);
+            E.pending.push({
+                at: F.now + 1200, fn: () => {
+                    E.guardian = feCaptain(F, E, 'guardian', { x: E.spot.x, y: E.spot.y - 60 });
+                    for (let i = 0; i < 2; i++) feFoe(F, E, { spec: fePick(E.rand, E.pool), tier: 'Tinh anh', realm: E.realm, stage: E.stage, x: E.spot.x + (i ? 110 : -110), y: E.spot.y });
+                }
+            });
+        }
+    },
+    cleared(E) { return E.revealed && !E.pending.length && E.guardian && !feAlive(E.foes).length; },
+    hud(F, E) {
+        if (!E.revealed) return { line: `Manh mối: ${E.ev.clue}`, frac: 0 };
+        if (!this.cleared(E)) return { line: `Hạ ${E.guardian?.name || 'kẻ thủ hộ'} (còn ${feAlive(E.foes).length})`, frac: 0.5 };
+        return { line: '[E] Mở bảo rương trong góc khuất', frac: 0.9 };
+    },
+    cands(F, E, out) {
+        if (this.cleared(E) && !E.chestOpen) out.unshift({ x: E.spot.x, y: E.spot.y, label: 'Mở bảo rương', run: () => feOpenChest(F, E, E.spot) });
+    },
+    marks(E, mark) {
+        if (E.revealed) mark(E.spot.x, E.spot.y, '#c58bff', 5, 'diamond');
+        else mark(E.clueAt.x, E.clueAt.y, 'rgba(197,139,255,.25)', FE_HIDDEN.clueR, 'area');
+    },
+    ground(F, E, g, now) {
+        const p = F.player;
+        const d = Math.hypot(p.x - E.spot.x, p.y - E.spot.y);
+        if (!E.revealed && d > FE_HIDDEN.see * 1.8) return;
+        fieldBlot(g, E.spot.x, E.spot.y, 170, 110, '60,40,90', E.revealed ? 0.3 : 0.12 + Math.sin(now / 300) * 0.05);
+    },
+    props(F, E, push) { if (E.revealed && !E.chestOpen) push(E.spot.x, E.spot.y, g => feDrawChest(F, g, E.spot, this.cleared(E))); }
+};
+
+function feOpenChest(F, E, at) {
+    if (E.chestOpen) return;
+    E.chestOpen = true;
+    const text = fieldGrantLoot({ kind: 'chest' }, LOCATIONS[E.loc]);
+    if (text) F.ctx.fx.number?.(at.x, at.y - 30, text, 'heal');
+    F.ctx.fx.spawn?.('splash', at.x, at.y, { radius: 30, tint: '#f0c060' });
+    FieldEvents.succeed();
+}
+
+/* Tà tu: mỗi toán có Tà Chủ dẫn đầu, đi lang thang theo vòng, thấy người là phục kích */
+function feBand(F, owner, at, opts = {}) {
+    const rand = owner.rand;
+    const sect = fePick(rand, FE_EVIL_SECTS);
+    const human = owner.pool.find(s => s.kind === 'human') || { name: 'Tà Tu', kind: 'human' };
+    const band = { id: ++feSeq, sect, cx: at.x, cy: at.y, tx: at.x, ty: at.y, wait: 0, engaged: false, members: [], cleared: false };
+    const roam = { band };
+    const leaderName = `${FE_ROLES.evil.title} ${sect} ${fePick(rand, FE_SURNAMES)} ${fePick(rand, FE_GIVEN)}`;
+    const leader = feFoe(F, owner, { spec: human, role: 'evil', name: leaderName, realm: owner.realm, stage: owner.stage, x: at.x, y: at.y, look: feCaptainLook(rand, 'human'), roam, band, reward: opts.reward, path: fePick(rand, ['ma', 'phap', 'kiem', 'doc']) });
+    if (leader) band.members.push(leader);
+    const n = 2 + Math.floor(rand() * 2);
+    for (let i = 0; i < n; i++) {
+        const e = feFoe(F, owner, { spec: human, name: `Tà Tu ${sect} ${fePick(rand, FE_GIVEN)}`, realm: owner.realm, stage: owner.stage, x: at.x + (i - 1) * 60, y: at.y + 50, roam, band, reward: opts.reward, path: fePick(rand, ['ma', 'phap', 'kiem', 'doc']) });
+        if (e) band.members.push(e);
+    }
+    return band;
+}
+
+function feBandTick(F, band, area, dt) {
+    const p = F.player;
+    const alive = feAlive(band.members);
+    if (!alive.length) { band.cleared = true; return; }
+    const fight = F.canFight();
+    const close = alive.some(m => Math.hypot(m.x - p.x, m.y - p.y) < FE_ROAM.notice || m.hp < m.maxHp);
+    if (!band.engaged && fight && close) {
+        band.engaged = true;
+        alive.forEach(m => { m.idleWander = false; m.brain = actionNewBrain(); });
+        F.calmAt = F.now;
+        F.say(`${alive[0].name} phục kích!`);
+    }
+    if (band.engaged && (!fight || alive.every(m => Math.hypot(m.x - p.x, m.y - p.y) > FE_ROAM.leave))) {
+        band.engaged = false;
+        alive.forEach(m => Object.assign(m, { idleWander: true, hp: m.maxHp, statuses: [], brain: actionNewBrain(), dash: null }));
+    }
+    if (band.engaged) return;
+    band.wait -= dt;
+    if (Math.hypot(band.tx - band.cx, band.ty - band.cy) < 10 && band.wait <= 0) {
+        const t = area();
+        band.tx = t.x; band.ty = t.y; band.wait = 2 + Math.random() * 3;
+    }
+    const dx = band.tx - band.cx, dy = band.ty - band.cy, len = Math.hypot(dx, dy);
+    if (len > 1) { const s = Math.min(len, FE_ROAM.speed * dt); band.cx += dx / len * s; band.cy += dy / len * s; }
+    alive.forEach((m, i) => {
+        const ox = band.cx + Math.cos(i * 2.1) * 50 - m.x, oy = band.cy + Math.sin(i * 2.1) * 35 - m.y;
+        const d = Math.hypot(ox, oy);
+        m.vx = d > 4 ? ox / d * Math.min(FE_ROAM.speed * 1.4, d * 3) : 0;
+        m.vy = d > 4 ? oy / d * Math.min(FE_ROAM.speed * 1.4, d * 3) : 0;
+        if (Math.abs(m.vx) > 1) m.facing = m.vx < 0 ? Math.PI : 0;
+    });
+}
+
+FE_KINDS.evil = {
+    setup(F, E) {
+        const P = scenePlaza();
+        const away = p => Math.hypot(p.x - P.cx, p.y - P.cy) > P.rx + 400;
+        E.roamArea = () => { for (let i = 0; i < 20; i++) { const p = { x: 200 + Math.random() * (F.W - 400), y: 200 + Math.random() * (F.H - 400) }; if (away(p) && !F.blocked(p.x, p.y, 30)) return p; } return { x: F.W / 2, y: 300 }; };
+        E.bands = feSpread(F, E.rand, E.ev.bands, 1200, away).map(at => feBand(F, E, at));
+    },
+    tick(F, E, dt) {
+        E.bands.forEach(b => feBandTick(F, b, E.roamArea, dt));
+        if (E.bands.every(b => b.cleared)) FieldEvents.succeed();
+    },
+    hud(F, E) {
+        const done = E.bands.filter(b => b.cleared).length;
+        const p = F.player;
+        const next = E.bands.filter(b => !b.cleared).sort((a, b) => Math.hypot(a.cx - p.x, a.cy - p.y) - Math.hypot(b.cx - p.x, b.cy - p.y))[0];
+        const lead = next && feAlive(next.members)[0];
+        return { line: `Toán tà tu ${done}/${E.bands.length}${lead ? ` · ${lead.name}, phía ${feDirection(p, { x: next.cx, y: next.cy })}` : ''}`, frac: done / E.bands.length };
+    },
+    marks(E, mark) { E.bands.forEach(b => { if (!b.cleared) mark(b.cx, b.cy, '#b070e0', 4.5, 'diamond'); }); }
+};
+
+/* Giải cứu: lần dấu chân tới trại, hạ kẻ bắt cóc, mở cũi rồi đưa con tin về */
+FE_KINDS.rescue = {
+    setup(F, E) {
+        const fr = feFrame(F);
+        const left = E.rand() < 0.5;
+        E.camp = fePlace(F, left ? fr.W * 0.14 : fr.W * 0.86, fr.top + fr.band * 0.2, 50);
+        const start = { x: fr.stage.x, y: fr.stage.y - 40 };
+        const ctrl = { x: (start.x + E.camp.x) / 2 + (left ? 300 : -300), y: fr.cy + fr.band * 0.2 };
+        const n = 8;
+        E.trail = Array.from({ length: n }, (_, i) => {
+            const t = (i + 1) / (n + 1), u = 1 - t;
+            const x = u * u * start.x + 2 * u * t * ctrl.x + t * t * E.camp.x, y = u * u * start.y + 2 * u * t * ctrl.y + t * t * E.camp.y;
+            const t2 = Math.min(1, t + 0.02), u2 = 1 - t2;
+            const x2 = u2 * u2 * start.x + 2 * u2 * t2 * ctrl.x + t2 * t2 * E.camp.x, y2 = u2 * u2 * start.y + 2 * u2 * t2 * ctrl.y + t2 * t2 * E.camp.y;
+            return { x, y, a: Math.atan2(y2 - y, x2 - x) };
+        });
+        E.seenTrail = 2;
+        E.phase = 'track';
+        E.hostageName = NPCS[E.ev.npc]?.name || 'Con tin';
+        E.path = [E.camp, ...E.trail.slice().reverse(), start];
+        E.pathIdx = 1;
+        E.ambush = [{ at: E.trail[Math.floor(n / 2)], idx: 0, done: false }];
+        E.area = (x, y) => Math.hypot(x - E.camp.x, y - E.camp.y) < 520 || E.trail.some(t => Math.hypot(t.x - x, t.y - y) < 260);
+    },
+    tick(F, E) {
+        const p = F.player;
+        if (E.phase === 'track') {
+            const last = E.trail[E.seenTrail - 1];
+            if (last && Math.hypot(p.x - last.x, p.y - last.y) < 110) E.seenTrail = Math.min(E.trail.length, E.seenTrail + 2);
+            if (Math.hypot(p.x - E.camp.x, p.y - E.camp.y) < 460) {
+                E.phase = 'fight';
+                E.seenTrail = E.trail.length;
+                F.say('Trại của kẻ bắt cóc!');
+                E.captor = feCaptain(F, E, 'captor', { x: E.camp.x, y: E.camp.y - 70 });
+                feWaveList(E, 4).forEach((o, i) => feFoe(F, E, { ...o, realm: E.realm, stage: E.stage, x: E.camp.x + Math.cos(i * 1.6) * 150, y: E.camp.y + Math.sin(i * 1.6) * 90 }));
+                feFoe(F, E, { spec: fePick(E.rand, E.pool), tier: 'Tinh anh', realm: E.realm, stage: E.stage, x: E.camp.x, y: E.camp.y + 120 });
+            }
+        }
+        if (E.phase === 'fight' && !E.pending.length && !feAlive(E.foes).length) { E.phase = 'free'; F.say(`[E] Mở cũi cứu ${E.hostageName}`); }
+        if (E.phase === 'escort') {
+            if (E.npc.state === 'dead') return FieldEvents.fail(`${E.hostageName} đã ngã xuống`);
+            feAmbushes(F, E, E.npc);
+            if (E.arrived) FieldEvents.succeed();
+        }
+    },
+    free(F, E) {
+        if (E.phase !== 'free') return;
+        E.phase = 'escort';
+        E.npc = feAlly(F, E, { name: E.hostageName, role: 'escort', stat: 'escort', x: E.camp.x, y: E.camp.y + 30, look: NPCS[E.ev.npc]?.look });
+        E.watch = [E.npc];
+        F.ctx.fx.spawn?.('splash', E.camp.x, E.camp.y, { radius: 30, tint: '#f2e2b0' });
+        F.say(`${E.hostageName} được tự do. Đưa về nơi an toàn`);
+    },
+    hud(F, E) {
+        if (E.phase === 'track') return { line: `Lần dấu chân ${Math.min(E.seenTrail, E.trail.length)}/${E.trail.length}`, frac: E.seenTrail / E.trail.length * 0.3 };
+        if (E.phase === 'fight') return { line: `Hạ kẻ bắt cóc (còn ${feAlive(E.foes).length})${E.captor && E.captor.state !== 'dead' ? ` · ${E.captor.name}` : ''}`, frac: 0.45 };
+        if (E.phase === 'free') return { line: `[E] Mở cũi cứu ${E.hostageName}`, frac: 0.6 };
+        const h = feEscortHud(E, E.npc);
+        return { line: h.line.replace('Hộ tống', 'Đưa về'), frac: 0.6 + h.frac * 0.4 };
+    },
+    cands(F, E, out) { if (E.phase === 'free') out.unshift({ x: E.camp.x, y: E.camp.y, label: `Mở cũi cứu ${E.hostageName}`, run: () => this.free(F, E) }); },
+    marks(E, mark) {
+        E.trail.slice(0, E.seenTrail).forEach(t => mark(t.x, t.y, 'rgba(232,220,196,.7)', 1.6, 'dot'));
+        if (E.phase !== 'track') mark(E.camp.x, E.camp.y, '#e06a50', 5, 'diamond');
+        if (E.phase === 'escort') feEscortMarks(E, mark, E.npc);
+    },
+    ground(F, E, g, now) {
+        E.trail.slice(0, E.seenTrail).forEach((t, i) => feDrawPrints(g, t, i, now));
+        if (E.phase !== 'track') fieldBlot(g, E.camp.x, E.camp.y, 200, 120, '40,20,14', 0.25);
+        if (E.phase === 'escort') feDrawPath(g, E.path, E.pathIdx, now);
+    },
+    props(F, E, push) {
+        if (E.phase === 'escort') return;
+        if (E.phase !== 'track') push(E.camp.x, E.camp.y, g => feDrawCage(F, g, E.camp, E.ev.npc, now => now));
+    }
+};
+
+FE_KINDS.explore = {
+    setup(F, E) {
+        const P = scenePlaza();
+        const lore = E.ev.lore || [];
+        E.marks = feSpread(F, E.rand, E.ev.n, 900, p => Math.hypot(p.x - P.cx, p.y - P.cy) > P.rx + 250).map((p, i) => ({ ...p, found: false, text: lore[i] || `Một dấu tích cũ của ${LOCATIONS[E.loc].name}, chữ đã mòn gần hết.` }));
+    },
+    tick(F, E) {
+        const p = F.player;
+        E.marks.forEach((m, i) => {
+            if (m.found || Math.hypot(p.x - m.x, p.y - m.y) > FE_LANDMARK.touch) return;
+            m.found = true;
+            m.bubbleUntil = Date.now() + 6000;
+            feNote(`🗿 ${E.label} (${E.marks.filter(x => x.found).length}/${E.marks.length}): ${m.text}`);
+            if (typeof playDialogue === 'function') playDialogue([['narr', m.text]]);
+            F.ctx.fx.spawn?.('splash', m.x, m.y, { radius: 26, tint: '#f2d070' });
+        });
+        if (E.marks.every(m => m.found)) FieldEvents.succeed();
+    },
+    hud(F, E) {
+        const n = E.marks.filter(m => m.found).length;
+        const p = F.player;
+        const next = E.marks.filter(m => !m.found).sort((a, b) => Math.hypot(a.x - p.x, a.y - p.y) - Math.hypot(b.x - p.x, b.y - p.y))[0];
+        return { line: `Mốc đã tìm ${n}/${E.marks.length}${next ? ` · gần nhất ở phía ${feDirection(p, next)}` : ''}`, frac: n / E.marks.length };
+    },
+    marks(E, mark) { E.marks.forEach(m => { if (m.found) mark(m.x, m.y, '#f2d070', 4.5, 'diamond'); }); },
+    props(F, E, push) {
+        const p = F.player;
+        E.marks.forEach(m => {
+            if (!m.found && Math.hypot(p.x - m.x, p.y - m.y) > FE_LANDMARK.see) return;
+            push(m.x, m.y, g => {
+                feDrawStele(g, m.x, m.y, m.found);
+                if (m.found && Date.now() < m.bubbleUntil) F.bubble(g, m.x, m.y - 90, m.text);
+            });
+        });
+    }
+};
+
+/* Giải đố: bia theo thứ tự, châu về đài, đèn trong hạn, câu đố ở bia đá; giải xong rương mở */
+FE_KINDS.puzzle = {
+    setup(F, E) {
+        const fr = feFrame(F);
+        E.center = fePlace(F, fr.W / 2 + (E.rand() - 0.5) * fr.W * 0.3, fr.cy, 60);
+        E.solved = false;
+        E.chestOpen = false;
+        E.area = (x, y) => Math.hypot(x - E.center.x, y - E.center.y) < 700;
+        const mode = E.ev.mode;
+        if (mode === 'runes') {
+            const order = E.ev.order || FE_RUNE_SYMBOLS.slice(0, 5);
+            const shuffled = order.slice().sort(() => E.rand() - 0.5);
+            E.runes = shuffled.map((sym, i) => {
+                const a = -Math.PI / 2 + i * Math.PI * 2 / shuffled.length;
+                return { ...fePlace(F, E.center.x + Math.cos(a) * 240, E.center.y + Math.sin(a) * 160, 30), sym, lit: false };
+            });
+            E.order = order;
+            E.step = 0;
+        } else if (mode === 'orbs') {
+            E.altars = Array.from({ length: E.ev.n }, (_, i) => {
+                const a = i * Math.PI * 2 / E.ev.n;
+                return { ...fePlace(F, E.center.x + Math.cos(a) * 170, E.center.y + Math.sin(a) * 110, 30), full: false };
+            });
+            E.orbs = Array.from({ length: E.ev.n }, () => {
+                const a = E.rand() * Math.PI * 2, d = 500 + E.rand() * 450;
+                return { ...fePlace(F, E.center.x + Math.cos(a) * d, E.center.y + Math.sin(a) * d * 0.7, 30), state: 'ground' };
+            });
+            E.carry = null;
+        } else if (mode === 'lanterns') {
+            E.lanterns = Array.from({ length: E.ev.n }, () => {
+                const a = E.rand() * Math.PI * 2, d = 250 + E.rand() * 450;
+                return { ...fePlace(F, E.center.x + Math.cos(a) * d, E.center.y + Math.sin(a) * d * 0.7, 30), lit: false };
+            });
+            E.timerEnd = 0;
+        } else {
+            E.tablet = fePlace(F, E.center.x, E.center.y + 90, 30);
+            E.retryAt = 0;
+        }
+    },
+    punish(F, E, at) {
+        feMark(F, at.x, at.y, 110, 1);
+        const list = feWaveList(E, 2);
+        if ((E.mistakes = (E.mistakes || 0) + 1) > 1) list.push({ spec: fePick(E.rand, E.pool), tier: 'Tinh anh' });
+        if (E.pool.length) feSpawnGroup(F, E, at, list);
+    },
+    solve(F, E) {
+        if (E.solved) return;
+        E.solved = true;
+        F.say('Phong ấn đã mở!');
+        F.ctx.fx.shake?.(4);
+        F.ctx.fx.spawn?.('splash', E.center.x, E.center.y, { radius: 60, tint: '#f2d070' });
+    },
+    use(F, E, thing) {
+        const mode = E.ev.mode;
+        if (mode === 'runes') {
+            if (thing.lit) return;
+            if (thing.sym === E.order[E.step]) {
+                thing.lit = true;
+                E.step++;
+                F.ctx.fx.spawn?.('splash', thing.x, thing.y, { radius: 20, tint: '#9fd4f0' });
+                if (E.step >= E.order.length) this.solve(F, E);
+            } else {
+                E.runes.forEach(r => { r.lit = false; });
+                E.step = 0;
+                F.say('Sai thứ tự! Trận pháp phản phệ');
+                this.punish(F, E, thing);
+            }
+        } else if (mode === 'orbs') {
+            if (thing.state === 'ground' && !E.carry) { thing.state = 'carried'; E.carry = thing; return; }
+            if (thing.full === false && E.carry) {
+                thing.full = true;
+                E.carry.state = 'placed';
+                E.carry = null;
+                F.ctx.fx.spawn?.('splash', thing.x, thing.y, { radius: 22, tint: '#e8f0ff' });
+                if (E.altars.every(a => a.full)) this.solve(F, E);
+            }
+        } else if (mode === 'lanterns') {
+            if (thing.lit) return;
+            thing.lit = true;
+            if (!E.timerEnd) E.timerEnd = F.now + E.ev.seconds * 1000;
+            if (E.lanterns.every(l => l.lit)) { E.timerEnd = 0; this.solve(F, E); }
+        } else this.ask(F, E);
+    },
+    ask(F, E) {
+        if (F.now < E.retryAt) { F.say('Bia đá còn đang nóng, đợi một lát'); return; }
+        if (typeof openWorldModal !== 'function') return;
+        const opts = E.ev.options.map((o, i) => `<button class="mini-btn" onclick="fieldEventAnswer(${i})">${o}</button>`).join('');
+        openWorldModal('fieldRiddleModal', `🪨 ${E.label}`, `<p>${E.ev.q}</p><div class="npc-options">${opts}</div>`);
+    },
+    answer(F, E, i) {
+        const modal = typeof document !== 'undefined' ? document.getElementById('fieldRiddleModal') : null;
+        if (modal) modal.style.display = 'none';
+        if (E.solved) return;
+        if (i === E.ev.answer) { this.solve(F, E); return; }
+        E.retryAt = F.now + 5000;
+        F.say('Sai rồi. Bia đá rung lên dữ dội');
+        this.punish(F, E, E.tablet);
+    },
+    tick(F, E) {
+        if (E.ev.mode === 'lanterns' && E.timerEnd && F.now > E.timerEnd && !E.solved) {
+            E.timerEnd = 0;
+            E.lanterns.forEach(l => { l.lit = false; });
+            F.say('Đèn đầu đã nguội. Thắp lại từ đầu');
+        }
+    },
+    hud(F, E) {
+        if (E.solved) return { line: '[E] Mở bảo rương ở giữa trận', frac: 0.95 };
+        const mode = E.ev.mode;
+        if (mode === 'runes') return { line: `Đánh thức bia ${E.step}/${E.order.length} · Gợi ý: ${E.ev.clue}`, frac: E.step / E.order.length };
+        if (mode === 'orbs') { const n = E.altars.filter(a => a.full).length; return { line: `Châu trên đài ${n}/${E.altars.length}${E.carry ? ' · đang cầm một viên' : ''}`, frac: n / E.altars.length }; }
+        if (mode === 'lanterns') {
+            const n = E.lanterns.filter(l => l.lit).length;
+            const left = E.timerEnd ? Math.max(0, Math.ceil((E.timerEnd - F.now) / 1000)) : E.ev.seconds;
+            return { line: `Đèn đã thắp ${n}/${E.lanterns.length} · ${E.timerEnd ? `còn ${left}s` : `${left}s từ ngọn đầu`}`, frac: n / E.lanterns.length };
+        }
+        return { line: '[E] Đọc câu hỏi trên bia đá', frac: 0.3 };
+    },
+    things(E) {
+        const mode = E.ev.mode;
+        if (mode === 'runes') return E.runes.map(r => ({ thing: r, label: `Chạm bia "${r.sym}"`, ok: !r.lit }));
+        if (mode === 'orbs') return [...E.orbs.filter(o => o.state === 'ground').map(o => ({ thing: o, label: 'Nhặt linh châu', ok: !E.carry })), ...E.altars.filter(a => !a.full).map(a => ({ thing: a, label: 'Đặt linh châu lên đài', ok: !!E.carry }))];
+        if (mode === 'lanterns') return E.lanterns.map(l => ({ thing: l, label: 'Thắp đèn', ok: !l.lit }));
+        return [{ thing: E.tablet, label: 'Đọc bia đá', ok: true }];
+    },
+    cands(F, E, out) {
+        if (E.solved) {
+            if (!E.chestOpen) out.unshift({ x: E.center.x, y: E.center.y, label: 'Mở bảo rương', run: () => feOpenChest(F, E, E.center) });
+            return;
+        }
+        this.things(E).forEach(t => { if (t.ok) out.unshift({ x: t.thing.x, y: t.thing.y, label: t.label, run: () => this.use(F, E, t.thing) }); });
+    },
+    marks(E, mark) {
+        mark(E.center.x, E.center.y, '#9fd4f0', 4.5, 'diamond');
+        if (E.ev.mode === 'orbs') E.orbs.forEach(o => { if (o.state === 'ground') mark(o.x, o.y, '#e8f0ff', 2.6, 'dot'); });
+        if (E.ev.mode === 'lanterns') E.lanterns.forEach(l => mark(l.x, l.y, l.lit ? '#ffc860' : 'rgba(255,200,96,.45)', 2.6, 'dot'));
+    },
+    ground(F, E, g, now) {
+        fieldBlot(g, E.center.x, E.center.y, 300, 190, '120,150,190', 0.08);
+        if (E.ev.mode === 'orbs') E.altars.forEach(a => feDrawAltar(g, a, now));
+    },
+    props(F, E, push) {
+        const mode = E.ev.mode;
+        if (!E.chestOpen) push(E.center.x, E.center.y, g => feDrawChest(F, g, E.center, E.solved));
+        if (mode === 'runes') E.runes.forEach(r => push(r.x, r.y, g => feDrawRune(F, g, r)));
+        if (mode === 'orbs') {
+            E.orbs.forEach(o => { if (o.state === 'ground') push(o.x, o.y, g => feDrawOrb(g, o.x, o.y - 14, F.now)); });
+            E.altars.forEach(a => { if (a.full) push(a.x, a.y + 1, g => feDrawOrb(g, a.x, a.y - 22, F.now)); });
+            if (E.carry) push(F.player.y + 1, null, g => feDrawOrb(g, F.player.x, F.player.y - 110, F.now), true);
+        }
+        if (mode === 'lanterns') E.lanterns.forEach(l => push(l.x, l.y, g => feDrawLantern(g, l, F.now)));
+        if (mode === 'riddle') push(E.tablet.x, E.tablet.y, g => feDrawStele(g, E.tablet.x, E.tablet.y, E.solved));
+    }
+};
+
+/* ---------- nét vẽ ---------- */
+function feDrawPortal(g, x, y, now) {
+    const t = now / 600;
+    g.save();
+    g.strokeStyle = 'rgba(168,50,42,.45)';
+    g.lineWidth = 3;
+    g.setLineDash([10, 12]);
+    g.lineDashOffset = -t * 10;
+    g.beginPath();
+    g.ellipse(x, y, 70, 32, 0, 0, Math.PI * 2);
+    g.stroke();
+    g.restore();
+}
+
+function feDrawPoint(g, pt, now) {
+    g.save();
+    g.fillStyle = pt.held ? 'rgba(62,90,82,.22)' : 'rgba(168,50,42,.12)';
+    g.beginPath();
+    g.ellipse(pt.x, pt.y, pt.r, pt.r * 0.62, 0, 0, Math.PI * 2);
+    g.fill();
+    g.strokeStyle = pt.held ? 'rgba(127,208,176,.7)' : 'rgba(242,208,112,.55)';
+    g.lineWidth = 2;
+    g.setLineDash([16, 10]);
+    g.lineDashOffset = -now / 120;
+    g.stroke();
+    g.setLineDash([]);
+    if (!pt.held && pt.prog > 0) {
+        g.strokeStyle = 'rgba(127,208,176,.95)';
+        g.lineWidth = 5;
+        g.beginPath();
+        g.ellipse(pt.x, pt.y, pt.r + 6, pt.r * 0.62 + 4, 0, -Math.PI / 2, -Math.PI / 2 + pt.prog * Math.PI * 2);
+        g.stroke();
+    }
+    g.strokeStyle = '#2a2622';
+    g.lineWidth = 3;
+    g.beginPath();
+    g.moveTo(pt.x, pt.y);
+    g.lineTo(pt.x, pt.y - 90);
+    g.stroke();
+    const wave = Math.sin(now / 260) * 4;
+    g.fillStyle = pt.held ? '#3e5a52' : '#a8322a';
+    g.beginPath();
+    g.moveTo(pt.x, pt.y - 90);
+    g.quadraticCurveTo(pt.x + 24, pt.y - 86 + wave, pt.x + 46, pt.y - 80);
+    g.lineTo(pt.x, pt.y - 64);
+    g.closePath();
+    g.fill();
+    g.restore();
+}
+
+function feDrawWall(F, g, E) {
+    const w = E.wall;
+    if (!w) return;
+    const y = w.y;
+    g.save();
+    g.fillStyle = 'rgba(26,23,20,.86)';
+    const gapX = E.gate.x, gap = E.gate.state === 'dead' ? w.gap : 0;
+    const seg = (x0, x1) => {
+        if (x1 <= x0) return;
+        g.fillRect(x0, y - w.half, x1 - x0, w.half * 2);
+        g.fillStyle = 'rgba(60,54,46,.9)';
+        for (let x = x0; x < x1 - 20; x += 36) g.fillRect(x, y - w.half - 14, 20, 14);
+        g.fillStyle = 'rgba(26,23,20,.86)';
+    };
+    const x0 = Math.max(0, F.cam.x - 60), x1 = Math.min(F.W, F.cam.x + F.viewWorldW + 60);
+    if (gap) { seg(x0, Math.min(x1, gapX - gap)); seg(Math.max(x0, gapX + gap), x1); } else seg(x0, x1);
+    g.restore();
+}
+
+function feDrawPath(g, path, idx, now) {
+    g.save();
+    g.strokeStyle = 'rgba(242,226,176,.25)';
+    g.lineWidth = 4;
+    g.setLineDash([6, 16]);
+    g.lineDashOffset = -now / 60;
+    g.beginPath();
+    path.forEach((p, i) => (i ? g.lineTo(p.x, p.y) : g.moveTo(p.x, p.y)));
+    g.stroke();
+    g.restore();
+}
+
+function feDrawPrints(g, t, i, now) {
+    g.save();
+    g.translate(t.x, t.y);
+    g.rotate(t.a + Math.PI / 2);
+    g.fillStyle = `rgba(30,22,16,${0.45 + 0.15 * Math.sin(now / 500 + i)})`;
+    [[-7, 0], [7, -14]].forEach(([dx, dy]) => { g.beginPath(); g.ellipse(dx, dy, 5, 9, 0, 0, Math.PI * 2); g.fill(); });
+    g.restore();
+}
+
+function feDrawAltar(g, a, now) {
+    g.save();
+    g.fillStyle = 'rgba(200,200,214,.5)';
+    g.strokeStyle = 'rgba(26,23,20,.8)';
+    g.lineWidth = 2;
+    g.beginPath();
+    g.ellipse(a.x, a.y, 30, 14, 0, 0, Math.PI * 2);
+    g.fill();
+    g.stroke();
+    if (!a.full) { g.strokeStyle = `rgba(232,240,255,${0.3 + 0.2 * Math.sin(now / 300)})`; g.beginPath(); g.ellipse(a.x, a.y, 38, 18, 0, 0, Math.PI * 2); g.stroke(); }
+    g.restore();
+}
+
+function feDrawOrb(g, x, y, now) {
+    const pulse = 0.5 + 0.5 * Math.sin(now / 240);
+    fieldBlot(g, x, y, 26 + pulse * 6, 26 + pulse * 6, '210,225,255', 0.35);
+    g.fillStyle = '#eef4ff';
+    g.beginPath();
+    g.arc(x, y, 9, 0, Math.PI * 2);
+    g.fill();
+}
+
+function feDrawLantern(g, l, now) {
+    g.save();
+    g.strokeStyle = '#2a2622';
+    g.lineWidth = 4;
+    g.beginPath();
+    g.moveTo(l.x, l.y);
+    g.lineTo(l.x, l.y - 70);
+    g.lineTo(l.x + 18, l.y - 70);
+    g.stroke();
+    if (l.lit) fieldBlot(g, l.x + 18, l.y - 52, 40, 40, '255,190,90', 0.35 + 0.08 * Math.sin(now / 180));
+    g.fillStyle = l.lit ? '#ffb850' : '#5a4a3a';
+    g.fillRect(l.x + 10, l.y - 66, 16, 22);
+    g.restore();
+}
+
+function feDrawRune(F, g, r) {
+    g.save();
+    if (r.lit) fieldBlot(g, r.x, r.y - 50, 46, 60, '150,210,240', 0.35);
+    g.fillStyle = r.lit ? '#4a6a7a' : '#3a3630';
+    g.strokeStyle = 'rgba(12,11,10,.9)';
+    g.lineWidth = 2;
+    g.fillRect(r.x - 14, r.y - 92, 28, 92);
+    g.strokeRect(r.x - 14, r.y - 92, 28, 92);
+    g.restore();
+    F.label(g, r.sym, r.x, r.y - 44, r.lit ? '#cfefff' : '#c9a35a', 15, true);
+}
+
+function feDrawStele(g, x, y, lit) {
+    g.save();
+    g.fillStyle = lit ? '#5a5448' : '#3a3630';
+    g.strokeStyle = 'rgba(12,11,10,.9)';
+    g.lineWidth = 2;
+    g.beginPath();
+    g.moveTo(x - 22, y);
+    g.lineTo(x - 20, y - 70);
+    g.quadraticCurveTo(x, y - 86, x + 20, y - 70);
+    g.lineTo(x + 22, y);
+    g.closePath();
+    g.fill();
+    g.stroke();
+    g.strokeStyle = lit ? 'rgba(242,208,112,.8)' : 'rgba(232,220,196,.25)';
+    for (let i = 0; i < 4; i++) { g.beginPath(); g.moveTo(x - 10, y - 60 + i * 12); g.lineTo(x + 10, y - 60 + i * 12); g.stroke(); }
+    g.restore();
+}
+
+function feDrawChest(F, g, at, open) {
+    g.save();
+    if (open) fieldBlot(g, at.x, at.y - 10, 50, 40, '240,192,96', 0.3 + 0.1 * Math.sin(F.now / 200));
+    g.fillStyle = '#5a3a1f';
+    g.strokeStyle = '#1a1714';
+    g.lineWidth = 2;
+    g.fillRect(at.x - 22, at.y - 26, 44, 26);
+    g.strokeRect(at.x - 22, at.y - 26, 44, 26);
+    g.fillStyle = open ? '#c9a35a' : '#a8322a';
+    g.fillRect(at.x - 5, at.y - 20, 10, 12);
+    g.restore();
+    if (!open) F.label(g, '封', at.x, at.y - 34, '#e8a0a0', 14, true);
+}
+
+function feDrawCage(F, g, at, npcKey) {
+    const npc = NPCS[npcKey];
+    const e = fieldPseudo(FieldEvents.pseudo, `cage:${npcKey}`, { x: at.x, y: at.y, look: npc?.look || null, name: npc?.name || '', state: 'idle', facing: Math.PI / 2 });
+    if (typeof ActionFx !== 'undefined' && ActionFx.drawEntity) ActionFx.drawEntity(g, e, F.now);
+    g.save();
+    g.strokeStyle = 'rgba(26,23,20,.95)';
+    g.lineWidth = 3;
+    for (let i = -2; i <= 2; i++) { g.beginPath(); g.moveTo(at.x + i * 14, at.y + 6); g.lineTo(at.x + i * 14, at.y - 96); g.stroke(); }
+    g.strokeRect(at.x - 34, at.y - 98, 68, 104);
+    g.restore();
+    F.label(g, npc?.name || '', at.x, at.y - 108, '#f2e2b0', 12, true);
+}
+
+function feDrawGate(g, e, now) {
+    const frac = Math.max(0, e.hp / e.maxHp);
+    const x = e.x, y = e.y;
+    g.save();
+    g.fillStyle = '#2a2622';
+    g.fillRect(x - 80, y - 130, 160, 130);
+    g.fillStyle = e.side === 'foe' ? '#4a2a1f' : '#3a3022';
+    g.fillRect(x - 60, y - 104, 120, 104);
+    g.strokeStyle = '#1a1714';
+    g.lineWidth = 3;
+    g.strokeRect(x - 60, y - 104, 120, 104);
+    g.beginPath();
+    g.moveTo(x, y - 104);
+    g.lineTo(x, y);
+    g.stroke();
+    g.fillStyle = '#c9a35a';
+    for (let r = 0; r < 3; r++) for (let c = 0; c < 4; c++) { g.beginPath(); g.arc(x - 45 + c * 30, y - 80 + r * 28, 3, 0, Math.PI * 2); g.fill(); }
+    g.fillStyle = '#1a1714';
+    g.beginPath();
+    g.moveTo(x - 100, y - 128);
+    g.quadraticCurveTo(x, y - 170, x + 100, y - 128);
+    g.lineTo(x + 86, y - 120);
+    g.lineTo(x - 86, y - 120);
+    g.closePath();
+    g.fill();
+    if (frac < 0.66) { g.strokeStyle = 'rgba(232,220,196,.5)'; g.lineWidth = 2; g.beginPath(); g.moveTo(x - 30, y - 90); g.lineTo(x - 10, y - 60); g.lineTo(x - 26, y - 30); g.stroke(); }
+    if (frac < 0.33) { g.beginPath(); g.moveTo(x + 28, y - 100); g.lineTo(x + 12, y - 70); g.lineTo(x + 34, y - 40); g.stroke(); }
+    g.restore();
+}
+
+function feDrawPillar(g, e, now) {
+    const x = e.x, y = e.y;
+    fieldBlot(g, x, y - 70, 60, 90, '120,200,170', 0.18 + 0.05 * Math.sin(now / 400));
+    g.save();
+    g.fillStyle = '#4a4640';
+    g.strokeStyle = '#1a1714';
+    g.lineWidth = 2;
+    g.fillRect(x - 20, y - 140, 40, 140);
+    g.strokeRect(x - 20, y - 140, 40, 140);
+    g.fillStyle = '#e8dcc4';
+    g.fillRect(x - 10, y - 120, 20, 50);
+    g.restore();
+}
+
+function feDrawTower(g, e, now) {
+    const x = e.x, y = e.y;
+    const hot = e.nextShot - now < FE_TOWER.windup;
+    g.save();
+    g.fillStyle = '#2f2a24';
+    g.strokeStyle = '#1a1714';
+    g.lineWidth = 2;
+    g.beginPath();
+    g.moveTo(x - 34, y);
+    g.lineTo(x - 24, y - 130);
+    g.lineTo(x + 24, y - 130);
+    g.lineTo(x + 34, y);
+    g.closePath();
+    g.fill();
+    g.stroke();
+    g.fillStyle = '#1a1714';
+    g.beginPath();
+    g.moveTo(x - 52, y - 128);
+    g.quadraticCurveTo(x, y - 168, x + 52, y - 128);
+    g.closePath();
+    g.fill();
+    g.fillStyle = hot ? '#ffb060' : '#7a2a1f';
+    g.fillRect(x - 10, y - 112, 20, 16);
+    g.restore();
+    if (hot) fieldBlot(g, x, y - 104, 30, 30, '255,170,90', 0.35);
+}
+
+/* ---------- phần sống của bản đồ ---------- */
+function feAmbientNpcs(F, rand) {
+    const loc = LOCATIONS[F.locId];
+    if (!loc || loc.seatOnly || (typeof EMPTY_WORLDS !== 'undefined' && EMPTY_WORLDS.includes(loc.world))) return [];
+    const P = scenePlaza();
+    const out = [];
+    const make = (role, name, x, y, robe, extra = {}) => {
+        const p = fePlace(F, x, y, 24);
+        out.push({ key: `${role}${out.length}`, role, name, x: p.x, y: p.y, hx: p.x, hy: p.y, robe, look: typeof NPC_LOOK === 'function' ? NPC_LOOK(rand() < 0.7 ? 'm' : 'f', Math.floor(rand() * 6), '#1b1b22', robe, extra) : null, bubbleUntil: 0, facing: Math.PI / 2, ...(extra.patrol ? { patrol: { t: rand() * Math.PI * 2 } } : {}) });
+    };
+    const e = P.entry;
+    const name = () => `${fePick(rand, ['Lão', 'Tiểu', 'A', 'Đại'])} ${fePick(rand, ['Ngưu', 'Hổ', 'Lục', 'Thất', 'Mã', 'Khang', 'Phúc', 'Tú'])}`;
+    if (loc.type === 'town' || loc.type === 'gate') {
+        make('guard', `Lính gác ${name()}`, e.x - 90, e.y - 30, '#3a3a44', { weapon: 'spear', weaponColor: '#c9b27a' });
+        make('guard', `Lính gác ${name()}`, e.x + 90, e.y - 30, '#3a3a44', { weapon: 'spear', weaponColor: '#c9b27a' });
+        make('soldier', `Lính tuần ${name()}`, P.cx - P.rx * 0.6, P.cy, '#2f4a5a', { weapon: 'sword', weaponColor: '#c9b27a', patrol: true });
+    }
+    if (loc.type === 'town') {
+        make('merchant', `Bán hàng rong ${name()}`, P.cx - P.rx - 60, P.cy + 80, '#8c6a3a');
+        make('merchant', `Thương nhân ${name()}`, P.cx + P.rx + 60, P.cy + 60, '#6b4a8f');
+    }
+    if (loc.type === 'gate') make('soldier', `Lính tuần ${name()}`, P.cx + P.rx * 0.6, P.cy, '#2f4a5a', { weapon: 'spear', weaponColor: '#c9b27a', patrol: true });
+    if (loc.type === 'sect') {
+        make('disciple', `Đệ tử gác cổng ${name()}`, e.x - 80, e.y - 30, '#e8e4d8', { weapon: 'sword', weaponColor: '#e8e4d8' });
+        make('disciple', `Đệ tử gác cổng ${name()}`, e.x + 80, e.y - 30, '#e8e4d8', { weapon: 'sword', weaponColor: '#e8e4d8' });
+    }
+    if ((loc.type === 'wild' || loc.type === 'dungeon') && (loc.enemies || []).length) {
+        make('scout', `Thám tử ${name()}`, e.x - 260, e.y - 120, '#55524a', { weapon: 'spear', weaponColor: '#c9b27a' });
+        make('scout', `Thợ săn ${name()}`, e.x - 200, e.y - 90, '#3e7d5a', { weapon: 'staff', weaponColor: '#c9b27a' });
+        out.campfire = { x: e.x - 230, y: e.y - 70 };
+    }
+    return out;
+}
+
+function feAmbientReset(F) {
+    const rand = feRand(feHash(F.locId) + 13);
+    const npcs = feAmbientNpcs(F, rand);
+    return {
+        id: `amb_${F.locId}`, locId: F.locId, rand: Math.random, npcs, campfire: npcs.campfire || null, foes: [], allies: [], structs: [], pending: [], bands: [],
+        realm: 0, stage: 0, pool: [], nextElite: F.now + feBetween(Math.random, FE_AMBIENT.eliteMs), nextBoss: F.now + feBetween(Math.random, FE_AMBIENT.bossMs), nextEvil: F.now + feBetween(Math.random, FE_AMBIENT.evilMs)
+    };
+}
+
+function feZonePick(A, camp) {
+    const zones = (zoneState.zones || []).filter(z => !z.guard && (!camp || z.camp));
+    return zones.length ? zones[Math.floor(Math.random() * zones.length)] : null;
+}
+
+function feAmbientTick(F, A, dt) {
+    const loc = LOCATIONS[F.locId];
+    const p = F.player;
+    A.npcs.forEach(n => {
+        if (!n.patrol) return;
+        n.patrol.t += dt * 0.08;
+        const P = scenePlaza();
+        const tx = P.cx + Math.cos(n.patrol.t) * P.rx * 0.85, ty = P.cy + Math.sin(n.patrol.t) * P.ry * 0.85;
+        n.facing = Math.atan2(ty - n.y, tx - n.x);
+        n.moving = Math.hypot(tx - n.x, ty - n.y) > 1;
+        n.x = tx;
+        n.y = ty;
+    });
+    A.foes = A.foes.filter(f => f.state !== 'dead' || F.now - f.deadAt < FIELD_CORPSE_MS);
+    A.bands = A.bands.filter(b => !b.cleared);
+    A.bands.forEach(b => feBandTick(F, b, () => { const z = feZonePick(A, false); return z ? { x: z.x, y: z.y } : { x: b.cx, y: b.cy }; }, dt));
+    A.foes.forEach(e => {
+        if (e.state === 'dead' || !e.roam || e.band) return;
+        const r = e.roam;
+        const close = Math.hypot(e.x - p.x, e.y - p.y) < FE_ROAM.notice || e.hp < e.maxHp;
+        if (e.idleWander && close && F.canFight()) { e.idleWander = false; e.brain = actionNewBrain(); F.calmAt = F.now; return; }
+        if (!e.idleWander && (Math.hypot(e.x - p.x, e.y - p.y) > FE_ROAM.leave || !F.canFight())) Object.assign(e, { idleWander: true, hp: e.maxHp, statuses: [], brain: actionNewBrain(), dash: null });
+        if (!e.idleWander) return;
+        r.wait = (r.wait || 0) - dt;
+        if (Math.hypot(r.tx - e.x, r.ty - e.y) < 8 && r.wait <= 0) {
+            const a = Math.random() * Math.PI * 2, d = Math.random() * r.r;
+            r.tx = r.cx + Math.cos(a) * d; r.ty = r.cy + Math.sin(a) * d * 0.62; r.wait = 1.5 + Math.random() * 3;
+        }
+        const dx = r.tx - e.x, dy = r.ty - e.y, len = Math.hypot(dx, dy);
+        e.vx = len > 4 ? dx / len * FE_ROAM.speed : 0;
+        e.vy = len > 4 ? dy / len * FE_ROAM.speed : 0;
+        if (Math.abs(e.vx) > 1) e.facing = e.vx < 0 ? Math.PI : 0;
+    });
+    if (!loc || !(loc.enemies || []).length || NO_MONSTER_WORLDS.includes(loc.world) || loc.seatOnly) return;
+    if (feRoom(F) < FE_AMBIENT.room) return;
+    const realm = feRealm(F.locId);
+    A.realm = realm.realm;
+    A.stage = realm.stage;
+    A.pool = (loc.enemies || []).map(e => ({ name: e.name, kind: e.kind || 'human' }));
+    const alive = feAlive(A.foes);
+    const announce = (e, text) => { if (!e) return; F.say(text); feNote(`📣 ${text} tại ${loc.name}.`); };
+    if (F.now >= A.nextElite) {
+        A.nextElite = F.now + feBetween(Math.random, FE_AMBIENT.eliteMs);
+        const zone = feZonePick(A, false);
+        if (zone && alive.filter(e => e.evRole === 'ambient').length < FE_AMBIENT.eliteMax) {
+            const spec = fePick(Math.random, A.pool);
+            const e = feFoe(F, A, { spec, role: 'ambient', name: feTitled(Math.random, spec, FE_ROLES.ambient.title), realm: A.realm, stage: A.stage, x: zone.x, y: zone.y, look: feCaptainLook(Math.random, spec.kind), roam: { cx: zone.x, cy: zone.y, r: zone.r, tx: zone.x, ty: zone.y }, reward: true });
+            announce(e, `${e?.name} xuất hiện`);
+        }
+    }
+    if (F.now >= A.nextBoss) {
+        A.nextBoss = F.now + feBetween(Math.random, FE_AMBIENT.bossMs);
+        const zone = feZonePick(A, true);
+        if (zone && ['wild', 'dungeon', 'gate'].includes(loc.type) && !alive.some(e => e.evRole === 'fieldBoss')) {
+            const spec = fePick(Math.random, A.pool);
+            const e = feFoe(F, A, { spec, role: 'fieldBoss', name: feTitled(Math.random, spec, FE_ROLES.fieldBoss.title), realm: A.realm, stage: Math.min(3, A.stage + 1), x: zone.x, y: zone.y, look: feCaptainLook(Math.random, spec.kind), roam: { cx: zone.x, cy: zone.y, r: zone.r * 0.5, tx: zone.x, ty: zone.y }, reward: true });
+            announce(e, `${e?.name} giáng xuống trại quái`);
+        }
+    }
+    if (F.now >= A.nextEvil) {
+        A.nextEvil = F.now + feBetween(Math.random, FE_AMBIENT.evilMs);
+        const zone = feZonePick(A, false);
+        if (zone && ['wild', 'dungeon'].includes(loc.type) && !A.bands.length) {
+            A.rand = Math.random;
+            const band = feBand(F, A, { x: zone.x, y: zone.y }, { reward: true });
+            announce(band.members[0], `Một toán tà tu ${band.sect} đang lảng vảng`);
+            A.bands.push(band);
+        }
+    }
+}
+
+/* ---------- điều phối ---------- */
+const FieldEvents = {
+    active: null,
+    ambient: null,
+    pseudo: new Map(),
+    npcPseudo: new Map(),
+
+    ownerOf(e) {
+        if (this.active && e.fieldEvent === this.active.id) return this.active;
+        if (this.ambient && e.fieldEvent === this.ambient.id) return this.ambient;
+        return null;
+    },
+
+    pendingHere() {
+        if (typeof state === 'undefined' || !state.questActive) return [];
+        return state.questActive.map(rt => ({ rt, ev: fieldEventOf(questStep(rt)) })).filter(x => x.ev && x.ev.loc === state.location);
+    },
+
+    start(F, rt, ev) {
+        const loc = LOCATIONS[ev.loc];
+        const seed = feHash(`${rt.id}:${rt.step}`);
+        const realm = feRealm(ev.loc);
+        const E = {
+            id: `ev_${++feSeq}`, kind: ev.kind, rtId: rt.id, stepIdx: rt.step, ev, loc: ev.loc, label: fieldEventLabel(ev), seed, rand: feRand(seed),
+            realm: realm.realm, stage: realm.stage, pool: fePool(ev), foes: [], allies: [], structs: [], pending: [], startAt: F.now, watch: []
+        };
+        if (!E.pool.length) E.pool = [{ name: 'Tà Tu', kind: 'human' }];
+        this.active = E;
+        try { FE_KINDS[ev.kind].setup(F, E); } catch (err) { console.warn(err); this.cleanup(F, E); this.active = null; return false; }
+        this.sweep(F, E);
+        F.say(`${FIELD_EVENT_NAMES[ev.kind]}: ${E.label}`);
+        feNote(`⚔️ Bắt đầu ${FIELD_EVENT_NAMES[ev.kind].toLowerCase()}: ${E.label} tại ${loc.name}.`);
+        if (ev.start && typeof playDialogue === 'function') playDialogue(ev.start);
+        F.calmAt = F.now;
+        F.queueRender();
+        return true;
+    },
+
+    cleanup(F, E) {
+        const mine = e => e.fieldEvent === E.id;
+        E.foes.concat(E.structs, E.allies).forEach(e => F.cancelVisuals?.(e));
+        F.foes = F.foes.filter(e => !mine(e));
+        F.allies = F.allies.filter(e => !mine(e));
+    },
+
+    finish(ok, reason) {
+        const E = this.active;
+        const F = typeof ActionField !== 'undefined' ? ActionField : null;
+        if (!E) return;
+        this.active = null;
+        if (F) this.cleanup(F, E);
+        if (ok) {
+            F?.say(`Hoàn thành: ${E.label}`);
+            feNote(`🏯 Hoàn thành ${E.label}.`);
+            const rt = state.questActive.find(x => x.id === E.rtId);
+            if (rt && rt.step === E.stepIdx) completeStep(rt);
+        } else {
+            F?.say(`Thất bại: ${reason}. Bấm Khởi sự để thử lại`);
+            feNote(`💢 ${E.label} thất bại: ${reason}. Có thể thử lại.`);
+            if (typeof renderAll === 'function') renderAll();
+        }
+    },
+
+    succeed() { this.finish(true); },
+    fail(reason) { this.finish(false, reason); },
+
+    sweep(F, E) {
+        if (!E.area || !zoneState.monsters) return;
+        zoneState.monsters.slice().forEach(m => { if (!m.engaged && E.area(m.x, m.y)) zoneRemove(m); });
+    },
+
+    onEnter(F, locId) {
+        if (this.active) this.finish(false, 'rời khỏi chiến trường');
+        this.ambient = feAmbientReset(F);
+        this.pseudo.clear();
+        this.npcPseudo.clear();
+    },
+
+    onClose(F) {
+        if (this.active) this.finish(false, 'rời khỏi chiến trường');
+        this.ambient = null;
+    },
+
+    onPlayerDeath() {
+        if (this.active) this.finish(false, 'ngươi đã trọng thương');
+    },
+
+    onKill(F, e) {
+        const A = this.ambient;
+        if (A && e.fieldEvent === A.id) {
+            if (e.side === 'foe' && e.enemy) F.grantWin(e.enemy, e.tier === 'Boss');
+            return;
+        }
+        const E = this.active;
+        if (!E || e.fieldEvent !== E.id) return;
+        if (e.evRole === 'officer') F.say(`${e.name} tử trận!`);
+        if (e.title && e.side === 'foe') { F.say(`Đã hạ ${e.name}`); feNote(`⚔️ Hạ ${e.name}.`); }
+        if (e.structure === 'tower') F.say(`${e.name} đã sập`);
+    },
+
+    step(F, now, dt) {
+        if (!this.ambient || this.ambient.locId !== F.locId) this.ambient = feAmbientReset(F);
+        try { feAmbientTick(F, this.ambient, dt); } catch (err) { console.warn(err); }
+        const E = this.active;
+        if (!E) return;
+        const rt = state.questActive.find(x => x.id === E.rtId);
+        if (!rt || rt.step !== E.stepIdx || state.location !== E.loc) { this.finish(false, 'nhiệm vụ đã đổi'); return; }
+        E.structs.forEach(s => { if (s.state !== 'dead') { s.x = s.anchor.x; s.y = s.anchor.y; s.vx = s.vy = 0; } });
+        if (E.wall) this.ejectWall(F, E);
+        const due = E.pending.filter(q => q.at <= now);
+        if (due.length) { E.pending = E.pending.filter(q => q.at > now); due.forEach(q => { try { q.fn(); } catch (err) { console.warn(err); } }); }
+        if (F.stepCount % FE_SWEEP_STEPS === 0) {
+            this.sweep(F, E);
+            E.foes = E.foes.filter(f => f.state !== 'dead' || now - f.deadAt < FIELD_CORPSE_MS);
+            F.allies = F.allies.filter(a => a.state !== 'dead' || now - a.deadAt < FE_ALLY_GONE_MS);
+        }
+        try { FE_KINDS[E.kind].tick(F, E, dt); } catch (err) { console.warn(err); }
+    },
+
+    wallHit(x, y, r) {
+        const E = this.active;
+        if (!E || !E.wall) return false;
+        if (Math.abs(y - E.wall.y) >= E.wall.half + r * 0.6) return false;
+        return !(E.gate && E.gate.state === 'dead' && Math.abs(x - E.gate.x) < E.wall.gap - r);
+    },
+
+    ejectWall(F, E) {
+        const w = E.wall;
+        [F.player, ...F.allies, ...F.foes].forEach(e => {
+            if (!e || e.state === 'dead' || e.structure) return;
+            if (!this.wallHit(e.x, e.y, e.r)) return;
+            e.y = e.y < w.y ? w.y - w.half - e.r * 0.6 - 1 : w.y + w.half + e.r * 0.6 + 1;
+        });
+    },
+
+    candidates(F, out) {
+        const E = this.active;
+        if (E) {
+            const kind = FE_KINDS[E.kind];
+            if (kind.cands) kind.cands(F, E, out);
+            return;
+        }
+        if (!F.canFight()) return;
+        this.pendingHere().forEach(({ rt, ev }) => {
+            const label = `Khởi sự: ${fieldEventLabel(ev)}`;
+            const run = () => fieldEventBegin(rt.id);
+            const giver = questGiver(QUEST_INDEX[rt.id]);
+            const spot = sceneState.spots.find(s => s.npc && s.npc === giver && !s.mark);
+            if (spot) out.unshift({ x: spot.x, y: spot.y + SCENE_NPC_FOOT, label, run });
+            const b = this.banner(F);
+            out.unshift({ x: b.x, y: b.y, label, run });
+        });
+    },
+
+    banner(F) {
+        const fr = feFrame(F);
+        return fePlace(F, fr.stage.x + 220, fr.stage.y, 30);
+    },
+
+    units(F, units, now) {
+        const p = F.player;
+        const push = (y, x, draw) => units.push({ y, draw });
+        F.allies.forEach(a => {
+            if (!F.inView(a.x, a.y)) return;
+            if (a.state === 'dead' && now - a.deadAt > FE_ALLY_GONE_MS) return;
+            push(a.y, a.x, g => {
+                F.drawEnt(g, a, now);
+                if (a.state === 'dead') return;
+                if (a.structure) { feBar(g, a.x, a.y - 150, 90, a.hp / a.maxHp, '#7fd0b0'); F.label(g, a.name, a.x, a.y - 158, '#a8d8c0', 13, true); return; }
+                const color = a.evRole === 'escort' ? '#f2e2b0' : a.evRole === 'officer' ? '#f2d070' : '#a8d8c0';
+                F.label(g, a.name, a.x, a.y - 84, color, a.evRole === 'soldier' ? 10 : 12, a.evRole !== 'soldier');
+                if (a.evRole !== 'soldier') feBar(g, a.x, a.y - 78, 44, a.hp / a.maxHp, '#7fd0b0');
+            });
+        });
+        F.foes.forEach(e => {
+            if (e.state === 'dead' || !F.inView(e.x, e.y)) return;
+            if (e.structure) {
+                push(e.y + 0.5, e.x, g => { feBar(g, e.x, e.y - 150, 110, e.hp / e.maxHp, '#c0503a'); F.label(g, e.name, e.x, e.y - 158, '#e8b0a0', 13, true); });
+                return;
+            }
+            if (!e.title) return;
+            push(e.y + 0.5, e.x, g => {
+                const top = e.y - e.r * 3.6 - 14;
+                F.label(g, e.name, e.x, top + 4, e.tier === 'Boss' ? '#ff9a7a' : '#f2c87a', 12, true);
+                F.seal(g, e.x, top - 14, e.tier === 'Boss' ? '將' : '名');
+            });
+        });
+        const A = this.ambient;
+        if (A) {
+            A.npcs.forEach(n => {
+                if (!F.inView(n.x, n.y)) return;
+                const near = Math.hypot(p.x - n.x, p.y - n.y) < 200;
+                const e = fieldPseudo(this.npcPseudo, n.key, { x: n.x, y: n.y, look: n.look, name: n.name, isNpc: true, state: n.moving ? 'walk' : 'idle', facing: near && !n.patrol ? Math.atan2(p.y - n.y, p.x - n.x) : n.facing });
+                push(n.y, n.x, g => {
+                    F.drawEnt(g, e, now);
+                    if (near || Date.now() < n.bubbleUntil) F.label(g, n.name, n.x, n.y - 84, '#cfc6b0', 11);
+                    if (Date.now() < n.bubbleUntil) F.bubble(g, n.x, n.y - 92, n.bubble);
+                    if (n.role === 'merchant') { g.fillStyle = 'rgba(140,106,58,.8)'; g.fillRect(n.x + 22, n.y - 30, 46, 30); g.fillStyle = 'rgba(168,50,42,.85)'; g.fillRect(n.x + 18, n.y - 40, 54, 10); }
+                });
+            });
+            if (A.campfire && F.inView(A.campfire.x, A.campfire.y)) push(A.campfire.y, A.campfire.x, g => fieldBlot(g, A.campfire.x, A.campfire.y - 10, 30, 30, '255,150,70', 0.4 + 0.1 * Math.sin(now / 120)));
+        }
+        const E = this.active;
+        if (E && FE_KINDS[E.kind].props) FE_KINDS[E.kind].props(F, E, (x, y, draw, raw) => {
+            if (raw) { units.push({ y: x, draw }); return; }
+            if (F.inView(x, y, 200)) units.push({ y, draw });
+        });
+        if (!E && F.canFight && this.pendingHere().length) {
+            const b = this.banner(F);
+            if (F.inView(b.x, b.y)) push(b.y, b.x, g => feDrawBanner(F, g, b, now));
+        }
+    },
+
+    drawStructure(F, g, e, now) {
+        if (e.state === 'dead') { if (now - e.deadAt < FIELD_CORPSE_MS) fieldBlot(g, e.x, e.y - 30, 90, 50, '20,18,16', 0.5 * (1 - (now - e.deadAt) / FIELD_CORPSE_MS)); return; }
+        if (e.structure === 'gate') feDrawGate(g, e, now);
+        else if (e.structure === 'tower') feDrawTower(g, e, now);
+        else feDrawPillar(g, e, now);
+    },
+
+    drawGround(F, g, now) {
+        const E = this.active;
+        if (!E || !FE_KINDS[E.kind].ground) return;
+        try { FE_KINDS[E.kind].ground(F, E, g, now); } catch (err) { console.warn(err); }
+    },
+
+    drawHud(F, g, bossShown) {
+        const E = this.active;
+        if (!E) return;
+        let info;
+        try { info = FE_KINDS[E.kind].hud(F, E); } catch (err) { return; }
+        const w = 440, x = (F.viewW - w) / 2, y = (bossShown ? 64 : 10) + (F.statusNote() ? 26 : 0);
+        g.save();
+        g.fillStyle = 'rgba(20,18,16,.78)';
+        g.fillRect(x, y, w, 50);
+        g.strokeStyle = 'rgba(201,163,90,.7)';
+        g.lineWidth = 1;
+        g.strokeRect(x + 0.5, y + 0.5, w - 1, 49);
+        g.strokeStyle = 'rgba(201,163,90,.3)';
+        g.strokeRect(x - 2.5, y - 2.5, w + 5, 55);
+        g.textAlign = 'center';
+        g.textBaseline = 'middle';
+        g.font = `bold 14px ${FIELD_FONT}`;
+        g.fillStyle = '#f2d070';
+        g.fillText(`${FIELD_EVENT_NAMES[E.kind]} · ${E.label}`, F.viewW / 2, y + 14, w - 20);
+        g.font = `13px ${FIELD_FONT}`;
+        g.fillStyle = '#e8dcc4';
+        g.fillText(info.line, F.viewW / 2, y + 32, w - 20);
+        g.fillStyle = 'rgba(0,0,0,.5)';
+        g.fillRect(x + 10, y + 43, w - 20, 3);
+        g.fillStyle = '#a8322a';
+        g.fillRect(x + 10, y + 43, (w - 20) * feClamp(info.frac || 0, 0, 1), 3);
+        g.restore();
+    },
+
+    drawMinimap(F, g, dot, x0, y0, sx, sy) {
+        const mark = (x, y, color, r, shape) => {
+            const px = x0 + x * sx, py = y0 + y * sy;
+            g.fillStyle = color;
+            g.strokeStyle = color;
+            if (shape === 'diamond') { g.beginPath(); g.moveTo(px, py - r); g.lineTo(px + r, py); g.lineTo(px, py + r); g.lineTo(px - r, py); g.closePath(); g.fill(); }
+            else if (shape === 'ring') { g.lineWidth = 1.5; g.beginPath(); g.arc(px, py, r, 0, Math.PI * 2); g.stroke(); }
+            else if (shape === 'flag') { g.fillRect(px - 0.5, py - r * 1.6, 1.2, r * 1.6); g.beginPath(); g.moveTo(px + 0.7, py - r * 1.6); g.lineTo(px + r * 1.3, py - r * 1.2); g.lineTo(px + 0.7, py - r * 0.8); g.fill(); }
+            else if (shape === 'area') { g.beginPath(); g.ellipse(px, py, r * sx, r * sy, 0, 0, Math.PI * 2); g.fill(); }
+            else dot(x, y, color, r);
+        };
+        const A = this.ambient;
+        if (A) {
+            feAlive(A.foes).forEach(e => dot(e.x, e.y, e.evRole === 'fieldBoss' ? '#ff4a3a' : e.band ? '#b070e0' : '#f2c87a', e.evRole === 'fieldBoss' ? 4.5 : 3));
+            A.npcs.forEach(n => dot(n.x, n.y, 'rgba(207,198,176,.6)', 1.4));
+        }
+        const E = this.active;
+        if (E) {
+            F.allies.forEach(a => { if (a.state !== 'dead' && !a.structure) dot(a.x, a.y, '#7fd0b0', 1.6); });
+            E.foes.forEach(f => { if (f.state !== 'dead' && f.title) dot(f.x, f.y, '#ff7a5a', 3.2); });
+            try { FE_KINDS[E.kind].marks(E, mark); } catch (err) { console.warn(err); }
+        } else if (this.pendingHere().length) {
+            const b = this.banner(F);
+            mark(b.x, b.y, '#a8322a', 4, 'flag');
+        }
+    },
+
+    interactNpc(F) {
+        const A = this.ambient;
+        if (!A) return false;
+        const p = F.player;
+        const n = A.npcs.find(x => Math.hypot(x.x - p.x, x.y - p.y) < FE_TOUCH);
+        if (!n) return false;
+        n.bubble = fePick(Math.random, FE_BARKS[n.role] || FE_BARKS.guard);
+        n.bubbleUntil = Date.now() + FE_BARK_MS;
+        return true;
+    }
+};
+
+function feBar(g, x, y, w, frac, color) {
+    g.fillStyle = 'rgba(0,0,0,.6)';
+    g.fillRect(x - w / 2 - 1, y - 1, w + 2, 6);
+    g.fillStyle = color;
+    g.fillRect(x - w / 2, y, w * feClamp(frac, 0, 1), 4);
+}
+
+function feDrawBanner(F, g, b, now) {
+    g.save();
+    g.strokeStyle = '#2a2622';
+    g.lineWidth = 4;
+    g.beginPath();
+    g.moveTo(b.x, b.y);
+    g.lineTo(b.x, b.y - 120);
+    g.stroke();
+    const wave = Math.sin(now / 300) * 6;
+    g.fillStyle = '#a8322a';
+    g.beginPath();
+    g.moveTo(b.x, b.y - 120);
+    g.quadraticCurveTo(b.x + 30, b.y - 112 + wave, b.x + 60, b.y - 106);
+    g.lineTo(b.x + 56, b.y - 66 + wave * 0.5);
+    g.quadraticCurveTo(b.x + 28, b.y - 70, b.x, b.y - 74);
+    g.closePath();
+    g.fill();
+    g.restore();
+    F.label(g, '戰', b.x + 28, b.y - 84, '#f3e6d0', 18, true);
+}
+
+/* ---------- móc vào lõi: trí khôn, va chạm tường thành, nói chuyện với lính gác ---------- */
+if (typeof window !== 'undefined') {
+    if (typeof actionFoeThink === 'function') {
+        const baseFoeThink = actionFoeThink;
+        window.actionFoeThink = function (ctx, e, dt, now) {
+            if (e.structure) return feTowerThink(ctx, e, now);
+            if (e.fieldEvent) {
+                feAim(ctx, e);
+                if (e.special && feSpecial(ctx, e, now)) return;
+            }
+            return baseFoeThink(ctx, e, dt, now);
+        };
+    }
+    if (typeof actionAllyThink === 'function') {
+        const baseAllyThink = actionAllyThink;
+        window.actionAllyThink = function (ctx, e, dt, now) {
+            if (e.structure) return actionHold(e);
+            if (e.evRole === 'escort') return feEscortThink(ctx, e, dt, now);
+            if (e.evRole === 'soldier' || e.evRole === 'officer') return feSoldierThink(baseAllyThink, ctx, e, dt, now);
+            return baseAllyThink(ctx, e, dt, now);
+        };
+    }
+    if (typeof ActionField !== 'undefined') {
+        const baseBlocked = ActionField.blocked;
+        ActionField.blocked = function (x, y, r) { return FieldEvents.wallHit(x, y, r) || baseBlocked.call(this, x, y, r); };
+        const baseInteract = ActionField.interact;
+        ActionField.interact = function () {
+            if (this.running && !this.isPaused() && !this.nearestTarget() && FieldEvents.interactNpc(this)) return;
+            return baseInteract.call(this);
+        };
+    }
+}
+
+/* ---------- API cho world.js ---------- */
+function fieldEventBegin(rtId) {
+    const rt = state.questActive.find(x => x.id === rtId);
+    const ev = rt ? fieldEventOf(questStep(rt)) : null;
+    if (!ev) return false;
+    const E = FieldEvents.active;
+    if (E) { showToast(E.rtId === rtId ? 'Sự kiện đang diễn ra.' : `Đang dở: ${E.label}.`, 'warn'); return false; }
+    if (state.location !== ev.loc) { travelTo(ev.loc); return false; }
+    if (!requireFree()) return false;
+    const loc = LOCATIONS[ev.loc];
+    if (loc.seatOnly || typeof ActionField === 'undefined') { showToast('Nơi này không đủ rộng để bày trận.', 'warn'); return false; }
+    if (!ActionField.running || ActionField.locId !== ev.loc) {
+        if (typeof setWorldView === 'function') setWorldView('scene');
+        if (typeof actionFieldOpen === 'function') actionFieldOpen(ev.loc);
+    }
+    if (!ActionField.running || ActionField.locId !== ev.loc || ActionField.isPaused()) { showToast('Hãy trở lại bản đồ rồi khởi sự.', 'warn'); return false; }
+    if (!ActionField.canFight()) { showToast(ActionField.statusNote() || 'Chưa thể khởi sự.', 'warn'); return false; }
+    return FieldEvents.start(ActionField, rt, ev);
+}
+
+function fieldEventRunning(rtId) {
+    return !!FieldEvents.active && FieldEvents.active.rtId === rtId;
+}
+
+function fieldEventStepText(rt, ev) {
+    const E = FieldEvents.active;
+    const where = LOCATIONS[ev.loc].name;
+    if (E && E.rtId === rt.id && typeof ActionField !== 'undefined') {
+        try { return `${E.label}: ${FE_KINDS[E.kind].hud(ActionField, E).line}`; } catch (err) { return E.label; }
+    }
+    const extra = { defend: ev.waves && `${ev.waves} đợt`, capture: ev.points && `${ev.points} cứ điểm`, survive: ev.seconds && `${ev.seconds} giây`, evil: ev.bands && `${ev.bands} toán`, explore: ev.n && `${ev.n} mốc` }[ev.kind];
+    return `${fieldEventLabel(ev)} tại ${where}${extra ? ` (${extra})` : ''}`;
+}
+
+function fieldEventAnswer(i) {
+    const E = FieldEvents.active;
+    if (!E || E.kind !== 'puzzle' || typeof ActionField === 'undefined') return;
+    FE_KINDS.puzzle.answer(ActionField, E, i);
+}
+
+if (typeof window !== 'undefined') Object.assign(window, { FieldEvents, fieldEventBegin, fieldEventRunning, fieldEventStepText, fieldEventAnswer });

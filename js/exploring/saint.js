@@ -261,9 +261,16 @@ const SAINTS = [
         name: "Đạo Tổ",
         realm: 28,
         realmStage: 3,
-        desc: "🔥 Đấng sáng tạo — Mọi tâm pháp đang dùng lên 2 bậc! Cơ hội rất hiếm!",
+        desc: "🔥 Đấng sáng tạo — Mở rộng Trận Pháp Bảo lên 9 ô ngay lập tức! Cơ hội rất hiếm!",
         onTalk: () => {
-            grantActionInsight('Đạo Tổ ban phúc', 2);
+            // 🔥 Increase board slots by 1 (max 9)
+            const currentSlots = state.maxBoardSlots || LB_BOARD_SLOTS;
+            if (currentSlots < 9) {
+                state.maxBoardSlots = currentSlots + 1;
+                log(`🔥 Đạo Tổ ban phúc — Trận Pháp Bảo mở rộng lên ${state.maxBoardSlots} ô!`);
+            } else {
+                log("⚜️ Trận Pháp Bảo của ngươi đã đạt cực đại 9 ô!");
+            }
 
             // 💰 Massive gold reward
             const goldGain = Math.floor(50000 + Math.random() * 100000 * (1 + state.realmIndex * 0.3));
@@ -339,75 +346,18 @@ function callSaintOnTalk(saint) {
     };
 })();
 
+/* Thánh bảo là tuyệt kỹ của Thánh Nhân: "kích hoạt" là đặt vào ô Thánh bảo (phím R), chỉ thi triển được khi đối đầu Boss */
 function useRelic(relicName) {
     const relic = state.inventory.find(r => r.name === relicName && r.type === 'relic');
     if (!relic) {
         log(`Không tìm thấy bảo vật "${relicName}" trong túi.`);
         return;
     }
-
-    switch (relic.name) {
-        case "Thái Cực Đồ":
-            state.relicEffects = state.relicEffects || {};
-            state.relicEffects.immortal = 1; // bất tử 3 lần
-            log("☯️ Thái Cực Đồ kích hoạt! Ngươi được bảo hộ khỏi cái chết 1 lần!");
-            break;
-
-        case "Tru Tiên Kiếm":
-            state.relicEffects = state.relicEffects || {};
-            state.relicEffects.instantKill = 1; // 3 lần có thể giết địch ngay lập tức
-            log("⚔️ Tru Tiên Kiếm rung động! Sát ý tràn ngập, có thể kết liễu tức khắc kẻ địch!");
-            break;
-
-        case "Tam Bảo Ngọc Như Ý":
-            state.relicEffects = state.relicEffects || {};
-            state.relicEffects.reflect = 1; // phản 3 lần 75%
-            log("💎 Tam Bảo Ngọc Như Ý tỏa sáng! Mọi sát thương nhận vào sẽ phản lại 75% trong 3 lần.");
-            break;
-
-        case "Chiêu Yêu Phiến":
-            state.relicEffects = state.relicEffects || {};
-            state.relicEffects.doubleReward = 1; // thưởng x2 trong 3 trận
-            log("🌸 Chiêu Yêu Phiến mở ra — phần thưởng từ quái sẽ nhân đôi trong 3 lần chiến thắng!");
-            break;
-
-        case "Thất Bảo Diệu Thọ":
-            state.relicEffects = state.relicEffects || {};
-            state.relicEffects.weaponCapture = 1;
-            log("✨ Thất Bảo Diệu Thọ bay ra! Có thể thu phục vũ khí của kẻ địch 2 lần!");
-            break;
-
-        case "Tiếp Dẫn Bảo Tràng":
-            log("🌠 Tiếp Dẫn Bảo Tràng mở ra — Tam Thanh hiển linh, may mắn của ngươi tăng vọt!"); state.luckBonus = (state.luckBonus || 0) + 0.2;
-
-            const tamThanh = SAINTS.filter(x =>
-                ["Thái Thanh Thánh Nhân", "Thông Thiên Giáo Chủ", "Nguyên Thủy Thiên Tôn"].includes(x.name)
-            );
-
-            const chosen = tamThanh[Math.floor(Math.random() * tamThanh.length)];
-
-            log(`✨ Linh cảm giao hòa — ${chosen.name} giáng thế!`);
-            // Sử dụng guard: nếu đã đủ 15, không nhận buff nữa
-            if (!callSaintOnTalk(chosen)) {
-                log(`🙏 ${chosen.name} điểm hóa: Cơ duyên đã mãn, từ nay hãy tự bước đi.`);
-            }
-
-            log("💫 Tiếp Dẫn Bảo Tràng tiêu tán — cánh cửa Tam Thanh khép lại.");
-            state.inventory.splice(state.inventory.indexOf(relic), 1);
-            renderInventory()
-            break;
-
-
-        default:
-            log(`🔮 ${relic.name} phát sáng nhưng chưa hiểu cách vận dụng...`);
-            return;
+    if (typeof ActionSkills === 'undefined' || !ActionSkills.equipRelic) {
+        log(`🔮 ${relic.name} phát sáng nhưng chưa hiểu cách vận dụng...`);
+        return;
     }
-
-    relic.uses--;
-    if (relic.uses <= 0) {
-        state.inventory = state.inventory.filter(r => r !== relic);
-        log(`🪙 Bảo vật ${relic.name} đã hết hạn sử dụng và biến mất khỏi túi.`);
-    }
+    if (ActionSkills.equipRelic(relic.name) && typeof openActionSkills === 'function') openActionSkills();
 }
 
 // Truyền thuyết về các Thánh Nhân
@@ -521,7 +471,7 @@ function encounterDaoTo(source = 'unknown') {
         showDialog({
             message: `🔥 ${daoToSaint.name} HIỂN LINH! Đại nhân chọn con đường nào?\n(⚠️ Cơ duyên HIẾM CÓ trong vũ trụ!)\n\n📜 Ngài là Đấng Sáng Tạo — ngọn nguồn của muôn vạn vật.\n📜 Gặp được Ngài, ngươi đã được thiên địa chiếu cố!`,
             buttons: [
-                { text: '🙏 Thỉnh giáo (tâm pháp +2 bậc)', value: 'bless', variant: 'primary' },
+                { text: '🙏 Thỉnh giáo (+1 ô trận pháp)', value: 'bless', variant: 'primary' },
                 { text: '⚔️ Thách đấu (TỰ TUẨN THẦN!)', value: 'battle' },
                 { text: 'Rời đi', value: 'leave' }
             ]
@@ -535,7 +485,7 @@ function encounterDaoTo(source = 'unknown') {
 
     const choice = parseInt(prompt(
         `🔥 ${daoToSaint.name} HIỂN LINH!\n` +
-        `1) 🙏 Thỉnh giáo — tâm pháp +2 bậc! (Khuyến nghị)\n` +
+        `1) 🙏 Thỉnh giáo — +1 ô trận pháp! (Khuyến nghị)\n` +
         `2) ⚔️ Thách đấu — TỰ TUẨN THẦN!`
     ) || '1', 10);
     if (choice === 2) {

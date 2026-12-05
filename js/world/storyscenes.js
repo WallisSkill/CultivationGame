@@ -623,7 +623,7 @@ function treasureBoss(loc, id, realm) {
 /* Khu vực theo cốt truyện: Giới có release thì trước nhiệm vụ đó chỉ đi được những nơi cốt truyện đã dẫn tới.
    Nơi cốt truyện dẫn tới sau đó mở khi xong nhiệm vụ chính ngay trước lần đầu được nhắc; nơi cốt truyện không nhắc mở khi xong release */
 function stepLocations(step) {
-    return [step.go, step.loc, step.hunt?.loc, step.gather?.loc].filter(Boolean);
+    return [step.go, step.loc, step.hunt?.loc, step.gather?.loc, typeof fieldEventOf === 'function' ? fieldEventOf(step)?.loc : null].filter(Boolean);
 }
 
 function questLocations(q, key) {

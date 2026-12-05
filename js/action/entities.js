@@ -12,7 +12,9 @@ const ACTION_RATE_PER_STEP = 0.006;
 const ACTION_RATE_MAX = 2.2;
 const ACTION_FREEZE_SLOW = 0.5;
 const ACTION_STUN_IMMUNE_MS = 2000;
-const ACTION_RANGED_PATHS = ['phap', 'dan', 'tran', 'cam', 'doc'];
+const ACTION_RANGED_PATHS = typeof rangedPaths === 'function' ? rangedPaths() : ['phap', 'dan', 'tran', 'cam', 'doc', 'ho'];
+const ACTION_STAT_KEYS = ['physDef', 'magDef', 'physPen', 'magPen', 'physDmg', 'magDmg', 'atkSpeed', 'moveSpeed', 'staminaRegen', 'qiRegen', 'cdr', 'trueDmg', 'chainHit', 'killRefund', 'qiFree', 'dmgReduce', 'dmgType'];
+const ACTION_KIND_DMG = { spirit: 'magic', chaos: 'magic', demon: 'magic', beast: 'phys', dragon: 'phys', golem: 'phys', human: 'phys' };
 const ACTION_ALLY_STAT = { atk: 0.35, hp: 0.4, def: 0.6 };
 const ACTION_STAMINA_MAX = 100;
 const ACTION_STAMINA_REGEN = 28;
@@ -28,6 +30,9 @@ const ACTION_FOE_ARCH = {
 const ACTION_BOSS_PATTERNS = ['combo', 'nova', 'barrage', 'charge'];
 const ACTION_BOSS_PATTERN_EVERY = 3400;
 const ACTION_FOE_SKILL_EVERY = 6500;
+const ACTION_NET_DELAY_MS = 100;
+const ACTION_NET_BUFFER = 12;
+const ACTION_NET_SNAP_DIST = 400;
 const ACTION_ELEMENT_COLORS = { 'Kim': '#c9b27a', 'Mộc': '#7f9d6a', 'Thủy': '#6f8fa8', 'Hỏa': '#b8674f', 'Thổ': '#a08a64' };
 const ACTION_ELEMENT_FX = {
     'Kim': ['sword', 'golden', 'qi'], 'Mộc': ['vine', 'wood', 'petal'], 'Thủy': ['water', 'ice', 'wave'],
@@ -67,8 +72,8 @@ function actionStatusValue(e, kind, now = actionNow()) {
 function actionSpeedOf(unit, now = actionNow()) {
     const steps = (unit.realmIndex ?? unit.realm ?? 0) * actionStageCount() + (unit.realmStage ?? unit.stage ?? 0);
     const gear = unit.speedBonus || 0;
-    let rate = Math.min(ACTION_RATE_MAX, 1 + steps * ACTION_RATE_PER_STEP) * (1 + gear);
-    let move = ACTION_BASE_MOVE * (1 + Math.min(ACTION_MOVE_MAX_BONUS, steps * ACTION_MOVE_PER_STEP)) * (1 + gear);
+    let rate = Math.min(ACTION_RATE_MAX, 1 + steps * ACTION_RATE_PER_STEP) * (1 + gear) * (1 + (unit.atkSpeed || 0));
+    let move = ACTION_BASE_MOVE * (1 + Math.min(ACTION_MOVE_MAX_BONUS, steps * ACTION_MOVE_PER_STEP)) * (1 + gear) * (1 + (unit.moveSpeed || 0));
     if (unit.statuses) {
         const haste = actionStatusValue(unit, 'buffSpeed', now);
         const slow = Math.min(0.8, actionStatusValue(unit, 'slow', now));
@@ -90,13 +95,28 @@ function actionMakeEntity(o) {
         dodgeUntil: 0, parryUntil: 0, invulnUntil: 0, dash: null, hitAt: 0, deadAt: 0, slots: [],
         crit: 0, critMult: typeof CRIT_BASE_MULT !== 'undefined' ? CRIT_BASE_MULT : 1.5, dodge: 0, lifesteal: 0, regen: 0,
         dmgScale: 1, aoeBonus: 1, singleBonus: 1, speedBonus: 0,
+        physPen: 0, magPen: 0, physDmg: 0, magDmg: 0, atkSpeed: 0, moveSpeed: 0, staminaRegen: 0, qiRegen: 0, cdr: 0,
+        trueDmg: 0, chainHit: 0, killRefund: 0, qiFree: 0, dmgReduce: 0, dmgType: null,
         ai: null, brain: null, boss: false, ranged: false, svg: null, look: null, kind: null, tier: null, ref: null, skills: []
     }, o);
     e.hp = Math.max(1, Math.min(e.hp, e.maxHp));
+    if (!e.dmgType) e.dmgType = actionRoleDmg(e);
+    if (e.physDef == null || e.magDef == null) Object.assign(e, actionDefSplit(e));
     e.realm = e.realmIndex;
     e.stage = e.realmStage;
     e.speed = actionSpeedOf(e);
     return e;
+}
+
+/* Loại sát thương mặc định: theo vai trò hệ tu, quái không hệ theo loài */
+function actionRoleDmg(e) {
+    if (e.path && typeof DAO_PATHS !== 'undefined' && DAO_PATHS[e.path]?.dmg) return DAO_PATHS[e.path].dmg;
+    return ACTION_KIND_DMG[e.kind] || 'phys';
+}
+
+function actionDefSplit(e) {
+    if (typeof foeDefenseSplit === 'function') return foeDefenseSplit(e.def || 0, e.kind || 'human', e.path);
+    return { physDef: e.def || 0, magDef: e.def || 0 };
 }
 
 function actionDefined(o) {
@@ -110,7 +130,7 @@ function actionFromCombatant(c, side, extra = {}) {
         path: c.path || null, crit: c.crit || 0, critMult: c.critMult || undefined, dodge: c.dodge || 0,
         lifesteal: c.lifesteal || 0, regen: c.regen || 0, aoeBonus: c.aoeBonus || 1, singleBonus: c.singleBonus || 1,
         svg: c.avatar || null, look: c.viewLook || null, tier: c.tier || null, ref: c.ref || null, kind: c.ref?.kind || null
-    }, extra)));
+    }, Object.fromEntries(ACTION_STAT_KEYS.map(k => [k, c[k]])), extra)));
 }
 
 function actionPlayerCombatant() {
@@ -126,6 +146,7 @@ function actionPlayerCombatant() {
         realmIndex: state.realmIndex || 0, realmStage: state.realmStage || 0,
         crit: subs.crit || 0, critMult: (typeof CRIT_BASE_MULT !== 'undefined' ? CRIT_BASE_MULT : 1.5) + (subs.critDmg || 0),
         dodge: subs.dodge || 0, lifesteal: subs.lifesteal || 0,
+        ...Object.fromEntries(['atkSpeed', 'moveSpeed', 'staminaRegen', 'qiRegen', 'cdr', 'physPen', 'magPen', 'physDmg', 'magDmg'].map(k => [k, subs[k] || 0])),
         avatar: typeof playerAvatarSvg === 'function' ? playerAvatarSvg() : null,
         viewLook: typeof playerLook === 'function' ? playerLook() : null
     };
@@ -199,35 +220,91 @@ function actionNewBrain() {
     return { phase: 'idle', until: 0, nextAttack: 0, nextSkill: 0, nextPattern: 0, pattern: 0, strafe: Math.random() < 0.5 ? 1 : -1, queue: [] };
 }
 
-function actionFoeEntity(enemy, combatant = null) {
+function actionFoeEntity(enemy, combatant = null, opts = {}) {
     const c = combatant || (typeof lbBuildEnemyCombatant === 'function' ? lbBuildEnemyCombatant(enemy) : null);
     const base = c ? actionFromCombatant(c, 'foe') : actionMakeEntity({
         side: 'foe', name: enemy.name || 'Địch', hp: enemy.hp || enemy.maxHp || 100, maxHp: enemy.maxHp || enemy.hp || 100,
         atk: enemy.str || 10, def: enemy.def || 0, realmIndex: enemy.realmIndex || 0, realmStage: enemy.realmStage || 0,
         elements: enemy.elements || [], rootRank: enemy.rootRank || 0, path: enemy.path || null, tier: enemy.tier || null, ref: enemy
     });
-    const ai = actionFoeArchetype(enemy);
+    const remote = !!opts.remote;
+    const ai = remote ? 'remote' : actionFoeArchetype(enemy);
     const boss = ai === 'boss';
-    const hpScale = actionFoeHpScale(enemy);
+    const hpScale = remote ? 1 : actionFoeHpScale(enemy);
     base.hpScale = hpScale;
     base.maxHp = Math.max(1, Math.round(base.maxHp * hpScale));
     base.hp = Math.max(1, Math.min(base.maxHp, Math.round(base.hp * hpScale)));
-    const skills = enemy.pvpSkills?.length ? enemy.pvpSkills.slice()
+    const skills = remote ? [] : enemy.pvpSkills?.length ? enemy.pvpSkills.slice()
         : typeof ActionSkills !== 'undefined' && typeof ActionSkills.foeSkills === 'function' ? (ActionSkills.foeSkills(enemy) || []) : [];
     Object.assign(base, {
-        ref: enemy, kind: enemy.kind || null, tier: enemy.tier || null, ai, boss,
-        r: boss ? 34 : enemy.tier === 'Thống lĩnh' ? 28 : enemy.tier === 'Tinh anh' ? 25 : 22,
-        dmgScale: actionFoeDmgScale(enemy), ranged: ai === 'ranged' || ai === 'caster',
+        ref: enemy, kind: enemy.kind || null, tier: enemy.tier || null, ai, boss, look: enemy.look || base.look || null,
+        r: boss ? 34 : enemy.tier === 'Thống lĩnh' ? 28 : enemy.tier === 'Tinh anh' ? 25 : remote ? 20 : 22,
+        dmgScale: remote ? 1 : actionFoeDmgScale(enemy), ranged: remote ? ACTION_RANGED_PATHS.includes(base.path) : ai === 'ranged' || ai === 'caster',
         svg: base.svg || (typeof enemyAvatarSvg === 'function' ? enemyAvatarSvg(enemy) : null),
-        skills, patterns: boss ? actionBossPatterns(enemy) : [], brain: actionNewBrain()
+        skills, patterns: boss ? actionBossPatterns(enemy) : [], brain: remote ? null : actionNewBrain(),
+        remote, netBuf: remote ? [] : null, qi: ACTION_QI_MAX, qiMax: ACTION_QI_MAX, stamina: ACTION_STAMINA_MAX, staminaMax: ACTION_STAMINA_MAX
     });
+    if (!c) Object.assign(base, actionDefSplit(base), { dmgType: actionRoleDmg(base) });
     base.speed = actionSpeedOf(base);
     return base;
 }
 
+/* ---------- con rối mạng: trạng thái do máy bên kia gửi, nội suy trễ ~100ms ---------- */
+function actionApplyRemoteState(e, s) {
+    if (!e || !s) return;
+    const at = actionNow();
+    const t = Number.isFinite(s.t) ? s.t : at;
+    if (Number.isFinite(s.x) && Number.isFinite(s.y)) {
+        e.netBuf = e.netBuf || [];
+        e.netBuf.push({ at, x: s.x, y: s.y, facing: Number.isFinite(s.facing) ? s.facing : e.facing });
+        if (e.netBuf.length > ACTION_NET_BUFFER) e.netBuf.shift();
+        if (e.netBuf.length === 1 || Math.hypot(s.x - e.x, s.y - e.y) > ACTION_NET_SNAP_DIST) { e.x = s.x; e.y = s.y; }
+    }
+    if (typeof s.state === 'string') e.netState = s.state;
+    e.castType = s.castType || null;
+    if (Number.isFinite(s.maxHp) && s.maxHp > 0) e.maxHp = s.maxHp;
+    if (Number.isFinite(s.hp)) e.hp = Math.max(0, Math.min(e.maxHp, s.hp));
+    if (Number.isFinite(s.qi)) e.qi = s.qi;
+    if (Number.isFinite(s.stamina)) e.stamina = s.stamina;
+    if (Number.isFinite(s.shield)) e.shield = Math.max(0, s.shield);
+    if (Array.isArray(s.statuses)) e.statuses = s.statuses.filter(st => st && st.kind).slice(0, 16).map(st => Object.assign({}, st, { until: at + 500 }));
+    const local = v => (Number.isFinite(v) ? at + (v - t) : 0);
+    if (Number.isFinite(s.dodgeUntil)) e.dodgeUntil = local(s.dodgeUntil);
+    if (Number.isFinite(s.parryUntil)) e.parryUntil = local(s.parryUntil);
+    e.netAt = at;
+}
+
+function actionNetAngle(a, b, k) {
+    let d = b - a;
+    while (d > Math.PI) d -= Math.PI * 2;
+    while (d < -Math.PI) d += Math.PI * 2;
+    return a + d * k;
+}
+
+function actionRemoteTick(e) {
+    const buf = e.netBuf;
+    e.vx = 0;
+    e.vy = 0;
+    if (!buf || !buf.length) return;
+    const rt = actionNow() - ACTION_NET_DELAY_MS;
+    let a = buf[0], b = buf[buf.length - 1];
+    for (let i = 0; i < buf.length - 1; i++) {
+        if (buf[i].at <= rt && buf[i + 1].at >= rt) { a = buf[i]; b = buf[i + 1]; break; }
+    }
+    const span = b.at - a.at;
+    const k = span > 0 ? Math.max(0, Math.min(1, (rt - a.at) / span)) : 1;
+    const x = a.x + (b.x - a.x) * k, y = a.y + (b.y - a.y) * k;
+    if (span > 0) { e.vx = (b.x - a.x) / (span / 1000); e.vy = (b.y - a.y) / (span / 1000); }
+    if (rt >= b.at) { e.vx = 0; e.vy = 0; }
+    e.x = x;
+    e.y = y;
+    e.facing = actionNetAngle(a.facing, b.facing, k);
+    e.flip = Math.cos(e.facing) < 0 ? -1 : 1;
+}
+
 /* ---------- trạng thái ---------- */
 function actionAddStatus(e, st, now = actionNow()) {
-    if (!e || e.state === 'dead' || !st || !st.kind) return null;
+    if (!e || e.state === 'dead' || !st || !st.kind || e.remote) return null;
     const until = st.until || now + (st.duration || 1) * 1000;
     if (st.kind === 'stun') {
         if (now < e.stunImmuneUntil) return null;
@@ -548,4 +625,4 @@ function actionAllyThink(ctx, e, dt, now) {
     }
 }
 
-if (typeof window !== 'undefined') Object.assign(window, { actionSpeedOf, actionMakeEntity, actionFoeEntity, actionPlayerEntity, actionAllyEntity, actionAddStatus });
+if (typeof window !== 'undefined') Object.assign(window, { actionSpeedOf, actionMakeEntity, actionFoeEntity, actionPlayerEntity, actionAllyEntity, actionAddStatus, actionApplyRemoteState, actionRemoteTick, actionNewBrain });

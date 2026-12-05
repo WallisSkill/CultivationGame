@@ -199,7 +199,16 @@ const GEAR_SUBS = {
     critDmg: { label: 'Sát thương chí mạng', base: 0.1, cap: 2 },
     dodge: { label: 'Né tránh', base: 0.015, cap: 0.4 },
     lifesteal: { label: 'Hút máu', base: 0.01, cap: 0.25 },
-    luck: { label: 'May mắn', base: 0.01, cap: 0.3 }
+    luck: { label: 'May mắn', base: 0.01, cap: 0.3 },
+    atkSpeed: { label: 'Tốc độ ra đòn', base: 0.015, cap: 0.4 },
+    moveSpeed: { label: 'Tốc độ di chuyển', base: 0.015, cap: 0.4 },
+    staminaRegen: { label: 'Hồi thể lực', base: 0.03, cap: 1 },
+    qiRegen: { label: 'Hồi linh lực', base: 0.03, cap: 1 },
+    cdr: { label: 'Giảm hồi chiêu', base: 0.01, cap: 0.35 },
+    physPen: { label: 'Xuyên giáp vật lý', base: 0.015, cap: 0.5 },
+    magPen: { label: 'Xuyên kháng phép', base: 0.015, cap: 0.5 },
+    physDmg: { label: 'Sát thương vật lý', base: 0.02, cap: 0.6 },
+    magDmg: { label: 'Sát thương phép', base: 0.02, cap: 0.6 }
 };
 const CRIT_BASE_MULT = 1.5;
 
@@ -214,6 +223,110 @@ function rollGearSubs(realm, quality, chosen = null) {
         const roll = GEAR_SUB_ROLL[0] + Math.random() * (GEAR_SUB_ROLL[1] - GEAR_SUB_ROLL[0]);
         return { kind, value: +(gearSubFloor(kind, realm, quality) * roll).toFixed(4) };
     });
+}
+
+/* --------- hai loại sát thương: vật lý và phép; phòng ngự tách từ DEF chung --------- */
+const DMG_TYPES = { phys: { label: 'Vật lý', def: 'physDef', pen: 'physPen', amp: 'physDmg' }, magic: { label: 'Phép', def: 'magDef', pen: 'magPen', amp: 'magDmg' } };
+const DEF_TYPE_LABELS = { physDef: 'Phòng ngự vật lý', magDef: 'Kháng phép' };
+/* Đạo bào, vân hài nghiêng về giáp vật lý; đạo quan, ngọc bội nghiêng về kháng phép; trung bình hai loại vẫn bằng DEF */
+const GEAR_DEF_LEAN = { armor: [1.25, 0.75], boots: [1.25, 0.75], helm: [0.75, 1.25], amulet: [0.75, 1.25] };
+const FOE_DEF_LEAN = { beast: [1.3, 0.7], golem: [1.4, 0.6], dragon: [1.15, 0.85], spirit: [0.65, 1.35], demon: [0.85, 1.15], chaos: [0.8, 1.2], human: [1, 1] };
+const ROLE_DEF_LEAN = { phys: [1.1, 0.9], magic: [0.9, 1.1] };
+
+function defenseSplit(totalDef, baseDef, items) {
+    let raw = Math.max(0, baseDef || 0), phys = raw, magic = raw;
+    (items || []).forEach(it => {
+        const d = Math.max(0, it.def || 0);
+        const lean = GEAR_DEF_LEAN[it.slot] || [1, 1];
+        raw += d; phys += d * lean[0]; magic += d * lean[1];
+    });
+    const k = raw > 0 ? totalDef / raw : 1;
+    return { physDef: Math.floor(phys * k), magDef: Math.floor(magic * k) };
+}
+
+function foeDefenseSplit(def, kind, path) {
+    const role = path && DAO_PATHS[path] ? ROLE_DEF_LEAN[DAO_PATHS[path].dmg] : [1, 1];
+    const lean = kind && kind !== 'human' && FOE_DEF_LEAN[kind] ? FOE_DEF_LEAN[kind] : role;
+    return { physDef: Math.floor((def || 0) * lean[0]), magDef: Math.floor((def || 0) * lean[1]) };
+}
+
+/* Phòng ngự còn lại sau xuyên thấu, dùng trước computeDamage */
+const PEN_HARD_CAP = 0.6;
+function effectiveDefense(target, source, type) {
+    const t = DMG_TYPES[type] || DMG_TYPES.phys;
+    const def = target[t.def] != null ? target[t.def] : (target.def || 0);
+    const pen = Math.min(PEN_HARD_CAP, Math.max(0, (source && source[t.pen]) || 0));
+    return Math.max(0, def * (1 - pen));
+}
+
+function damageTypeAmp(source, type) {
+    const t = DMG_TYPES[type] || DMG_TYPES.phys;
+    return 1 + Math.max(0, (source && source[t.amp]) || 0);
+}
+
+/* --------- dòng phụ của linh bảo: 1–3 dòng theo giai, ba phẩm dòng --------- */
+const LB_AFFIX_POOL = ['atkSpeed', 'moveSpeed', 'staminaRegen', 'qiRegen', 'cdr', 'physPen', 'magPen', 'physDmg', 'magDmg', 'crit', 'critDmg', 'lifesteal', 'dodge'];
+const LB_AFFIX_TIERS = [
+    { name: 'Hạ phẩm', mult: 0.6, weight: 55, color: '#9fb2a8' },
+    { name: 'Trung phẩm', mult: 0.8, weight: 35, color: '#7fb4e0' },
+    { name: 'Thượng phẩm', mult: 1, weight: 10, color: '#e0b25a' }
+];
+const LB_AFFIX_TOP = LB_AFFIX_TIERS.length - 1;
+const LB_AFFIX_SHARE = 0.1;
+const LB_AFFIX_ROLL = [0.9, 1];
+const LB_AFFIX_GRADE_STEPS = [4, 8];
+const LB_AFFIX_TOP_GRADE = 12;
+const HU_VO_AFFIX_MULT = 1.5;
+const HU_VO_LB_POWER = 1.25;
+const HU_VO_AFFIX_COUNT = 3;
+/* Dòng đặc biệt chỉ có trên Hư Vô công pháp */
+const HU_VO_SPECIALS = {
+    trueDmg: { label: 'Sát thương chân thật', value: 0.12, cap: 0.3, desc: 'phần sát thương bỏ qua phòng ngự' },
+    chainHit: { label: 'Liên kích', value: 0.2, cap: 0.5, desc: 'tỉ lệ đòn trúng nảy sang kẻ địch gần, 50% lực' },
+    killRefund: { label: 'Hoàn hồi chiêu khi hạ địch', value: 0.25, cap: 0.6, desc: 'mỗi lần hạ địch rút ngắn hồi chiêu mọi kỹ năng' },
+    qiFree: { label: 'Thi pháp không tốn linh lực', value: 0.2, cap: 0.5, desc: 'tỉ lệ thi pháp không trừ linh lực' },
+    dmgReduce: { label: 'Giảm sát thương nhận', value: 0.1, cap: 0.3, desc: 'giảm mọi sát thương phải nhận' }
+};
+const HU_VO_SPECIAL_COUNT = [1, 2];
+
+function lbAffixCount(grade) {
+    return 1 + LB_AFFIX_GRADE_STEPS.filter(g => grade >= g).length;
+}
+
+function lbAffixValue(affix, grade, huVo = false) {
+    const sub = GEAR_SUBS[affix.kind];
+    if (!sub) return 0;
+    const tier = LB_AFFIX_TIERS[affix.tier] || LB_AFFIX_TIERS[0];
+    const g = Math.max(0, Math.min(LB_AFFIX_TOP_GRADE, grade || 0)) / LB_AFFIX_TOP_GRADE;
+    return sub.cap * LB_AFFIX_SHARE * (0.4 + 0.6 * g) * tier.mult * (affix.roll || LB_AFFIX_ROLL[0]) * (huVo ? HU_VO_AFFIX_MULT : 1);
+}
+
+function rollAffixTier() {
+    const total = LB_AFFIX_TIERS.reduce((a, t) => a + t.weight, 0);
+    let roll = Math.random() * total;
+    const i = LB_AFFIX_TIERS.findIndex(t => (roll -= t.weight) <= 0);
+    return i < 0 ? 0 : i;
+}
+
+function rollLbAffixes(grade, top = false, keep = [], count = lbAffixCount(grade)) {
+    const kinds = keep.filter(k => LB_AFFIX_POOL.includes(k)).slice(0, count);
+    const rest = LB_AFFIX_POOL.filter(k => !kinds.includes(k)).sort(() => Math.random() - 0.5);
+    while (kinds.length < count && rest.length) kinds.push(rest.pop());
+    return kinds.map(kind => ({
+        kind,
+        tier: top ? LB_AFFIX_TOP : rollAffixTier(),
+        roll: top ? LB_AFFIX_ROLL[1] : +(LB_AFFIX_ROLL[0] + Math.random() * (LB_AFFIX_ROLL[1] - LB_AFFIX_ROLL[0])).toFixed(3)
+    }));
+}
+
+function rollHuVoSpecials() {
+    const [lo, hi] = HU_VO_SPECIAL_COUNT;
+    const n = lo + Math.floor(Math.random() * (hi - lo + 1));
+    return Object.keys(HU_VO_SPECIALS).sort(() => Math.random() - 0.5).slice(0, n).map(kind => ({ kind, value: HU_VO_SPECIALS[kind].value }));
+}
+
+function statPctText(value) {
+    return `${(value * 100).toFixed(1)}%`;
 }
 
 function gearBudget(realm) {
@@ -251,19 +364,30 @@ function realmHaste(realm) {
 
 /* --------- hệ tu: vòng khắc chế --------- */
 const DAO_PATHS = {
-    kiem: { name: 'Kiếm tu', icon: '🗡️', race: 'nhan', hanh: 'Kim', desc: 'Sát thương +15%, đòn đơn thể +15%' },
-    phat: { name: 'Phật tu', icon: '🪔', race: 'nhan', hanh: 'Kim', desc: 'Phòng thủ +30%, HP +15%' },
-    dan: { name: 'Đan tu', icon: '⚗️', race: 'nhan', hanh: 'Mộc', desc: 'HP +10%, hồi 0.4% HP mỗi giây' },
-    phap: { name: 'Pháp tu', icon: '🔮', race: 'nhan', hanh: 'Thủy', desc: 'Kỹ năng diện rộng +30%, hồi chiêu -10%' },
-    ma: { name: 'Ma tu', icon: '🩸', race: 'nhan', hanh: 'Hỏa', desc: 'Mọi đòn hút máu 10%' },
-    the: { name: 'Thể tu', icon: '💪', race: 'nhan', hanh: 'Thổ', desc: 'HP +30%, phòng thủ +20%' },
-    tran: { name: 'Trận tu', icon: '🧿', race: 'nhan', hanh: 'Thổ', desc: 'Kỹ năng diện rộng +20%, phòng thủ +15%' },
-    yeu: { name: 'Thú tu', icon: '🐯', race: 'yeu', hanh: 'Kim', desc: 'Hồi 0.4% HP mỗi giây, sát thương +5%' },
-    doc: { name: 'Xà tu', icon: '🐍', race: 'yeu', hanh: 'Mộc', desc: 'Kỹ năng diện rộng +15%, mọi đòn hút máu 5%' },
-    long: { name: 'Long tu', icon: '🐲', race: 'yeu', hanh: 'Thủy', desc: 'Sát thương +10%, HP +15%' },
-    cam: { name: 'Cầm tu', icon: '🦅', race: 'yeu', hanh: 'Hỏa', desc: 'Hồi chiêu -20%' },
-    ho: { name: 'Hồ tu', icon: '🦊', race: 'yeu', hanh: 'Thổ', desc: 'Hồi chiêu -15%, mọi đòn hút máu 5%' }
+    kiem: { name: 'Kiếm tu', icon: '🗡️', race: 'nhan', hanh: 'Kim', range: 'melee', dmg: 'phys', role: 'Đấu sĩ', desc: 'Sát thương +15%, đòn đơn thể +15%' },
+    phat: { name: 'Phật tu', icon: '🪔', race: 'nhan', hanh: 'Kim', range: 'melee', dmg: 'magic', role: 'Hộ vệ', desc: 'Phòng thủ +30%, HP +15%' },
+    dan: { name: 'Đan tu', icon: '⚗️', race: 'nhan', hanh: 'Mộc', range: 'ranged', dmg: 'magic', role: 'Hồi phục', desc: 'HP +10%, hồi 0.4% HP mỗi giây' },
+    phap: { name: 'Pháp tu', icon: '🔮', race: 'nhan', hanh: 'Thủy', range: 'ranged', dmg: 'magic', role: 'Pháp sư', desc: 'Kỹ năng diện rộng +30%, hồi chiêu -10%' },
+    ma: { name: 'Ma tu', icon: '🩸', race: 'nhan', hanh: 'Hỏa', range: 'melee', dmg: 'phys', role: 'Hút máu', desc: 'Mọi đòn hút máu 10%' },
+    the: { name: 'Thể tu', icon: '💪', race: 'nhan', hanh: 'Thổ', range: 'melee', dmg: 'phys', role: 'Hộ vệ', desc: 'HP +30%, phòng thủ +20%' },
+    tran: { name: 'Trận tu', icon: '🧿', race: 'nhan', hanh: 'Thổ', range: 'ranged', dmg: 'magic', role: 'Khống chế', desc: 'Kỹ năng diện rộng +20%, phòng thủ +15%' },
+    yeu: { name: 'Thú tu', icon: '🐯', race: 'yeu', hanh: 'Kim', range: 'melee', dmg: 'phys', role: 'Đấu sĩ', desc: 'Hồi 0.4% HP mỗi giây, sát thương +5%' },
+    doc: { name: 'Xà tu', icon: '🐍', race: 'yeu', hanh: 'Mộc', range: 'ranged', dmg: 'magic', role: 'Độc công', desc: 'Kỹ năng diện rộng +15%, mọi đòn hút máu 5%' },
+    long: { name: 'Long tu', icon: '🐲', race: 'yeu', hanh: 'Thủy', range: 'melee', dmg: 'magic', role: 'Đấu sĩ', desc: 'Sát thương +10%, HP +15%' },
+    cam: { name: 'Cầm tu', icon: '🦅', race: 'yeu', hanh: 'Hỏa', range: 'ranged', dmg: 'phys', role: 'Xạ thủ', desc: 'Hồi chiêu -20%' },
+    ho: { name: 'Hồ tu', icon: '🦊', race: 'yeu', hanh: 'Thổ', range: 'ranged', dmg: 'magic', role: 'Mê hoặc', desc: 'Hồi chiêu -15%, mọi đòn hút máu 5%' }
 };
+const RANGE_LABELS = { melee: 'Cận chiến', ranged: 'Tầm xa' };
+
+function pathRole(path) {
+    const p = DAO_PATHS[path];
+    return p ? { range: p.range, dmg: p.dmg, role: p.role, label: `${RANGE_LABELS[p.range]} · ${DMG_TYPES[p.dmg].label} · ${p.role}` } : { range: 'melee', dmg: 'phys', role: '', label: '' };
+}
+
+function rangedPaths() {
+    return Object.keys(DAO_PATHS).filter(id => DAO_PATHS[id].range === 'ranged');
+}
+
 const PATH_COUNTER_BONUS = 1.25;
 const PATH_COUNTERED_PENALTY = 0.8;
 const KIND_PATHS = { beast: 'yeu', dragon: 'long', demon: 'ma', golem: 'the', spirit: 'phap', chaos: 'ma' };
@@ -526,7 +650,7 @@ function formatRealDuration(seconds) {
 if (typeof module !== 'undefined') {
     module.exports = {
         realmRealSeconds, STAGE_SHARE, REALM_COUNT, WORLD_TIERS, REALM_TIERS, GEAR_SLOT_IDS, GEAR_QUALITIES, ENEMY_TIERS,
-        LB_GRADE_POWER, DAO_PATHS, PACK_SCALE, pathDamageMult, pathTeamBond, pathsOfRace, xpNeedFor, baseXpRate, cultivationRate, realmShare, refStats, baseStatsFor, gearBudget,
+        LB_GRADE_POWER, DAO_PATHS, GEAR_SUBS, rollGearSubs, rollLbAffixes, lbAffixValue, rollHuVoSpecials, defenseSplit, foeDefenseSplit, effectiveDefense, pathRole, rangedPaths, PACK_SCALE, pathDamageMult, pathTeamBond, pathsOfRace, xpNeedFor, baseXpRate, cultivationRate, realmShare, refStats, baseStatsFor, gearBudget,
         makeGearItem, enemyStatsFor, expectedLinhBaoScale, maxLinhBaoGradeForRealm, LB_GRADE_UNLOCK_REALM, goldRef, gearPrice, realmProgress
     };
 }

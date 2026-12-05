@@ -129,8 +129,8 @@ function mysteryTreasureVault() {
 		},
 		{
 			type: 'linhbao',
-			name: '🎴 Tiên Cung Bí Kíp Võ Học',
-			desc: 'Lĩnh ngộ một chiêu thức hoặc tâm pháp',
+			name: '🎴 Tiên Cung Trận Pháp',
+			desc: 'Nhận 1 Trận Pháp Bảo giai cao',
 			apply: () => {
 				if (typeof grantLinhBaoDrop === 'function') {
 					grantLinhBaoDrop({ source: 'Tiên Cung', gradeBonus: 2 });
@@ -150,7 +150,7 @@ function mysteryTreasureVault() {
 			}
 		});
 	} else {
-		const pick = parseInt(prompt('🏰 Tiên Cung Bảo Khố!\n0) 💎 Tiên Cung Bảo Tàng\n1) 🎴 Tiên Cung Bí Kíp Võ Học\n2) 📜 Tiên Cung Bí Kíp\n\nChọn (0-2):') || '0', 10);
+		const pick = parseInt(prompt('🏰 Tiên Cung Bảo Khố!\n0) 💎 Tiên Cung Bảo Tàng\n1) 🎴 Tiên Cung Trận Pháp\n2) 📜 Tiên Cung Bí Kíp\n\nChọn (0-2):') || '0', 10);
 		if (choices[pick]) {
 			choices[pick].apply();
 			renderAll();
@@ -262,6 +262,7 @@ function mysteryBlessing() {
 				if (typeof grantLinhBaoDrop === 'function') {
 					grantLinhBaoDrop({ source: 'Linh phúc', gradeBonus: 1 });
 				}
+				log(`🎴 ${blessing.name} — Nhận được Trận Pháp Bảo!`);
 			}
 		}
 	];

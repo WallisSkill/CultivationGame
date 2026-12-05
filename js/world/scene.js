@@ -3,8 +3,15 @@
    Mỗi địa điểm sinh cảnh theo id: công trình xếp vòng quanh sân,
    cây đá làm vật cản, E để tương tác. Người chơi khác lấy từ presence.js.
 =========================================================== */
-const SCENE_W = 1400;
-const SCENE_H = 900;
+const SCENE_HALL_SIZE = [1400, 900];
+const SCENE_FIELD_SIZES = { town: [3600, 2400], sect: [4000, 2700], gate: [4800, 3200], wild: [6000, 4000], dungeon: [6000, 4000] };
+const SCENE_FIELD_SPREAD = 1.6;
+const SCENE_DECOR_AREA = 1400 * 900;
+const SCENE_DECOR_MAX = 340;
+const SCENE_DECOR_CELL = 128;
+const SCENE_BOSS_CLEAR = 300;
+let SCENE_W = SCENE_HALL_SIZE[0];
+let SCENE_H = SCENE_HALL_SIZE[1];
 const SCENE_DRAW_MS = 15;
 const SCENE_VIEW_MIN_W = 960;
 let sceneViewW = SCENE_VIEW_MIN_W;
@@ -32,8 +39,46 @@ const sceneState = {
     keys: new Set(), spots: [], decor: [], nearest: null, lastFrame: 0, bubble: null, canvas: null, ctx: null, images: new Map()
 };
 
+function sceneSizeFor(loc) {
+    if (!loc || loc.seatOnly) return SCENE_HALL_SIZE;
+    return SCENE_FIELD_SIZES[loc.type] || SCENE_FIELD_SIZES.wild;
+}
+
+function sceneApplySize(loc) {
+    [SCENE_W, SCENE_H] = sceneSizeFor(loc);
+}
+
+function sceneIsField(loc = currentLocation()) {
+    return !!loc && !loc.seatOnly;
+}
+
+/* Quảng trường: nơi đặt các công trình và NPC, lối vào ở mép dưới bản đồ */
+function scenePlaza(loc = currentLocation()) {
+    if (!sceneIsField(loc)) {
+        return { cx: SCENE_W / 2, cy: SCENE_H / 2 + 40, rx: SCENE_W / 2 - 170, ry: SCENE_H / 2 - 140, entry: { x: SCENE_W / 2, y: SCENE_H - 150 }, spread: 1 };
+    }
+    const rx = 760, ry = 440;
+    return { cx: SCENE_W / 2, cy: SCENE_H - ry - 300, rx, ry, entry: { x: SCENE_W / 2, y: SCENE_H - 150 }, spread: SCENE_FIELD_SPREAD };
+}
+
+function sceneEntry() {
+    return scenePlaza().entry;
+}
+
+function sceneBossSpot(loc = currentLocation()) {
+    const plaza = scenePlaza(loc);
+    if (!sceneIsField(loc)) return { x: SCENE_W / 2, y: Math.min(SCENE_H - 330, plaza.cy + 130) };
+    return { x: plaza.cx, y: Math.max(260, plaza.cy - plaza.ry - 460) };
+}
+
+/* Điểm đặt sẵn theo khung cảnh nhỏ cũ (đáy giữa) dời sang mép dưới bản đồ lớn */
+function sceneFromBottom(spot, plaza) {
+    return { ...spot, x: plaza.cx + (spot.x - SCENE_HALL_SIZE[0] / 2) * plaza.spread, y: SCENE_H - (SCENE_HALL_SIZE[1] - spot.y) * plaza.spread };
+}
+
 function sceneSeatSpot() {
-    return { x: SCENE_W / 2, y: SCENE_H / 2 + 40 };
+    const plaza = scenePlaza();
+    return { x: plaza.cx, y: plaza.cy };
 }
 
 function sceneSpots(loc) {
@@ -71,16 +116,16 @@ function sceneSpots(loc) {
     add('❗', 'Nhiệm vụ', () => questAction(mainQuestRuntime()?.id), !!mainQuestRuntime());
     const trial = pendingTrial();
     add('⚡', `Độ kiếp: ${trial && REALMS[trial.realm]}`, () => startTrial(), !!trial && trial.loc === loc.id && !trialActive());
-    const radiusX = SCENE_W / 2 - 170, radiusY = SCENE_H / 2 - 140;
+    const plaza = scenePlaza(loc);
     spots.forEach((spot, i) => {
         const angle = Math.PI * (1.08 + 0.84 * (spots.length > 1 ? i / (spots.length - 1) : 0.5));
         const ring = i % 2 ? SCENE_INNER_RING : 1;
-        spot.x = SCENE_W / 2 + Math.cos(angle) * radiusX * ring;
-        spot.y = SCENE_H / 2 + 40 + Math.sin(angle) * radiusY * ring;
+        spot.x = plaza.cx + Math.cos(angle) * plaza.rx * ring;
+        spot.y = plaza.cy + Math.sin(angle) * plaza.ry * ring;
     });
     if (loc.seat) Object.assign(spots[0], sceneSeatSpot());
-    if (typeof actionTravelSceneSpots === 'function') spots.push(...actionTravelSceneSpots(loc));
-    spots.push({ icon: '🚪', label: 'Lên đường', action: () => (typeof actionTravelOpen === 'function' ? actionTravelOpen() : setWorldView('map')), x: SCENE_W / 2, y: SCENE_H - 60 });
+    if (typeof actionTravelSceneSpots === 'function') spots.push(...actionTravelSceneSpots(loc).map(spot => sceneFromBottom(spot, plaza)));
+    spots.push({ icon: '🚪', label: 'Lên đường', id: 'exit', action: () => (typeof actionTravelOpen === 'function' ? actionTravelOpen() : setWorldView('map')), x: plaza.cx, y: SCENE_H - 60 });
     return spots;
 }
 
@@ -110,27 +155,62 @@ function standUp() {
 
 function sceneDecor(locId, spots) {
     const out = [];
-    if (LOCATIONS[locId].seatOnly) return out;
+    const loc = LOCATIONS[locId];
+    if (loc.seatOnly) return out;
     let v = hashText(locId) + 11;
     const rand = () => (v = (v * 16807) % 2147483647) / 2147483647;
-    for (let i = 0; i < SCENE_DECOR_COUNT; i++) {
+    const plaza = scenePlaza(loc);
+    const boss = sceneBossSpot(loc);
+    const count = Math.min(SCENE_DECOR_MAX, Math.round(SCENE_DECOR_COUNT * Math.sqrt(SCENE_W * SCENE_H / SCENE_DECOR_AREA) * 1.9));
+    for (let i = 0; i < count; i++) {
         const d = { x: 40 + rand() * (SCENE_W - 80), y: 40 + rand() * (SCENE_H - 80), r: 16 + rand() * 18, k: rand() };
+        const px = (d.x - plaza.cx) / (plaza.rx + 160), py = (d.y - plaza.cy) / (plaza.ry + 160);
         const clear = spots.every(s => Math.hypot(s.x - d.x, s.y - d.y) > 100)
-            && Math.hypot(SCENE_W / 2 - d.x, SCENE_H / 2 + 100 - d.y) > 240
-            && Math.abs(d.x - SCENE_W / 2) > 70;
+            && px * px + py * py > 1
+            && Math.hypot(boss.x - d.x, boss.y - d.y) > SCENE_BOSS_CLEAR
+            && (d.y < plaza.cy || Math.abs(d.x - plaza.cx) > 90);
         if (clear) out.push(d);
     }
     return out;
 }
 
+function sceneDecorIndex(decor) {
+    const grid = new Map();
+    decor.forEach(d => {
+        const x0 = Math.floor((d.x - d.r) / SCENE_DECOR_CELL), x1 = Math.floor((d.x + d.r) / SCENE_DECOR_CELL);
+        const y0 = Math.floor((d.y - d.r) / SCENE_DECOR_CELL), y1 = Math.floor((d.y + d.r) / SCENE_DECOR_CELL);
+        for (let cx = x0; cx <= x1; cx++) for (let cy = y0; cy <= y1; cy++) {
+            const key = cx * 4096 + cy;
+            if (!grid.has(key)) grid.set(key, []);
+            grid.get(key).push(d);
+        }
+    });
+    return grid;
+}
+
+function sceneDecorHit(x, y, pad) {
+    const grid = sceneState.decorGrid;
+    if (!grid) return false;
+    const cx0 = Math.floor((x - pad) / SCENE_DECOR_CELL), cx1 = Math.floor((x + pad) / SCENE_DECOR_CELL);
+    const cy0 = Math.floor((y - pad) / SCENE_DECOR_CELL), cy1 = Math.floor((y + pad) / SCENE_DECOR_CELL);
+    for (let cx = cx0; cx <= cx1; cx++) for (let cy = cy0; cy <= cy1; cy++) {
+        const cell = grid.get(cx * 4096 + cy);
+        if (cell && cell.some(d => Math.hypot(d.x - x, d.y - y) < d.r + pad)) return true;
+    }
+    return false;
+}
+
 function enterScene() {
     const loc = currentLocation();
+    sceneApplySize(loc);
     sceneState.locId = loc.id;
-    sceneState.x = SCENE_W / 2;
-    sceneState.y = SCENE_H - 150;
+    const entry = scenePlaza(loc).entry;
+    sceneState.x = entry.x;
+    sceneState.y = entry.y;
     sceneState.tx = sceneState.ty = null;
     refreshSceneSpots();
     sceneState.decor = sceneDecor(loc.id, sceneState.spots);
+    sceneState.decorGrid = sceneDecorIndex(sceneState.decor);
     const seat = meditateSpot();
     if (state.autoTrain) {
         sceneState.x = seat.x;
@@ -139,12 +219,17 @@ function enterScene() {
 }
 
 function refreshSceneSpots() {
+    sceneApplySize(currentLocation());
     sceneState.spots = sceneSpots(currentLocation());
 }
 
 function sceneBlocked(x, y) {
     if (x < SCENE_PLAYER_R || y < SCENE_PLAYER_R || x > SCENE_W - SCENE_PLAYER_R || y > SCENE_H - SCENE_PLAYER_R) return true;
-    return sceneState.decor.some(d => Math.hypot(d.x - x, d.y - y) < d.r + SCENE_PLAYER_R - 6);
+    return sceneDecorHit(x, y, SCENE_PLAYER_R - 6);
+}
+
+function sceneFieldOn() {
+    return typeof actionFieldActive === 'function' && actionFieldActive();
 }
 
 function sceneMove(dt) {
@@ -189,6 +274,7 @@ function sceneNearest() {
 }
 
 function sceneInteract() {
+    if (sceneFieldOn() && typeof actionFieldInteract === 'function') return actionFieldInteract();
     if (window._battleActive) return;
     if (!sceneState.nearest && typeof actionZonesInteract === 'function' && actionZonesInteract()) return;
     sceneState.nearest?.action();
@@ -476,8 +562,10 @@ function drawScene() {
 function sceneFrame(now) {
     requestAnimationFrame(sceneFrame);
     const s = sceneState;
-    if (s.view !== 'scene' || !s.ctx || !state.root?.elements) { s.lastFrame = now; return; }
+    if (s.view !== 'scene' || !state.root?.elements) { s.lastFrame = now; return; }
     if (s.locId !== state.location) enterScene();
+    if (typeof actionFieldOpen === 'function' && !sceneFieldOn()) actionFieldOpen(state.location);
+    if (sceneFieldOn() || !s.ctx) { s.lastFrame = now; return; }
     const dt = Math.min(SCENE_MAX_DT, (now - s.lastFrame) / 1000 || 0);
     s.lastFrame = now;
     sceneMove(dt);
@@ -562,7 +650,7 @@ function scenePointer(event) {
 
 function initScene() {
     const host = $('sceneHost');
-    if (!host) return;
+    if (!host) { requestAnimationFrame(sceneFrame); return; }
     host.innerHTML = `<canvas id="sceneCanvas" width="${sceneViewW}" height="${sceneViewH}" tabindex="0" aria-label="Bên trong khu vực, đi bằng WASD, tương tác bằng E"></canvas>
         <div class="chat-input-row">
             <button onclick="sceneInteract()">Tương tác (E)</button>
@@ -573,7 +661,7 @@ function initScene() {
     sceneState.ctx = sceneState.canvas.getContext('2d', { alpha: false });
     sceneState.canvas.addEventListener('pointerdown', scenePointer);
     window.addEventListener('keydown', event => {
-        if (sceneState.view !== 'scene' || isTypingTarget(event.target)) return;
+        if (sceneState.view !== 'scene' || isTypingTarget(event.target) || sceneFieldOn()) return;
         const key = event.key.toLowerCase();
         if (['w', 'a', 's', 'd', 'arrowup', 'arrowdown', 'arrowleft', 'arrowright'].includes(key)) {
             sceneState.keys.add(key);
@@ -588,4 +676,4 @@ function initScene() {
     requestAnimationFrame(sceneFrame);
 }
 
-if (typeof window !== 'undefined') Object.assign(window, { setWorldView, sceneInteract, initScene, syncBattleOverlay });
+if (typeof window !== 'undefined') Object.assign(window, { setWorldView, sceneInteract, initScene, syncBattleOverlay, scenePlaza, sceneEntry, sceneBossSpot, sceneDecorHit, sceneIsField, sceneSizeFor, enterScene, refreshSceneSpots });

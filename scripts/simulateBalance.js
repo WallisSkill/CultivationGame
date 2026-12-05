@@ -8,17 +8,48 @@ const root = path.join(__dirname, '..');
 const ctx = { console, Math, Object, Array, JSON, Number, Infinity, performance, state: { name: 'x' }, log() { } };
 ctx.window = ctx;
 vm.createContext(ctx);
-['js/world/balance.js', 'js/world/atlas.js', 'js/world/storyline.js', 'js/world/storychapters.js', 'js/world/tienarc.js', 'js/world/honghoang.js', 'js/world/storyscenes.js', 'js/world/storylore.js', 'js/world/storylore2.js', 'js/world/storylore3.js', 'js/world/storylore_side1.js', 'js/world/storylore_side2.js', 'js/world/avatar.js', 'js/world/rings.js', 'js/world/voices.js', 'js/world/guides.js', 'js/world/trials.js', 'js/world/congduc.js', 'js/combat/bonus.js', 'js/combat/dmgCalculate.js', 'js/action/skills.js', 'js/action/entities.js', 'js/action/arena.js'].forEach(f => {
+['js/world/balance.js', 'js/world/atlas.js', 'js/world/storyline.js', 'js/world/storychapters.js', 'js/world/tienarc.js', 'js/world/honghoang.js', 'js/world/sieges.js', 'js/world/mythic.js', 'js/world/storyscenes.js', 'js/world/storylore.js', 'js/world/storylore2.js', 'js/world/storylore3.js', 'js/world/storylore_side1.js', 'js/world/storylore_side2.js', 'js/world/avatar.js', 'js/world/rings.js', 'js/world/voices.js', 'js/world/guides.js', 'js/world/trials.js', 'js/world/congduc.js', 'js/world/storychoices.js', 'js/world/storyarcs.js', 'js/combat/bonus.js', 'js/combat/dmgCalculate.js', 'js/action/skills.js', 'js/action/entities.js', 'js/action/arena.js', 'js/action/cutscene.js'].forEach(f => {
     vm.runInContext(fs.readFileSync(path.join(root, f), 'utf8').replace(/\bconst (?=[A-Z_]+\b)/g, 'var '), ctx);
 });
 vm.runInContext(`
 var INFO = {
-  questAllSteps, RING_TALES, BREAKTHROUGH_TRIALS, STORY_AREA_UNLOCK, NPC_VOICES, RESIDENT_VOICES, ENEMY_RANGE_LINES, ORIGINS, ORIGIN_STORY, ENDINGS, LOCATION_NPCS, FREE_SERVICE_LOCATIONS, LOCATIONS, QUEST_INDEX, MAIN_QUESTS, SIDE_QUESTS, BOSSES, NPCS, WORLD_TIERS, GEAR_SLOT_IDS, LB_GRADE_POWER,
+  questAllSteps, STORY_FACTIONS, STORY_ARCS, ARC_NPCS, fieldEventOf, FIELD_EVENT_KINDS, FIELD_EVENT_COMBAT, FIELD_PUZZLE_MODES, RING_TALES, BREAKTHROUGH_TRIALS, STORY_AREA_UNLOCK, NPC_VOICES, RESIDENT_VOICES, ENEMY_RANGE_LINES, ORIGINS, ORIGIN_STORY, ENDINGS, LOCATION_NPCS, FREE_SERVICE_LOCATIONS, LOCATIONS, QUEST_INDEX, MAIN_QUESTS, SIDE_QUESTS, BOSSES, NPCS, WORLD_TIERS, GEAR_SLOT_IDS, LB_GRADE_POWER,
   actionTimeToKill, refStats, baseStatsFor, makeGearItem, enemyStatsFor, maxLinhBaoGradeForRealm, realmShare, computeDamage, GEAR_SUBS, GEAR_SUB_ROLL, GEAR_QUALITIES, gearSubFloor, GATE_TIERS, GATE_QUESTS, LB_GRADE_UNLOCK_REALM
 };`, ctx);
 const G = ctx.INFO;
 
 const fail = [];
+const ABSOLUTE_WORLDS = ['hondon', 'hongmong', 'chungnguyen'];
+
+/* ---- sự kiện trên bản đồ: thủ thành, công thành, cứ điểm, hộ tống, trụ vững, góc khuất, tà tu, giải cứu, khám phá, giải đố ---- */
+function checkFieldEvent(q, s) {
+    const kinds = G.FIELD_EVENT_KINDS.filter(k => s[k]);
+    if (!kinds.length) return;
+    if (kinds.length > 1) fail.push(`${q.id}: một bước có nhiều sự kiện ${kinds}`);
+    const ev = G.fieldEventOf(s);
+    const loc = G.LOCATIONS[ev.loc];
+    const tag = `${q.id} ${ev.kind}`;
+    if (!loc) { fail.push(`${tag}: loc ${ev.loc}`); return; }
+    if (loc.seatOnly) fail.push(`${tag}: ${loc.name} không có bản đồ rộng`);
+    if (G.FIELD_EVENT_COMBAT.includes(ev.kind) && !(ev.foes || loc.enemies || []).length) fail.push(`${tag}: ${loc.name} không có quân địch`);
+    (ev.foes || []).forEach(f => { if (!f.name || !f.kind) fail.push(`${tag}: quân địch thiếu name/kind`); });
+    const positive = { defend: 'waves', capture: 'points', survive: 'seconds', evil: 'bands', explore: 'n' }[ev.kind];
+    if (positive && !(ev[positive] > 0)) fail.push(`${tag}: thiếu ${positive}`);
+    if (ev.kind === 'defend' && ev.waves > 10) fail.push(`${tag}: quá nhiều đợt`);
+    if (ev.kind === 'capture' && ev.points > 5) fail.push(`${tag}: quá nhiều cứ điểm`);
+    if (ev.kind === 'siege' && ((ev.towers || 3) > 5 || (ev.points || 2) > 4)) fail.push(`${tag}: quá nhiều tháp hoặc cứ điểm`);
+    if ((ev.kind === 'escort' || ev.kind === 'rescue') && !G.NPCS[ev.npc]) fail.push(`${tag}: npc ${ev.npc}`);
+    if (ev.kind === 'hidden' && !ev.clue) fail.push(`${tag}: thiếu manh mối`);
+    if (ev.kind === 'explore' && ev.lore && ev.lore.length < ev.n) fail.push(`${tag}: thiếu lời cho mốc`);
+    if (ev.kind === 'puzzle') {
+        if (!G.FIELD_PUZZLE_MODES.includes(ev.mode)) fail.push(`${tag}: kiểu đố ${ev.mode}`);
+        if (ev.mode === 'runes' && (!(ev.order || []).length || !ev.clue)) fail.push(`${tag}: thiếu thứ tự hoặc gợi ý`);
+        if (ev.mode === 'riddle' && (!ev.q || !(ev.options || [])[ev.answer])) fail.push(`${tag}: câu đố hỏng`);
+        if ((ev.mode === 'orbs' || ev.mode === 'lanterns') && !(ev.n > 0)) fail.push(`${tag}: thiếu n`);
+        if (ev.mode === 'lanterns' && !(ev.seconds > 0)) fail.push(`${tag}: thiếu thời gian`);
+    }
+    (ev.start || []).forEach(([who]) => { if (who !== 'me' && who !== 'narr' && !G.NPCS[who]) fail.push(`${tag}: speaker ${who}`); });
+}
 
 /* ---- dữ liệu cốt truyện ---- */
 for (const [id, l] of Object.entries(G.LOCATIONS)) {
@@ -40,8 +71,61 @@ for (const q of Object.values(G.QUEST_INDEX)) {
         }
         [...(s.say || []), ...(s.ruled?.say || [])].forEach(([who]) => { if (who !== 'me' && !G.NPCS[who]) fail.push(`${q.id}: speaker ${who}`); });
         if (s.ruled?.talk && !G.LOCATIONS[s.ruled.loc]) fail.push(`${q.id}: ruled loc ${s.ruled.loc}`);
+        checkFieldEvent(q, s);
     });
 }
+/* ---- tuyến truyện: bước chọn, cờ, danh vọng, nhánh, nhân vật ---- */
+const setFlags = new Set();
+Object.values(G.QUEST_INDEX).forEach(q => G.questAllSteps(q).forEach(s => (s.choice?.options || []).forEach(o => [].concat(o.flag || []).forEach(f => setFlags.add(f)))));
+const flagKnown = f => f.startsWith('done:') ? !!G.QUEST_INDEX[f.slice(5)] : setFlags.has(f);
+const speakers = (tag, lines) => (lines || []).forEach(([who]) => { if (who !== 'me' && !G.NPCS[who]) fail.push(`${tag}: speaker ${who}`); });
+const THIEN_NAMES = /Diệt Thiên Cảnh|Khai Thiên Cảnh|Toàn Thiên Cảnh|Cực Thiên Cảnh|Nghịch Thiên Cảnh|Sáng Thế Cảnh|Chuẩn Thiên/;
+for (const q of Object.values(G.QUEST_INDEX)) {
+    const all = G.questAllSteps(q);
+    if (q.id.startsWith('ar_') || q.id.startsWith('lk_')) {
+        all.forEach(s => {
+            if (s.hunt) {
+                const loc = G.LOCATIONS[s.hunt.loc];
+                if (!loc || !loc.enemies.some(e => e.name === s.hunt.name)) fail.push(`${q.id}: nhánh săn ${s.hunt.name} ở ${s.hunt.loc}`);
+            }
+            if (s.boss && !G.BOSSES[s.boss]) fail.push(`${q.id}: boss ${s.boss}`);
+            speakers(q.id, s.say);
+            (s.sayIf || []).forEach(v => { if (!flagKnown(v.flag)) fail.push(`${q.id}: sayIf cờ lạ ${v.flag}`); speakers(q.id, v.say); });
+            if (s.talk && !G.LOCATION_NPCS[s.loc]?.includes(s.talk)) fail.push(`${q.id}: ${s.talk} không có ở ${s.loc}`);
+            const id = s.go || s.loc || s.hunt?.loc || s.gather?.loc || G.fieldEventOf(s)?.loc;
+            const l = id && G.LOCATIONS[id];
+            if (l && !ABSOLUTE_WORLDS.includes(l.world) && l.minR > q.needs[0]) fail.push(`${q.id}: ${l.name} cần cảnh giới ${l.minR}`);
+            checkFieldEvent(q, s);
+        });
+        speakers(q.id, q.intro);
+        (q.flagIntro || []).forEach(v => { if (!flagKnown(v.flag)) fail.push(`${q.id}: flagIntro cờ lạ ${v.flag}`); speakers(q.id, v.intro); });
+        if (!G.LOCATION_NPCS[q.loc]?.includes(q.npc)) fail.push(`${q.id}: người giao ${q.npc} không có ở ${q.loc}`);
+        if (q.needs[0] < 22 && THIEN_NAMES.test(JSON.stringify(q))) fail.push(`${q.id}: lộ tên cảnh giới Thiên`);
+        if (q.after && !G.QUEST_INDEX[q.after]) fail.push(`${q.id}: after ${q.after}`);
+    }
+    [].concat(q.needsFlag || [], q.anyFlag || [], q.blockFlag || []).forEach(f => { if (!flagKnown(f)) fail.push(`${q.id}: cờ lạ ${f}`); });
+    Object.keys(q.needsRep || {}).concat(Object.keys(q.rep || {})).forEach(k => { if (!G.STORY_FACTIONS[k]) fail.push(`${q.id}: phe lạ ${k}`); });
+    all.filter(s => s.choice).forEach(s => {
+        const c = s.choice;
+        if (!c.prompt || !(c.options || []).length) fail.push(`${q.id}: lựa chọn trống`);
+        (c.options || []).forEach(o => {
+            if (!o.text || !o.flag) fail.push(`${q.id}: lựa chọn thiếu chữ hoặc cờ`);
+            if (o.next && !q.branches?.[o.next]) fail.push(`${q.id}: nhánh ${o.next} không có`);
+            Object.keys(o.rep || {}).forEach(k => { if (!G.STORY_FACTIONS[k]) fail.push(`${q.id}: phe lạ ${k}`); });
+            speakers(q.id, o.say);
+        });
+        if (s.talk && !G.LOCATION_NPCS[s.loc]?.includes(s.talk)) fail.push(`${q.id}: ${s.talk} không có ở ${s.loc}`);
+    });
+    Object.values(q.branches || {}).forEach(b => { if (b.then) fail.push(`${q.id}: nhánh chọn chưa mở rộng`); });
+}
+G.STORY_ARCS.forEach(a => {
+    a.quests.forEach(id => { if (!G.QUEST_INDEX[id]) fail.push(`tuyến ${a.id}: thiếu ${id}`); });
+    (a.links || []).forEach(id => { if (!G.STORY_ARCS.some(x => x.id === id)) fail.push(`tuyến ${a.id}: nối hỏng ${id}`); });
+});
+Object.entries(G.ARC_NPCS).forEach(([k, m]) => {
+    if (!G.NPCS[k] || !G.LOCATIONS[m.home]) fail.push(`nhân vật ${k}: nhà ${m.home}`);
+    [].concat(m.goneFlag || []).forEach(f => { if (!flagKnown(f)) fail.push(`nhân vật ${k}: cờ lạ ${f}`); });
+});
 for (const [id, o] of Object.entries(G.ORIGINS)) {
     if (!G.LOCATIONS[o.loc]) fail.push(`origin ${id}: loc ${o.loc}`);
     if (!(G.LOCATIONS[o.loc].services || []).includes('shop')) fail.push(`origin ${id}: không có cửa hàng`);
@@ -80,7 +164,7 @@ for (const [id, o] of Object.entries(G.ORIGINS)) {
 }
 for (const q of Object.values(G.QUEST_INDEX)) {
     q.steps.forEach(s => {
-        const id = s.go || s.loc || s.hunt?.loc || s.gather?.loc;
+        const id = s.go || s.loc || s.hunt?.loc || s.gather?.loc || G.fieldEventOf(s)?.loc;
         if (!id) return;
         const l = G.LOCATIONS[id];
         if (!ABSOLUTE.includes(l.world) && l.minR > q.needs[0]) fail.push(`${q.id}: ${l.name} cần cảnh giới ${l.minR} > ${q.needs[0]}`);
@@ -262,7 +346,7 @@ G.MAIN_QUESTS.forEach((q, i) => {
     const world = G.WORLD_TIERS.find(t => t.from <= q.needs[0] && q.needs[0] <= t.to)?.id;
     if (!G.WORLD_TIERS.find(t => t.id === world)?.release) return;
     const reach = storyReachable(world, q.needs[0], i - 1);
-    G.questAllSteps(q).flatMap(s => [s.go, s.loc, s.hunt?.loc, s.gather?.loc]).filter(id => id && G.LOCATIONS[id]?.world === world).forEach(id => {
+    G.questAllSteps(q).flatMap(s => [s.go, s.loc, s.hunt?.loc, s.gather?.loc, G.fieldEventOf(s)?.loc]).filter(id => id && G.LOCATIONS[id]?.world === world).forEach(id => {
         if (!reach.has(id)) fail.push(`${q.id}: cốt truyện dẫn tới ${id} nhưng khu vực còn khóa`);
     });
 });

@@ -1,7 +1,6 @@
 /* ===========================================================
-   HÌNH NHÂN VẬT CHO CHIẾN ĐẤU — dựng ảnh SVG nhân vật/quái ra canvas một lần,
-   cắt khúc làm bước đi, bóng màu cho tàn ảnh và chớp trắng khi trúng đòn.
-   Nét thủy mặc: bóng loang mực, màu trầm, hào quang mờ.
+   HÌNH NHÂN VẬT CHO CHIẾN ĐẤU — người vẽ bằng ActionPainter, quái bằng ActionBestiary;
+   bóng màu cho tàn ảnh, chớp trắng khi trúng đòn, hào quang mờ. Ảnh SVG cũ chỉ còn làm dự phòng.
 =========================================================== */
 const ACTION_SPRITE_W = 52;
 const ACTION_SPRITE_H = 70;
@@ -316,13 +315,156 @@ const ActionSprites = (() => {
         g.globalAlpha = 1;
     }
 
+    /* ---------- họa sư & bách thú: chọn hình, lấy khung, vẽ khung ---------- */
+    const lookMerge = new WeakMap();
+    const tierLooks = new Map();
+    const stateClock = new WeakMap();
+    let playerFig = null;
+
+    function hasPainter() { return typeof ActionPainter !== 'undefined'; }
+    function hasCreature(kind) { return typeof ActionBestiary !== 'undefined' && ActionBestiary.has(kind); }
+
+    function mergedLook(look, ring, stage) {
+        let m = lookMerge.get(look);
+        if (!m) { m = new Map(); lookMerge.set(look, m); }
+        const k = ring + ':' + stage;
+        let v = m.get(k);
+        if (!v) { v = { ringRealm: ring, ringStage: stage, ...look }; m.set(k, v); }
+        return v;
+    }
+
+    function tierLook(realm) {
+        const tier = typeof worldTierOfRealm === 'function' ? worldTierOfRealm(realm) : null;
+        const id = tier ? tier.id : 'x';
+        let l = tierLooks.get(id);
+        if (!l) {
+            const pal = tier ? tier.palette : ['#1d3a2c', '#2f5d3f', '#7bb26a'];
+            l = { robe: pal[1], trim: pal[2], hair: '#1b1b22', hairStyle: 4, weapon: 'sword' };
+            tierLooks.set(id, l);
+        }
+        return l;
+    }
+
+    /* Ngoại hình người chơi: dựng lại từ đồ đang mặc mỗi 2 giây */
+    function playerFigure(now = performance.now()) {
+        if (!playerFig || now - playerFig.at > 2000) {
+            const look = typeof playerLook === 'function' ? playerLook() : {};
+            if (typeof state !== 'undefined' && state.race && look.race == null) look.race = state.race;
+            const key = JSON.stringify(look);
+            if (!playerFig || playerFig.key !== key) playerFig = { type: 'char', look, key, at: now, realm: (typeof state !== 'undefined' && state.realmIndex) || 0 };
+            playerFig.at = now;
+        }
+        return playerFig;
+    }
+
+    function figureOf(unit, now = performance.now()) {
+        if (isPlayerUnit(unit) && !unit.look) return playerFigure(now);
+        const src = sourceOf(unit);
+        const look = unit.look || src.look;
+        const kind = unit.kind || src.kind;
+        const realm = src.realmIndex ?? unit.realmIndex ?? unit.realm ?? 0;
+        const tier = unit.tier || src.tier || null;
+        const boss = !!(unit.boss || unit.isBoss || unit.bossId || src.boss || src.isBoss || src.bossId || tier === 'Boss' || tier === 'boss');
+        if (look) return { type: 'char', look: mergedLook(look, src.shownRealm ?? realm, src.realmStage ?? unit.stage ?? 0), realm, boss, tier };
+        if (kind && kind !== 'human' && hasCreature(kind)) return { type: 'creature', kind, realm, boss, tier };
+        return { type: 'char', look: tierLook(realm), realm, boss, tier };
+    }
+
+    function frameFor(fig, o = {}) {
+        if (!fig) return null;
+        if (fig.type === 'creature') {
+            if (!hasCreature(fig.kind)) return null;
+            return ActionBestiary.frame(fig.kind, { state: o.state, t: o.t, facing: o.facing, rim: o.rim, boss: fig.boss, tier: fig.tier, realm: fig.realm });
+        }
+        if (!hasPainter()) return null;
+        return ActionPainter.frame(fig.look, { state: o.state, castType: o.castType, t: o.t, facing: o.facing, rim: o.rim });
+    }
+
+    function drawFrame(g, rec, x, y, o = {}) {
+        if (!rec || !rec.canvas) return;
+        const s = o.scale || 1;
+        g.save();
+        g.translate(x, y);
+        if (rec.flip) g.scale(-1, 1);
+        if (o.sx || o.sy) g.scale(o.sx || 1, o.sy || 1);
+        if (o.alpha != null) g.globalAlpha *= Math.max(0, Math.min(1, o.alpha));
+        g.drawImage(o.canvas || rec.canvas, -rec.ax * s, -rec.ay * s, rec.fw * s, rec.fh * s);
+        g.restore();
+    }
+
+    function dissolveFrame(g, rec, x, y, scale, p, seed = 0) {
+        if (!rec || !rec.canvas) return;
+        const c = rec.canvas, s = scale || 1, rows = 14;
+        const w = rec.fw * s, h = rec.fh * s, left = -rec.ax * s, top = -rec.ay * s;
+        g.save();
+        g.translate(x, y);
+        if (rec.flip) g.scale(-1, 1);
+        const base = g.globalAlpha;
+        for (let i = 0; i < rows; i++) {
+            const part = i / rows;
+            const a = Math.max(0, Math.min(1, 1 - p * 1.7 + (part - 0.5) * 0.8));
+            if (a <= 0) continue;
+            g.globalAlpha = base * a;
+            g.drawImage(c, 0, c.height * part, c.width, c.height / rows, left + Math.sin(i * 7.31 + seed) * p * 18, top + h * part - p * 26 * (1 - part), w, h / rows + 0.6);
+        }
+        g.restore();
+    }
+
+    /* Thời gian trong trạng thái: t cho sẵn, hoặc since (mốc ms), hoặc id để tự nhớ lúc đổi trạng thái */
+    function timeIn(o, now) {
+        if (o.t != null) return o.t;
+        if (o.since != null) return (now - o.since) / 1000;
+        if (o.id && typeof o.id === 'object') {
+            let m = stateClock.get(o.id);
+            if (!m || m.state !== o.state) { m = { state: o.state, at: now }; stateClock.set(o.id, m); }
+            return (now - m.at) / 1000;
+        }
+        return now / 1000;
+    }
+
+    function drawCharacter(g, look, x, y, o = {}) {
+        if (!hasPainter()) return null;
+        const now = o.now ?? performance.now();
+        const L = ActionPainter.resolve(look == null || look === 'player' ? playerFigure(now).look : look);
+        const s = o.scale || 1;
+        const rec = ActionPainter.frame(L, { state: o.state, castType: o.castType, facing: o.facing, t: timeIn(o, now), rim: o.rim });
+        if (o.aura !== false && L.aura) {
+            const prev = g.globalCompositeOperation;
+            g.globalCompositeOperation = 'lighter';
+            glow(g, x, y - rec.height * s * 0.55, rec.height * s * 0.62, L.aura, (0.14 + (L.rich >= 4 ? 0.06 : 0) + Math.sin(now / 420) * 0.03) * (o.alpha ?? 1));
+            g.globalCompositeOperation = prev;
+        }
+        drawFrame(g, rec, x, y, { scale: s, alpha: o.alpha });
+        if (o.flash > 0) drawFrame(g, rec, x, y, { scale: s, alpha: Math.min(1, o.flash), canvas: tinted(rec.canvas, '#ffffff', rec.key) });
+        rec.x = x; rec.y = y; rec.scale = s; rec.top = y - rec.height * s;
+        return rec;
+    }
+
+    function drawCreature(g, kind, x, y, o = {}) {
+        if (!hasCreature(kind) && hasCreature('beast')) kind = 'beast';
+        if (!hasCreature(kind)) return null;
+        const now = o.now ?? performance.now();
+        const s = o.scale || 1;
+        const rec = ActionBestiary.frame(kind, { state: o.state, t: timeIn(o, now), facing: o.facing, rim: o.rim, boss: o.boss, tier: o.tier, realm: o.realm });
+        if (o.boss && o.aura !== false) {
+            const prev = g.globalCompositeOperation;
+            g.globalCompositeOperation = 'lighter';
+            glow(g, x, y - rec.height * s * 0.6, rec.height * s * (rec.tails ? 1.5 : 1.1), rec.aura || '#c8e6ff', (0.26 + Math.sin(now / 380) * 0.07) * (o.alpha ?? 1));
+            g.globalCompositeOperation = prev;
+        }
+        drawFrame(g, rec, x, y, { scale: s, alpha: o.alpha });
+        if (o.flash > 0) drawFrame(g, rec, x, y, { scale: s, alpha: Math.min(1, o.flash), canvas: tinted(rec.canvas, '#ffffff', rec.key) });
+        rec.x = x; rec.y = y; rec.scale = s; rec.top = y - rec.height * s;
+        return rec;
+    }
+
     /* Nhân vật đi trên bản đồ lớn: đi bộ, ngự kiếm, hay tự bay */
     function drawTraveler(g, x, y, mode, facing, now = performance.now()) {
-        const sprite = spriteFor({ side: 'player' }, now);
         const moving = trackTraveler(x, y, now);
         const t = traveler;
-        let dir = facing == null ? (t.dirX < -0.1 ? -1 : 1) : facingDir(facing);
-        const flip = dir * sprite.base < 0;
+        const lr = (facing == null || moving ? t.dirX < -0.1 : facingDir(facing) < 0) ? 'left' : 'right';
+        let face = lr;
+        if (moving && Math.abs(t.dirY) > Math.abs(t.dirX) * 1.4) face = (t.dirY < 0 ? 'up-' : 'down-') + lr;
         g.save();
         if (mode === 'sword') {
             const lift = 16 + Math.sin(now / 420) * 3;
@@ -338,15 +480,10 @@ const ActionSprites = (() => {
                 g.lineTo(tr[i].x, tr[i].y - lift + 3);
                 g.stroke();
             }
-            glow(g, x, y - lift + 3, 34, '#7fd4ff', 0.55 + Math.sin(now / 160) * 0.1);
+            glow(g, x, y - lift + 3, 34, '#7fd4ff', 0.45 + Math.sin(now / 160) * 0.1);
             g.globalCompositeOperation = 'source-over';
             if (moving) windLines(g, x, y - lift, t.dirX, t.dirY, now, 1, '#e8f6ff');
-            g.save();
-            g.translate(x, y - lift + 3);
-            g.scale(dir, 0.55);
-            swordShape(g, 70, 3.4, '#bcd8ee');
-            g.restore();
-            drawSprite(g, sprite.canvas, x, y - lift, { flip, rot: moving ? dir * 0.06 : 0 });
+            drawCharacter(g, null, x, y - lift, { state: 'fly_sword', facing: face, t: now / 1000, now });
         } else if (mode === 'fly') {
             const lift = 26 + Math.sin(now / 520) * 4;
             const aura = realmAura();
@@ -359,20 +496,12 @@ const ActionSprites = (() => {
                 glow(g, tr[i].x + Math.sin(i * 1.7 + now / 200) * 3 * age, tr[i].y - lift - 26, 22 * a + 6, aura, 0.22 * a);
                 if (i % 3 === 0) glow(g, tr[i].x + Math.sin(i * 3.1) * 12 * age, tr[i].y - lift - 30 - age * 20, 4, '#ffffff', 0.6 * (1 - age));
             }
-            glow(g, x, y - lift - 28, 46, aura, 0.35 + Math.sin(now / 300) * 0.08);
-            g.strokeStyle = rgba(aura, 0.55);
-            g.lineWidth = 1.5;
-            g.beginPath();
-            g.ellipse(x, y - lift + 2, 20 + Math.sin(now / 240) * 2, 6, 0, 0, TAU);
-            g.stroke();
             g.globalCompositeOperation = 'source-over';
             if (moving) windLines(g, x, y - lift - 20, t.dirX, t.dirY, now, 0.7, aura);
-            drawSprite(g, sprite.canvas, x, y - lift, { flip, rot: moving ? dir * 0.13 : Math.sin(now / 700) * 0.03 });
+            drawCharacter(g, null, x, y - lift, { state: moving ? 'fly' : 'idle', facing: face, t: now / 1000, now });
         } else {
             shadow(g, x, y, 17, 6);
-            const phase = now / 105;
-            const bob = moving ? Math.abs(Math.sin(phase)) * 2 : Math.sin(now / 600) * 0.6;
-            drawSprite(g, sprite.canvas, x, y - bob, { flip, legs: moving ? phase : null, rot: moving ? Math.sin(phase) * 0.03 : 0, sy: moving ? 1 : 1 + Math.sin(now / 600) * 0.012 });
+            drawCharacter(g, null, x, y, { state: moving ? 'walk' : 'idle', facing: face, t: now / 1000, now });
         }
         g.restore();
     }
@@ -381,8 +510,8 @@ const ActionSprites = (() => {
 
     /* Quái đi lang thang trong vùng săn trên bản đồ cảnh */
     function drawMonster(g, enemy, x, y, now = performance.now()) {
-        let m = monsterMemo.get(enemy);
-        if (!m) { m = { x, y, moveAt: -1e9, dir: Math.random() < 0.5 ? -1 : 1, seed: Math.random() * 100 }; monsterMemo.set(enemy, m); }
+        let m = monsterMemo.get(enemy.ref || enemy);
+        if (!m) { m = { x, y, moveAt: -1e9, dir: Math.random() < 0.5 ? -1 : 1, seed: Math.random() * 100 }; monsterMemo.set(enemy.ref || enemy, m); }
         const dx = x - m.x, dy = y - m.y;
         if (Math.hypot(dx, dy) > 0.3) {
             m.moveAt = now;
@@ -390,28 +519,29 @@ const ActionSprites = (() => {
         }
         m.x = x;
         m.y = y;
-        const moving = now - m.moveAt < 160;
-        const sprite = spriteFor(enemy, now);
-        const boss = !!(enemy.bossId || enemy.boss || enemy.isBoss);
+        const moving = enemy.moving || now - m.moveAt < 160;
+        const fig = figureOf(enemy, now);
+        const boss = fig.boss;
         const scale = boss ? 1.35 : enemy.tier === 'Thống lĩnh' ? 1.2 : enemy.tier === 'Tinh anh' ? 1.08 : 1;
         const dir = enemy.facing != null ? facingDir(enemy.facing) : m.dir;
-        const w = ACTION_SPRITE_W * scale, h = ACTION_SPRITE_H * scale;
-        if (boss || enemy.tier === 'Thống lĩnh') {
-            const col = boss ? '#c8e6ff' : '#ffcf8a';
+        const facing = dir < 0 ? 'left' : 'right';
+        const busy = enemy.state && enemy.state !== 'idle' && enemy.state !== 'move';
+        const st = busy ? enemy.state : moving ? 'walk' : 'idle';
+        const t = busy && enemy.stateAt != null ? (now - enemy.stateAt) / 1000 : now / 1000 + m.seed;
+        if (!boss && enemy.tier === 'Thống lĩnh') {
             g.save();
             g.globalCompositeOperation = 'lighter';
-            glow(g, x, y - h * 0.4, w * 1.1, col, 0.28 + Math.sin(now / 380 + m.seed) * 0.08);
+            glow(g, x, y - ACTION_SPRITE_H * scale * 0.4, ACTION_SPRITE_W * scale * 1.1, '#ffcf8a', 0.28 + Math.sin(now / 380 + m.seed) * 0.08);
             g.restore();
         }
         shadow(g, x, y, 17 * scale, 6 * scale);
-        const phase = now / 120 + m.seed;
-        const bob = moving ? Math.abs(Math.sin(phase)) * 2 : Math.sin(now / 700 + m.seed) * 0.8;
-        const opts = { w, h, flip: dir * sprite.base < 0, legs: moving ? phase : null };
-        if (sprite.canvas) {
-            const rim = tinted(sprite.canvas, '#f0c9b4', sprite.key);
-            for (const [dx, dy] of [[-1.6, 0], [1.6, 0], [0, -1.6], [0, 1.6]]) drawSprite(g, rim, x + dx, y - bob + dy, { ...opts, alpha: 0.8 });
-        }
-        drawSprite(g, sprite.canvas, x, y - bob, opts);
+        let rec = null;
+        if (fig.type === 'char') {
+            if (boss) { g.save(); g.globalCompositeOperation = 'lighter'; glow(g, x, y - ACTION_SPRITE_H * scale * 0.4, ACTION_SPRITE_W * scale * 1.1, '#c8e6ff', 0.28 + Math.sin(now / 380 + m.seed) * 0.08); g.restore(); }
+            rec = drawCharacter(g, fig.look, x, y, { state: st, facing, t, scale, rim: '#f0c9b4', castType: enemy.castType, now });
+        } else rec = drawCreature(g, fig.kind, x, y, { state: st, facing, t, scale, rim: '#f0c9b4', boss, tier: fig.tier, realm: fig.realm, now });
+        if (!rec) drawSprite(g, spriteFor(enemy, now).canvas, x, y, { w: ACTION_SPRITE_W * scale, h: ACTION_SPRITE_H * scale, flip: dir < 0, legs: moving ? now / 120 + m.seed : null });
+        const h = rec ? rec.height * scale + 4 : ACTION_SPRITE_H * scale;
         if (enemy.name) {
             g.font = `bold ${12 + (boss ? 2 : 0)}px 'Noto Serif', "Times New Roman", serif`;
             g.textAlign = 'center';
@@ -430,11 +560,19 @@ const ActionSprites = (() => {
                 g.fillText(rank, x, y - h + 11);
             }
         }
+        return rec;
     }
 
     return {
         rgb, rgba, mix, glow, glowCanvas, inkBlot, spriteFor, tinted, drawSprite, drawDissolve, shadow,
         facingAngle, facingDir, swordShape, drawTraveler, drawMonster, sourceOf, isPlayerUnit,
-        clear() { rasters.clear(); tints.clear(); }
+        figureOf, frameFor, drawFrame, dissolveFrame, drawCharacter, drawCreature, playerFigure,
+        clear() {
+            rasters.clear();
+            tints.clear();
+            playerFig = null;
+            if (hasPainter()) ActionPainter.clear();
+            if (typeof ActionBestiary !== 'undefined') ActionBestiary.clear();
+        }
     };
 })();
