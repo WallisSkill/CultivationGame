@@ -1593,10 +1593,20 @@ function huVoStepEmpty(id) {
 }
 
 /* Thua trận cuối: mọi thứ trở về như trước Đại Kết Cục, nhiệm vụ làm lại từ đầu.
+   Thua phân thân thì chỉ đánh lại phân thân, tới HU_VO_CLONE_TRIES lần mới phải làm lại từ đầu.
    Save cũ không lưu món đã tách ra thì giữ đồ Hư Vô, chỉ làm lại nhiệm vụ */
-function huVoFallBack() {
+function huVoFallBack(bossId) {
     const rt = state.questActive.find(x => x.id === 'm40');
     if (!rt) return;
+    if (BOSSES[bossId]?.huVoHolder) {
+        state.huVoCloneLosses = (state.huVoCloneLosses || 0) + 1;
+        if (state.huVoCloneLosses < HU_VO_CLONE_TRIES) {
+            log(`🌀 Thua phân thân ${state.huVoCloneLosses}/${HU_VO_CLONE_TRIES} lần. Chỉ cần đánh lại phân thân, các trận trước vẫn giữ.`);
+            questsOnLocation();
+            return;
+        }
+    }
+    state.huVoCloneLosses = 0;
     const parts = state.huVoParts || [];
     if (parts.every(part => part.item)) {
         state.inventory = state.inventory.filter(it => !it.huVo && it.linhBaoId !== HU_VO_LB);
@@ -1703,11 +1713,11 @@ function handleHuVoThrone(msg) {
 }
 
 /* Trận cuối chỉ là phân thân của người giữ ngôi; muốn lấy ngôi phải khiêu chiến người thật */
-function applyHuVoRival(enemy, holder, share = 1) {
+function applyHuVoRival(enemy, holder, share = 1, cap = Infinity) {
     enemy.look = holder.look || enemy.look;
-    enemy.str = holder.atk * share;
-    enemy.def = holder.def * share;
-    enemy.hp = enemy.maxHp = holder.hp * share;
+    enemy.str = Math.min(holder.atk * share, state.totalPower * cap);
+    enemy.def = Math.min(holder.def * share, state.totalDef * cap);
+    enemy.hp = enemy.maxHp = Math.min(holder.hp * share, state.totalMaxHp * cap);
     enemy.shownRealm = REALM_COUNT - 1;
     if (share === 1) {
         enemy.realmIndex = REALM_COUNT - 1;
@@ -1755,7 +1765,7 @@ function spawnBoss(id, quest) {
     if (huVoBoard(piece)) enemy.boardDefs = huVoBoard(piece);
     if (b.huVoSelf) enemy.escorts = huVoFinalEscorts(realm, stage);
     if (b.huVoHolder && huVoHolder()) {
-        applyHuVoRival(enemy, huVoHolder(), HU_VO_CLONE_SHARE);
+        applyHuVoRival(enemy, huVoHolder(), HU_VO_CLONE_SHARE, HU_VO_CLONE_CAP);
         enemy.name = bossName(id);
         log(`🌌 Phân thân của ${huVoHolder().name}, Hư Vô Chi Chủ đời thứ ${huVoHolder().reign}, chặn đường ngươi.`);
     }
@@ -1805,6 +1815,7 @@ function enemyRenownPoints(enemy) {
 }
 
 function onEnemyDefeated(enemy) {
+    if (BOSSES[enemy.bossId]?.huVoHolder) state.huVoCloneLosses = 0;
     if (enemy.bossId) clearBossStep(enemy.bossId);
     if (enemy.huVoFoe) beatHuVoDisciple(enemy.huVoFoe);
     onSaintDuelWon(enemy);

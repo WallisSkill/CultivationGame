@@ -10,6 +10,8 @@
 =========================== */
 const HU_VO_MAX_DUELS = 5;
 const HU_VO_CLONE_SHARE = 0.2;
+const HU_VO_CLONE_CAP = 0.6;
+const HU_VO_CLONE_TRIES = 5;
 const HU_VO_SEED_HOURS = 1;
 const HU_VO_DISCIPLE_NAME = 'Hư Vô Đạo Giả';
 const HU_VO_SEATS = 12;

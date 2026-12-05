@@ -181,10 +181,10 @@ function runFromBattle() {
     }
     window._battleActive = false;
     const name = state.currentEnemy?.name || 'đối thủ';
-    const fellBack = state.currentEnemy?.huVoEnd;
+    const fellBack = state.currentEnemy?.huVoEnd && state.currentEnemy.bossId;
     const foe = state.currentEnemy?.huVoFoe;
     state.currentEnemy = null;
-    if (fellBack) huVoFallBack();
+    if (fellBack) huVoFallBack(fellBack);
     if (foe) loseToHuVoDisciple();
     log(`🏃 Chạy khỏi ${name}. Cần điều dưỡng ${formatRealDuration(hastedSeconds(RUN_REST_SECONDS))}.`);
     startActivity({ type: 'rest', label: 'Điều dưỡng', seconds: RUN_REST_SECONDS });
