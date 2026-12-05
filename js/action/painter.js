@@ -2729,6 +2729,8 @@ const ActionPainter = (() => {
     const VIEW_NAMES = { side: 1, qfront: 1, front: 1, qback: 1, back: 1 };
 
     function viewOf(facing, name) {
+        /* Ngồi kiết già luôn hướng về camera: tư thế này không có dáng nghiêng hay sau lưng */
+        if (name === 'meditate') return { view: 'front', flip: false };
         const sideView = MOVING[name] ? 'side' : 'qfront';
         if (typeof facing === 'string') {
             const flip = /left/.test(facing);

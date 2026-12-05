@@ -648,7 +648,9 @@ const ActionField = Object.assign(Object.create(ActionArena), {
 
     deriveState(e, now) {
         ActionArena.deriveState.call(this, e, now);
-        if (e === this.player && state.autoTrain && e.state === 'idle') { e.state = 'cast'; e.castType = 'meditate'; }
+        /* Bế quan hay độ kiếp đều ngồi kiết già tại chỗ */
+        const seated = state.autoTrain || (typeof trialActive === 'function' && !!trialActive());
+        if (e === this.player && seated && e.state === 'idle') { e.state = 'cast'; e.castType = 'meditate'; }
     },
 
     checkEnd(now) {
