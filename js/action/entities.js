@@ -344,6 +344,43 @@ function actionTickStatuses(e, dt, now, hooks) {
 
 /* ---------- hình học ---------- */
 function actionDist(a, b) { return Math.hypot(b.x - a.x, b.y - a.y); }
+
+/* ---------- hitbox khớp thân hình ----------
+   Hình nhân vật vẽ rộng ACTION_SPRITE_W, cao ACTION_SPRITE_H nhân tỉ lệ theo e.r (như ActionFx.drawEntity).
+   Thân trúng đòn là một viên nang đứng từ chân lên đỉnh đầu; e.r vẫn là chân đế để đi lại, chặn tường. */
+const ACTION_BODY_HALF_W = 0.36;
+const ACTION_BODY_TOP = 0.72;
+const ACTION_BODY_FOOT = 0.1;
+const ACTION_BODY_SAMPLES = [0, 0.25, 0.5, 0.75, 1];
+function actionBodyScale(e) {
+    const s = Math.max(0.75, Math.min(2.4, ((e && e.r) || 16) / 16));
+    return s * (e && (e.boss || e.isBoss) ? 1.15 : 1);
+}
+function actionHitR(e) { return (typeof ACTION_SPRITE_W !== 'undefined' ? ACTION_SPRITE_W : 52) * ACTION_BODY_HALF_W * actionBodyScale(e); }
+function actionBodyAxis(e) {
+    const h = (typeof ACTION_SPRITE_H !== 'undefined' ? ACTION_SPRITE_H : 70) * actionBodyScale(e);
+    return { x: e.x, top: e.y - h * ACTION_BODY_TOP, foot: e.y - h * ACTION_BODY_FOOT };
+}
+/* Khoảng cách từ một điểm mặt đất tới trục thân */
+function actionBodyDist(e, x, y) {
+    const a = actionBodyAxis(e);
+    return Math.hypot(x - a.x, y - Math.max(a.top, Math.min(a.foot, y)));
+}
+function actionBodyHit(e, x, y, radius) { return actionBodyDist(e, x, y) <= (radius || 0) + actionHitR(e); }
+/* Các điểm mẫu dọc thân, mỗi điểm mang bán kính nửa bề ngang thân: dùng cho nón, dải, đường lướt */
+function actionBodyPoints(e) {
+    const a = actionBodyAxis(e), r = actionHitR(e);
+    return ACTION_BODY_SAMPLES.map(k => ({ x: a.x, y: a.foot + (a.top - a.foot) * k, r }));
+}
+function actionBodySegDist(e, ax, ay, bx, by) {
+    const dx = bx - ax, dy = by - ay, len = dx * dx + dy * dy || 1;
+    let best = Infinity;
+    actionBodyPoints(e).forEach(q => {
+        const t = Math.max(0, Math.min(1, ((q.x - ax) * dx + (q.y - ay) * dy) / len));
+        best = Math.min(best, Math.hypot(q.x - ax - t * dx, q.y - ay - t * dy));
+    });
+    return best;
+}
 function actionAngle(a, b) { return Math.atan2(b.y - a.y, b.x - a.x); }
 
 function actionAngleDiff(a, b) {
@@ -353,17 +390,25 @@ function actionAngleDiff(a, b) {
     return Math.abs(d);
 }
 
+function actionInConePt(origin, angle, range, halfArc, q) {
+    const d = actionDist(origin, q);
+    if (d > range + (q.r || 0)) return false;
+    return d < (q.r || 0) || actionAngleDiff(angle, actionAngle(origin, q)) <= halfArc;
+}
+
 function actionInCone(origin, angle, range, halfArc, target) {
-    const d = actionDist(origin, target);
-    if (d > range + (target.r || 0)) return false;
-    return d < (target.r || 0) || actionAngleDiff(angle, actionAngle(origin, target)) <= halfArc;
+    return actionBodyPoints(target).some(q => actionInConePt(origin, angle, range, halfArc, q));
+}
+
+function actionInLinePt(x, y, angle, length, width, q) {
+    const dx = q.x - x, dy = q.y - y;
+    const along = dx * Math.cos(angle) + dy * Math.sin(angle);
+    const across = Math.abs(-dx * Math.sin(angle) + dy * Math.cos(angle));
+    return along >= -q.r && along <= length + q.r && across <= width / 2 + q.r;
 }
 
 function actionInLine(x, y, angle, length, width, target) {
-    const dx = target.x - x, dy = target.y - y;
-    const along = dx * Math.cos(angle) + dy * Math.sin(angle);
-    const across = Math.abs(-dx * Math.sin(angle) + dy * Math.cos(angle));
-    return along >= -target.r && along <= length + target.r && across <= width / 2 + target.r;
+    return actionBodyPoints(target).some(q => actionInLinePt(x, y, angle, length, width, q));
 }
 
 function actionNearest(from, list) {
@@ -630,7 +675,7 @@ function actionFoeThink(ctx, e, dt, now) {
         }
         return;
     }
-    const reach = e.r + target.r + arch.reach;
+    const reach = e.r + actionHitR(target) + arch.reach;
     if (d > reach * 0.9) actionSteer(e, actionAngle(e, target), e.moveMul);
     else {
         actionHold(e);
@@ -667,7 +712,7 @@ function actionAllyThink(ctx, e, dt, now) {
         }
         return;
     }
-    const reach = e.r + target.r + 40;
+    const reach = e.r + actionHitR(target) + 40;
     if (d > reach * 0.9) actionSteer(e, a, 0.9);
     else {
         actionHold(e);

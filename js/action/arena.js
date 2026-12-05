@@ -692,7 +692,7 @@ const ActionArena = {
                 e.vy = e.dash.vy;
                 if (e.dash.power) {
                     for (const t of this.opponentsOf(e)) {
-                        if (e.dash.hit.has(t.id) || actionDist(e, t) > e.r + t.r + 6) continue;
+                        if (e.dash.hit.has(t.id) || !actionBodyHit(t, e.x, e.y, e.r + 6)) continue;
                         e.dash.hit.add(t.id);
                         this.dealDamage(e, t, e.dash.power, { melee: true, parryable: true, element: e.elements?.[0], knockback: 40 });
                         if (!e.dash) break;
@@ -774,7 +774,7 @@ const ActionArena = {
             p.traveled += p.speed * dt;
             if (p.traveled > p.range || p.x < -40 || p.y < -40 || p.x > this.W + 40 || p.y > this.H + 40) { p.dead = true; continue; }
             for (const t of opp[p.side] || []) {
-                if (t.state === 'dead' || p.hit.has(t.id) || actionDist(p, t) > p.radius + t.r) continue;
+                if (t.state === 'dead' || p.hit.has(t.id) || !actionBodyHit(t, p.x, p.y, p.radius)) continue;
                 if (now < t.dodgeUntil || now < t.invulnUntil) continue;
                 if (now < t.parryUntil && !p.noParry) { this.reflect(p, t); break; }
                 p.hit.add(t.id);
@@ -872,7 +872,7 @@ const ActionArena = {
         return list.filter(t => {
             if (a.shape === 'cone') return actionInCone(a, a.angle || 0, a.radius, (a.arc || 1.2) / 2, t);
             if (a.shape === 'line') return actionInLine(a.x, a.y, a.angle || 0, a.length || a.radius, a.width || 30, t);
-            return actionDist(a, t) <= a.radius + t.r;
+            return actionBodyHit(t, a.x, a.y, a.radius);
         });
     },
 

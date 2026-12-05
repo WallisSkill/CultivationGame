@@ -1598,6 +1598,13 @@ function asFriendsOf(unit, ctx) {
 function asIsBoss(e) { return !!(e && (e.boss || e.isBoss || e.bossId || (e.ref && (e.ref.bossId || e.ref.tier === 'Boss')))); }
 function asRealmOf(e) { return (e && (e.realm != null ? e.realm : e.realmIndex)) || 0; }
 function asDist(ax, ay, bx, by) { return Math.hypot(ax - bx, ay - by); }
+/* Hitbox thân hình (entities.js); thiếu thì về vòng tròn chân đế cũ */
+function asBodyHit(e, x, y, radius) {
+    return typeof actionBodyHit === 'function' ? actionBodyHit(e, x, y, radius) : asDist(e.x, e.y, x, y) <= radius + (e.r || 16);
+}
+function asBodySeg(e, ax, ay, bx, by, width) {
+    return typeof actionBodySegDist === 'function' ? actionBodySegDist(e, ax, ay, bx, by) <= width + actionHitR(e) : asSegDist(e.x, e.y, ax, ay, bx, by) <= width + (e.r || 16);
+}
 function asSegDist(px, py, ax, ay, bx, by) {
     const dx = bx - ax, dy = by - ay;
     const len = dx * dx + dy * dy || 1;
@@ -1713,7 +1720,7 @@ function asChainRider(caster, target, def, p, ctx) {
 function asCircle(caster, x, y, radius, mult, def, p, ctx, once) {
     let n = 0;
     asEnemiesOf(caster, ctx).forEach(e => {
-        if (asDist(e.x, e.y, x, y) > radius + (e.r || 16)) return;
+        if (!asBodyHit(e, x, y, radius)) return;
         if (once) { if (once.has(e)) return; once.add(e); }
         asHit(caster, e, mult, def, p, ctx);
         n++;
@@ -1844,7 +1851,7 @@ const ACTION_TYPE_HANDLERS = {
         const strike = mult => {
             const once = new Set();
             asEnemiesOf(c, ctx).forEach(e => {
-                if (once.has(e) || asSegDist(e.x, e.y, sx, sy, end.x, end.y) > (p.width || 30) + (e.r || 16)) return;
+                if (once.has(e) || !asBodySeg(e, sx, sy, end.x, end.y, p.width || 30)) return;
                 once.add(e);
                 asHit(c, e, mult, def, p, ctx);
             });
@@ -2399,7 +2406,7 @@ function asChannelPulse(ch, ctx) {
     if (def.type === 'beam') {
         const len = p.range || 600, w = (p.width || 28) / 2;
         const ex = c.x + Math.cos(c.facing) * len, ey = c.y + Math.sin(c.facing) * len;
-        asEnemiesOf(c, ctx).forEach(e => { if (asSegDist(e.x, e.y, c.x, c.y, ex, ey) <= w + (e.r || 16)) asHit(c, e, m, def, ch.pt, ctx); });
+        asEnemiesOf(c, ctx).forEach(e => { if (asBodySeg(e, c.x, c.y, ex, ey, w)) asHit(c, e, m, def, ch.pt, ctx); });
     } else if (def.type === 'rain') {
         asCircle(c, a.x, a.y, p.radius || 160, m, def, ch.pt, ctx);
         const rng = asRand(p), ang = rng() * Math.PI * 2, r = rng() * (p.radius || 160);
@@ -2633,7 +2640,7 @@ const ACTION_CONSTRUCT_UPDATE = {
             if (blade) { blade.x = bx; blade.y = by; blade.angle = a + Math.PI / 2; blade.traveled = 0; }
             enemies.forEach(e => {
                 if ((k.hits.get(e) || 0) > now) return;
-                if (asDist(e.x, e.y, bx, by) > (p.bladeR || 14) + (e.r || 16)) return;
+                if (!asBodyHit(e, bx, by, p.bladeR || 14)) return;
                 k.hits.set(e, now + (p.hitCd || 0.5));
                 asHit(k.owner, e, k.power != null ? k.power : k.def.power, k.def, p, ctx);
             });

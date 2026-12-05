@@ -1000,7 +1000,7 @@ const ActionField = Object.assign(Object.create(ActionArena), {
         const p = this.player;
         const reach = p.ranged ? 480 : p.r + ACTION_MELEE_REACH + 10;
         const target = actionNearest(p, this.livingFoes().filter(f => !f.idleWander));
-        if (!target || actionDist(p, target) > reach + target.r) return;
+        if (!target || !actionBodyHit(target, p.x, p.y, reach)) return;
         const aim = this.input.aim;
         const keep = { x: aim.x, y: aim.y };
         aim.x = target.x;
