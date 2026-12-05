@@ -420,6 +420,14 @@ const ActionField = Object.assign(Object.create(ActionArena), {
         return this.player && this.player.state !== 'dead' && !this.deadAt;
     },
 
+    /* Đang độ kiếp thì ghim tại chỗ: không đi, không bay, không né. Báo một lần mỗi lần thử bước */
+    trialLock(tried) {
+        const locked = typeof trialActive === 'function' && !!trialActive();
+        if (locked && tried && !this.trialTried) this.say('Đang độ kiếp — không thể rời đi');
+        this.trialTried = locked && !!tried;
+        return locked;
+    },
+
     statusNote() {
         if (this.deadAt) return 'Trọng thương — đang được đưa về lối vào…';
         if (state.activity) return `${state.activity.label} — chưa thể giao chiến`;
@@ -713,6 +721,7 @@ const ActionField = Object.assign(Object.create(ActionArena), {
         const mode = this.flightMode();
         if (!mode) { this.say('Trúc Cơ mới ngự kiếm phi hành được'); return; }
         if (p.flying) { this.land(); return; }
+        if (this.trialLock(true)) return;
         if (state.autoTrain && typeof standUp === 'function') standUp();
         p.flying = true;
         p.flyState = mode.state;
@@ -893,6 +902,13 @@ const ActionField = Object.assign(Object.create(ActionArena), {
         const len = Math.hypot(mx, my);
         if (len > 1) { mx /= len; my /= len; }
         if (state.activity?.type === 'travel') mx = my = 0;
+        const pinned = this.trialLock(mx || my || queue.includes('dodge'));
+        if (pinned) {
+            mx = my = 0;
+            s.tx = s.ty = null;
+            if (p.flying) this.land();
+            inp.attackHeld = false;
+        }
         if ((mx || my) && state.autoTrain && typeof standUp === 'function') standUp();
         p.speed = actionSpeedOf(p, now);
         const calm = now - this.calmAt > FIELD_CALM_MS;
@@ -909,7 +925,7 @@ const ActionField = Object.assign(Object.create(ActionArena), {
         for (const action of queue) {
             if (action.startsWith('skillup:')) { this.skillAction(action, now); continue; }
             if (!canAct) continue;
-            if (action === 'dodge') { this.playerDodge(now, mx, my); continue; }
+            if (action === 'dodge') { if (!pinned) this.playerDodge(now, mx, my); continue; }
             if (action === 'parry') { this.playerParry(now); continue; }
             if (!this.readyToFight(fight)) continue;
             this.land();

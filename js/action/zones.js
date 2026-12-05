@@ -351,6 +351,7 @@ function actionZonesNearest(range) {
 /* Thay cho "lùng sục": tự đi tới con mồi gần nhất, ưu tiên con nhiệm vụ cần */
 function actionZonesHuntNearest(name = null) {
     if (typeof sceneState === 'undefined') return false;
+    if (typeof trialActive === 'function' && trialActive()) { showToast('Đang độ kiếp — không thể rời đi.', 'warn'); return false; }
     if (zoneState.locId !== state.location) actionZonesReset();
     const s = sceneState;
     const wanted = name || zoneWanted(currentLocation())?.name;

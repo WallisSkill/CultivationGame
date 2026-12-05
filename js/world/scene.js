@@ -212,7 +212,7 @@ function enterScene() {
     sceneState.decor = sceneDecor(loc.id, sceneState.spots);
     sceneState.decorGrid = sceneDecorIndex(sceneState.decor);
     const seat = meditateSpot();
-    if (state.autoTrain) {
+    if (state.autoTrain || trialActive()) {
         sceneState.x = seat.x;
         sceneState.y = seat.y + 46;
     }
@@ -248,6 +248,7 @@ function sceneMove(dt) {
     }
     const len = Math.hypot(dx, dy);
     if (!len || window._battleActive || state.activity?.type === 'travel') return;
+    if (trialActive()) { s.tx = s.ty = null; return; }
     standUp();
     const step = SCENE_SPEED * renownWalkMult() * dt / len;
     const nx = s.x + dx * step, ny = s.y + dy * step;
