@@ -77,13 +77,10 @@ function enemyRealmRange(loc) {
 }
 
 function rollLocationRealm(loc, capRealm = Infinity) {
-    const chosen = state.huntRange?.[loc.id];
-    const range = enemyRealmRange(loc);
-    const [low, high] = chosen || range;
-    const top = Math.min(high, range[1], Math.max(range[0], capRealm));
+    const [low, high] = enemyRealmRange(loc);
+    const top = Math.min(high, Math.max(low, capRealm));
     let realm = Math.min(low, top);
-    if (chosen) realm += Math.floor(Math.random() * (top - realm + 1));
-    else while (realm < top && Math.random() < ENEMY_REALM_STEP_CHANCE) realm++;
+    while (realm < top && Math.random() < ENEMY_REALM_STEP_CHANCE) realm++;
     const stageCap = realm === loc.maxR && loc.maxS != null ? loc.maxS : 3;
     return { realmIndex: realm, realmStage: Math.min(stageCap, randomRealmStage()) };
 }
@@ -96,10 +93,8 @@ function rollQuestRealm(loc) {
     return { realmIndex, realmStage };
 }
 
-/* Lệnh Thiên Đình chỉ chen vào bầy khi cấp của nó nằm trong khoảng săn đã chọn, và không vượt người chơi lúc đang săn cho nhiệm vụ */
+/* Lệnh Thiên Đình không vượt người chơi lúc đang săn cho nhiệm vụ */
 function courtOrderFits(order, loc, wanted) {
-    const chosen = state.huntRange?.[loc.id];
-    if (chosen && (order.realm < chosen[0] || order.realm > chosen[1])) return false;
     return !wanted || order.realm * STAGES.length + (order.stage || 0) <= (state.realmIndex || 0) * STAGES.length + (state.realmStage || 0);
 }
 

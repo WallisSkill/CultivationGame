@@ -20,16 +20,10 @@ const GUIDE_QUESTS = [
         ]
     },
     {
-        id: 'hd_cap_san', title: 'Chỉ dẫn: Chọn Cấp Săn', needs: [0, 2],
-        intro: [['narr', 'Mỗi nơi có quái trong một khoảng cảnh giới. Nút Chọn cấp săn ở dòng kẻ địch cho ngươi giới hạn khoảng đó, và chọn mỗi lần gặp ít nhất mấy con (1 đến 3).'],
-            ['narr', 'Gặp càng đông thì mỗi con càng yếu, lùng sục càng nhanh, mà phần thưởng cộng dồn cả bầy.']],
-        steps: [{ task: 'hunt_range', label: 'Mở Chọn cấp săn ở nơi có quái và chọn một mức', act: () => (currentLocation().enemies || []).length ? openHuntRange() : showToast('Nơi này không có quái, hãy tới nơi có quái.', 'warn') }]
-    },
-    {
         id: 'hd_khac_che', title: 'Chỉ dẫn: Khắc Chế Cảnh Giới', needs: [1, 0],
         intro: [['narr', 'Cứ bốn tiểu kỳ là một đại cảnh giới. Chênh nhau từ một đại cảnh giới trở lên thì kẻ dưới gần như không né, không chí mạng, không hút máu được (tối đa 1%), còn kẻ trên đánh mạnh gấp đôi cho mỗi bậc chênh.'],
             ['narr', 'Đổi lại, hạ được quái cao hơn mình thì thưởng nhân thêm 1,4 lần cho mỗi tiểu kỳ chênh lệch: tu vi, linh thạch, nguyên liệu và tỉ lệ rơi đồ.']],
-        steps: [{ task: 'over_kill', label: 'Hạ một con quái cao hơn ngươi ít nhất một tiểu kỳ', act: () => (currentLocation().enemies || []).length ? openHuntRange() : setWorldView('map') }]
+        steps: [{ task: 'over_kill', label: 'Hạ một con quái cao hơn ngươi ít nhất một tiểu kỳ', act: () => (currentLocation().enemies || []).length ? startHunt() : setWorldView('map') }]
     },
     {
         id: 'hd_pvp', title: 'Chỉ dẫn: Đấu Trường', needs: [1, 1],

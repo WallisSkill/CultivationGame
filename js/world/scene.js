@@ -4,10 +4,10 @@
    cây đá làm vật cản, E để tương tác. Người chơi khác lấy từ presence.js.
 =========================================================== */
 const SCENE_HALL_SIZE = [1400, 900];
-const SCENE_FIELD_SIZES = { town: [3600, 2400], sect: [4000, 2700], gate: [4800, 3200], wild: [6000, 4000], dungeon: [6000, 4000] };
+const SCENE_FIELD_SIZES = { town: [5400, 3600], sect: [6000, 4000], gate: [7200, 4800], wild: [9000, 6000], dungeon: [9000, 6000] };
 const SCENE_FIELD_SPREAD = 1.6;
 const SCENE_DECOR_AREA = 1400 * 900;
-const SCENE_DECOR_MAX = 340;
+const SCENE_DECOR_MAX = 520;
 const SCENE_DECOR_CELL = 128;
 const SCENE_BOSS_CLEAR = 300;
 let SCENE_W = SCENE_HALL_SIZE[0];

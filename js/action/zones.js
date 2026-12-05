@@ -1,35 +1,28 @@
 /* ===========================================================
-   VÙNG QUÁI TRÊN BẢN ĐỒ — trại quái lớn và nhiều bầy nhỏ rải khắp nơi, chết thì hồi lại.
-   Nhiệm vụ săn bảo đảm có con mồi đúng tên, bước boss đặt boss ngay trên bản đồ.
+   VÙNG QUÁI TRÊN BẢN ĐỒ — mỗi con quái giữ một lãnh địa riêng, các lãnh địa cách xa nhau, chết thì hồi lại.
+   Quái thụ động: chỉ đánh trả khi bị đánh trước. Nhiệm vụ săn bảo đảm có con mồi đúng tên,
+   bước boss đặt boss ngay trên bản đồ (giao chiến thì đưa sang đấu trường riêng).
 =========================================================== */
-const ZONE_LAYOUT = {
-    town: { camps: 1, groups: 7 }, sect: { camps: 2, groups: 9 }, gate: { camps: 3, groups: 15 },
-    wild: { camps: 5, groups: 26 }, dungeon: { camps: 6, groups: 24 }
-};
-const ZONE_HALL_LAYOUT = { camps: 0, groups: 3 };
-const ZONE_CAMP = { r: 280, rJitter: 140, size: 8, sizeExtra: 6 };
-const ZONE_GROUP = { r: 110, rJitter: 50, size: 2, sizeExtra: 3 };
+const ZONE_LAYOUT = { town: 14, sect: 22, gate: 36, wild: 60, dungeon: 60 };
+const ZONE_HALL_LAYOUT = 3;
+const ZONE_TERRITORY = { r: 95, rJitter: 45 };
+const ZONE_LANDMARK_EVERY = 8;
 const ZONE_EDGE = 220;
-const ZONE_GAP = 50;
+const ZONE_GAP = 280;
 const ZONE_PLAZA_CLEAR = 160;
-const ZONE_PLACE_TRIES = 40;
+const ZONE_PLACE_TRIES = 80;
 const ZONE_RADIUS_MIN = 70;
 const ZONE_SPOT_CLEAR = 60;
 const ZONE_MONSTER_R = 20;
 const ZONE_WANDER_SPEED = 38;
-const ZONE_CHASE_SPEED = 85;
 const ZONE_NOTICE_R = 150;
 const ZONE_LEASH = 70;
-const ZONE_TOUCH_R = 36;
-const ZONE_PACK_JOIN_R = 120;
-const ZONE_PACK_MAX = 3;
 const ZONE_RESPAWN_MIN = 8;
 const ZONE_QUEST_GUARANTEE = 6;
 const ZONE_GUARD_TIERS = ['Tinh anh', 'Tinh anh', 'Thống lĩnh'];
 const ZONE_GRACE_MS = 1800;
 const ZONE_AFTER_BATTLE_MS = 5000;
 const ZONE_PENDING_MS = 60000;
-const ZONE_BOSS_R = 34;
 const ZONE_AVATAR_W = 46;
 const ZONE_AVATAR_H = 62;
 const ZONE_FRAME_MS = 33;
@@ -71,24 +64,21 @@ function zonePlazaClear(p, r, loc) {
         && (!boss || Math.hypot(boss.x - p.x, boss.y - p.y) > r + ZONE_PLAZA_CLEAR * 1.5);
 }
 
-/* Trại lớn đặt trước, bầy nhỏ lấp phần còn lại; vị trí cố định theo id nơi chốn */
+/* Mỗi lãnh địa một con, cách nhau xa; vị trí cố định theo id nơi chốn. Vài lãnh địa làm mốc (camp) để vẽ đường mòn */
 function zoneGenerate(loc) {
     const rand = zoneRand(zoneSeed(loc.id));
-    const layout = loc.seatOnly ? ZONE_HALL_LAYOUT : ZONE_LAYOUT[loc.type] || ZONE_LAYOUT.wild;
+    const n = loc.seatOnly ? ZONE_HALL_LAYOUT : ZONE_LAYOUT[loc.type] || ZONE_LAYOUT.wild;
+    const gap = loc.seatOnly ? ZONE_GAP / 4 : ZONE_GAP;
     const out = [];
-    const place = (kind, spec, n) => {
-        for (let i = 0; i < n; i++) {
-            const r = spec.r + rand() * spec.rJitter;
-            for (let t = 0; t < ZONE_PLACE_TRIES; t++) {
-                const p = { x: ZONE_EDGE + rand() * (SCENE_W - ZONE_EDGE * 2), y: ZONE_EDGE + rand() * (SCENE_H - ZONE_EDGE * 2) };
-                if (!zonePlazaClear(p, r, loc) || out.some(z => Math.hypot(z.x - p.x, z.y - p.y) < z.r + r + ZONE_GAP)) continue;
-                out.push({ id: `${loc.id}_${kind}${out.length}`, x: p.x, y: p.y, r, camp: kind === 'c', size: spec.size + Math.floor(rand() * (spec.sizeExtra + 1)) });
-                break;
-            }
+    for (let i = 0; i < n; i++) {
+        const r = ZONE_TERRITORY.r + rand() * ZONE_TERRITORY.rJitter;
+        for (let t = 0; t < ZONE_PLACE_TRIES; t++) {
+            const p = { x: ZONE_EDGE + rand() * (SCENE_W - ZONE_EDGE * 2), y: ZONE_EDGE + rand() * (SCENE_H - ZONE_EDGE * 2) };
+            if (!zonePlazaClear(p, r, loc) || out.some(z => Math.hypot(z.x - p.x, z.y - p.y) < z.r + r + gap)) continue;
+            out.push({ id: `${loc.id}_t${out.length}`, x: p.x, y: p.y, r, camp: out.length % ZONE_LANDMARK_EVERY === 0, size: 1 });
+            break;
         }
-    };
-    place('c', ZONE_CAMP, layout.camps);
-    place('g', ZONE_GROUP, layout.groups);
+    }
     return out;
 }
 
@@ -153,18 +143,10 @@ function zoneFinishUnit(unit, seconds) {
     return unit;
 }
 
-function zoneBuildPack(leader, joiners, size) {
-    const loc = currentLocation();
-    const pack = Math.min(ZONE_PACK_MAX, Math.max(size || 1, 1 + joiners.length));
-    const seconds = zoneHuntSeconds(pack);
-    const specs = [leader, ...joiners].slice(0, pack);
-    while (specs.length < pack) specs.push(zoneRollSpecies(loc));
-    const queue = specs.slice();
-    const enemy = spawnEnemyPack(() => {
-        const spec = queue.shift();
-        const unit = zoneBuildUnit(spec);
-        return spec.order ? unit : zoneFinishUnit(unit, seconds);
-    }, pack);
+function zoneBuildSingle(spec) {
+    const unit = zoneBuildUnit(spec);
+    const ready = spec.order ? unit : zoneFinishUnit(unit, zoneHuntSeconds(1));
+    const enemy = spawnEnemyPack(() => ready, 1);
     enemy.hunted = true;
     return enemy;
 }
@@ -204,7 +186,7 @@ function zoneConfigKey(loc) {
     const wanted = zoneWanted(loc);
     const order = zoneOrder(loc, wanted);
     const loot = typeof actionFieldLootKey === 'function' ? actionFieldLootKey(loc.id) : '';
-    return [loc.id, JSON.stringify(state.huntRange?.[loc.id] || null), wanted ? `${wanted.name}` : '', order ? `${order.name}:${order.realm}` : '', state.realmIndex, state.realmStage, loot].join('|');
+    return [loc.id, wanted ? `${wanted.name}` : '', order ? `${order.name}:${order.realm}` : '', state.realmIndex, state.realmStage, loot].join('|');
 }
 
 function zoneDiscard(m) {
@@ -231,11 +213,18 @@ function zoneEnsureQuestTargets() {
     if (!wanted || !zoneState.zones?.length) return;
     const have = zoneState.monsters.filter(m => m.name === wanted.name).length;
     const pending = zoneState.respawns.filter(r => r.name === wanted.name).length;
-    for (let i = have + pending; i < ZONE_QUEST_GUARANTEE; i++) {
-        const zone = zoneState.zones[i % zoneState.zones.length];
-        const spare = zoneState.monsters.find(m => m.zone === zone.id && m.name !== wanted.name && !m.order && !m.ent);
-        if (spare) { zoneDiscard(spare); zoneState.monsters = zoneState.monsters.filter(m => m !== spare); }
+    let need = ZONE_QUEST_GUARANTEE - have - pending;
+    if (need <= 0) return;
+    const waiting = new Set(zoneState.respawns.map(r => r.zone));
+    for (const zone of zoneState.zones) {
+        if (need <= 0) break;
+        if (zone.guard || waiting.has(zone.id)) continue;
+        const here = zoneState.monsters.filter(m => m.zone === zone.id);
+        if (here.some(m => m.name === wanted.name || m.order || m.ent)) continue;
+        here.forEach(zoneDiscard);
+        zoneState.monsters = zoneState.monsters.filter(m => !here.includes(m));
         zoneSpawn(zone, wanted.name);
+        need--;
     }
 }
 
@@ -315,15 +304,11 @@ function zoneStartFight(enemy) {
     if (typeof renderAll === 'function') renderAll();
 }
 
+/* Chỉ con bị người chơi ra tay trước mới vào trận, không kéo theo con khác */
 function zoneEngage(m) {
     if (!zoneCanEngage()) return;
-    const size = Math.min(ZONE_PACK_MAX, Math.max(state.huntPackMin || 1, rollPackSize()));
-    const joiners = zoneState.monsters
-        .filter(o => o !== m && o.zone === m.zone && (o.realmIndex || 0) <= (m.realmIndex || 0) && Math.hypot(o.x - m.x, o.y - m.y) < ZONE_PACK_JOIN_R)
-        .sort((a, b) => Math.hypot(a.x - m.x, a.y - m.y) - Math.hypot(b.x - m.x, b.y - m.y))
-        .slice(0, size - 1);
-    [m, ...joiners].forEach(zoneRemove);
-    zoneStartFight(zoneBuildPack(m, joiners, size));
+    zoneRemove(m);
+    zoneStartFight(zoneBuildSingle(m));
 }
 
 function zoneEngageBoss(b) {
@@ -395,24 +380,18 @@ function zoneScatter() {
 }
 
 /* ---------- cập nhật mỗi khung ---------- */
-function zoneMoveMonster(m, zone, dt, player, aggro) {
-    let tx = m.tx, ty = m.ty, speed = ZONE_WANDER_SPEED;
-    const dp = Math.hypot(player.x - m.x, player.y - m.y);
-    const inLeash = Math.hypot(player.x - zone.x, player.y - zone.y) < zone.r + ZONE_LEASH;
-    if (aggro && dp < ZONE_NOTICE_R && inLeash) {
-        tx = player.x; ty = player.y; speed = ZONE_CHASE_SPEED;
-    } else {
-        m.wait -= dt;
-        const arrived = Math.hypot(m.tx - m.x, m.ty - m.y) < 6;
-        if (arrived && m.wait <= 0) {
-            const p = zoneSpawnPoint(zone);
-            m.tx = p.x; m.ty = p.y; m.wait = 1 + Math.random() * 3;
-        }
-        if (arrived) { m.moving = false; return; }
-        tx = m.tx; ty = m.ty;
+/* Quái thụ động: chỉ đi lang thang trong lãnh địa, không đuổi theo người chơi */
+function zoneMoveMonster(m, zone, dt) {
+    m.wait -= dt;
+    const arrived = Math.hypot(m.tx - m.x, m.ty - m.y) < 6;
+    if (arrived && m.wait <= 0) {
+        const p = zoneSpawnPoint(zone);
+        m.tx = p.x; m.ty = p.y; m.wait = 1 + Math.random() * 3;
     }
+    if (arrived) { m.moving = false; return; }
+    const tx = m.tx, ty = m.ty;
     const dx = tx - m.x, dy = ty - m.y, len = Math.hypot(dx, dy) || 1;
-    const step = Math.min(len, speed * dt);
+    const step = Math.min(len, ZONE_WANDER_SPEED * dt);
     const nx = m.x + dx / len * step, ny = m.y + dy / len * step;
     m.moving = step > 0.01;
     if (Math.abs(dx) > 1) m.facing = dx < 0 ? -1 : 1;
@@ -444,26 +423,12 @@ function actionZonesUpdate(dt, field = false) {
     zoneEnsureQuestTargets();
     const player = { x: sceneState.x, y: sceneState.y };
     const zones = Object.fromEntries(zoneState.zones.map(z => [z.id, z]));
-    if (field) {
-        zoneState.monsters.forEach(m => { if (!m.engaged && zones[m.zone]) zoneMoveMonster(m, zones[m.zone], dt, player, false); });
-        zoneState.bosses.forEach(b => {
-            if (b.fighting) return;
-            b.x = b.homeX + Math.sin(now / 1400 + b.phase) * 14;
-            b.facing = player.x < b.x ? -1 : 1;
-        });
-        return;
-    }
-    const aggro = zoneCanEngage();
-    zoneState.monsters.forEach(m => { if (zones[m.zone]) zoneMoveMonster(m, zones[m.zone], dt, player, aggro); });
+    zoneState.monsters.forEach(m => { if (!m.engaged && zones[m.zone]) zoneMoveMonster(m, zones[m.zone], dt); });
     zoneState.bosses.forEach(b => {
+        if (b.fighting) return;
         b.x = b.homeX + Math.sin(now / 1400 + b.phase) * 14;
         b.facing = player.x < b.x ? -1 : 1;
     });
-    if (!aggro) return;
-    const boss = zoneState.bosses.find(b => Math.hypot(b.x - player.x, b.y - player.y) < ZONE_TOUCH_R + ZONE_BOSS_R - ZONE_MONSTER_R);
-    if (boss) return zoneEngageBoss(boss);
-    const touched = zoneState.monsters.find(m => Math.hypot(m.x - player.x, m.y - player.y) < ZONE_TOUCH_R);
-    if (touched) zoneEngage(touched);
 }
 
 /* ---------- vẽ: thủy mặc, mực nhạt, dấu son cho con mồi nhiệm vụ ---------- */

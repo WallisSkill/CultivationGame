@@ -99,6 +99,7 @@ function initWorldState() {
     state.testSpeed = isGameAdmin() ? state.testSpeed || 1 : 1;
     state.lastSeen = state.lastSeen || Date.now();
     migrateRealmShift();
+    dropHuntTuning();
     migrateHuVoUnearned();
     mergeStacks();
     migrateMainChapters();
@@ -176,6 +177,12 @@ function migrateRealmShift() {
     delete state.huntRange;
     MAIN_QUESTS.filter(q => q.needs[0] < state.realmIndex && !state.questDone.includes(q.id)).forEach(q => state.questDone.push(q.id));
     recalculateStats();
+}
+
+/* Save cũ: bảng chọn cấp / số quái đã bỏ, quái lấy theo mặc định nơi chốn */
+function dropHuntTuning() {
+    delete state.huntRange;
+    delete state.huntPackMin;
 }
 
 /* Save cũ: bỏ qua hồi nhỏ của các cảnh giới đã qua, cảnh giới đang ở thì đi lại từ đầu cảnh giới */
@@ -844,41 +851,9 @@ function startHunt() {
     if (typeof actionZonesHuntNearest === 'function') return actionZonesHuntNearest();
     if (!requireFree()) return;
     if (!(currentLocation().enemies || []).length) return;
-    const pack = Math.max(state.huntPackMin || 1, rollPackSize());
+    const pack = rollPackSize();
     const seconds = huntSeconds() * (0.4 + Math.random()) / Math.sqrt(pack);
     startActivity({ type: 'hunt', label: '🗡️ Lùng sục con mồi', seconds, pack });
-}
-
-/* Người chơi tự giới hạn cảnh giới quái khi săn ở từng nơi */
-function openHuntRange() {
-    const loc = currentLocation();
-    const range = enemyRealmRange(loc);
-    const [low, high] = state.huntRange?.[loc.id] || range;
-    const realms = Array.from({ length: range[1] - range[0] + 1 }, (_, i) => range[0] + i);
-    const row = (label, active, pick) => `<div class="small" style="margin-top:8px"><b>${label}</b></div><div class="loc-actions">${realms.map(r => `<button class="mini-btn" ${r === active ? 'disabled' : ''} onclick="setHuntRange(${pick(r)})">${REALMS[r]}</button>`).join('')}</div>`;
-    openWorldModal('huntRangeModal', `🎚️ Cấp quái ở ${loc.name}`, `<div class="small">Khi săn ở đây chỉ gặp quái trong khoảng đã chọn.</div>
-        ${row('Từ', low, r => `${r}, ${Math.max(r, high)}`)}
-        ${row('Đến', high, r => `${Math.min(low, r)}, ${r}`)}
-        <button class="mini-btn" style="margin-top:10px" onclick="setHuntRange(${range[0]}, ${range[1]})">Bỏ giới hạn</button>
-        <div class="small" style="margin-top:12px"><b>Số kẻ địch tối thiểu mỗi lần gặp</b> (áp dụng mọi nơi)</div><div class="loc-actions">${[1, 2, 3].map(n => `<button class="mini-btn" ${n === (state.huntPackMin || 1) ? 'disabled' : ''} onclick="setHuntPackMin(${n})">${n}</button>`).join('')}</div>`);
-}
-
-function setHuntPackMin(n) {
-    if (n > 1) state.huntPackMin = n;
-    else delete state.huntPackMin;
-    guideDone('hunt_range');
-    openHuntRange();
-    renderAll();
-}
-
-function setHuntRange(low, high) {
-    const loc = currentLocation();
-    state.huntRange = state.huntRange || {};
-    if (low === enemyRealmRange(loc)[0] && high === enemyRealmRange(loc)[1]) delete state.huntRange[loc.id];
-    else state.huntRange[loc.id] = [low, high];
-    guideDone('hunt_range');
-    openHuntRange();
-    renderAll();
 }
 
 function startExplore() {
@@ -2044,7 +2019,7 @@ function renderLocationPanel() {
     el.innerHTML = `<div class="loc-head"><b>${loc.icon} ${loc.name}</b>
         <span class="small">${worldOf(loc.id).name} · linh khí x${loc.qi.toFixed(2)} · ${MATERIAL_NAMES[mats]}: ${state.mats[mats] || 0}</span></div>
         <div class="small">${loc.desc}</div>
-        ${(loc.enemies || []).length ? `<div class="small">⚔️ Kẻ địch: ${REALMS[enemyRealmRange(loc)[0]]} – ${REALMS[enemyRealmRange(loc)[1]]}${loc.maxS != null ? ` ${STAGES[loc.maxS]}` : ''}${state.huntRange?.[loc.id] ? ` · đang săn ${REALMS[state.huntRange[loc.id][0]]} – ${REALMS[state.huntRange[loc.id][1]]}` : ''}${state.huntPackMin > 1 ? ` · ít nhất ${state.huntPackMin} con` : ''} <button class="mini-btn" onclick="openHuntRange()">🎚️ Chọn cấp săn</button></div>` : ''}
+        ${(loc.enemies || []).length ? `<div class="small">⚔️ Kẻ địch: ${REALMS[enemyRealmRange(loc)[0]]} – ${REALMS[enemyRealmRange(loc)[1]]}${loc.maxS != null ? ` ${STAGES[loc.maxS]}` : ''}</div>` : ''}
         <div class="small">⛩️ Tông môn: ${sectEscape(sectName() || 'chưa có')}</div>
         ${(loc.enemies || []).length ? `<div class="small">🎯 Thành thạo khu vực: ${state.mastery[loc.id] || 0} điểm · ⚡ Cảnh giới: mọi việc nhanh x${realmHaste(state.realmIndex).toFixed(2)}</div>` : ''}
         ${renownStatusHTML()}
@@ -2435,7 +2410,7 @@ window.addEventListener('load', () => initScene());
 setInterval(() => { if (state.root?.elements && !state.dead) saveProgress(true); }, 30000);
 
 Object.assign(window, {
-    openHuntRange, setHuntRange, openNpcTalk, talkAboutArea, acceptFromNpc, reportToNpc, openAtlasBook, openDaoHall, setDaoPath, buyStarStone, useStarStone, setDaoPath, openDaoHall, buyDaoSkill, hireGuard, travelTo, teleportTo, joinSect, selectMapNode, setMapWorld, cancelActivity, startHunt, startExplore, toggleAutoHunt, openServiceShop, openForge,
+    openNpcTalk, talkAboutArea, acceptFromNpc, reportToNpc, openAtlasBook, openDaoHall, setDaoPath, buyStarStone, useStarStone, setDaoPath, openDaoHall, buyDaoSkill, hireGuard, travelTo, teleportTo, joinSect, selectMapNode, setMapWorld, cancelActivity, startHunt, startExplore, toggleAutoHunt, openServiceShop, openForge,
     startForge, toggleForgeSub, upgradeGear, acceptBounty, openBountyBoard, talkStory, challengeSaint, challengeLuanDao, startGateForge, questAction, acceptSideQuest, nextDialogue, toggleTestPanel, setTestSpeed, testJumpRealm,
     testTeleport, testFillXp, testGearUp, testSkipStep, testFinishActivity, testWinBattle, testRich
 });

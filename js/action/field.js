@@ -13,7 +13,6 @@ const FIELD_SLEEP_R = 1600;
 const FIELD_TARGET_R = 700;
 const FIELD_NOTICE_R = 290;
 const FIELD_LEASH = 320;
-const FIELD_PULL_R = 220;
 const FIELD_BUILD_PER_STEP = 3;
 const FIELD_CORPSE_MS = 1500;
 const FIELD_RESPAWN_MS = 1800;
@@ -29,21 +28,20 @@ const FIELD_INTERACT_R = 90;
 const FIELD_CLICK_R = 46;
 const FIELD_CULL_PAD = 220;
 const FIELD_LABEL_R = 320;
-const FIELD_BOSS_TOUCH = 70;
-const FIELD_BOSS_LEASH = 950;
-const FIELD_BOSS_TOUCH_MS = 3000;
+const FIELD_BOSS_REACH = 150;
+const FIELD_TELEPORT_MS = 900;
 const FIELD_REWARD_MAX = 3;
 const FIELD_DROP = { lb: 0.06, lbElite: 0.35, gem: 0.09, gemElite: 0.15, bossChoice: 0.6, bossGem: 0.15 };
 const FIELD_FLY = { sword: { realm: 1, speed: 1.8, state: 'fly_sword' }, fly: { realm: 9, speed: 2.4, state: 'fly' } };
 const FIELD_LOOT_BUCKET_MS = 3 * 3600 * 1000;
 const FIELD_LOOT_AREA = 420000;
-const FIELD_LOOT_MAX = 64;
+const FIELD_LOOT_MAX = 110;
 const FIELD_LOOT_HIDDEN = 0.35;
 const FIELD_LOOT_SEE_R = 190;
 const FIELD_LOOT_PICK_R = 36;
 const FIELD_LOOT_TRIES = 30;
 const FIELD_CHESTS = { town: 0, sect: 1, gate: 2, wild: 3, dungeon: 3 };
-const FIELD_CHEST_GUARD = { r: 170, size: 3, sizeExtra: 1 };
+const FIELD_CHEST_GUARD = { r: 170, size: 1, sizeExtra: 1 };
 const FIELD_LOOT_KINDS = [['herb', 26], ['ore', 16], ['gold', 30], ['gem', 8], ['scroll', 6], ['lore', 8]];
 const FIELD_LOOT_LOOK = {
     herb: { icon: '🌿', color: '#9fcf86', name: 'Linh thảo' }, ore: { icon: '🪨', color: '#b8b2a4', name: 'Khoáng thạch' },
@@ -290,7 +288,7 @@ const ActionField = Object.assign(Object.create(ActionArena), {
     },
 
     enter(locId) {
-        if (this.bossFight) this.abortBoss();
+        this.bossTrip = null;
         if (typeof sceneState !== 'undefined' && sceneState.locId !== locId && typeof enterScene === 'function') enterScene();
         this.locId = locId;
         this.W = SCENE_W;
@@ -325,7 +323,6 @@ const ActionField = Object.assign(Object.create(ActionArena), {
         this.deadAt = 0;
         this.calmAt = -Infinity;
         this.pendingRewards = 0;
-        this.bossTouchAt = 0;
         this.near = null;
         this.livingCache = [];
         this.loot = fieldLootPlace(locId);
@@ -349,7 +346,7 @@ const ActionField = Object.assign(Object.create(ActionArena), {
 
     close() {
         if (!this.running) return;
-        if (this.bossFight) this.abortBoss();
+        this.bossTrip = null;
         if (typeof FieldEvents !== 'undefined') FieldEvents.onClose(this);
         this.running = false;
         if (this.raf) cancelAnimationFrame(this.raf);
@@ -466,6 +463,7 @@ const ActionField = Object.assign(Object.create(ActionArena), {
             return;
         }
         if (this.wasPaused) this.resume();
+        if (this.bossTrip) this.returnFromBoss();
         if (real < (this.hitStopUntil || 0)) {
             this.last = real;
             this.lerpDraw(Math.min(1, this.acc / ACTION_STEP_MS));
@@ -530,7 +528,8 @@ const ActionField = Object.assign(Object.create(ActionArena), {
             e.vx = (m.x - e.x) / dt;
             e.vy = (m.y - e.y) / dt;
             e.facing = m.facing < 0 ? Math.PI : 0;
-            if (fight && ((d < FIELD_NOTICE_R && inLeash) || e.hp < e.maxHp)) this.engage(m, true);
+            /* Quái thụ động: không thấy người là đánh, chỉ đánh trả con nào đã bị ra tay trước */
+            if (fight && (e.hp < e.maxHp || e.hitAt > 0)) this.engage(m);
         }
     },
 
@@ -559,7 +558,7 @@ const ActionField = Object.assign(Object.create(ActionArena), {
         if (e) this.foes = this.foes.filter(f => f !== e);
     },
 
-    engage(m, pull) {
+    engage(m) {
         const e = m.ent;
         if (!e || e.state === 'dead' || m.engaged) return;
         m.engaged = true;
@@ -567,10 +566,6 @@ const ActionField = Object.assign(Object.create(ActionArena), {
         e.brain = actionNewBrain();
         e.vx = e.vy = 0;
         this.calmAt = this.now;
-        if (!pull) return;
-        zoneState.monsters.forEach(o => {
-            if (o !== m && o.ent && !o.engaged && o.zone === m.zone && Math.hypot(o.x - m.x, o.y - m.y) < FIELD_PULL_R) this.engage(o, false);
-        });
     },
 
     disengage(m) {
@@ -580,7 +575,7 @@ const ActionField = Object.assign(Object.create(ActionArena), {
         this.stopFoeHold(e);
         Object.assign(e, {
             idleWander: true, brain: actionNewBrain(), dash: null, hp: e.maxHp, statuses: [], shield: 0, staggerUntil: 0, stunUntil: 0,
-            freezeUntil: 0, lockUntil: 0, vx: 0, vy: 0
+            freezeUntil: 0, lockUntil: 0, vx: 0, vy: 0, hitAt: 0
         });
         this.cancelVisuals(e);
         const zone = this.zoneOf(m);
@@ -589,7 +584,6 @@ const ActionField = Object.assign(Object.create(ActionArena), {
 
     disengageAll() {
         zoneState.monsters.forEach(m => { if (m.engaged) this.disengage(m); });
-        if (this.bossFight) this.abortBoss();
     },
 
     anyEngaged() {
@@ -613,10 +607,6 @@ const ActionField = Object.assign(Object.create(ActionArena), {
             if (e.marker && (e.marker.gone || e.marker.ent !== e)) return false;
             return true;
         });
-        if (this.bossFight && p.state !== 'dead' && Math.hypot(p.x - this.bossFight.home.x, p.y - this.bossFight.home.y) > FIELD_BOSS_LEASH) {
-            this.say('Đã rời xa, trận chiến bị bỏ dở.');
-            this.abortBoss();
-        }
         if (this.anyEngaged()) this.calmAt = now;
         const calm = now - this.calmAt > FIELD_CALM_MS;
         if (p.state !== 'dead' && !this.deadAt) {
@@ -644,7 +634,6 @@ const ActionField = Object.assign(Object.create(ActionArena), {
         if (this.stepCount % FIELD_NEAR_EVERY === 0) {
             this.near = this.nearestTarget();
             this.checkLoot();
-            this.checkBossTouch(now);
         }
     },
 
@@ -691,10 +680,6 @@ const ActionField = Object.assign(Object.create(ActionArena), {
         ActionArena.kill.call(this, e);
         if (e.fieldEvent && typeof FieldEvents !== 'undefined') { FieldEvents.onKill(this, e); return; }
         if (e === this.player || e.side !== 'foe') return;
-        if (e.bossPack) {
-            if (e.bossPack.ents.every(x => x.state === 'dead')) this.winBoss(e.bossPack);
-            return;
-        }
         const m = e.marker;
         if (m) { m.engaged = false; if (!m.gone) zoneRemove(m); }
         this.grantWin(e.enemy || e.ref, false);
@@ -749,63 +734,47 @@ const ActionField = Object.assign(Object.create(ActionArena), {
         }, FIELD_RENDER_MS);
     },
 
-    /* ---------- boss nhiệm vụ ngay trên bản đồ ---------- */
+    /* ---------- boss nhiệm vụ: giao chiến thì dịch chuyển sang đấu trường riêng ----------
+       Đấu trường (ActionArena) chỉ có boss và đám hộ vệ của nó; thắng, thua, rút lui đều đưa về đúng chỗ cũ.
+       Trả false để actionBattleFromEnemy mở đấu trường; thưởng và nhiệm vụ đi theo actionFinishBattle như trận cũ. */
     takeEnemy(enemy) {
         if (!this.running || this.isPaused() || !enemy?.bossId || state.location !== this.locId) return false;
-        if (enemy.scriptedLoss || enemy.huVoEnd || enemy.huVoFoe || enemy.duel || enemy.worldBoss || enemy.isPvP) return false;
-        if (typeof coop !== 'undefined' && coop.helping) return false;
+        if (enemy.isPvP || enemy.worldBoss) return false;
         const b = zoneState.bosses.find(x => x.boss === enemy.bossId && !x.fighting);
-        if (!b || this.bossFight || this.deadAt) return false;
-        const members = typeof enemyPackMembers === 'function' ? enemyPackMembers(enemy) : [enemy, ...(enemy.escorts || [])];
-        const bases = members.map(m => (typeof lbBuildEnemyCombatant === 'function' ? lbBuildEnemyCombatant(m) : null));
-        if (typeof lbApplyTeamBonds === 'function' && bases.every(Boolean)) lbApplyTeamBonds(bases);
-        const fight = { enemy, marker: b, ents: [], home: { x: b.homeX, y: b.homeY } };
-        fight.ents = members.map((m, i) => {
-            const e = actionFoeEntity(m, bases[i]);
-            const a = (i / Math.max(1, members.length - 1)) * Math.PI * 2;
-            Object.assign(e, { x: b.x + (i ? Math.cos(a) * 90 : 0), y: b.y + (i ? Math.sin(a) * 60 : 0), bossPack: fight, idleWander: false, facing: Math.PI / 2 });
-            return e;
-        });
+        if (!b || this.deadAt) return false;
         b.fighting = true;
-        this.bossFight = fight;
-        this.refillRelicsFor(fight);
-        this.foes.push(...fight.ents);
-        this.calmAt = this.now;
-        state.currentEnemy = null;
-        window._battleActive = false;
-        zoneState.pending = null;
-        if (typeof log === 'function') members.forEach(u => log(`⚔️ Gặp ${u.name} — ${typeof unitRankText === 'function' ? unitRankText(u) : ''}`));
-        this.say(`${enemy.name} xuất hiện!`);
-        this.queueRender();
-        return true;
+        this.cancelHold();
+        this.disengageAll();
+        this.bossTrip = { marker: b, x: this.player.x, y: this.player.y, locId: this.locId };
+        sceneState.tx = sceneState.ty = null;
+        if (typeof ActionSkills !== 'undefined' && typeof ActionSkills.refillRelics === 'function') ActionSkills.refillRelics();
+        fieldTeleportFx(`⛩ Bị cuốn vào chiến trường của ${enemy.name}…`);
+        return false;
     },
 
-    winBoss(fight) {
-        fight.marker.fighting = false;
-        this.bossFight = null;
-        this.grantWin(fight.enemy, true);
+    returnFromBoss() {
+        const trip = this.bossTrip;
+        this.bossTrip = null;
+        if (!trip || trip.locId !== this.locId) return;
+        trip.marker.fighting = false;
+        if (this.deadAt) return;
+        sceneState.tx = sceneState.ty = null;
+        sceneState.x = trip.x;
+        sceneState.y = trip.y;
+        if (this.player) { this.player.x = this.player.px = trip.x; this.player.y = this.player.py = trip.y; }
+        this.sx = trip.x;
+        this.sy = trip.y;
+        this.camReady = false;
+        fieldTeleportFx('⛩ Trở về chốn cũ');
     },
 
-    abortBoss() {
-        const fight = this.bossFight;
-        if (!fight) return;
-        this.bossFight = null;
-        fight.marker.fighting = false;
-        fight.ents.forEach(e => { this.stopFoeHold(e); this.cancelVisuals(e); });
-        this.foes = this.foes.filter(e => e.bossPack !== fight);
-    },
-
-    checkBossTouch(now) {
-        if (this.bossFight || now < this.bossTouchAt || !this.canFight()) return;
+    bossNear(range = FIELD_BOSS_REACH) {
         const p = this.player;
-        const b = zoneState.bosses.find(x => !x.fighting && Math.hypot(x.x - p.x, x.y - p.y) < FIELD_BOSS_TOUCH);
-        if (!b) return;
-        this.bossTouchAt = now + FIELD_BOSS_TOUCH_MS;
-        this.touchBoss(b);
+        return zoneState.bosses.find(x => !x.fighting && Math.hypot(x.x - p.x, x.y - p.y) < range) || null;
     },
 
     touchBoss(b) {
-        if (b.fighting || this.bossFight) return;
+        if (b.fighting || this.bossTrip) return;
         if (!this.canFight()) { this.say(this.statusNote() || 'Chưa thể giao chiến'); return; }
         zoneState.graceUntil = 0;
         zoneEngageBoss(b);
@@ -947,6 +916,10 @@ const ActionField = Object.assign(Object.create(ActionArena), {
             if (action === 'relic') this.playerRelic();
             else if (action.startsWith('link:')) this.playerLink(Number(action.slice(5)));
             else if (action.startsWith('skill')) this.skillAction(action, now);
+        }
+        if ((inp.attackHeld || queue.some(a => a.startsWith('skill') || a === 'relic')) && fight && !p.flying) {
+            const boss = this.bossNear();
+            if (boss) { inp.attackHeld = false; this.touchBoss(boss); return; }
         }
         this.updateHold(now);
         const holding = this.holding(p);
@@ -1490,7 +1463,7 @@ const ActionField = Object.assign(Object.create(ActionArena), {
     },
 
     foeLabel(g, e) {
-        if (e.state === 'dead' || e.bossPack) return;
+        if (e.state === 'dead') return;
         const m = e.marker;
         const wanted = this.wanted;
         const bounty = state.bounty && state.bounty.loc === state.location && state.bounty.name === e.name;
@@ -1586,11 +1559,6 @@ const ActionField = Object.assign(Object.create(ActionArena), {
     },
 
     focusFoe() {
-        const fight = this.bossFight;
-        if (fight) {
-            const lead = fight.ents.find(e => e.state !== 'dead' && e.boss) || fight.ents.find(e => e.state !== 'dead');
-            if (lead) return lead;
-        }
         let best = null;
         for (const e of this.foes) {
             if (e.state === 'dead' || e.idleWander || !e.tier || e.tier === 'Thường') continue;
@@ -1602,7 +1570,7 @@ const ActionField = Object.assign(Object.create(ActionArena), {
     drawHudTop(g) {
         const boss = this.focusFoe();
         if (boss) {
-            if (boss.boss || boss.bossPack || boss.worldBoss) this.refillRelicsFor(boss.bossPack || boss);
+            if (boss.boss || boss.worldBoss) this.refillRelicsFor(boss);
             this.drawBossBar(g, boss);
         }
         if (typeof FieldEvents !== 'undefined') FieldEvents.drawHud(this, g, !!boss);
@@ -1713,6 +1681,30 @@ const ActionField = Object.assign(Object.create(ActionArena), {
         return c;
     }
 });
+
+/* ---------- hiệu ứng dịch chuyển: vệt mực xoáy che màn hình trong chốc lát ---------- */
+function fieldTeleportFx(text) {
+    if (typeof document === 'undefined' || !document.body) return;
+    if (!document.getElementById('fieldTeleportStyle')) {
+        const style = document.createElement('style');
+        style.id = 'fieldTeleportStyle';
+        style.textContent = `#fieldTeleport{position:fixed;inset:0;z-index:12000;pointer-events:none;display:flex;align-items:center;justify-content:center;
+background:radial-gradient(circle at 50% 50%,rgba(150,40,30,.0) 0%,rgba(14,12,10,.92) 60%);animation:fieldTp ${FIELD_TELEPORT_MS}ms ease-out forwards}
+#fieldTeleport::before{content:'';position:absolute;width:60vmin;height:60vmin;border-radius:50%;border:6px solid rgba(232,210,150,.55);
+box-shadow:0 0 60px rgba(150,40,30,.6),inset 0 0 40px rgba(232,210,150,.3);animation:fieldTpRing ${FIELD_TELEPORT_MS}ms ease-in forwards}
+#fieldTeleport span{position:relative;font:20px 'Noto Serif',serif;color:#f2e2b0;text-shadow:0 0 8px #000}
+@keyframes fieldTp{0%{opacity:0}25%{opacity:1}100%{opacity:0}}
+@keyframes fieldTpRing{0%{transform:scale(1.6) rotate(0)}100%{transform:scale(.05) rotate(540deg)}}`;
+        document.head.appendChild(style);
+    }
+    document.getElementById('fieldTeleport')?.remove();
+    const el = document.createElement('div');
+    el.id = 'fieldTeleport';
+    el.innerHTML = `<span></span>`;
+    el.firstChild.textContent = text || '';
+    document.body.appendChild(el);
+    setTimeout(() => el.remove(), FIELD_TELEPORT_MS + 50);
+}
 
 /* ---------- API ---------- */
 function actionFieldOpen(locId) {
