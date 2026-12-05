@@ -139,8 +139,16 @@ function enemyPackMembers(enemy) {
     return [enemy, ...(enemy.escorts || [])];
 }
 
+/* Cảnh giới đầy đủ của quái: đại cảnh giới + tiểu cảnh (Trúc Cơ Sơ Kỳ, Kim Đan Viên Mãn...) */
+function unitRealmText(e) {
+    if (!e) return '';
+    const realm = e.shownRealm ?? e.ref?.shownRealm ?? e.realmIndex ?? e.realm ?? 0;
+    const stage = e.realmStage ?? e.stage ?? 0;
+    return `${REALMS[realm] || ''} ${STAGES[stage] || ''}`.trim();
+}
+
 function unitRankText(e) {
-    return `${REALMS[e.shownRealm ?? e.realmIndex ?? 0]} ${STAGES[e.realmStage || 0]}${e.tier ? ` · ${e.tier}` : ''}`;
+    return `${unitRealmText(e)}${e.tier ? ` · ${e.tier}` : ''}`;
 }
 
 function startEncounter(enemy) {

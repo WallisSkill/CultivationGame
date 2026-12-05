@@ -1799,7 +1799,7 @@ const ActionArena = {
         g.textAlign = 'center';
         g.font = '14px serif';
         g.fillStyle = P.text;
-        g.fillText(boss.name, this.viewW / 2, 18);
+        g.fillText(typeof unitRealmText === 'function' ? `${boss.name} · ${unitRealmText(boss)}` : boss.name, this.viewW / 2, 18);
         const t = this.easeTrack('boss', boss, Math.max(0, boss.hp));
         const max = Math.max(1, boss.maxHp);
         g.fillStyle = 'rgba(0,0,0,.6)';

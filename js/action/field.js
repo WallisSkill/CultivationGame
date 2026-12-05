@@ -1489,7 +1489,7 @@ const ActionField = Object.assign(Object.create(ActionArena), {
         const p = this.player;
         if ((!e.tier || e.tier === 'Thường') && (!e.idleWander || Math.hypot(e.x - p.x, e.y - p.y) < FIELD_LABEL_R)) {
             const color = e.tier === 'Thống lĩnh' ? '#d9a441' : e.tier === 'Tinh anh' ? '#c9b98f' : '#bdb8ad';
-            this.label(g, `${e.name} · ${REALMS[e.realmIndex] || ''}`, e.x, top + 4, color, 11);
+            this.label(g, `${e.name} · ${unitRealmText(e)}`, e.x, top + 4, color, 11);
         }
     },
 

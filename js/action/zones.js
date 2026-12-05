@@ -584,7 +584,7 @@ function zoneDrawMonster(ctx, m, now) {
     ctx.textAlign = 'center';
     ctx.lineWidth = 3;
     ctx.strokeStyle = 'rgba(12,12,14,.85)';
-    const text = `${m.name} · ${REALMS[m.realmIndex] || ''}`;
+    const text = `${m.name} · ${unitRealmText(m)}`;
     ctx.strokeText(text, m.x, top);
     ctx.fillStyle = zoneLabelColor(m);
     ctx.fillText(text, m.x, top);
