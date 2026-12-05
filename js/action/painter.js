@@ -63,6 +63,7 @@ const ActionPainter = (() => {
     const SLASH = { sword: 1, huvo: 1, axe: 1, parasol: 1, great_axe: 1, broken_sword: 1 };
     const THRUST = { spear: 1, staff: 1, ruyi: 1, rake: 1, crescent: 1, khakkhara: 1, trident: 1, firespear: 1, rod: 1, banner: 1, halberd: 1 };
     const HELD = { fan: 1, whisk: 1, branch: 1 };
+    const BACK_GRIP = { sword: 1, huvo: 1, broken_sword: 1 };
     /* Dáng người theo tranh cổ: mặt khỉ, mặt heo, mắt thứ ba, đuôi rắn, người khổng lồ, trẻ con, lão nhân, nhà sư */
     const SPECIALS = { monkey: {}, pig: {}, third_eye: {}, snake_tail: {}, giant: { size: 1.3 }, child: { size: 0.74 }, elder: {}, monk: {}, wraith: {}, formless: {}, nine: {}, destroyer: {}, yinyang: {}, cocoon: {}, chaos_lord: { size: 1.2 } };
     const PROPS = { wheels: 1, sash_ribbon: 1, dog: 1, beads: 1, gourd: 1, bull: 1, whip: 1, swords4: 1, purple: 1, lotus: 1, tears: 1, armor: 1, kasaya: 1, leaves: 1, feathers: 1, keys: 1, veins: 1, markings: 1 };
@@ -244,6 +245,8 @@ const ActionPainter = (() => {
         if (THRUST[wp]) { P.armF = { u: 0.3, f: 1.3 }; P.w = Math.PI - 0.1; return; }
         if (HELD[wp]) { P.armF = { u: 0.35, f: 2.3 }; P.w = 2.6; return; }
         if (wp === 'orb' || wp === 'lantern') { P.armF = { u: 0.4, f: 1.6 }; P.w = Math.PI; return; }
+        /* Kiếm cầm xuôi bên hông, lưỡi chéo xuống ra sau lưng */
+        if (BACK_GRIP[wp]) { P.w = -0.78; return; }
         P.w = 0.4 + P.armF.u * 0.5;
     }
 
@@ -442,6 +445,7 @@ const ActionPainter = (() => {
                 P.hipY = -40 + b * 0.35;
                 P.sway = b * 0.8; P.hairT = 0.18 + b * 0.1; P.sleeveT = b * 0.15;
                 P.armB.u = -0.06 + b * 0.03;
+                if (BACK_GRIP[wp]) P.armF = { u: 0.04 + b * 0.02, f: 0.2 + b * 0.02 };
                 holdWeapon(P, L);
                 break;
             }
