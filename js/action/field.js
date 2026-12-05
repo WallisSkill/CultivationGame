@@ -495,6 +495,7 @@ const ActionField = Object.assign(Object.create(ActionArena), {
     fieldStep(now, dt) {
         this.stepCount++;
         this.syncFromScene();
+        if (typeof sceneRevealNpcs === 'function' && this.player) sceneRevealNpcs(this.player.x, this.player.y);
         actionZonesUpdate(dt, true);
         this.wakeMonsters(dt);
         const p = this.player;
@@ -832,6 +833,7 @@ const ActionField = Object.assign(Object.create(ActionArena), {
     candidates() {
         const out = [];
         sceneState.spots.forEach(spot => {
+            if (spot.hidden) return;
             const y = spot.npc ? spot.y + SCENE_NPC_FOOT : spot.y;
             out.push({ x: spot.x, y, label: spot.label, run: () => spot.action?.(), spot });
         });
@@ -846,6 +848,39 @@ const ActionField = Object.assign(Object.create(ActionArena), {
         zoneState.bosses.forEach(b => { if (!b.fighting) out.push({ x: b.x, y: b.y, label: `Khiêu chiến ${b.name}`, run: () => this.touchBoss(b), boss: b }); });
         if (typeof FieldEvents !== 'undefined') FieldEvents.candidates(this, out);
         return out;
+    },
+
+    /* NPC phải đi tới gần mới nói chuyện được: tìm chỗ đứng của NPC trên bản đồ */
+    npcTarget(key) {
+        return this.candidates().find(c => c.spot && c.spot.npc === key) || null;
+    },
+
+    nearNpc(key) {
+        const t = this.npcTarget(key), p = this.player;
+        return !t || !p || Math.hypot(t.x - p.x, t.y - p.y) <= FIELD_INTERACT_R + 20;
+    },
+
+    /* Tự đi tới NPC rồi mới mở hội thoại; người chơi tự bấm di chuyển thì huỷ */
+    goTalk(key) {
+        const t = this.npcTarget(key);
+        if (!this.running || !t) return false;
+        const p = this.player;
+        if (Math.hypot(t.x - p.x, t.y - p.y) <= FIELD_INTERACT_R) { t.run(); return true; }
+        sceneState.tx = t.x; sceneState.ty = t.y + 12;
+        this.arrive = { x: t.x, y: t.y, run: t.run };
+        this.say(`Đi tới gặp ${t.label}...`);
+        return true;
+    },
+
+    checkArrive(manual) {
+        const a = this.arrive;
+        if (!a) return;
+        if (manual || sceneState.tx == null && Math.hypot(a.x - this.player.x, a.y - this.player.y) > FIELD_INTERACT_R) { this.arrive = null; return; }
+        if (Math.hypot(a.x - this.player.x, a.y - this.player.y) <= FIELD_INTERACT_R) {
+            this.arrive = null;
+            sceneState.tx = sceneState.ty = null;
+            a.run();
+        }
     },
 
     nearestTarget() {
@@ -902,6 +937,7 @@ const ActionField = Object.assign(Object.create(ActionArena), {
         const len = Math.hypot(mx, my);
         if (len > 1) { mx /= len; my /= len; }
         if (state.activity?.type === 'travel') mx = my = 0;
+        this.checkArrive([...inp.keys].some(code => ACTION_MOVE_KEYS[code]) || inp.stickId != null);
         const pinned = this.trialLock(mx || my || queue.includes('dodge'));
         if (pinned) {
             mx = my = 0;
@@ -1407,7 +1443,7 @@ const ActionField = Object.assign(Object.create(ActionArena), {
             ink(e, g => this.seal(g, b.x, b.y - 150, '戰'));
         });
         sceneState.spots.forEach(spot => {
-            if (!spot.npc || !this.inView(spot.x, spot.y)) return;
+            if (!spot.npc || spot.hidden || !this.inView(spot.x, spot.y)) return;
             const npc = NPCS[spot.npc];
             const y = spot.y + SCENE_NPC_FOOT;
             const near = Math.hypot(p.x - spot.x, p.y - y) < 220;
@@ -1418,6 +1454,7 @@ const ActionField = Object.assign(Object.create(ActionArena), {
             ink(e, g => {
                 if (this.near?.spot === spot) { g.strokeStyle = '#f2e2b0'; g.lineWidth = 2; g.beginPath(); g.ellipse(spot.x, y, 28, 10, 0, 0, Math.PI * 2); g.stroke(); }
                 this.label(g, npc.name, spot.x, y - 84, spot.mark ? '#f2d070' : '#e8dcc4', 13, true);
+                if (spot.situation) this.label(g, `(${spot.situation})`, spot.x, y - 68, '#e89a8a', 11, true);
                 if (spot.mark) this.label(g, '!', spot.x, y - 102, '#ffd040', 26, true);
             });
         });
@@ -1689,6 +1726,7 @@ const ActionField = Object.assign(Object.create(ActionArena), {
         g.fillStyle = 'rgba(10,12,12,.5)';
         (sceneState.decor || []).forEach(d => { g.beginPath(); g.arc(d.x, d.y, d.r * 1.4, 0, Math.PI * 2); g.fill(); });
         sceneState.spots.forEach(spot => {
+            if (spot.hidden) return;
             g.fillStyle = spot.npc ? (spot.mark ? '#f2d070' : '#e8dcc4') : spot.id === 'teleport_platform' ? '#9fc8f0' : '#c9a35a';
             g.beginPath();
             g.arc(spot.x, spot.y, this.W / 160, 0, Math.PI * 2);

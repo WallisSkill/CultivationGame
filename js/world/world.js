@@ -2089,6 +2089,11 @@ function npcReports(key) {
 }
 
 function openNpcTalk(key) {
+    /* Trên bản đồ phải đi tới gần NPC mới nói chuyện được */
+    if (typeof ActionField !== 'undefined' && ActionField.running && typeof ActionField.nearNpc === 'function' && !ActionField.nearNpc(key)) {
+        ActionField.goTalk(key);
+        return;
+    }
     const offers = npcOffers(key).map(q => `<button class="mini-btn" onclick="acceptFromNpc('${q.id}')">${q.hidden ? '🌑' : '❓'} ${q.title}${questRewardHTML(q)}</button>`).join('');
     const reports = npcReports(key).map(rt => `<button class="mini-btn" onclick="reportToNpc('${rt.id}')">📜 Báo lại: ${QUEST_INDEX[rt.id].title}</button>`).join('');
     openWorldModal('npcModal', `💬 ${NPCS[key].name}`, `<div class="small">${NPCS[key].title || ''}</div>${npcRealmRemarkHTML(key)}

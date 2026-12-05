@@ -117,16 +117,83 @@ function sceneSpots(loc) {
     const trial = pendingTrial();
     add('⚡', `Độ kiếp: ${trial && REALMS[trial.realm]}`, () => startTrial(), !!trial && trial.loc === loc.id && !trialActive());
     const plaza = scenePlaza(loc);
-    spots.forEach((spot, i) => {
-        const angle = Math.PI * (1.08 + 0.84 * (spots.length > 1 ? i / (spots.length - 1) : 0.5));
+    const wild = sceneIsField(loc) ? spots.filter(spot => spot.npc && sceneNpcRole(spot.npc, loc) !== 'plaza') : [];
+    const placed = spots.filter(spot => !wild.includes(spot));
+    placed.forEach((spot, i) => {
+        const angle = Math.PI * (1.08 + 0.84 * (placed.length > 1 ? i / (placed.length - 1) : 0.5));
         const ring = i % 2 ? SCENE_INNER_RING : 1;
         spot.x = plaza.cx + Math.cos(angle) * plaza.rx * ring;
         spot.y = plaza.cy + Math.sin(angle) * plaza.ry * ring;
     });
+    wild.forEach(spot => sceneScatterNpc(spot, loc, plaza));
     if (loc.seat) Object.assign(spots[0], sceneSeatSpot());
     if (typeof actionTravelSceneSpots === 'function') spots.push(...actionTravelSceneSpots(loc).map(spot => sceneFromBottom(spot, plaza)));
     spots.push({ icon: '🚪', label: 'Lên đường', id: 'exit', action: () => (typeof actionTravelOpen === 'function' ? actionTravelOpen() : setWorldView('map')), x: plaza.cx, y: SCENE_H - 60 });
     return spots;
+}
+
+/* ---------- NPC rải khắp bản đồ ----------
+   Dân bản xứ và thợ ở quảng trường; NPC khác đứng rải rác; NPC nhiệm vụ đang cần gặp thì
+   ở sâu trong bản đồ (bị thương, đi lạc...); ẩn tu, đại năng ẩn mình, phải tự tìm mới thấy. */
+const SCENE_NPC_EDGE = 220;
+const SCENE_NPC_PLAZA_GAP = 1.35;
+const SCENE_NPC_REVEAL_R = 260;
+const SCENE_NPC_SITUATIONS = ['bị thương', 'đi lạc', 'bị vây khốn', 'trúng độc', 'đang trốn tránh'];
+const SCENE_NPC_HERMIT = /ẩn tu|ẩn sĩ|ẩn cư|đại năng|cao nhân|tiên nhân|lão tổ|tán tiên|tán tu|kiếm tiên|dị nhân|thánh nhân/i;
+
+function sceneNpcHash(text) {
+    let h = 2166136261;
+    for (let i = 0; i < text.length; i++) { h ^= text.charCodeAt(i); h = Math.imul(h, 16777619); }
+    return h >>> 0;
+}
+
+function sceneNpcRole(key, loc) {
+    const npc = NPCS[key] || {};
+    if (key === residentKey(loc.id) || /thợ|chưởng quỹ|chủ quán|tiểu nhị|trưởng lão|chưởng môn|tông chủ|thành chủ/i.test(npc.title || '')) return 'plaza';
+    if (npcNeededHere(key, loc.id)) return 'quest';
+    if (SCENE_NPC_HERMIT.test(`${npc.title || ''} ${npc.name || ''}`)) return 'hermit';
+    return 'wander';
+}
+
+function sceneNpcFound(locId, key) {
+    return !!(state.npcFound && state.npcFound[`${locId}:${key}`]);
+}
+
+function sceneScatterNpc(spot, loc, plaza) {
+    const role = sceneNpcRole(spot.npc, loc);
+    const h = sceneNpcHash(`${loc.id}:${spot.npc}`);
+    const rnd = k => ((h >>> (k * 5)) & 1023) / 1023;
+    const W = SCENE_W - SCENE_NPC_EDGE * 2, H = SCENE_H - SCENE_NPC_EDGE * 2;
+    /* nhiệm vụ và ẩn tu ở nửa xa lối vào; NPC thường bất kỳ đâu ngoài quảng trường */
+    const yMax = role === 'wander' ? H : H * 0.45;
+    for (let k = 0; k < 6; k++) {
+        const x = SCENE_NPC_EDGE + rnd(k) * W;
+        const y = SCENE_NPC_EDGE + rnd(k + 1) * yMax;
+        const inPlaza = ((x - plaza.cx) / (plaza.rx * SCENE_NPC_PLAZA_GAP)) ** 2 + ((y - plaza.cy) / (plaza.ry * SCENE_NPC_PLAZA_GAP)) ** 2 < 1;
+        spot.x = x; spot.y = y;
+        if (!inPlaza) break;
+    }
+    spot.role = role;
+    if (role === 'quest') {
+        spot.situation = SCENE_NPC_SITUATIONS[h % SCENE_NPC_SITUATIONS.length];
+        spot.label = `${spot.label} (${spot.situation})`;
+    }
+    if (role === 'hermit' && !sceneNpcFound(loc.id, spot.npc)) spot.hidden = true;
+}
+
+/* Gọi mỗi khung hình trên bản đồ: tới gần ẩn tu thì lộ diện, ghi nhớ vĩnh viễn */
+function sceneRevealNpcs(x, y) {
+    const loc = currentLocation();
+    sceneState.spots.forEach(spot => {
+        if (!spot.hidden || Math.hypot(spot.x - x, spot.y - y) > SCENE_NPC_REVEAL_R) return;
+        spot.hidden = false;
+        state.npcFound = state.npcFound || {};
+        state.npcFound[`${loc.id}:${spot.npc}`] = true;
+        const name = NPCS[spot.npc]?.name || spot.label;
+        if (typeof showToast === 'function') showToast(`✨ Phát hiện ${name} ẩn tu nơi đây!`, 'good');
+        if (typeof log === 'function') log(`✨ Ngươi tìm thấy ${name} — ${NPCS[spot.npc]?.title || 'cao nhân ẩn thế'} tại ${loc.name}.`);
+        if (typeof saveProgress === 'function') saveProgress(true);
+    });
 }
 
 function meditateSpot() {
@@ -263,6 +330,7 @@ function sceneMove(dt) {
 function sceneNearest() {
     let best = null, bestDist = SCENE_INTERACT_R;
     sceneState.spots.forEach(spot => {
+        if (spot.hidden) return;
         const dist = Math.hypot(spot.x - sceneState.x, spot.y - sceneState.y);
         if (dist < bestDist) { best = spot; bestDist = dist; }
     });
