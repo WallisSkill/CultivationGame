@@ -249,10 +249,61 @@ function actionUiUpgrade(id) {
     renderActionSkillsModal();
 }
 
+/* Phần thưởng sau trận: học sớm một chiêu, thêm một bậc tâm pháp, hoặc linh thạch */
+const ACTION_REWARD_GOLD_REFS = 5;
+let actionRewardOpts = [];
+
+function actionRewardOptions() {
+    const s = ensureActionSkills();
+    const realm = (state.realmIndex || 0);
+    const opts = [];
+    const fresh = [...ACTION_SKILLS, ...ACTION_PASSIVES].filter(d => !s.learned.includes(d.id) && d.realm <= realm + 2);
+    if (fresh.length) {
+        const def = fresh[Math.floor(Math.random() * fresh.length)];
+        opts.push({ kind: 'learn', id: def.id, icon: def.icon, title: def.name, text: `Lĩnh ngộ sớm ${ACTION_PASSIVE_MAP[def.id] ? 'tâm pháp' : 'chiêu thức'} này.` });
+    }
+    const growable = s.passive.filter(id => id && (s.passiveLv[id] || 1) < 10);
+    if (growable.length) {
+        const id = growable[Math.floor(Math.random() * growable.length)];
+        const def = ACTION_PASSIVE_MAP[id];
+        opts.push({ kind: 'passive', id, icon: def.icon, title: def.name, text: `Tâm pháp lên bậc ${(s.passiveLv[id] || 1) + 1}.` });
+    }
+    const gold = Math.round(goldRef(realm) * ACTION_REWARD_GOLD_REFS);
+    opts.push({ kind: 'gold', gold, icon: '💰', title: `${formatNumber(gold)} linh thạch`, text: 'Cầm tiền đi tiếp.' });
+    return opts;
+}
+
+function showActionRewardChoice(source) {
+    if (typeof openWorldModal !== 'function') return;
+    actionRewardOpts = actionRewardOptions();
+    const cards = actionRewardOpts.map((o, i) => `<button class="ask-card" style="text-align:left;width:100%;margin:6px 0" onclick="pickActionReward(${i})">
+        <b>${o.icon} ${o.title}</b><div class="small">${o.text}</div></button>`).join('');
+    openWorldModal('actionRewardModal', `🎁 Cơ duyên · ${source || 'Chiến thắng'}`, `<div class="small">Chọn một phần thưởng.</div>${cards}`);
+}
+
+function pickActionReward(i) {
+    const o = actionRewardOpts[i];
+    actionRewardOpts = [];
+    if (!o) return;
+    const s = ensureActionSkills();
+    if (o.kind === 'learn') ActionSkills.learn(o.id, 'Cơ duyên');
+    if (o.kind === 'passive') {
+        s.passiveLv[o.id] = Math.min(10, (s.passiveLv[o.id] || 1) + 1);
+        log(`☯️ ${ACTION_PASSIVE_MAP[o.id].name} lên bậc ${s.passiveLv[o.id]}.`);
+    }
+    if (o.kind === 'gold') {
+        state.gold += o.gold;
+        log(`💰 Nhận ${formatNumber(o.gold)} linh thạch.`);
+    }
+    document.getElementById('actionRewardModal')?.remove();
+    if (typeof closeWorldModal === 'function') closeWorldModal('actionRewardModal');
+    renderAll();
+}
+
 function actionSkillsButtonHTML() {
     return `<button class="mini-btn" onclick="openActionSkills()">📜 Kỹ năng</button>`;
 }
 
 if (typeof window !== 'undefined') {
-    Object.assign(window, { openActionSkills, actionSkillsButtonHTML, renderActionSkillsModal, actionUiIsOpen, actionUiTab, actionUiPickSlot, actionUiAssign, actionUiUpgrade });
+    Object.assign(window, { showActionRewardChoice, pickActionReward, openActionSkills, actionSkillsButtonHTML, renderActionSkillsModal, actionUiIsOpen, actionUiTab, actionUiPickSlot, actionUiAssign, actionUiUpgrade });
 }

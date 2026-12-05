@@ -9,12 +9,13 @@ const ELEMENT_BEATS = { Kim: 'Mộc', Mộc: 'Thủy', Thủy: 'Hỏa', Hỏa: '
 
 const GUIDE_QUESTS = [
     {
-        id: 'hd_tran_phap', title: 'Chỉ dẫn: Trận Pháp Và Thành Thạo', needs: [0, 0],
-        intro: [['narr', 'Pháp bảo bày trên trận pháp sẽ tự ra chiêu trong mọi trận đánh, mỗi món có hồi chiêu riêng. Món nằm trong túi thì không làm gì cả.'],
-            ['narr', 'Pháp bảo mới nhận có thành thạo thấp. Hạ quái khi nó đang nằm trên trận thì thành thạo tăng dần tới 100%, lúc đó chỉ số gấp đôi lúc mới nhận và hồi chiêu nhanh hơn.']],
+        id: 'hd_tran_phap', title: 'Chỉ dẫn: Chiêu Thức Và Tâm Pháp', needs: [0, 0],
+        intro: [['narr', 'Trong trận, WASD để đi, chuột ngắm hướng, chuột phải đánh thường. Shift lộn tránh, F đỡ gạt đúng lúc thì hóa giải đòn và làm kẻ địch choáng. Né và đỡ tốn thể lực.'],
+            ['narr', 'Phím 1 đến 5 thi triển chiêu thức về phía con trỏ, mỗi chiêu tốn linh lực. Bốn ô tâm pháp tự phát theo thời gian. Bảng Kỹ năng để gắn chiêu, nâng tâm pháp; cảnh giới càng cao càng mở thêm ô.'],
+            ['narr', 'Quái đi lại trong khu vực quái của mỗi nơi. Chạm vào là vào trận, chữ đỏ trên đầu là kẻ mạnh hơn ngươi.']],
         steps: [
-            { task: 'board', label: 'Bày ít nhất một pháp bảo lên trận (tab Trận pháp)', check: () => boardItems().some(Boolean), act: () => setSideTab('board') },
-            { task: 'board_kill', n: 5, label: 'Hạ quái khi đang bày trận', act: () => (currentLocation().enemies || []).length ? startHunt() : setWorldView('map'), say: [['narr', 'Thấy thành thạo nhích lên chưa? Rê chuột vào pháp bảo để xem phần trăm.']] }
+            { task: 'board', label: 'Mở bảng Kỹ năng, gắn một chiêu vào phím 1-5', check: () => (state.actionSkills?.active || []).some(Boolean), act: () => openActionSkills() },
+            { task: 'board_kill', n: 5, label: 'Hạ quái trong khu vực quái', act: () => (currentLocation().enemies || []).length ? startHunt() : setWorldView('map'), say: [['narr', 'Thắng trận đôi khi gặp cơ duyên: học sớm chiêu mới hoặc thêm một bậc tâm pháp.']] }
         ]
     },
     {
@@ -94,7 +95,7 @@ function elementBeaten(unit) {
 
 /* Gọi khi hạ quái: đếm cho các chỉ dẫn cần hạ quái */
 function guideKills(killed) {
-    if (boardItems().some(Boolean)) guideDone('board_kill', killed.length);
+    if ((state.actionSkills?.active || []).some(Boolean)) guideDone('board_kill', killed.length);
     if ((state.realmIndex || 0) >= 2) guideDone('element_kill', killed.filter(elementBeaten).length);
     if (killed.some(unit => overlevelRewardMult(unit) > 1)) guideDone('over_kill');
 }

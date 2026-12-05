@@ -31,8 +31,8 @@ const GUIDE_SECTIONS = [
             ['Chênh tiểu kỳ', 'Chỉ tính khi cùng đại cảnh giới: mỗi tiểu kỳ chênh 15% sát thương.'],
             ['Khác Giới', 'Đánh kẻ ở Giới cao hơn bị giảm mạnh sát thương, đánh kẻ ở Giới thấp hơn được tăng thêm.'],
             ['Ngũ hành', 'Khắc được +20%, bị khắc -20%: Kim khắc Mộc, Mộc khắc Thủy, Thủy khắc Hỏa, Hỏa khắc Kim, Thổ khắc Mộc. Dưới Kim Đan chưa dùng được ngũ hành.'],
-            ['Hiệu ứng trận pháp', 'Thiêu đốt, đóng băng, choáng, hồi máu, hộ thuẫn, đỡ đòn và tăng lực đều chịu áp chế cảnh giới như sát thương. Đánh kẻ cảnh giới cao hơn thì khống chế ngắn và khó trúng hơn, hồi máu và hộ thuẫn yếu đi.'],
-            ['Hết giờ trận', 'Sau 90 giây mà địch chưa chết thì tính là thua.'],
+            ['Hiệu ứng chiêu thức', 'Thiêu đốt, đóng băng, choáng, hồi máu, hộ thuẫn, đỡ đòn và tăng lực đều chịu áp chế cảnh giới như sát thương. Đánh kẻ cảnh giới cao hơn thì khống chế ngắn và khó trúng hơn, hồi máu và hộ thuẫn yếu đi.'],
+            ['Hết giờ trận', 'Sau 240 giây mà địch chưa chết thì tính là thua.'],
             ['Chọn cấp săn', 'Bấm nút Chọn cấp săn ở thông tin khu vực để chỉ gặp quái trong khoảng cảnh giới của nơi đó, và chọn số kẻ địch tối thiểu mỗi lần gặp (1 đến 3, áp dụng mọi nơi).'],
             ['Bậc quái', 'Thường, Tinh anh, Thống lĩnh, Boss: bậc càng cao càng khỏe và thưởng càng nhiều.'],
             ['Thưởng khi hạ quái', 'Quái cao hơn mình bao nhiêu tiểu cảnh giới thì thưởng nhân thêm 1,4 lần cho mỗi bậc (một đại cảnh giới khoảng gấp 4). Tu vi tăng theo hệ số này nhưng mỗi trận không quá 5% tu vi của cảnh giới hiện tại. Linh thạch, nguyên liệu và tỉ lệ rơi trang bị cũng tăng, tối đa gấp 10. Quái thấp hơn mình từ hai đại cảnh giới chỉ cho một phần tư tu vi.']
@@ -42,7 +42,10 @@ const GUIDE_SECTIONS = [
         title: '🧘 Tu luyện và trang bị',
         items: [
             ['Bế quan', 'Ngồi xuống ở chỗ Bế quan trong khu vực. Linh khí nơi đó càng cao tu vi tăng càng nhanh.'],
-            ['Trận Pháp Bảo', 'Pháp bảo đặt lên trận sẽ tự đánh theo thời gian hồi.'],
+            ['Điều khiển trận', 'WASD đi, chuột ngắm, chuột phải đánh thường, Shift lộn tránh, F đỡ gạt, phím 1-5 thi triển chiêu. Né và đỡ tốn thể lực, chiêu tốn linh lực; cả hai tự hồi. Tốc độ quyết định nhịp ra đòn của cả hai bên.'],
+            ['Chiêu thức và tâm pháp', 'Năm ô chiêu thức mở dần ở Luyện Khí, Nguyên Anh, Đại Thừa, Kim Tiên và Chí Thánh. Bốn ô tâm pháp tự phát theo thời gian, nâng bậc bằng linh thạch trong bảng Kỹ năng. Chiêu mới tự lĩnh ngộ khi tới cảnh giới, hoặc học sớm qua cơ duyên sau trận.'],
+            ['Khu vực quái', 'Mỗi nơi có quái đi lại thành bầy. Chạm vào là vào trận, các con cùng cấp hoặc yếu hơn ở gần sẽ nhập bầy. Quái nhiệm vụ có dấu đỏ, boss cốt truyện đứng sẵn khi tới bước đó.'],
+            ['Di chuyển', 'Nút Lên đường mở Thiên Hạ Đồ để tự đi giữa các nơi: đi bộ, từ Trúc Cơ ngự kiếm, từ Tán Tiên tự bay. Dịch chuyển chỉ dùng ở Đài Dịch Chuyển; chưa tự dịch chuyển được thì trả linh thạch theo quãng đường.'],
             ['Thành thạo pháp bảo', 'Pháp bảo không nâng cấp bằng linh thạch. Mới nhận thì thành thạo thấp; hạ quái khi đang bày trên trận mới tăng. Thành thạo 100% gây gấp đôi chỉ số so với lúc mới nhận, hồi chiêu cũng nhanh hơn. Giai càng cao càng cần nhiều quái.'],
             ['Nâng phẩm pháp bảo', 'Chỉ nâng được khi thành thạo đủ 100%. Mỗi lần lên phẩm, thành thạo giảm 75% (còn 25%), phải dùng tiếp trên trận mới nâng được lần sau. Hợp nhất cho ngươi tự chọn vật liệu; pháp bảo đang ở trên trận không bị lấy làm vật liệu.'],
             ['Linh ngọc', 'Hai viên cùng loại cùng bậc hợp thành một viên bậc trên. Lên Tiên Cảnh mở Tiên Phẩm, Tiên Đế mở Đế Phẩm, Thánh Nhân mở Thánh Phẩm, Đại Thánh mở Đại Thánh Phẩm. Nút Tối ưu ngọc tháo hết ngọc, hợp nhất phần thừa, khảm viên tốt nhất vào pháp bảo trên trận và bán viên dư.'],

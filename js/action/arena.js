@@ -1361,8 +1361,7 @@ function actionFinishBattle(enemy, result, summary) {
         state.currentEnemy = null;
         if (typeof log === 'function') log('🔥 Khí huyết sôi trào — HP hồi phục toàn phần sau chiến thắng!');
         const elite = enemy && enemy.tier && enemy.tier !== 'Thường';
-        if (Math.random() < (elite ? 0.6 : 0.1)) { if (typeof showBoardRewardChoice === 'function') showBoardRewardChoice(); }
-        else if (Math.random() < 0.15 && typeof grantGemDrop === 'function') grantGemDrop({ source: 'Chiến thắng' });
+        if (Math.random() < (elite ? 0.6 : 0.1) && typeof showActionRewardChoice === 'function') showActionRewardChoice('Chiến thắng');
     } else {
         if (enemy) window.__lastDeathInfo = { enemyName: enemy.name || 'Kẻ thù không rõ', killMethod: 'Giao chiến' };
         state.currentEnemy = null;
