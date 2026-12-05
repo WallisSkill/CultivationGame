@@ -32,7 +32,7 @@ const GUIDE_QUESTS = [
     },
     {
         id: 'hd_pvp', title: 'Chỉ dẫn: Đấu Trường', needs: [1, 1],
-        intro: [['narr', 'Từ Trúc Cơ, ở thành và tông môn có Đấu trường xếp hạng. Hai người bày trận pháp đánh với nhau, khắc chế cảnh giới vẫn tính như khi đánh quái.'],
+        intro: [['narr', 'Từ Trúc Cơ, ở thành và tông môn có Đấu trường xếp hạng. Ghép được đối thủ thì mỗi bên đấu với hóa thân của bên kia, mang đúng chỉ số và chiêu thức của người đó. Ai hạ được hóa thân trước thì thắng, khắc chế cảnh giới vẫn tính như khi đánh quái.'],
             ['narr', 'Thắng thua đổi điểm trên Bảng PvP. Thắng kẻ hạng cao được nhiều điểm, thua kẻ hạng thấp mất nhiều.']],
         steps: [{ task: 'pvp', label: 'Mở Đấu trường xếp hạng hoặc Bảng PvP ở thành hay tông môn', act: () => setWorldView('scene') }]
     },

@@ -113,6 +113,7 @@ const ActionArena = {
         this.enemy = opts.enemy || foes[0].ref || null;
         this.locId = opts.locId || (typeof state !== 'undefined' ? state.location : null);
         this.endResult = null;
+        this.timedOut = false;
         this.endAt = 0;
         this.msg = null;
         this.input = { keys: new Set(), aim: { x: ACTION_W / 2, y: ACTION_H / 2 }, attackHeld: false, queue: [], touch: false, stickId: null, stick: { x: 0, y: 0 }, attackId: null };
@@ -563,6 +564,7 @@ const ActionArena = {
         }
         if (now - this.startAt > ACTION_BALANCE.maxSeconds * 1000) {
             this.say('Hết thời gian giao chiến!');
+            this.timedOut = true;
             this.finishSoon('lose', now);
         }
     },
@@ -857,7 +859,7 @@ const ActionArena = {
         if (!this.running) return;
         const summary = {
             result, player: this.player, foes: this.foes, allies: this.allies,
-            seconds: (this.now - this.startAt) / 1000
+            seconds: (this.now - this.startAt) / 1000, timeout: !!this.timedOut
         };
         const cb = this.onEnd;
         this.close();
@@ -1299,10 +1301,10 @@ const ActionArena = {
 };
 
 /* ---------- nối vào luồng trận cũ: dựng đội hình, kết thúc giống lbEndBattle ---------- */
-function actionBattleFromEnemy(enemy) {
+function actionBattleFromEnemy(enemy, opts = {}) {
     enemy = enemy || (typeof state !== 'undefined' ? state.currentEnemy : null);
     if (!enemy) { if (typeof log === 'function') log('Không có kẻ thù để giao chiến.'); return false; }
-    if (enemy.isPvP) return false;
+    if (enemy.isPvP && !opts.pvp) return false;
     if (ActionArena.running) return false;
     if (window.__boardBattle && window.__boardBattle.running) return false;
     state.currentEnemy = enemy;
@@ -1322,8 +1324,9 @@ function actionBattleFromEnemy(enemy) {
     const player = actionPlayerEntity(base);
     const allies = allyBases.map(actionAllyEntity);
     const foes = members.map((m, i) => actionFoeEntity(m, foeBases[i]));
-    const started = ActionArena.start({ player, allies, foes, enemy, onEnd: (result, summary) => actionFinishBattle(enemy, result, summary) });
+    const started = ActionArena.start({ player, allies, foes, enemy, onEnd: (result, summary) => (opts.pvp ? actionFinishPvp(result, summary) : actionFinishBattle(enemy, result, summary)) });
     if (!started) { window._battleActive = !!state.currentEnemy; return false; }
+    ActionArena.pvp = !!opts.pvp;
     if (typeof syncBattleOverlay === 'function') syncBattleOverlay();
     if (typeof log === 'function') {
         log(`⚔️ Khai chiến: ${1 + allies.length} đấu ${foes.length}!`);
@@ -1332,6 +1335,33 @@ function actionBattleFromEnemy(enemy) {
         if (ownBond?.five) log('☯️ Đủ ngũ hành: sức mạnh và HP +15%.');
     }
     return true;
+}
+
+/* PvP: mỗi bên đấu hóa thân của bên kia, ai xong trước báo kết quả cho cả hai */
+function actionPvpBattle(enemy) {
+    return actionBattleFromEnemy(enemy, { pvp: true });
+}
+
+function actionFinishPvp(result, summary) {
+    ActionArena.pvp = false;
+    window._battleActive = false;
+    if (summary?.timeout) {
+        const foe = summary.foes[0];
+        const mine = summary.player.hp / summary.player.maxHp, theirs = foe ? Math.max(0, foe.hp) / foe.maxHp : 0;
+        result = mine > theirs ? 'win' : mine < theirs ? 'lose' : 'draw';
+    }
+    if (typeof pvpSession === 'undefined' || !pvpSession.active) { if (typeof renderAll === 'function') renderAll(); return; }
+    if (result === 'win') {
+        log('🎉 Ngươi hạ được hóa thân của đối thủ, thắng PvP!');
+        grantPvpWinReward();
+        pvpRelay('end', { result: 'lose' });
+        endPvPSession();
+    } else if (result === 'draw') {
+        log('🤝 Hết giờ, trận PvP hòa.');
+        pvpRelay('end', { result: 'draw' });
+        endPvPSession();
+    } else pvpBoardLost();
+    if (typeof renderAll === 'function') renderAll();
 }
 
 function actionFinishBattle(enemy, result, summary) {

@@ -212,7 +212,8 @@ function actionFoeEntity(enemy, combatant = null) {
     base.hpScale = hpScale;
     base.maxHp = Math.max(1, Math.round(base.maxHp * hpScale));
     base.hp = Math.max(1, Math.min(base.maxHp, Math.round(base.hp * hpScale)));
-    const skills = typeof ActionSkills !== 'undefined' && typeof ActionSkills.foeSkills === 'function' ? (ActionSkills.foeSkills(enemy) || []) : [];
+    const skills = enemy.pvpSkills?.length ? enemy.pvpSkills.slice()
+        : typeof ActionSkills !== 'undefined' && typeof ActionSkills.foeSkills === 'function' ? (ActionSkills.foeSkills(enemy) || []) : [];
     Object.assign(base, {
         ref: enemy, kind: enemy.kind || null, tier: enemy.tier || null, ai, boss,
         r: boss ? 34 : enemy.tier === 'Thống lĩnh' ? 28 : enemy.tier === 'Tinh anh' ? 25 : 22,

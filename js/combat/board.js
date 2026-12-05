@@ -632,6 +632,7 @@ if (typeof window !== 'undefined') window.removeFromBoard = removeFromBoard;
 
 /* ---------- reward drops (kỳ ngộ / Thánh Nhân) ---------- */
 function grantLinhBaoDrop(opts = {}) {
+    if (typeof grantActionScroll === 'function') return grantActionScroll(opts.source || 'Kỳ ngộ');
     if (typeof LINH_BAO === 'undefined' || typeof addItemToInventory !== 'function') return null;
     const realm = state.realmIndex || 0;
     let grade = lbClamp(Math.floor(realm / 5) + (opts.gradeBonus || 0), 0, LB_MAX_GRADE);
@@ -1588,7 +1589,8 @@ function pvpSendKit() {
     pvpRelay('kit', {
         slots: boardItems().filter(Boolean).map(lb => ({ id: lb.linhBaoId || lb.id, grade: lbGradeOf(lb), level: lbLevelOf(lb) })),
         realmIndex: c.realmIndex, realmStage: c.realmStage, maxHp: c.maxHp, atk: c.atk, def: c.def,
-        dodge: c.dodge, path: c.path, rootRank: c.rootRank, elements: c.elements
+        dodge: c.dodge, path: c.path, rootRank: c.rootRank, elements: c.elements,
+        skills: (state.actionSkills?.active || []).filter(Boolean), look: typeof playerLook === 'function' ? playerLook() : null
     });
 }
 
@@ -1627,6 +1629,12 @@ function runPvpBoard(kit) {
         boardDefs: defs.length ? defs : [LB_DEFAULT_ATTACK]
     });
     if (Array.isArray(kit.elements) && kit.elements.length) enemy.elements = kit.elements.slice(0, 5);
+    if (typeof actionPvpBattle === 'function') {
+        enemy.duel = true;
+        if (kit.look && typeof kit.look === 'object') enemy.look = kit.look;
+        enemy.pvpSkills = (Array.isArray(kit.skills) ? kit.skills : []).filter(id => typeof ACTION_SKILL_MAP !== 'undefined' && ACTION_SKILL_MAP[id]).slice(0, 5);
+        if (actionPvpBattle(enemy)) return;
+    }
     const player = lbBuildPlayerCombatant();
     player.hp = player.maxHp;
     const foe = Object.assign(lbBuildEnemyCombatant(enemy), { remote: true, dodge: Math.max(0, Number(kit.dodge) || 0) });
@@ -1687,6 +1695,7 @@ function pvpBoardLost() {
 }
 
 function pvpStopBoard() {
+    if (typeof ActionArena !== 'undefined' && ActionArena.running && ActionArena.pvp) ActionArena.forfeit();
     clearInterval(pvpSession.kitTimer);
     pvpSession.oppKit = null;
     pvpSession.legacy = false;

@@ -261,16 +261,9 @@ const SAINTS = [
         name: "Đạo Tổ",
         realm: 28,
         realmStage: 3,
-        desc: "🔥 Đấng sáng tạo — Mở rộng Trận Pháp Bảo lên 9 ô ngay lập tức! Cơ hội rất hiếm!",
+        desc: "🔥 Đấng sáng tạo — Mọi tâm pháp đang dùng lên 2 bậc! Cơ hội rất hiếm!",
         onTalk: () => {
-            // 🔥 Increase board slots by 1 (max 9)
-            const currentSlots = state.maxBoardSlots || LB_BOARD_SLOTS;
-            if (currentSlots < 9) {
-                state.maxBoardSlots = currentSlots + 1;
-                log(`🔥 Đạo Tổ ban phúc — Trận Pháp Bảo mở rộng lên ${state.maxBoardSlots} ô!`);
-            } else {
-                log("⚜️ Trận Pháp Bảo của ngươi đã đạt cực đại 9 ô!");
-            }
+            grantActionInsight('Đạo Tổ ban phúc', 2);
 
             // 💰 Massive gold reward
             const goldGain = Math.floor(50000 + Math.random() * 100000 * (1 + state.realmIndex * 0.3));
@@ -528,7 +521,7 @@ function encounterDaoTo(source = 'unknown') {
         showDialog({
             message: `🔥 ${daoToSaint.name} HIỂN LINH! Đại nhân chọn con đường nào?\n(⚠️ Cơ duyên HIẾM CÓ trong vũ trụ!)\n\n📜 Ngài là Đấng Sáng Tạo — ngọn nguồn của muôn vạn vật.\n📜 Gặp được Ngài, ngươi đã được thiên địa chiếu cố!`,
             buttons: [
-                { text: '🙏 Thỉnh giáo (+1 ô trận pháp)', value: 'bless', variant: 'primary' },
+                { text: '🙏 Thỉnh giáo (tâm pháp +2 bậc)', value: 'bless', variant: 'primary' },
                 { text: '⚔️ Thách đấu (TỰ TUẨN THẦN!)', value: 'battle' },
                 { text: 'Rời đi', value: 'leave' }
             ]
@@ -542,7 +535,7 @@ function encounterDaoTo(source = 'unknown') {
 
     const choice = parseInt(prompt(
         `🔥 ${daoToSaint.name} HIỂN LINH!\n` +
-        `1) 🙏 Thỉnh giáo — +1 ô trận pháp! (Khuyến nghị)\n` +
+        `1) 🙏 Thỉnh giáo — tâm pháp +2 bậc! (Khuyến nghị)\n` +
         `2) ⚔️ Thách đấu — TỰ TUẨN THẦN!`
     ) || '1', 10);
     if (choice === 2) {

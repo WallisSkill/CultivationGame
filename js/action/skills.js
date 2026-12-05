@@ -299,6 +299,30 @@ function grantRandomActionSkill(source) {
     return def;
 }
 
+/* Thưởng thay cho pháp bảo cũ: lĩnh ngộ thêm, hoặc mọi tâm pháp đang dùng lên bậc */
+const ACTION_SCROLL_GOLD_REFS = 20;
+const ACTION_PASSIVE_MAX_LEVEL = 10;
+
+function actionScrollPrice(def) {
+    return Math.ceil(goldRef(Math.max(actionRealm(), def.realm)) * ACTION_SCROLL_GOLD_REFS);
+}
+
+function grantActionInsight(source, steps = 1) {
+    const s = ensureActionSkills();
+    if (!s) return false;
+    const raised = s.passive.filter(id => id && (s.passiveLv[id] || 1) < ACTION_PASSIVE_MAX_LEVEL);
+    raised.forEach(id => { s.passiveLv[id] = Math.min(ACTION_PASSIVE_MAX_LEVEL, (s.passiveLv[id] || 1) + steps); });
+    if (raised.length) {
+        log(`☯️ ${source || 'Kỳ ngộ'} — ${raised.map(id => ACTION_PASSIVE_MAP[id].name).join(', ')} lên bậc.`);
+        return true;
+    }
+    return !!grantRandomActionSkill(source);
+}
+
+function grantActionScroll(source) {
+    return grantRandomActionSkill(source) || grantActionInsight(source);
+}
+
 function assignActionSkill(kind, slot, id) {
     const s = ensureActionSkills();
     if (!s) return false;
@@ -1112,6 +1136,9 @@ const ActionSkills = {
     ready: actionSkillReady,
     info: actionSkillInfo,
     learn: learnActionSkill,
+    insight: grantActionInsight,
+    scroll: grantActionScroll,
+    price: actionScrollPrice,
     grantRandom: grantRandomActionSkill,
     assign: assignActionSkill,
     upgradePassive: upgradeActionPassive,

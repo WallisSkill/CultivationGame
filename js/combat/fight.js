@@ -603,9 +603,15 @@ function onMatchMessage(ev) {
             }
             case 'end': {
                 const result = msg.data?.result || 'end';
+                if (typeof ActionArena !== 'undefined' && ActionArena.running && ActionArena.pvp) ActionArena.forfeit();
                 if (result === 'win' || result === 'forfeit') {
                     log(result === 'win' ? '🎉 Ngươi thắng PvP!' : '🏳️ Đối thủ đã rời trận. Ngươi chiến thắng!');
                     grantPvpWinReward();
+                } else if (result === 'lose') {
+                    log('💀 Đối thủ hạ hóa thân của ngươi trước, ngươi thua PvP.');
+                    reportRankedLoss();
+                } else if (result === 'draw') {
+                    log('🤝 Hết giờ, trận PvP hòa.');
                 } else {
                     log('🏁 Trận PvP kết thúc.');
                 }

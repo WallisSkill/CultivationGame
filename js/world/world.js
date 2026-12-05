@@ -1313,23 +1313,32 @@ function openAllHall() {
     openWorldModal('allHallModal', '📜 Truyền thừa các hệ', rows);
 }
 
+/* Truyền thừa: học sớm chiêu thức của hệ, tối đa hai đại cảnh giới trên mình */
+const DAO_HALL_REALM_AHEAD = 2;
+
 function openDaoHall(path = currentLocation().path) {
     if (!path) return;
-    const grade = maxLinhBaoGradeForRealm(state.realmIndex);
-    const rows = LINH_BAO.filter(lb => lb.path === path).map(lb => `<div class="shop-item forge-row">
-        <div><b>${lbEffectIcons(lb)} ${lb.name}</b> <span class="small">${LB_GRADE_NAMES[grade]}</span>
-        <div class="small">${lbEffectSummary(lb)} · ${lb.desc}</div></div>
-        <button onclick="buyDaoSkill('${lb.id}')">${formatNumber(lbShopPrice(lb.cost, grade))}</button></div>`).join('');
+    const learned = ensureActionSkills().learned;
+    const realm = state.realmIndex || 0;
+    const rows = ACTION_SKILLS.filter(def => def.path === path).map(def => {
+        const action = learned.includes(def.id) ? '<span class="small">Đã lĩnh ngộ</span>'
+            : def.realm > realm + DAO_HALL_REALM_AHEAD ? `<span class="small">Cần ${REALMS[def.realm - DAO_HALL_REALM_AHEAD]}</span>`
+                : `<button onclick="buyDaoSkill('${def.id}')">${formatNumber(actionScrollPrice(def))}</button>`;
+        return `<div class="shop-item forge-row"><div><b>${def.icon} ${def.name}</b> <span class="small">${REALMS[def.realm]}</span>
+        <div class="small">${def.desc}</div></div>${action}</div>`;
+    }).join('') || '<div class="small">Hệ này chưa có chiêu thức truyền thừa.</div>';
     openWorldModal('daoHallModal', `📜 Truyền thừa ${DAO_PATHS[path].name}`, rows);
 }
 
 function buyDaoSkill(id) {
-    const grade = maxLinhBaoGradeForRealm(state.realmIndex);
-    const price = lbShopPrice(LINH_BAO_MAP[id].cost, grade);
+    const def = ACTION_SKILL_MAP[id];
+    if (!def || ensureActionSkills().learned.includes(id) || def.realm > (state.realmIndex || 0) + DAO_HALL_REALM_AHEAD) return;
+    const price = actionScrollPrice(def);
     if (state.gold < price) { showToast('Không đủ linh thạch.', 'warn'); return; }
     state.gold -= price;
-    addItemToInventory(makeLinhBao(id, grade, 1));
-    log(`📜 Học được ${LINH_BAO_MAP[id].name}.`);
+    learnActionSkill(id, 'Truyền thừa');
+    if (def.path) openDaoHall(def.path);
+    renderAll();
 }
 
 function hireGuard() {
@@ -1452,16 +1461,11 @@ function completeStep(rt) {
     renderAll();
 }
 
-/* Ở Hư Vô Cung tu vi đầy không còn cảnh giới để lên, mà luyện ra thêm một ô trận pháp */
+/* Ở Hư Vô Cung tu vi đầy không còn cảnh giới để lên, mà ngộ thêm tâm pháp */
 function growHuVoBoard() {
     if (state.location !== HU_VO_HOME) return false;
     state.xp -= getNeed();
-    state.maxBoardSlots = getEffectiveBoardSlots() + 1;
-    ensureBoardState();
-    const lb = huVoLinhBao();
-    state.inventory.push(lb);
-    state.board[state.board.indexOf(null)] = lb.uid;
-    log(`🎴 Bế quan xong: trận pháp thêm một ô, ${state.maxBoardSlots} ô ${lb.name}.`);
+    grantActionInsight('Bế quan ở Hư Vô Tọa');
     renderAll();
     return true;
 }
@@ -1514,10 +1518,7 @@ function grantQuestReward(q) {
         const saint = SAINTS.find(s => s.drop?.name === r.relic);
         if (saint) state.inventory.push({ ...saint.drop });
     }
-    if (r.boardSlot) {
-        state.maxBoardSlots = (state.maxBoardSlots || LB_BOARD_SLOTS) + 1;
-        log(`🎴 Trận pháp mở rộng: ${state.maxBoardSlots} ô.`);
-    }
+    if (r.boardSlot) grantActionInsight(q.title);
     if (r.statBless) {
         state.power = Math.floor(state.power * (1 + r.statBless));
         state.defense = Math.floor(state.defense * (1 + r.statBless));
@@ -1900,7 +1901,7 @@ function questRewardText(q) {
     if (r.treasure) parts.push(`1 món ngẫu nhiên phẩm ${GEAR_QUALITIES[TREASURE_REWARD.quality].name}, vượt ${TREASURE_REWARD.bonus} cảnh giới`);
     if (r.lb) parts.push('1 linh bảo ngẫu nhiên');
     if (r.relic) parts.push(r.relic);
-    if (r.boardSlot) parts.push('+1 ô trận pháp');
+    if (r.boardSlot) parts.push('mọi tâm pháp lên một bậc');
     if (r.statBless) parts.push(`chỉ số bản thể +${Math.round(r.statBless * 100)}%`);
     if (r.intel) parts.push('thêm tin vào Địa Chí');
     if (r.opens) parts.push(`mở dịch vụ ${LOCATIONS[r.opens].name}`);
