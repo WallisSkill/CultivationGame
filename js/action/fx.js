@@ -2982,6 +2982,9 @@ const ActionFx = (() => {
         else if (/băng|tuyết|hàn/.test(text)) Object.assign(t, { ground: ActionSprites.mix(base.ground, '#9aaab4', 0.5), grass: '#c0ccd2', mote: 'snow', moteColor: '#f4f8fa', bloom: '#e8f0f4' });
         else if (/hải|biển|trì|suối|hồ |thủy/.test(text)) t.water = true;
         if (t.type === 'dungeon') Object.assign(t, { ground: ActionSprites.mix(t.ground, '#000000', 0.35), deep: ActionSprites.mix(t.deep, '#000000', 0.4), noTrees: true });
+        /* Tông lụa cũ: mọi giới giữ sắc riêng nhưng ngả về màu lụa và mực, đủ tối để hào quang chiêu thức vẫn nổi */
+        const M = ActionSprites.mix;
+        Object.assign(t, { ground: M(t.ground, '#958b72', 0.72), deep: M(t.deep, '#3c362c', 0.6), grass: M(t.grass, '#2a2822', 0.62), rock: M(t.rock, '#a49e8c', 0.4), mist: M(t.mist, '#ece4d0', 0.5) });
         return t;
     }
 
@@ -3107,7 +3110,36 @@ const ActionFx = (() => {
         return g.createPattern(c, 'repeat');
     }
 
-    function buildBackground(W, H, t) {
+    /* Núi xa mực loang ở mép trên, hai lớp, chìm vào dải sương */
+    function farMountains(g, W, H, t, rnd) {
+        const top = H * 0.24;
+        for (let layer = 0; layer < 2; layer++) {
+            const base = top * (0.62 + layer * 0.3), amp = top * (0.5 - layer * 0.16);
+            g.beginPath();
+            g.moveTo(0, base);
+            let x = 0;
+            while (x < W) {
+                const w = 60 + rnd() * 140, peak = base - amp * (0.4 + rnd() * 0.6);
+                g.quadraticCurveTo(x + w * 0.35, peak - amp * 0.15, x + w * 0.5, peak);
+                g.quadraticCurveTo(x + w * 0.7, peak + amp * 0.2, x + w, base - amp * rnd() * 0.25);
+                x += w;
+            }
+            g.lineTo(W, 0); g.lineTo(0, 0); g.closePath();
+            const grad = g.createLinearGradient(0, base - amp, 0, base + 12);
+            grad.addColorStop(0, rgba(t.deep, layer ? 0.32 : 0.2));
+            grad.addColorStop(1, rgba(t.deep, 0));
+            g.fillStyle = grad;
+            g.fill();
+        }
+        const mist = g.createLinearGradient(0, top * 0.55, 0, top * 1.25);
+        mist.addColorStop(0, rgba(t.mist, 0));
+        mist.addColorStop(0.5, rgba(t.mist, 0.1));
+        mist.addColorStop(1, rgba(t.mist, 0));
+        g.fillStyle = mist;
+        g.fillRect(0, top * 0.55, W, top * 0.7);
+    }
+
+    function buildBackground(W, H, t, field = false) {
         const c = document.createElement('canvas');
         c.width = W;
         c.height = H;
@@ -3115,12 +3147,23 @@ const ActionFx = (() => {
         let s = t.seed;
         const rnd = () => { s = (s * 16807 + 11) % 2147483647; return (s % 100000) / 100000; };
         const grad = g.createRadialGradient(W / 2, H / 2, Math.min(W, H) * 0.1, W / 2, H / 2, Math.max(W, H) * 0.75);
-        grad.addColorStop(0, ActionSprites.mix(t.ground, '#ffffff', 0.08));
+        grad.addColorStop(0, ActionSprites.mix(t.ground, '#ffffff', 0.12));
+        grad.addColorStop(0.6, t.ground);
         grad.addColorStop(1, t.deep);
         g.fillStyle = grad;
         g.fillRect(0, 0, W, H);
-        for (let i = 0; i < 70; i++) blot(g, rnd() * W, rnd() * H, 60 + rnd() * 180, 30 + rnd() * 90, rnd() < 0.5 ? t.deep : ActionSprites.mix(t.ground, '#ffffff', 0.15), 0.18 + rnd() * 0.2);
-        if (t.water) {
+        /* Bản đồ có camera: nền chỉ là lụa trơn, mọi vết mực, cỏ, đá vẽ theo tọa độ thế giới nên đứng yên khi người chơi đi */
+        if (!field) for (let i = 0; i < 46; i++) blot(g, rnd() * W, rnd() * H, 90 + rnd() * 220, 40 + rnd() * 100, t.deep, 0.07 + rnd() * 0.12);
+        if (!field) for (let i = 0; i < 26; i++) blot(g, rnd() * W, rnd() * H, 80 + rnd() * 200, 30 + rnd() * 80, t.mist, 0.04 + rnd() * 0.06);
+        g.lineCap = 'round';
+        for (let i = 0; i < 260; i++) {
+            const x = rnd() * W, y = rnd() * H, l = 20 + rnd() * 70, a = (rnd() - 0.5) * 0.5;
+            g.strokeStyle = rgba(rnd() < 0.5 ? t.mist : INK, 0.03 + rnd() * 0.03);
+            g.lineWidth = 0.6 + rnd() * 0.8;
+            g.beginPath(); g.moveTo(x, y); g.lineTo(x + Math.cos(a) * l, y + Math.sin(a) * l); g.stroke();
+        }
+        if (!field) farMountains(g, W, H, t, rnd);
+        if (t.water && !field) {
             g.strokeStyle = rgba(t.mist, 0.12);
             g.lineWidth = 1.2;
             for (let i = 0; i < 22; i++) {
@@ -3128,7 +3171,7 @@ const ActionFx = (() => {
                 g.beginPath(); g.ellipse(x, y, r, r * 0.35, 0, 0, TAU); g.stroke();
             }
         }
-        if (t.lava) {
+        if (t.lava && !field) {
             g.strokeStyle = rgba('#e8603a', 0.3);
             g.lineWidth = 2;
             for (let i = 0; i < 10; i++) {
@@ -3137,17 +3180,19 @@ const ActionFx = (() => {
                 g.stroke();
             }
         }
-        g.lineCap = 'round';
-        for (let i = 0; i < 520; i++) {
-            const x = rnd() * W, y = rnd() * H, l = 4 + rnd() * 9, lean = (rnd() - 0.5) * 6;
-            g.strokeStyle = rgba(rnd() < 0.7 ? t.grass : t.deep, 0.2 + rnd() * 0.25);
-            g.lineWidth = 0.8 + rnd() * 0.9;
-            g.beginPath();
-            g.moveTo(x, y);
-            g.quadraticCurveTo(x + lean * 0.3, y - l * 0.6, x + lean, y - l);
-            g.stroke();
+        for (let i = 0; i < (field ? 0 : 150); i++) {
+            const x = rnd() * W, y = H * 0.2 + rnd() * H * 0.8, n = 2 + Math.floor(rnd() * 3), a = 0.22 + rnd() * 0.2;
+            for (let k = 0; k < n; k++) {
+                const l = 6 + rnd() * 12, lean = (k - (n - 1) / 2) * 4 + (rnd() - 0.3) * 4;
+                g.strokeStyle = rgba(t.grass, a);
+                g.lineWidth = 1.4 + rnd();
+                g.beginPath();
+                g.moveTo(x + k * 2, y);
+                g.quadraticCurveTo(x + k * 2 + lean * 0.2, y - l * 0.6, x + k * 2 + lean, y - l);
+                g.stroke();
+            }
         }
-        if (t.type === 'town' || t.type === 'sect' || t.type === 'gate') {
+        if (!field && (t.type === 'town' || t.type === 'sect' || t.type === 'gate')) {
             g.strokeStyle = rgba(t.mist, 0.12);
             g.lineWidth = 1.4;
             const R = Math.min(W, H) * 0.36;
@@ -3171,10 +3216,12 @@ const ActionFx = (() => {
             }
             return { x: rnd() < 0.5 ? W * 0.06 : W * 0.94, y: rnd() * H };
         };
-        for (let i = 0; i < 9; i++) items.push({ kind: 'rock', ...edge(), s: 12 + rnd() * 22 });
-        for (let i = 0; i < 6; i++) { const p = { x: W / 2 + (rnd() - 0.5) * W * 0.7, y: H / 2 + (rnd() - 0.5) * H * 0.7 }; items.push({ kind: 'rock', ...p, s: 5 + rnd() * 6 }); }
-        if (!t.noTrees) for (let i = 0; i < 5; i++) items.push({ kind: 'tree', ...edge(), s: 34 + rnd() * 22 });
-        if (t.type !== 'dungeon') for (let i = 0; i < 3; i++) items.push({ kind: 'fence', ...edge(), s: 40 + rnd() * 16 });
+        if (!field) for (let i = 0; i < 9; i++) items.push({ kind: 'rock', ...edge(), s: 12 + rnd() * 22 });
+        if (!field) {
+            for (let i = 0; i < 6; i++) { const p = { x: W / 2 + (rnd() - 0.5) * W * 0.7, y: H / 2 + (rnd() - 0.5) * H * 0.7 }; items.push({ kind: 'rock', ...p, s: 5 + rnd() * 6 }); }
+            if (!t.noTrees) for (let i = 0; i < 5; i++) items.push({ kind: 'tree', ...edge(), s: 34 + rnd() * 22 });
+            if (t.type !== 'dungeon') for (let i = 0; i < 3; i++) items.push({ kind: 'fence', ...edge(), s: 40 + rnd() * 16 });
+        }
         items.sort((a, b) => a.y - b.y).forEach(it => {
             if (it.kind === 'rock') rockAt(g, it.x, it.y, it.s, t, rnd);
             else if (it.kind === 'tree') treeAt(g, it.x, it.y, it.s, t, rnd);
@@ -3188,7 +3235,7 @@ const ActionFx = (() => {
         g.globalCompositeOperation = 'source-over';
         const vig = g.createRadialGradient(W / 2, H / 2, Math.min(W, H) * 0.35, W / 2, H / 2, Math.max(W, H) * 0.72);
         vig.addColorStop(0, 'rgba(8,10,12,0)');
-        vig.addColorStop(1, 'rgba(8,10,12,.62)');
+        vig.addColorStop(1, 'rgba(20,16,10,.5)');
         g.fillStyle = vig;
         g.fillRect(0, 0, W, H);
         return c;
@@ -3245,12 +3292,12 @@ const ActionFx = (() => {
     }
 
     function drawBackground(g, W, H, locId, now, opts = {}) {
-        const key = `${locId}|${W}|${H}`;
+        const key = `${locId}|${W}|${H}|${opts.field ? 1 : 0}`;
         let entry = bgCache.get(key);
         if (!entry) {
             if (bgCache.size > 6) bgCache.clear();
             const theme = locationTheme(locId);
-            entry = { theme, canvas: buildBackground(W, H, theme) };
+            entry = { theme, canvas: buildBackground(W, H, theme, !!opts.field) };
             bgCache.set(key, entry);
         }
         g.drawImage(entry.canvas, 0, 0);

@@ -211,38 +211,211 @@ function fieldBlot(g, x, y, rx, ry, color, alpha) {
     g.fill();
 }
 
+/* Cảnh vật thủy mặc: đá Thái Hồ, cụm đá rêu, tùng, trúc, mai. Vẽ gấp đôi độ phân giải rồi giữ lại */
+const FIELD_DECOR_SS = 2;
+const FIELD_INK = '26,22,18';
+
+function fieldDecorKind(k) {
+    return k < 0.28 ? 'taihu' : k < 0.5 ? 'stones' : k < 0.72 ? 'pine' : k < 0.86 ? 'bamboo' : 'plum';
+}
+
+function fieldInkStroke(g, pts, w0, w1, color) {
+    for (let i = 1; i < pts.length; i++) {
+        const t = i / (pts.length - 1);
+        g.strokeStyle = color;
+        g.lineWidth = w0 + (w1 - w0) * t;
+        g.beginPath(); g.moveTo(pts[i - 1][0], pts[i - 1][1]); g.lineTo(pts[i][0], pts[i][1]); g.stroke();
+    }
+}
+
+function fieldTaihu(g, cx, by, r, rand) {
+    const h = r * 2.7, w = r * 0.95;
+    const pts = [];
+    for (let i = 0; i <= 12; i++) {
+        const t = i / 12, a = t * Math.PI * 2;
+        const rr = 1 + (rand() - 0.5) * 0.35;
+        const yy = by - h * 0.5 - Math.cos(a) * h * 0.5 * rr;
+        const xx = cx + Math.sin(a) * w * rr * (0.75 + 0.35 * Math.sin(t * 9 + r));
+        pts.push([xx, yy]);
+    }
+    g.beginPath();
+    g.moveTo(pts[0][0], pts[0][1]);
+    for (let i = 1; i < pts.length; i++) {
+        const p0 = pts[i - 1], p1 = pts[i];
+        g.quadraticCurveTo(p0[0] + (rand() - 0.5) * r * 0.5, (p0[1] + p1[1]) / 2, p1[0], p1[1]);
+    }
+    g.closePath();
+    const grad = g.createLinearGradient(cx - w, by - h, cx + w, by);
+    grad.addColorStop(0, '#c9c3b2'); grad.addColorStop(0.5, '#9d978a'); grad.addColorStop(1, '#5f5a50');
+    g.fillStyle = grad; g.fill();
+    g.strokeStyle = `rgba(${FIELD_INK},.95)`; g.lineWidth = Math.max(1.6, r * 0.09); g.stroke();
+    g.save(); g.clip();
+    for (let i = 0; i < 9; i++) {
+        const x = cx + (rand() - 0.5) * w * 1.4, y = by - rand() * h;
+        g.strokeStyle = `rgba(${FIELD_INK},${0.25 + rand() * 0.3})`; g.lineWidth = 0.8 + rand() * 1.2;
+        g.beginPath(); g.moveTo(x, y); g.quadraticCurveTo(x + r * 0.3, y + r * 0.2, x + r * (0.1 + rand() * 0.4), y + r * (0.5 + rand() * 0.5)); g.stroke();
+    }
+    fieldBlot(g, cx + w * 0.4, by - h * 0.3, w * 0.9, h * 0.5, '40,36,30', 0.35);
+    fieldBlot(g, cx - w * 0.35, by - h * 0.7, w * 0.6, h * 0.3, '240,234,220', 0.25);
+    g.restore();
+    const holes = 3 + Math.floor(rand() * 2);
+    for (let i = 0; i < holes; i++) {
+        const hx = cx + (rand() - 0.5) * w * 0.9, hy = by - h * (0.2 + rand() * 0.65), hr = r * (0.13 + rand() * 0.14);
+        g.beginPath(); g.ellipse(hx, hy, hr, hr * (0.8 + rand() * 0.6), rand() * 3, 0, Math.PI * 2);
+        g.fillStyle = '#3a362f'; g.fill();
+        g.strokeStyle = `rgba(${FIELD_INK},.9)`; g.lineWidth = 1.2; g.stroke();
+        g.beginPath(); g.arc(hx - hr * 0.2, hy + hr * 0.2, hr * 0.7, 0.2, 1.8);
+        g.strokeStyle = 'rgba(220,214,198,.4)'; g.lineWidth = 1; g.stroke();
+    }
+    for (let i = 0; i < 10; i++) {
+        g.fillStyle = `rgba(46,74,54,${0.5 + rand() * 0.4})`;
+        g.beginPath(); g.arc(cx + (rand() - 0.5) * w * 1.3, by - rand() * r * 0.6 - r * 0.1, 1 + rand() * 1.6, 0, Math.PI * 2); g.fill();
+    }
+}
+
+function fieldStones(g, cx, by, r, rand) {
+    const list = [[0, 0, 1], [-0.8, 0.12, 0.62], [0.75, 0.15, 0.5]];
+    list.sort((a, b) => a[1] - b[1]).forEach(([ox, oy, sc]) => {
+        const x = cx + ox * r, y = by + oy * r - r * 0.1, rw = r * 0.95 * sc, rh = r * 0.75 * sc;
+        g.beginPath();
+        g.moveTo(x - rw, y);
+        g.quadraticCurveTo(x - rw * 1.05, y - rh * 0.9, x - rw * 0.2, y - rh * (1.1 + rand() * 0.2));
+        g.quadraticCurveTo(x + rw * 0.7, y - rh * 1.15, x + rw, y - rh * 0.3);
+        g.quadraticCurveTo(x + rw * 1.02, y + rh * 0.12, x, y + rh * 0.1);
+        g.closePath();
+        const grad = g.createLinearGradient(x - rw, y - rh, x + rw, y);
+        grad.addColorStop(0, '#bdb7a6'); grad.addColorStop(0.55, '#8e897c'); grad.addColorStop(1, '#55514a');
+        g.fillStyle = grad; g.fill();
+        g.strokeStyle = `rgba(${FIELD_INK},.92)`; g.lineWidth = Math.max(1.4, r * 0.08 * sc + 0.6); g.stroke();
+        g.save(); g.clip();
+        for (let i = 0; i < 5; i++) {
+            const sx = x - rw * 0.6 + rand() * rw * 1.2, sy = y - rh * (0.3 + rand() * 0.7);
+            g.strokeStyle = `rgba(${FIELD_INK},${0.3 + rand() * 0.25})`; g.lineWidth = 0.9;
+            g.beginPath(); g.moveTo(sx, sy); g.lineTo(sx + rw * 0.25, sy + rh * 0.35); g.stroke();
+        }
+        fieldBlot(g, x - rw * 0.3, y - rh * 0.85, rw * 0.6, rh * 0.25, '62,94,66', 0.55);
+        g.restore();
+    });
+    for (let i = 0; i < 6; i++) {
+        const x = cx + (rand() - 0.5) * r * 2.2, y = by + r * 0.12;
+        g.strokeStyle = `rgba(${FIELD_INK},.55)`; g.lineWidth = 1.2;
+        g.beginPath(); g.moveTo(x, y); g.quadraticCurveTo(x + 1, y - r * 0.25, x + (rand() - 0.5) * r * 0.4, y - r * 0.4); g.stroke();
+    }
+}
+
+function fieldPine(g, cx, by, r, rand) {
+    const H = r * 3.9, lean = (rand() - 0.5) * r * 0.9;
+    const trunk = [[cx, by], [cx - r * 0.25 + lean * 0.2, by - H * 0.3], [cx + r * 0.2 + lean * 0.6, by - H * 0.6], [cx + lean, by - H * 0.88]];
+    g.lineCap = 'round';
+    fieldInkStroke(g, trunk, r * 0.34, r * 0.12, `rgba(${FIELD_INK},.96)`);
+    fieldInkStroke(g, trunk, r * 0.2, r * 0.06, 'rgba(110,84,60,.9)');
+    for (let i = 0; i < 9; i++) {
+        const t = rand(), seg = Math.min(2, Math.floor(t * 3)), u = t * 3 - seg;
+        const p0 = trunk[seg], p1 = trunk[seg + 1];
+        const x = p0[0] + (p1[0] - p0[0]) * u, y = p0[1] + (p1[1] - p0[1]) * u;
+        g.strokeStyle = `rgba(${FIELD_INK},.55)`; g.lineWidth = 1;
+        g.beginPath(); g.ellipse(x + (rand() - 0.5) * r * 0.1, y, r * 0.08, r * 0.05, 0, 0, Math.PI * 2); g.stroke();
+    }
+    const pads = [[0.42, -1], [0.55, 1], [0.68, -1], [0.8, 1], [0.92, 0]];
+    pads.forEach(([t, side], idx) => {
+        const seg = Math.min(2, Math.floor(t * 3)), u = t * 3 - seg;
+        const p0 = trunk[seg], p1 = trunk[seg + 1];
+        const bx = p0[0] + (p1[0] - p0[0]) * u, byy = p0[1] + (p1[1] - p0[1]) * u;
+        const len = r * (side ? 1.1 + rand() * 0.5 : 0.2) * (1.15 - t * 0.4);
+        const ex = bx + side * len, ey = byy - r * (0.1 + rand() * 0.2);
+        if (side) fieldInkStroke(g, [[bx, byy], [(bx + ex) / 2, byy - r * 0.15], [ex, ey]], r * 0.12, r * 0.05, `rgba(${FIELD_INK},.92)`);
+        const pw = r * (0.95 - idx * 0.08) * (side ? 1 : 1.1), ph = r * 0.32;
+        fieldBlot(g, ex, ey + ph * 0.2, pw * 1.05, ph * 1.1, '14,24,18', 0.45);
+        g.beginPath(); g.ellipse(ex, ey, pw, ph, 0, Math.PI, 0); g.quadraticCurveTo(ex, ey + ph * 0.7, ex - pw, ey);
+        g.fillStyle = '#26382c'; g.fill();
+        g.fillStyle = '#3c5a44';
+        g.beginPath(); g.ellipse(ex - pw * 0.15, ey - ph * 0.35, pw * 0.65, ph * 0.45, 0, 0, Math.PI * 2); g.fill();
+        g.strokeStyle = 'rgba(12,20,14,.75)'; g.lineWidth = 0.9;
+        for (let k = 0; k < 14; k++) {
+            const a = Math.PI + (k / 13) * Math.PI, nx = ex + Math.cos(a) * pw * 0.95, ny = ey + Math.sin(a) * ph * 1.05;
+            g.beginPath(); g.moveTo(ex + Math.cos(a) * pw * 0.45, ey + Math.sin(a) * ph * 0.4); g.lineTo(nx, ny - 1.5); g.stroke();
+        }
+    });
+    for (let i = 0; i < 4; i++) {
+        g.strokeStyle = `rgba(${FIELD_INK},.5)`; g.lineWidth = 1.2;
+        const x = cx + (rand() - 0.5) * r * 1.4;
+        g.beginPath(); g.moveTo(x, by); g.quadraticCurveTo(x + 2, by - r * 0.3, x + (rand() - 0.5) * r * 0.5, by - r * 0.45); g.stroke();
+    }
+}
+
+function fieldBamboo(g, cx, by, r, rand) {
+    const n = 4 + Math.floor(rand() * 3);
+    for (let i = 0; i < n; i++) {
+        const x = cx + (i - (n - 1) / 2) * r * 0.42 + (rand() - 0.5) * r * 0.2;
+        const H = r * (2.8 + rand() * 1.2), lean = (rand() - 0.5) * r * 0.6, w = r * (0.13 + rand() * 0.05);
+        const shade = i % 2 ? '#4f6e4a' : '#3b5838';
+        const nodes = 5 + Math.floor(rand() * 2);
+        for (let k = 0; k < nodes; k++) {
+            const t0 = k / nodes, t1 = (k + 1) / nodes;
+            const x0 = x + lean * t0 * t0, y0 = by - H * t0, x1 = x + lean * t1 * t1, y1 = by - H * t1;
+            g.strokeStyle = shade; g.lineWidth = w * (1 - t0 * 0.35); g.lineCap = 'butt';
+            g.beginPath(); g.moveTo(x0, y0 - 1); g.lineTo(x1, y1 + 1.2); g.stroke();
+            g.strokeStyle = `rgba(${FIELD_INK},.85)`; g.lineWidth = 1.2; g.lineCap = 'round';
+            g.beginPath(); g.moveTo(x1 - w * 0.6, y1 + 0.6); g.quadraticCurveTo(x1, y1 - 0.8, x1 + w * 0.6, y1 + 0.6); g.stroke();
+        }
+        for (let k = 0; k < 3; k++) {
+            const t = 0.45 + rand() * 0.5, lx = x + lean * t * t, ly = by - H * t, dir = rand() < 0.5 ? -1 : 1;
+            for (let j = 0; j < 3; j++) {
+                const a = dir * (0.25 + j * 0.35) + (rand() - 0.5) * 0.2, L = r * (0.55 + rand() * 0.3);
+                const ex = lx + Math.cos(a) * L * dir, ey = ly + Math.sin(Math.abs(a)) * L * 0.55;
+                g.fillStyle = j % 2 ? 'rgba(30,44,30,.92)' : 'rgba(22,32,24,.95)';
+                g.beginPath(); g.moveTo(lx, ly);
+                g.quadraticCurveTo((lx + ex) / 2, (ly + ey) / 2 - r * 0.09, ex, ey);
+                g.quadraticCurveTo((lx + ex) / 2, (ly + ey) / 2 + r * 0.05, lx, ly);
+                g.fill();
+            }
+        }
+    }
+}
+
+function fieldPlum(g, cx, by, r, rand) {
+    g.lineCap = 'round';
+    const branch = (x, y, ang, len, w, depth) => {
+        const pts = [[x, y]];
+        let px = x, py = y, a = ang;
+        for (let i = 0; i < 4; i++) { a += (rand() - 0.5) * 0.7; px += Math.cos(a) * len / 4; py += Math.sin(a) * len / 4; pts.push([px, py]); }
+        fieldInkStroke(g, pts, w, w * 0.45, `rgba(${FIELD_INK},.95)`);
+        if (depth > 0) for (let i = 0; i < 2; i++) { const p = pts[2 + i]; branch(p[0], p[1], a + (i ? 0.7 : -0.8) + (rand() - 0.5) * 0.3, len * 0.6, w * 0.55, depth - 1); }
+        for (let i = 0; i < 3; i++) {
+            const p = pts[1 + Math.floor(rand() * 4)], fx = p[0] + (rand() - 0.5) * 4, fy = p[1] + (rand() - 0.5) * 4, sc = 0.8 + rand() * 0.6;
+            g.fillStyle = 'rgba(204,64,58,.92)';
+            for (let k = 0; k < 5; k++) { const aa = k * 1.2566 + fx; g.beginPath(); g.arc(fx + Math.cos(aa) * 1.9 * sc, fy + Math.sin(aa) * 1.9 * sc, 1.5 * sc, 0, Math.PI * 2); g.fill(); }
+            g.fillStyle = 'rgba(250,214,130,.95)'; g.beginPath(); g.arc(fx, fy, 0.8 * sc, 0, Math.PI * 2); g.fill();
+        }
+    };
+    branch(cx, by, -Math.PI / 2 + (rand() - 0.5) * 0.3, r * 2.1, r * 0.3, 2);
+    for (let i = 0; i < 6; i++) {
+        g.fillStyle = 'rgba(204,64,58,.5)';
+        g.beginPath(); g.ellipse(cx + (rand() - 0.5) * r * 2.4, by + (rand() - 0.3) * r * 0.4, 1.8, 1, rand() * 3, 0, Math.PI * 2); g.fill();
+    }
+}
+
 function fieldDecorSprite(d) {
-    const tree = d.k >= 0.5;
+    const kind = fieldDecorKind(d.k);
     const r = Math.round(d.r / 4) * 4;
-    const key = `${tree ? 't' : 'r'}${r}:${Math.floor(d.k * 6)}`;
+    const v = Math.floor(d.k * 40) % 4;
+    const key = `${kind}${r}:${v}`;
     let c = fieldSpriteCache.get(key);
     if (c) return c;
+    const dims = { taihu: [2.6, 3.4], stones: [3, 2.2], pine: [3.6, 4.6], bamboo: [3.4, 4.6], plum: [3.6, 3.6] }[kind];
+    const R = r * { taihu: 1.25, stones: 1.1, pine: 1.4, bamboo: 1.3, plum: 1.35 }[kind];
+    const w = Math.ceil(R * dims[0]), h = Math.ceil(R * dims[1]);
     c = document.createElement('canvas');
-    const w = Math.ceil(r * (tree ? 3.2 : 2.8)), h = Math.ceil(r * (tree ? 4.4 : 2.2));
-    c.width = w;
-    c.height = h;
+    c.width = w * FIELD_DECOR_SS;
+    c.height = h * FIELD_DECOR_SS;
+    c.dw = w; c.dh = h; c.sway = kind === 'pine' || kind === 'bamboo' || kind === 'plum';
     const g = c.getContext('2d');
-    const rand = fieldRand(r * 131 + Math.floor(d.k * 6) * 17 + (tree ? 7 : 3));
+    g.scale(FIELD_DECOR_SS, FIELD_DECOR_SS);
+    const rand = fieldRand(r * 131 + v * 17 + kind.length * 7);
     const cx = w / 2, by = h - r * 0.45;
-    fieldBlot(g, cx, by, r * 1.1, r * 0.4, '8,8,10', 0.45);
-    if (tree) {
-        g.strokeStyle = 'rgba(28,24,20,.9)';
-        g.lineCap = 'round';
-        g.lineWidth = Math.max(2, r * 0.22);
-        g.beginPath();
-        g.moveTo(cx, by);
-        g.quadraticCurveTo(cx + (rand() - 0.5) * r * 0.6, by - r * 1.4, cx + (rand() - 0.5) * r * 0.5, by - r * 2.2);
-        g.stroke();
-        for (let i = 0; i < 5; i++) {
-            const ox = (rand() - 0.5) * r * 1.6, oy = -r * (2.1 + rand() * 1.3);
-            fieldBlot(g, cx + ox, by + oy, r * (0.75 + rand() * 0.45), r * (0.55 + rand() * 0.3), '22,30,26', 0.75);
-        }
-        for (let i = 0; i < 3; i++) fieldBlot(g, cx + (rand() - 0.5) * r, by - r * (2.4 + rand()), r * 0.45, r * 0.3, '90,110,96', 0.35);
-    } else {
-        fieldBlot(g, cx, by - r * 0.35, r * 1.05, r * 0.7, '30,32,34', 0.85);
-        fieldBlot(g, cx - r * 0.25, by - r * 0.6, r * 0.5, r * 0.3, '150,150,146', 0.35);
-    }
-    if (fieldSpriteCache.size > 120) fieldSpriteCache.clear();
+    fieldBlot(g, cx + R * 0.25, by, R * 1.25, R * 0.38, '14,10,6', 0.42);
+    ({ taihu: fieldTaihu, stones: fieldStones, pine: fieldPine, bamboo: fieldBamboo, plum: fieldPlum })[kind](g, cx, by, R, rand);
+    if (fieldSpriteCache.size > 160) fieldSpriteCache.clear();
     fieldSpriteCache.set(key, c);
     return c;
 }
@@ -1253,9 +1426,10 @@ const ActionField = Object.assign(Object.create(ActionArena), {
         let c = this.chunks.get(key);
         if (c) return c;
         const rand = fieldRand((zoneSeed(this.locId) + cx * 73856093 + cy * 19349663) >>> 0);
-        c = { tufts: [], blots: [], blooms: [] };
+        c = { tufts: [], blots: [], blooms: [], washes: [] };
         const x0 = cx * FIELD_CHUNK, y0 = cy * FIELD_CHUNK;
-        for (let i = 0; i < 9; i++) c.tufts.push({ x: x0 + rand() * FIELD_CHUNK, y: y0 + rand() * FIELD_CHUNK, s: 5 + rand() * 9, a: rand() * 0.6 - 0.3 });
+        for (let i = 0; i < 2; i++) c.washes.push({ x: x0 + rand() * FIELD_CHUNK, y: y0 + rand() * FIELD_CHUNK, r: 80 + rand() * 140, light: rand() < 0.45 });
+        for (let i = 0; i < 14; i++) c.tufts.push({ x: x0 + rand() * FIELD_CHUNK, y: y0 + rand() * FIELD_CHUNK, s: 5 + rand() * 9, a: rand() * 0.6 - 0.3 });
         for (let i = 0; i < 2; i++) c.blots.push({ x: x0 + rand() * FIELD_CHUNK, y: y0 + rand() * FIELD_CHUNK, r: 30 + rand() * 70 });
         if (rand() < 0.45) c.blooms.push({ x: x0 + rand() * FIELD_CHUNK, y: y0 + rand() * FIELD_CHUNK });
         if (this.chunks.size > FIELD_CHUNK_CACHE) this.chunks.clear();
@@ -1285,41 +1459,60 @@ const ActionField = Object.assign(Object.create(ActionArena), {
             g.fill();
             g.globalAlpha = 1;
         }
+        /* Đường đất vẽ bằng nét bút khô: lớp đất nhạt, hai mép mực đứt quãng, vệt cọ xơ ở giữa */
         g.lineCap = 'round';
-        g.strokeStyle = 'rgba(214,200,170,.07)';
-        g.lineWidth = 70;
         this.paths.forEach(path => {
             const minX = Math.min(path.x0, path.x1, path.bx), maxX = Math.max(path.x0, path.x1, path.bx);
             const minY = Math.min(path.y0, path.y1, path.by), maxY = Math.max(path.y0, path.y1, path.by);
             if (maxX < this.cam.x - 100 || minX > this.cam.x + this.viewWorldW + 100 || maxY < this.cam.y - 100 || minY > this.cam.y + this.viewWorldH + 100) return;
-            g.beginPath();
-            g.moveTo(path.x0, path.y0);
-            g.quadraticCurveTo(path.bx, path.by, path.x1, path.y1);
-            g.stroke();
+            const stroke = (off, color, w, dash) => {
+                g.strokeStyle = color; g.lineWidth = w; g.setLineDash(dash || []);
+                g.beginPath(); g.moveTo(path.x0 + off, path.y0 + off * 0.4); g.quadraticCurveTo(path.bx + off, path.by + off * 0.4, path.x1 + off, path.y1 + off * 0.4); g.stroke();
+            };
+            stroke(0, 'rgba(176,150,106,.16)', 74);
+            stroke(0, 'rgba(206,184,140,.10)', 46);
+            stroke(-34, 'rgba(26,22,18,.22)', 2.4, [26, 9, 6, 14]);
+            stroke(33, 'rgba(26,22,18,.18)', 2, [18, 12, 30, 8]);
+            stroke(-12, 'rgba(26,22,18,.07)', 5, [40, 30]);
+            stroke(14, 'rgba(236,224,196,.08)', 4, [24, 36]);
         });
+        g.setLineDash([]);
         const cx0 = Math.floor(this.cam.x / FIELD_CHUNK), cx1 = Math.floor((this.cam.x + this.viewWorldW) / FIELD_CHUNK);
         const cy0 = Math.floor(this.cam.y / FIELD_CHUNK), cy1 = Math.floor((this.cam.y + this.viewWorldH) / FIELD_CHUNK);
-        g.strokeStyle = 'rgba(190,205,180,.16)';
-        g.lineWidth = 1.4;
-        g.beginPath();
+        /* Cỏ mực: khóm nét cọ cong, đầu nhọn; vũng mực loang; hoa mai rụng năm cánh */
+        const sway = Math.sin(now / 900) * 1.2;
+        for (let cx = cx0; cx <= cx1; cx++) for (let cy = cy0; cy <= cy1; cy++) {
+            const c = this.chunk(cx, cy);
+            c.washes.forEach(b => fieldBlot(g, b.x, b.y, b.r, b.r * 0.45, b.light ? '236,226,200' : '30,26,20', b.light ? 0.07 : 0.09));
+            c.blots.forEach(b => fieldBlot(g, b.x, b.y, b.r, b.r * 0.5, '20,16,12', 0.1));
+        }
+        g.strokeStyle = 'rgba(30,27,22,.42)';
         for (let cx = cx0; cx <= cx1; cx++) for (let cy = cy0; cy <= cy1; cy++) {
             const c = this.chunk(cx, cy);
             c.tufts.forEach(t => {
-                g.moveTo(t.x - t.s * 0.5, t.y);
-                g.lineTo(t.x - t.s * 0.7 + t.a * 4, t.y - t.s);
-                g.moveTo(t.x, t.y);
-                g.lineTo(t.x + t.a * 6, t.y - t.s * 1.3);
-                g.moveTo(t.x + t.s * 0.5, t.y);
-                g.lineTo(t.x + t.s * 0.8 + t.a * 4, t.y - t.s * 0.9);
+                for (let k = -1; k <= 1; k++) {
+                    const h = t.s * (k ? 1 : 1.35), tipX = t.x + k * t.s * 0.55 + (t.a * 6 + k * 2) + sway * (h / 12);
+                    g.lineWidth = 1.6 - Math.abs(k) * 0.4;
+                    g.beginPath();
+                    g.moveTo(t.x + k * t.s * 0.3, t.y);
+                    g.quadraticCurveTo(t.x + k * t.s * 0.35, t.y - h * 0.6, tipX, t.y - h);
+                    g.stroke();
+                }
             });
         }
-        g.stroke();
         for (let cx = cx0; cx <= cx1; cx++) for (let cy = cy0; cy <= cy1; cy++) {
             const c = this.chunk(cx, cy);
-            g.fillStyle = 'rgba(8,10,10,.07)';
-            c.blots.forEach(b => { g.beginPath(); g.ellipse(b.x, b.y, b.r, b.r * 0.55, 0, 0, Math.PI * 2); g.fill(); });
-            g.fillStyle = 'rgba(236,190,200,.35)';
-            c.blooms.forEach(b => { g.beginPath(); g.arc(b.x, b.y, 2.2, 0, Math.PI * 2); g.arc(b.x + 5, b.y + 2, 1.8, 0, Math.PI * 2); g.fill(); });
+            c.blooms.forEach(b => {
+                for (const [ox, oy, sc] of [[0, 0, 1], [7, 3, 0.75], [-5, 5, 0.6]]) {
+                    g.fillStyle = 'rgba(196,74,62,.62)';
+                    for (let i = 0; i < 5; i++) {
+                        const a = i * Math.PI * 0.4 + b.x;
+                        g.beginPath(); g.arc(b.x + ox + Math.cos(a) * 1.7 * sc, b.y + oy + Math.sin(a) * 1.7 * sc, 1.35 * sc, 0, Math.PI * 2); g.fill();
+                    }
+                    g.fillStyle = 'rgba(240,206,120,.85)';
+                    g.beginPath(); g.arc(b.x + ox, b.y + oy, 0.7 * sc, 0, Math.PI * 2); g.fill();
+                }
+            });
         }
         (zoneState.zones || []).forEach(z => {
             if (!this.inView(z.x, z.y, z.r + 40)) return;
@@ -1483,7 +1676,13 @@ const ActionField = Object.assign(Object.create(ActionArena), {
         units.push({ y: p.y, draw: g => this.drawSelf(g, now) });
         (sceneState.decor || []).forEach(d => {
             if (!this.inView(d.x, d.y, 160)) return;
-            units.push({ y: d.y, draw: g => { const s = fieldDecorSprite(d); g.drawImage(s, d.x - s.width / 2, d.y + d.r * 0.45 - s.height); } });
+            units.push({ y: d.y, draw: g => {
+                const s = fieldDecorSprite(d), w = s.dw || s.width, h = s.dh || s.height, baseY = d.y + d.r * 0.45;
+                if (!s.sway) { g.drawImage(s, d.x - w / 2, baseY - h, w, h); return; }
+                /* Cây đung đưa nhẹ theo gió: lệch đỉnh, gốc đứng yên */
+                const k = Math.sin(now / 1300 + d.x * 0.013) * 0.035 + Math.sin(now / 520 + d.y * 0.02) * 0.008;
+                g.save(); g.translate(d.x, baseY); g.transform(1, 0, k, 1, 0, 0); g.drawImage(s, -w / 2, -h, w, h); g.restore();
+            } });
         });
         if (typeof FieldEvents !== 'undefined') FieldEvents.units(this, units, now);
         return units;
@@ -1553,7 +1752,7 @@ const ActionField = Object.assign(Object.create(ActionArena), {
         g.setTransform(dpr * s, 0, 0, dpr * s, 0, 0);
         if (FX?.drawBackground) {
             const bw = Math.ceil(this.viewWorldW / FIELD_BG_STEP) * FIELD_BG_STEP, bh = Math.ceil(this.viewWorldH / FIELD_BG_STEP) * FIELD_BG_STEP;
-            FX.drawBackground(g, bw, bh, this.locId, now);
+            FX.drawBackground(g, bw, bh, this.locId, now, { field: true });
         }
         g.setTransform(dpr * s, 0, 0, dpr * s, -this.cam.x * dpr * s, -this.cam.y * dpr * s);
         g.save();
