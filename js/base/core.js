@@ -1891,7 +1891,7 @@ function initStarter() {
 
     state.inventory = [
         { ...makeGearItem(0, 'weapon', 0), equipped: true },
-        { ...makeGearItem(0, 'armor', 0), equipped: true }
+        { ...makeGearItem(0, 'armor', 0), equipped: true, starter: true }
     ];
 
     state.board = [null, null, null, null, null, null];

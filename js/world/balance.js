@@ -338,7 +338,7 @@ function gearBudget(realm) {
 
 /* Kiểu dáng đồ: mỗi món mang một kiểu cố định; áo nghiêng theo hệ tu và chủng tộc nhưng vẫn có món lạ */
 const GEAR_STYLES = {
-    armor: ['dao', 'scholar', 'martial', 'armor', 'kasaya', 'court', 'dancer', 'assassin', 'tribal', 'ma', 'phat'],
+    armor: ['dao', 'scholar', 'martial', 'armor', 'kasaya', 'court', 'dancer', 'assassin', 'tribal', 'ma', 'phat', 'brawler'],
     helm: ['guan', 'crown', 'hood', 'veil', 'phoenix', 'warhelm'],
     boots: ['cloth', 'boots', 'greaves'],
     amulet: ['jade', 'necklace', 'talisman']
@@ -346,7 +346,7 @@ const GEAR_STYLES = {
 const GEAR_STYLE_BIAS = {
     armor: {
         kiem: ['dao', 'martial', 'scholar'], phat: ['phat', 'kasaya'], dan: ['scholar', 'dao'], phap: ['dao', 'court', 'dancer'], ma: ['ma', 'assassin'],
-        the: ['armor', 'martial'], tran: ['scholar', 'dao'], yeu: ['tribal', 'martial'], doc: ['assassin', 'dancer', 'tribal'], long: ['armor', 'court', 'tribal'],
+        the: ['brawler', 'armor', 'martial'], tran: ['scholar', 'dao'], yeu: ['tribal', 'brawler', 'martial'], doc: ['assassin', 'dancer', 'tribal'], long: ['armor', 'court', 'tribal'],
         cam: ['martial', 'dancer', 'tribal'], ho: ['dancer', 'tribal', 'court']
     },
     helm: { kiem: ['guan', 'hood'], phat: ['crown', 'veil'], dan: ['guan', 'veil'], phap: ['guan', 'phoenix', 'crown'], ma: ['hood', 'warhelm'], the: ['warhelm'], tran: ['guan', 'veil'], ho: ['phoenix', 'veil'], cam: ['phoenix', 'hood'] }
@@ -371,8 +371,18 @@ function pickGearStyle(slot, seed, biased = true) {
 }
 
 /* Món cũ chưa có kiểu thì suy ra từ uid hoặc tên, nên bản lưu cũ vẫn giữ một dáng cố định */
+/* Áo khởi đầu mặc theo hệ tu đang theo; đổi hệ tu thì áo khởi đầu đổi theo, mặc trang bị khác thì theo kiểu của món đó */
+const PATH_OUTFITS = { kiem: 'martial', phat: 'phat', ma: 'ma', the: 'brawler', phap: 'dao', dan: 'dao', tran: 'dao', yeu: 'brawler', long: 'martial', cam: 'martial', doc: 'dao', ho: 'dao' };
+
+function pathOutfit() {
+    const st = typeof state !== 'undefined' ? state : null;
+    const out = PATH_OUTFITS[st && (st.daoPath || st.startPath)] || 'dao';
+    return out === 'dao' && st?.look?.body === 'f' ? 'dancer' : out;
+}
+
 function gearStyleOf(item) {
     if (!item) return null;
+    if (item.starter && item.slot === 'armor') return pathOutfit();
     if (item.style) return item.style;
     return pickGearStyle(item.slot, gearStyleHash(String(item.uid || item.id || item.name || '')), false);
 }

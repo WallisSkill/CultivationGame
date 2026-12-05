@@ -68,22 +68,23 @@ const ActionPainter = (() => {
     const PROPS = { wheels: 1, sash_ribbon: 1, dog: 1, beads: 1, gourd: 1, bull: 1, whip: 1, swords4: 1, purple: 1, lotus: 1, tears: 1, armor: 1, kasaya: 1, leaves: 1, feathers: 1, keys: 1, veins: 1, markings: 1 };
     /* Kiểu y phục: dáng, độ dài, tay áo, viền gấu, cổ áo, cách vải bay */
     const OUTFITS = {
-        dao: { len: 1, sleeve: 'wide', hem: 'plain', collar: 'cross', flow: 1, boots: 'cloth' },
+        dao: { len: 1.04, sleeve: 'wide', hem: 'plain', collar: 'cross', flow: 1.2, boots: 'cloth' },
         scholar: { len: 1.04, sleeve: 'wide', hem: 'plain', collar: 'cross', flow: 1.1, coat: 1, boots: 'cloth' },
-        martial: { len: 0.58, sleeve: 'narrow', hem: 'plain', collar: 'cross', flow: 0.6, guards: 1, trousers: 1, boots: 'boots' },
-        armor: { len: 0.6, sleeve: 'narrow', hem: 'strips', collar: 'round', flow: 0.4, plates: 1, pauldron: 1, trousers: 1, boots: 'greaves' },
-        kasaya: { len: 1, sleeve: 'wide', hem: 'plain', collar: 'cross', flow: 0.8, kasaya: 1, boots: 'cloth' },
+        martial: { len: 0.58, sleeve: 'narrow', hem: 'plain', collar: 'cross', flow: 0.95, guards: 1, trousers: 1, boots: 'boots' },
+        armor: { len: 0.6, sleeve: 'narrow', hem: 'strips', collar: 'round', flow: 0.65, plates: 1, pauldron: 1, trousers: 1, boots: 'greaves' },
+        kasaya: { len: 1, sleeve: 'wide', hem: 'plain', collar: 'cross', flow: 1, kasaya: 1, boots: 'cloth' },
         court: { len: 1.1, sleeve: 'huge', hem: 'flare', collar: 'round', flow: 0.9, dragon: 1, belt: 1, boots: 'boots' },
         dancer: { len: 1.1, sleeve: 'gauze', hem: 'plain', collar: 'low', flow: 1.6, gauze: 1, ribbons: 2, boots: 'cloth' },
-        assassin: { len: 0.52, sleeve: 'narrow', hem: 'plain', collar: 'wrap', flow: 0.7, hood: 1, mask: 1, trousers: 1, guards: 1, boots: 'boots' },
-        tribal: { len: 0.46, sleeve: 'bare', hem: 'jagged', collar: 'fur', flow: 0.5, hide: 1, trousers: 1, boots: 'boots' },
-        ma: { len: 1.04, sleeve: 'wide', hem: 'jagged', collar: 'fur', flow: 1, spikes: 1, boots: 'boots' },
-        phat: { len: 1, sleeve: 'wide', hem: 'plain', collar: 'cross', flow: 0.8, beads: 1, kasaya: 1, boots: 'cloth' },
+        assassin: { len: 0.52, sleeve: 'narrow', hem: 'plain', collar: 'wrap', flow: 0.95, hood: 1, mask: 1, trousers: 1, guards: 1, boots: 'boots' },
+        tribal: { len: 0.46, sleeve: 'bare', hem: 'jagged', collar: 'fur', flow: 0.85, hide: 1, trousers: 1, boots: 'boots' },
+        ma: { len: 1.08, sleeve: 'wide', hem: 'jagged', collar: 'fur', flow: 1.25, spikes: 1, boots: 'boots' },
+        phat: { len: 1, sleeve: 'wide', hem: 'plain', collar: 'cross', flow: 1, beads: 1, kasaya: 1, boots: 'cloth' },
         huvo: { len: 1.05, sleeve: 'wide', hem: 'plain', collar: 'cross', flow: 1.2, gauze: 0.7, void: 1, boots: 'cloth' },
         wraith: { len: 1.18, sleeve: 'gauze', hem: 'jagged', collar: 'cross', flow: 1.5, gauze: 0.8, boots: 'cloth' },
+        brawler: { len: 0.5, sleeve: 'bare', hem: 'plain', collar: 'cross', flow: 0.95, belt: 1, guards: 1, trousers: 1, boots: 'boots' },
         torn: { len: 0.95, sleeve: 'wide', hem: 'jagged', collar: 'cross', flow: 1, boots: 'boots' },
-        giant: { len: 0.5, sleeve: 'bare', hem: 'jagged', collar: 'none', flow: 0.5, hide: 1, bare: 1, trousers: 1, boots: 'cloth' },
-        vault: { len: 0.62, sleeve: 'narrow', hem: 'strips', collar: 'round', flow: 0.4, plates: 1, pauldron: 1, trousers: 1, bronze: 1, guards: 1, boots: 'greaves' }
+        giant: { len: 0.5, sleeve: 'bare', hem: 'jagged', collar: 'none', flow: 0.75, hide: 1, bare: 1, trousers: 1, boots: 'cloth' },
+        vault: { len: 0.62, sleeve: 'narrow', hem: 'strips', collar: 'round', flow: 0.65, plates: 1, pauldron: 1, trousers: 1, bronze: 1, guards: 1, boots: 'greaves' }
     };
     const ELEGANT = { dancer: 1, scholar: 1, court: 1 };
     const HELMS = { guan: 1, crown: 1, hood: 1, veil: 1, phoenix: 1, warhelm: 1, mask: 1 };
@@ -901,7 +902,8 @@ const ActionPainter = (() => {
                 const flow = P.sleeveT * O.flow;
                 const flut = Math.sin(P.wave * TAU * 2 + side) * 0.8 * O.flow;
                 const outX = V.side ? 0 : (Math.sign(V.P(0, 0, side)[0]) || side);
-                const G = V.side ? [-flow * 5 + flut, drop] : [outX * (0.8 + P.lift * 1.6) + flut * 0.5 - V.ca * flow * 2.5, drop + (V.back ? 1 : -1) * flow * 1.2];
+                const bz = breeze(P, O);
+                const G = V.side ? [-flow * 5 + flut - bz * 2.4, drop - bz * 0.6] : [outX * (0.8 + P.lift * 1.6) + flut * 0.5 - V.ca * flow * 2.5 + bz * 2.6, drop + (V.back ? 1 : -1) * flow * 1.2 - bz * 0.5];
                 const b1 = [p.w[0] + nx * 3.3, p.w[1] + ny * 3.3];
                 const b2 = [p.w[0] + G[0] + ux * 1.5, p.w[1] + G[1]];
                 const m = [(p.e[0] + p.w[0]) / 2 + G[0] * 0.55, (p.e[1] + p.w[1]) / 2 + G[1] * 0.62];
@@ -1711,6 +1713,9 @@ const ActionPainter = (() => {
     }
 
     function sashTails(g, L, P, x, y, base, trail, lat = 0) {
+        const bz = breeze(P, L.out);
+        trail += bz * 0.32;
+        if (lat) lat += bz * 0.5;
         strand(g, x, y, 14, 5, base, trail, 0.3, P.wave, 0.95, 0.45, L.sash, { lat });
         strand(g, x + 0.6, y + 0.4, 11, 4, base + 0.08, trail * 0.9, 0.34, P.wave + 0.3, 0.8, 0.4, shade(L.sash, 0.12), { lat: lat * 1.2 });
     }
@@ -1760,6 +1765,11 @@ const ActionPainter = (() => {
     }
 
     /* ---------- áo: lớp trong, lớp ngoài, lớp sa bay ---------- */
+    /* Gió nhẹ thổi thường trực: vạt áo, tay áo, dải đai luôn bay về một phía, kể cả khi đứng yên */
+    function breeze(P, O) {
+        return O.flow * (0.8 + 0.35 * Math.sin(P.wave * TAU * 2 + 0.6) + 0.15 * Math.sin(P.wave * TAU * 3 + 1.9));
+    }
+
     function hemPath(g, O, x0, y0, x1, y1, sag, wave) {
         const mid = (x0 + x1) / 2;
         if (O.hem === 'jagged') {
@@ -1796,7 +1806,8 @@ const ActionPainter = (() => {
         const flut = Math.sin(P.wave * TAU) * 0.9 * O.flow;
         const spread = O.len < 0.7 ? 0.55 : 1;
         const fx = Math.max(F.k[0] + 4.2 * spread, F.a[0] * 0.75 * spread + 4, J.hip[0] + 7.5 * spread, B.k[0] + 4.2) + sw * 0.3;
-        const bx = Math.min(B.k[0] - 4.2 * spread, B.a[0] * 0.75 * spread - 4, J.hip[0] - 8.5 * spread, F.k[0] - 4.2) + sw + (O.hem === 'flare' ? -4 : 0);
+        const bz = breeze(P, O);
+        const bx = Math.min(B.k[0] - 4.2 * spread, B.a[0] * 0.75 * spread - 4, J.hip[0] - 8.5 * spread, F.k[0] - 4.2) + sw + (O.hem === 'flare' ? -4 : 0) - bz * (O.len < 0.7 ? 3.2 : 4.6);
         if (O.gauze) {
             const gz = mix(L.shawl || L.robe, '#ffffff', 0.45);
             for (let k = 0; k < 3; k++) strand(g, lerp(wb[0], wf[0], 0.2 + k * 0.25), wb[1] + 1, (hemY - wb[1]) * (1.05 + k * 0.08), 7, -0.12 - k * 0.06, (0.5 + P.hairT * 0.4) * O.flow, 0.35, P.wave + k * 0.3, 1.6, 2.6, gz, { alpha: 0.28 * O.gauze, lw: 0, seed: k });
@@ -1854,11 +1865,11 @@ const ActionPainter = (() => {
         const full = Math.min(L.fem ? -4.2 : -6, Math.max(J.legF.k[1], J.legB.k[1]) + 14);
         const hemBase = lerp(W[1], full, O.len);
         const flut = Math.sin(P.wave * TAU) * 0.9 * O.flow;
-        const lat = flut + V.ca * P.sway * 0.6 * O.flow;
+        const lat = flut + V.ca * P.sway * 0.6 * O.flow + breeze(P, O) * (O.len < 0.7 ? 2 : 3.4);
         const zF = V.Z(J.legF.k[0], 2.4), zB = V.Z(J.legB.k[0], -2.4);
         const left = V.P(0, 0, 2.4)[0] < 0;
         const turn = V.ca * (V.back ? -1 : 1);
-        const hR = [H[0] + hw * (1 + 0.18 * turn) + lat, hemBase + (left ? zB : zF) * 0.3];
+        const hR = [H[0] + hw * (1 + 0.18 * turn) + lat * 1.25, hemBase + (left ? zB : zF) * 0.3 - breeze(P, O) * 1.1];
         const hL = [H[0] - hw * (1 - 0.18 * turn) + lat, hemBase + (left ? zF : zB) * 0.3];
         const hM = (hR[1] + hL[1]) / 2;
         if (O.gauze) {
@@ -2826,10 +2837,16 @@ const ActionPainter = (() => {
             tg.globalCompositeOperation = 'source-over';
         };
         const d = ACTION_PAINT_RES;
+        /* Nét mực bao quanh thay cho viền sáng dày; màu rim chỉ còn là quầng mờ để nhân vật không chìm vào nền tối */
         if (rim) {
             tint(rim);
-            og.globalAlpha = 0.7;
-            for (const [dx, dy] of [[-1.1, 0], [0, -1.1], [-0.8, -0.8], [0.8, 0], [0, 0.8], [-0.6, 0.6], [0.6, -0.6]]) og.drawImage(tintC, dx * d, dy * d);
+            og.globalAlpha = 0.16;
+            for (const [dx, dy] of RIM_OFFSETS) og.drawImage(tintC, dx * d * 1.8, dy * d * 1.8);
+        }
+        if (L.special !== 'formless') {
+            tint(INK);
+            og.globalAlpha = 0.9;
+            for (const [dx, dy] of RIM_OFFSETS) og.drawImage(tintC, dx * d * 0.75, dy * d * 0.75);
         }
         if (L.special === 'formless') {
             for (const [c2, dx] of [['#7fe8ff', -1.6], ['#ff9ae8', 1.6]]) { tint(c2); og.globalAlpha = 0.35; og.drawImage(tintC, dx * d, 0); }

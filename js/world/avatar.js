@@ -540,6 +540,7 @@ function playerLook() {
         if (boots) look.bootStyle = gearStyleOf(boots);
         if (amulet) look.amuletStyle = gearStyleOf(amulet);
     }
+    if (!armor && typeof pathOutfit === 'function') look.outfit = pathOutfit();
     if (armor?.huVo) look.outfit = 'huvo';
     const ring = (typeof equippedInSlot === 'function') ? equippedInSlot('ring') : null;
     if ([armor, weapon, helm, boots, amulet, ring].some(it => it?.huVo)) {
