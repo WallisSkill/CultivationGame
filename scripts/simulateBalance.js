@@ -8,13 +8,13 @@ const root = path.join(__dirname, '..');
 const ctx = { console, Math, Object, Array, JSON, Number, Infinity, performance, state: { name: 'x' }, log() { } };
 ctx.window = ctx;
 vm.createContext(ctx);
-['js/world/balance.js', 'js/world/atlas.js', 'js/world/storyline.js', 'js/world/storychapters.js', 'js/world/tienarc.js', 'js/world/honghoang.js', 'js/world/storyscenes.js', 'js/world/storylore.js', 'js/world/storylore2.js', 'js/world/storylore3.js', 'js/world/storylore_side1.js', 'js/world/storylore_side2.js', 'js/world/avatar.js', 'js/world/rings.js', 'js/world/voices.js', 'js/world/guides.js', 'js/world/trials.js', 'js/world/congduc.js', 'js/combat/bonus.js', 'js/combat/dmgCalculate.js'].forEach(f => {
+['js/world/balance.js', 'js/world/atlas.js', 'js/world/storyline.js', 'js/world/storychapters.js', 'js/world/tienarc.js', 'js/world/honghoang.js', 'js/world/storyscenes.js', 'js/world/storylore.js', 'js/world/storylore2.js', 'js/world/storylore3.js', 'js/world/storylore_side1.js', 'js/world/storylore_side2.js', 'js/world/avatar.js', 'js/world/rings.js', 'js/world/voices.js', 'js/world/guides.js', 'js/world/trials.js', 'js/world/congduc.js', 'js/combat/bonus.js', 'js/combat/dmgCalculate.js', 'js/action/skills.js', 'js/action/entities.js', 'js/action/arena.js'].forEach(f => {
     vm.runInContext(fs.readFileSync(path.join(root, f), 'utf8').replace(/\bconst (?=[A-Z_]+\b)/g, 'var '), ctx);
 });
 vm.runInContext(`
 var INFO = {
   questAllSteps, RING_TALES, BREAKTHROUGH_TRIALS, STORY_AREA_UNLOCK, NPC_VOICES, RESIDENT_VOICES, ENEMY_RANGE_LINES, ORIGINS, ORIGIN_STORY, ENDINGS, LOCATION_NPCS, FREE_SERVICE_LOCATIONS, LOCATIONS, QUEST_INDEX, MAIN_QUESTS, SIDE_QUESTS, BOSSES, NPCS, WORLD_TIERS, GEAR_SLOT_IDS, LB_GRADE_POWER,
-  refStats, baseStatsFor, makeGearItem, enemyStatsFor, maxLinhBaoGradeForRealm, realmShare, computeDamage, GEAR_SUBS, GEAR_SUB_ROLL, GEAR_QUALITIES, gearSubFloor, GATE_TIERS, GATE_QUESTS, LB_GRADE_UNLOCK_REALM
+  actionTimeToKill, refStats, baseStatsFor, makeGearItem, enemyStatsFor, maxLinhBaoGradeForRealm, realmShare, computeDamage, GEAR_SUBS, GEAR_SUB_ROLL, GEAR_QUALITIES, gearSubFloor, GATE_TIERS, GATE_QUESTS, LB_GRADE_UNLOCK_REALM
 };`, ctx);
 const G = ctx.INFO;
 
@@ -289,6 +289,22 @@ for (let r = 1; r < G.WORLD_TIERS[G.WORLD_TIERS.length - 1].from; r++) {
         const doneUpTo = G.MAIN_QUESTS.findIndex(q => q.unlock === r);
         if (!storyReachable(loc.world, r - 1, doneUpTo).has(t.loc)) fail.push(`độ kiếp ${r}: ${t.loc} còn khóa theo cốt truyện`);
     }
+}
+
+/* ---- trận đánh mới: build mạnh không một đòn chết quái, build thường vẫn hạ được boss ---- */
+for (let r = 0; r < 32; r += 3) {
+    const s = 2;
+    const build = (q, rank, extra) => {
+        const b = G.baseStatsFor(r, s, rank);
+        const atk = G.GEAR_SLOT_IDS.reduce((sum, k) => sum + G.makeGearItem(r, k, q).atk, b.power);
+        return { atk: atk * extra, realmIndex: r, realmStage: s, elements: ['Kim'], rootRank: rank, skills: [{ power: 2.2, cooldown: 6 }, { power: 1.6, cooldown: 4 }] };
+    };
+    const foe = tier => { const e = G.enemyStatsFor(r, s, tier, 1); return { maxHp: e.maxHp, def: e.def, realmIndex: r, realmStage: s, elements: ['Kim'], tier }; };
+    const strong = build(G.GEAR_QUALITIES.length - 1, 5, 1.6), avg = build(2, 3, 1);
+    const sn = G.actionTimeToKill(strong, foe('Thường')), sb = G.actionTimeToKill(strong, foe('Boss')), ab = G.actionTimeToKill(avg, foe('Boss'));
+    if (sn.basicHits < 3) fail.push(`trận mới cảnh ${r}: build mạnh hạ quái thường trong ${sn.basicHits} đòn`);
+    if (sb.seconds < 15) fail.push(`trận mới cảnh ${r}: build mạnh hạ boss trong ${sb.seconds.toFixed(0)}s`);
+    if (ab.seconds > 150) fail.push(`trận mới cảnh ${r}: build thường hạ boss mất ${ab.seconds.toFixed(0)}s`);
 }
 
 if (fail.length) {

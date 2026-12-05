@@ -566,6 +566,7 @@ function carriedTravel(id, seconds, carrier) {
 }
 
 function travelTo(id) {
+    if (typeof actionTravelTo === 'function') return actionTravelTo(id);
     if (!requireFree()) return;
     if (id === state.location) return;
     if (!huVoMayGo(id)) { showToast('Đệ tử của Chủ chỉ rời Hư Vô Cung khi được giao việc tại nơi đó.', 'warn'); return; }
@@ -808,7 +809,7 @@ function renderMapDestination() {
             <div class="small">🔒 ${(state.realmIndex || 0) < loc.minR ? `Cần đạt ${REALMS[loc.minR]} mới có thể đặt chân tới.` : storyAreaLockText(loc.id)}</div></div></div>`;
     }
     const teleport = canTeleport(mapSelected)
-        ? `<button class="primary" onclick="teleportTo('${loc.id}')">⚡ Dịch chuyển</button>`
+        ? '<span class="small">🌀 Dịch chuyển tại Đài Dịch Chuyển</span>'
         : '';
     const blocked = teleportBlockReason(mapSelected);
     const carryRoute = findPath(state.location, mapSelected, true);
@@ -818,7 +819,7 @@ function renderMapDestination() {
         <div><b>${loc.icon} ${loc.name}</b> <span class="small">linh khí x${loc.qi.toFixed(2)} · ${REALMS[loc.minR]} trở lên</span>
         <div class="small">${loc.desc}</div>${intelLine(loc)}${blocked ? `<div class="small">🔒 ${blocked}</div>` : ''}${carryHint}</div>
         <div class="map-dest-actions">${teleport}${carry}
-        ${route ? `<button onclick="travelTo('${loc.id}')">Đi (${formatRealDuration(route.seconds)})</button>` : '<span class="small">Chưa có đường</span>'}</div>
+        ${route ? `<button onclick="travelTo('${loc.id}')">🧭 Chỉ đường</button>` : '<span class="small">Chưa có đường</span>'}</div>
     </div>`;
 }
 
@@ -840,6 +841,7 @@ function huntSeconds() {
 }
 
 function startHunt() {
+    if (typeof actionZonesHuntNearest === 'function') return actionZonesHuntNearest();
     if (!requireFree()) return;
     if (!(currentLocation().enemies || []).length) return;
     const pack = Math.max(state.huntPackMin || 1, rollPackSize());

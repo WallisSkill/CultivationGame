@@ -42,9 +42,13 @@ function sceneSpots(loc) {
     const add = (icon, label, action, available = true, id = null) => { if (available) spots.push({ icon, label, action, id }); };
     const huntable = (loc.enemies || []).length > 0;
     add(loc.seat ? '🪑' : '🧘', state.autoTrain ? 'Đứng dậy' : loc.seat ? `Ngồi ${loc.seat}` : 'Ngồi bế quan', () => toggleMeditate(), true, 'meditate');
-    if (loc.seatOnly) return huVoHallSpots(spots[0]);
+    if (loc.seatOnly) {
+        const hall = huVoHallSpots(spots[0]);
+        if (typeof actionTravelSceneSpots === 'function') hall.push(...actionTravelSceneSpots(loc));
+        return hall;
+    }
     add('🏆', 'Thiên Kiêu Bảng', () => openTianjiaoBoard());
-    add('🗡️', 'Săn quái', () => startHunt(), huntable);
+    add('🗡️', 'Tìm quái', () => startHunt(), huntable);
     add('🧭', 'Thám hiểm', () => startExplore());
     add('🏪', 'Cửa hàng', () => openServiceShop(), hasService('shop'));
     add('🔨', forgeGradeOf(loc).name, () => openForge(), hasService('forge'));
@@ -75,7 +79,8 @@ function sceneSpots(loc) {
         spot.y = SCENE_H / 2 + 40 + Math.sin(angle) * radiusY * ring;
     });
     if (loc.seat) Object.assign(spots[0], sceneSeatSpot());
-    spots.push({ icon: '🚪', label: 'Ra bản đồ', action: () => setWorldView('map'), x: SCENE_W / 2, y: SCENE_H - 60 });
+    if (typeof actionTravelSceneSpots === 'function') spots.push(...actionTravelSceneSpots(loc));
+    spots.push({ icon: '🚪', label: 'Lên đường', action: () => (typeof actionTravelOpen === 'function' ? actionTravelOpen() : setWorldView('map')), x: SCENE_W / 2, y: SCENE_H - 60 });
     return spots;
 }
 
@@ -185,6 +190,7 @@ function sceneNearest() {
 
 function sceneInteract() {
     if (window._battleActive) return;
+    if (!sceneState.nearest && typeof actionZonesInteract === 'function' && actionZonesInteract()) return;
     sceneState.nearest?.action();
 }
 
@@ -387,7 +393,8 @@ function sceneDrawKey(now) {
     const others = playersHere().map(p => `${Math.round(p.x)},${Math.round(p.y)}`).join(';');
     const step = currentLocation().seat ? SEAT_DRAW_MS : 1000;
     const trial = trialActive() ? Math.floor(now / SCENE_DRAW_MS) : '';
-    return [Math.round(s.x), Math.round(s.y), s.nearest?.label, s.locId, state.autoTrain, state.activity?.label, Math.floor(now / step), others, trial].join('|');
+    const zones = typeof actionZonesDrawKey === 'function' ? actionZonesDrawKey(now) : '';
+    return [Math.round(s.x), Math.round(s.y), s.nearest?.label, s.locId, state.autoTrain, state.activity?.label, Math.floor(now / step), others, trial, zones].join('|');
 }
 
 function drawScene() {
@@ -403,6 +410,7 @@ function drawScene() {
     ctx.drawImage(sceneBackground(pal), 0, 0);
     if (s.nearest?.npc) drawNpcHighlight(ctx, s.nearest);
     else if (s.nearest) drawSpot(ctx, s.nearest, pal, true);
+    if (typeof actionZonesDrawGround === 'function') actionZonesDrawGround(ctx, performance.now());
 
     const units = playersHere().filter(p => p.x != null).map(p => {
         const look = p.look || defaultLook();
@@ -440,6 +448,7 @@ function drawScene() {
             ctx.fillText('🧘', s.x + 34, s.y - 34);
         }
     } });
+    if (typeof actionZonesUnits === 'function') units.push(...actionZonesUnits(ctx, performance.now()));
     units.sort((a, b) => a.y - b.y).forEach(u => u.draw());
     ctx.restore();
 
@@ -472,6 +481,7 @@ function sceneFrame(now) {
     const dt = Math.min(SCENE_MAX_DT, (now - s.lastFrame) / 1000 || 0);
     s.lastFrame = now;
     sceneMove(dt);
+    if (typeof actionZonesUpdate === 'function') actionZonesUpdate(dt);
     playersHere().forEach(p => {
         if (p.tx == null) return;
         p.x += (p.tx - p.x) * Math.min(1, dt * 8);

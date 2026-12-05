@@ -1434,6 +1434,7 @@ function lbFire(battle, source, slot) {
 function runBoardBattle() {
     if (!state.currentEnemy) { log('Không có kẻ thù để giao chiến.'); return; }
     if (state.currentEnemy.isPvP) { if (typeof pvpAttackOrLocal === 'function') pvpAttackOrLocal(); return; }
+    if (typeof actionBattleFromEnemy === 'function' && actionBattleFromEnemy(state.currentEnemy) !== false) return;
     if (window.__boardBattle && window.__boardBattle.running) return;
 
     ensureBoardState();
@@ -1697,6 +1698,7 @@ function pvpStopBoard() {
 }
 
 function forfeitBoardBattle() {
+    if (typeof ActionArena !== 'undefined' && ActionArena.running) ActionArena.forfeit();
     const battle = window.__boardBattle;
     if (battle && battle.running) {
         battle.running = false;

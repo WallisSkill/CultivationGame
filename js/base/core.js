@@ -868,6 +868,7 @@ window.updateAutoFightLoop = updateAutoFightLoop;
 let _renderAllQueued = false;
 function renderAllImmediate() {
     if (typeof ensureBoardState === 'function') ensureBoardState();
+    if (typeof ensureActionSkills === 'function') ensureActionSkills();
     renderTopStats();
     renderInventory();
     renderShop();
@@ -1959,6 +1960,7 @@ function loadProgress(isBoot = false) {
     state.lastXpGain = state.lastXpGain || 0;
     window._battleActive = false;
     if (typeof ensureBoardState === 'function') ensureBoardState();
+    if (typeof ensureActionSkills === 'function') ensureActionSkills();
 
     const savedId = localStorage.getItem('tt_profileId');
     if (savedId) state.profileId = savedId;

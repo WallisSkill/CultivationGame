@@ -1,0 +1,440 @@
+/* ===========================================================
+   HÌNH NHÂN VẬT CHO CHIẾN ĐẤU — dựng ảnh SVG nhân vật/quái ra canvas một lần,
+   cắt khúc làm bước đi, bóng màu cho tàn ảnh và chớp trắng khi trúng đòn.
+   Nét thủy mặc: bóng loang mực, màu trầm, hào quang mờ.
+=========================================================== */
+const ACTION_SPRITE_W = 52;
+const ACTION_SPRITE_H = 70;
+const ACTION_SPRITE_RES = 3;
+const ACTION_TINT_CAP = 240;
+const ACTION_TRAVEL_TRAIL_MS = 650;
+
+const ActionSprites = (() => {
+    const TAU = Math.PI * 2;
+    const images = new Map();
+    const rasters = new Map();
+    const tints = new Map();
+    const glows = new Map();
+    const rgbCache = new Map();
+    const unitMemo = new WeakMap();
+    const monsterMemo = new WeakMap();
+    const traveler = { trail: [], lastX: null, lastY: null, lastT: 0, moveAt: -1e9, dirX: 1, dirY: 0 };
+    const BASE_FACING = { beast: -1 };
+
+    function rgb(hex) {
+        let c = rgbCache.get(hex);
+        if (c) return c;
+        let h = String(hex || '#ffffff').replace('#', '');
+        if (h.length === 3) h = h.split('').map(x => x + x).join('');
+        const n = parseInt(h.slice(0, 6), 16);
+        c = isNaN(n) ? [255, 255, 255] : [(n >> 16) & 255, (n >> 8) & 255, n & 255];
+        rgbCache.set(hex, c);
+        return c;
+    }
+
+    function rgba(hex, a) {
+        if (typeof hex !== 'string' || hex[0] !== '#') return hex;
+        const c = rgb(hex);
+        return `rgba(${c[0]},${c[1]},${c[2]},${a < 0 ? 0 : a > 1 ? 1 : a})`;
+    }
+
+    function mix(a, b, t) {
+        const x = rgb(a), y = rgb(b);
+        const m = i => Math.round(x[i] + (y[i] - x[i]) * t);
+        return '#' + ((1 << 24) + (m(0) << 16) + (m(1) << 8) + m(2)).toString(16).slice(1);
+    }
+
+    function glowCanvas(color) {
+        let c = glows.get(color);
+        if (c) return c;
+        c = document.createElement('canvas');
+        c.width = c.height = 128;
+        const g = c.getContext('2d');
+        const grad = g.createRadialGradient(64, 64, 0, 64, 64, 64);
+        grad.addColorStop(0, rgba(color, 1));
+        grad.addColorStop(0.22, rgba(color, 0.62));
+        grad.addColorStop(0.55, rgba(color, 0.18));
+        grad.addColorStop(1, rgba(color, 0));
+        g.fillStyle = grad;
+        g.fillRect(0, 0, 128, 128);
+        glows.set(color, c);
+        return c;
+    }
+
+    function glow(g, x, y, r, color, alpha = 1) {
+        if (!(r > 0) || alpha <= 0) return;
+        const prev = g.globalAlpha;
+        g.globalAlpha = prev * Math.min(1, alpha);
+        g.drawImage(glowCanvas(color), x - r, y - r, r * 2, r * 2);
+        g.globalAlpha = prev;
+    }
+
+    function inkBlot(g, x, y, rx, ry, color, alpha) {
+        const prev = g.globalAlpha;
+        g.globalAlpha = prev * alpha;
+        g.drawImage(glowCanvas(color), x - rx, y - ry, rx * 2, ry * 2);
+        g.globalAlpha = prev;
+    }
+
+    function svgImage(key, build) {
+        let image = images.get(key);
+        if (!image) {
+            image = new Image();
+            try { image.src = 'data:image/svg+xml,' + encodeURIComponent(build()); } catch (err) { image.failed = true; }
+            images.set(key, image);
+        }
+        return image;
+    }
+
+    function raster(key, image) {
+        let c = rasters.get(key);
+        if (c) return c;
+        if (!image || image.failed || !image.complete || !image.naturalWidth) return null;
+        c = document.createElement('canvas');
+        c.width = ACTION_SPRITE_W * ACTION_SPRITE_RES;
+        c.height = ACTION_SPRITE_H * ACTION_SPRITE_RES;
+        c.getContext('2d').drawImage(image, 0, 0, c.width, c.height);
+        rasters.set(key, c);
+        return c;
+    }
+
+    function tinted(canvas, color, key) {
+        if (!canvas) return null;
+        const id = (key || canvas.dataset?.key || '') + '|' + color;
+        let c = tints.get(id);
+        if (c && c.src === canvas) return c.canvas;
+        if (tints.size > ACTION_TINT_CAP) tints.clear();
+        const out = document.createElement('canvas');
+        out.width = canvas.width;
+        out.height = canvas.height;
+        const g = out.getContext('2d');
+        g.drawImage(canvas, 0, 0);
+        g.globalCompositeOperation = 'source-in';
+        g.fillStyle = color;
+        g.fillRect(0, 0, out.width, out.height);
+        tints.set(id, { src: canvas, canvas: out });
+        return out;
+    }
+
+    function sourceOf(unit) {
+        return unit.src || unit.enemy || unit.unit || unit.data || unit.source || unit;
+    }
+
+    function isPlayerUnit(unit) {
+        return unit.side === 'player' || unit.isPlayer === true;
+    }
+
+    function lookKeyFor(unit) {
+        if (isPlayerUnit(unit)) {
+            const look = typeof playerLook === 'function' ? playerLook() : null;
+            if (!look) return { key: 'fallback:player', build: null, kind: 'human' };
+            const key = 'me:' + JSON.stringify(look);
+            return { key, kind: 'human', build: () => humanoidSvg(look, { title: (typeof state !== 'undefined' && state.name) || 'Tu sĩ' }) };
+        }
+        const src = sourceOf(unit);
+        const look = unit.look || src.look;
+        const kind = unit.kind || src.kind || 'human';
+        const realm = src.realmIndex ?? unit.realm ?? 0;
+        if (look && typeof humanoidSvg === 'function') {
+            const full = { ringRealm: src.shownRealm ?? realm, ringStage: src.realmStage ?? unit.stage ?? 0, ...look };
+            return { key: 'look:' + JSON.stringify(full), kind: 'human', build: () => humanoidSvg(full, { title: src.name || '' }) };
+        }
+        if (typeof MONSTER_DRAW !== 'undefined' && MONSTER_DRAW[kind] && typeof monsterSvg === 'function') {
+            const tier = typeof worldTierOfRealm === 'function' ? worldTierOfRealm(realm).id : realm;
+            return { key: `m:${kind}:${tier}`, kind, build: () => monsterSvg(kind, realm, src.name || '') };
+        }
+        if (typeof enemyAvatarSvg === 'function') {
+            const tier = typeof worldTierOfRealm === 'function' ? worldTierOfRealm(realm).id : realm;
+            return { key: `e:${kind}:${tier}`, kind, build: () => enemyAvatarSvg({ ...src, look: null, kind: null, realmIndex: realm }) };
+        }
+        return { key: 'fallback:' + kind, kind, build: null };
+    }
+
+    /* Ảnh của một đơn vị: giữ theo đối tượng, người chơi làm mới mỗi 2 giây vì đồ mặc có thể đổi */
+    function spriteFor(unit, now = performance.now()) {
+        let m = unitMemo.get(unit);
+        if (!m || (isPlayerUnit(unit) && now - m.at > 2000)) {
+            const info = lookKeyFor(unit);
+            if (!m || m.key !== info.key) m = { key: info.key, kind: info.kind, image: info.build ? svgImage(info.key, info.build) : null, at: now };
+            m.at = now;
+            unitMemo.set(unit, m);
+        }
+        const canvas = raster(m.key, m.image);
+        return { key: m.key, kind: m.kind, canvas, base: BASE_FACING[m.kind] || 1 };
+    }
+
+    function shadow(g, x, y, rx, ry, alpha = 0.32) {
+        inkBlot(g, x, y, rx * 1.25, ry * 1.4, '#05080a', alpha * 1.6);
+    }
+
+    function fallbackBody(g, w, h, color) {
+        const grad = g.createLinearGradient(0, -h, 0, 0);
+        grad.addColorStop(0, rgba(color, 0.95));
+        grad.addColorStop(1, rgba(mix(color, '#000000', 0.5), 0.95));
+        g.fillStyle = grad;
+        g.beginPath();
+        g.moveTo(0, -h * 0.92);
+        g.quadraticCurveTo(w * 0.42, -h * 0.6, w * 0.34, -4);
+        g.lineTo(-w * 0.34, -4);
+        g.quadraticCurveTo(-w * 0.42, -h * 0.6, 0, -h * 0.92);
+        g.fill();
+        g.fillStyle = '#e9dcc6';
+        g.beginPath();
+        g.arc(0, -h * 0.78, w * 0.15, 0, TAU);
+        g.fill();
+    }
+
+    /* Vẽ hình đứng ở chân (x, y). legs: pha bước đi, cắt vạt áo làm hai bên so le */
+    function drawSprite(g, canvas, x, y, o = {}) {
+        const w = o.w || ACTION_SPRITE_W, h = o.h || ACTION_SPRITE_H;
+        g.save();
+        g.translate(x + (o.ox || 0), y - (o.lift || 0));
+        if (o.rot) {
+            g.translate(0, -h * 0.45);
+            g.rotate(o.rot);
+            g.translate(0, h * 0.45);
+        }
+        g.scale((o.flip ? -1 : 1) * (o.sx || 1), o.sy || 1);
+        if (o.alpha != null) g.globalAlpha *= Math.max(0, Math.min(1, o.alpha));
+        const top = -h + 6;
+        if (!canvas) fallbackBody(g, w, h, o.color || '#6f7f86');
+        else if (o.legs != null) {
+            const cw = canvas.width, ch = canvas.height, cut = 0.8;
+            const s = Math.sin(o.legs), c = Math.cos(o.legs);
+            const amp = o.legAmp ?? 3;
+            g.drawImage(canvas, 0, 0, cw, ch * cut, -w / 2, top, w, h * cut + 0.5);
+            const ly = top + h * cut;
+            g.drawImage(canvas, 0, ch * cut, cw / 2, ch * (1 - cut), -w / 2 + c * amp * 0.6, ly - Math.max(0, s) * amp, w / 2, h * (1 - cut));
+            g.drawImage(canvas, cw / 2, ch * cut, cw / 2, ch * (1 - cut), c * -amp * 0.6, ly - Math.max(0, -s) * amp, w / 2, h * (1 - cut));
+        } else g.drawImage(canvas, -w / 2, top, w, h);
+        g.restore();
+    }
+
+    /* Tan biến: cắt thành dải ngang, mỗi dải trôi lệch và nhạt dần như mực loang trong nước */
+    function drawDissolve(g, canvas, x, y, o, p, seed) {
+        if (!canvas) return drawSprite(g, canvas, x, y, { ...o, alpha: 1 - p });
+        const w = o.w || ACTION_SPRITE_W, h = o.h || ACTION_SPRITE_H;
+        const rows = 12, cw = canvas.width, ch = canvas.height;
+        g.save();
+        g.translate(x, y);
+        g.scale(o.flip ? -1 : 1, 1);
+        const top = -h + 6;
+        for (let i = 0; i < rows; i++) {
+            const part = i / rows;
+            const a = Math.max(0, Math.min(1, 1 - p * 1.7 + (part - 0.5) * 0.8));
+            if (a <= 0) continue;
+            const dx = Math.sin(i * 7.31 + seed) * p * 18;
+            const dy = -p * 26 * (1 - part);
+            g.globalAlpha = a;
+            g.drawImage(canvas, 0, ch * part, cw, ch / rows, -w / 2 + dx, top + h * part + dy, w, h / rows + 0.6);
+        }
+        g.restore();
+    }
+
+    function facingAngle(f) {
+        if (typeof f !== 'number' || isNaN(f)) return 0;
+        if (f === 1) return 0;
+        if (f === -1) return Math.PI;
+        return f;
+    }
+
+    function facingDir(f) {
+        return Math.cos(facingAngle(f)) < -0.05 ? -1 : 1;
+    }
+
+    function swordShape(g, len, width, color, edge) {
+        const grad = g.createLinearGradient(0, -width, 0, width);
+        grad.addColorStop(0, mix(color, '#ffffff', 0.7));
+        grad.addColorStop(0.5, color);
+        grad.addColorStop(1, mix(color, '#000000', 0.45));
+        g.fillStyle = grad;
+        g.beginPath();
+        g.moveTo(len * 0.5, 0);
+        g.lineTo(len * 0.3, -width);
+        g.lineTo(-len * 0.3, -width);
+        g.lineTo(-len * 0.3, width);
+        g.lineTo(len * 0.3, width);
+        g.closePath();
+        g.fill();
+        g.strokeStyle = edge || rgba('#ffffff', 0.6);
+        g.lineWidth = 0.8;
+        g.beginPath();
+        g.moveTo(len * 0.5, 0);
+        g.lineTo(-len * 0.3, 0);
+        g.stroke();
+        g.fillStyle = '#c9a046';
+        g.fillRect(-len * 0.34, -width * 2.2, len * 0.05, width * 4.4);
+        g.fillStyle = '#3a2a1e';
+        g.fillRect(-len * 0.5, -width * 0.7, len * 0.17, width * 1.4);
+    }
+
+    function realmAura() {
+        const realm = (typeof state !== 'undefined' && state.realmIndex) || 0;
+        return (typeof realmAuraColor === 'function' && realmAuraColor(realm)) || '#9fd3ff';
+    }
+
+    function trackTraveler(x, y, now) {
+        const t = traveler;
+        if (t.lastX != null) {
+            const dx = x - t.lastX, dy = y - t.lastY, d = Math.hypot(dx, dy);
+            if (d > 0.4) {
+                t.moveAt = now;
+                t.dirX = t.dirX * 0.7 + (dx / d) * 0.3;
+                t.dirY = t.dirY * 0.7 + (dy / d) * 0.3;
+            }
+            if (d > 3 || now - t.lastT > 60) {
+                t.trail.push({ x, y, t: now });
+                t.lastT = now;
+            }
+        }
+        t.lastX = x;
+        t.lastY = y;
+        while (t.trail.length && now - t.trail[0].t > ACTION_TRAVEL_TRAIL_MS) t.trail.shift();
+        if (t.trail.length > 40) t.trail.shift();
+        return now - t.moveAt < 140;
+    }
+
+    function windLines(g, x, y, dirX, dirY, now, strength, color) {
+        const len = Math.hypot(dirX, dirY) || 1;
+        const bx = -dirX / len, by = -dirY / len;
+        const px = -by, py = bx;
+        g.strokeStyle = rgba(color, 0.5 * strength);
+        g.lineWidth = 1.2;
+        g.lineCap = 'round';
+        for (let i = 0; i < 6; i++) {
+            const phase = ((now / 380 + i * 0.37) % 1);
+            const off = (i - 2.5) * 7;
+            const sx = x + px * off + bx * (14 + phase * 48);
+            const sy = y + py * off + by * (14 + phase * 48);
+            const l = 14 + (i % 3) * 6;
+            g.globalAlpha = (1 - phase) * strength;
+            g.beginPath();
+            g.moveTo(sx, sy);
+            g.lineTo(sx + bx * l, sy + by * l);
+            g.stroke();
+        }
+        g.globalAlpha = 1;
+    }
+
+    /* Nhân vật đi trên bản đồ lớn: đi bộ, ngự kiếm, hay tự bay */
+    function drawTraveler(g, x, y, mode, facing, now = performance.now()) {
+        const sprite = spriteFor({ side: 'player' }, now);
+        const moving = trackTraveler(x, y, now);
+        const t = traveler;
+        let dir = facing == null ? (t.dirX < -0.1 ? -1 : 1) : facingDir(facing);
+        const flip = dir * sprite.base < 0;
+        g.save();
+        if (mode === 'sword') {
+            const lift = 16 + Math.sin(now / 420) * 3;
+            shadow(g, x, y + 2, 16, 5, 0.18);
+            const tr = t.trail;
+            g.globalCompositeOperation = 'lighter';
+            for (let i = 1; i < tr.length; i++) {
+                const a = i / tr.length;
+                g.strokeStyle = rgba('#9fdcff', a * 0.35);
+                g.lineWidth = 6 * a;
+                g.beginPath();
+                g.moveTo(tr[i - 1].x, tr[i - 1].y - lift + 3);
+                g.lineTo(tr[i].x, tr[i].y - lift + 3);
+                g.stroke();
+            }
+            glow(g, x, y - lift + 3, 34, '#7fd4ff', 0.55 + Math.sin(now / 160) * 0.1);
+            g.globalCompositeOperation = 'source-over';
+            if (moving) windLines(g, x, y - lift, t.dirX, t.dirY, now, 1, '#e8f6ff');
+            g.save();
+            g.translate(x, y - lift + 3);
+            g.scale(dir, 0.55);
+            swordShape(g, 70, 3.4, '#bcd8ee');
+            g.restore();
+            drawSprite(g, sprite.canvas, x, y - lift, { flip, rot: moving ? dir * 0.06 : 0 });
+        } else if (mode === 'fly') {
+            const lift = 26 + Math.sin(now / 520) * 4;
+            const aura = realmAura();
+            shadow(g, x, y + 2, 14, 4, 0.14);
+            const tr = t.trail;
+            g.globalCompositeOperation = 'lighter';
+            for (let i = 0; i < tr.length; i++) {
+                const a = (i + 1) / tr.length;
+                const age = (now - tr[i].t) / ACTION_TRAVEL_TRAIL_MS;
+                glow(g, tr[i].x + Math.sin(i * 1.7 + now / 200) * 3 * age, tr[i].y - lift - 26, 22 * a + 6, aura, 0.22 * a);
+                if (i % 3 === 0) glow(g, tr[i].x + Math.sin(i * 3.1) * 12 * age, tr[i].y - lift - 30 - age * 20, 4, '#ffffff', 0.6 * (1 - age));
+            }
+            glow(g, x, y - lift - 28, 46, aura, 0.35 + Math.sin(now / 300) * 0.08);
+            g.strokeStyle = rgba(aura, 0.55);
+            g.lineWidth = 1.5;
+            g.beginPath();
+            g.ellipse(x, y - lift + 2, 20 + Math.sin(now / 240) * 2, 6, 0, 0, TAU);
+            g.stroke();
+            g.globalCompositeOperation = 'source-over';
+            if (moving) windLines(g, x, y - lift - 20, t.dirX, t.dirY, now, 0.7, aura);
+            drawSprite(g, sprite.canvas, x, y - lift, { flip, rot: moving ? dir * 0.13 : Math.sin(now / 700) * 0.03 });
+        } else {
+            shadow(g, x, y, 17, 6);
+            const phase = now / 105;
+            const bob = moving ? Math.abs(Math.sin(phase)) * 2 : Math.sin(now / 600) * 0.6;
+            drawSprite(g, sprite.canvas, x, y - bob, { flip, legs: moving ? phase : null, rot: moving ? Math.sin(phase) * 0.03 : 0, sy: moving ? 1 : 1 + Math.sin(now / 600) * 0.012 });
+        }
+        g.restore();
+    }
+
+    const TIER_COLORS = { 'Thường': '#d8d8d0', 'Tinh anh': '#8fd0ff', 'Thống lĩnh': '#ffb84d' };
+
+    /* Quái đi lang thang trong vùng săn trên bản đồ cảnh */
+    function drawMonster(g, enemy, x, y, now = performance.now()) {
+        let m = monsterMemo.get(enemy);
+        if (!m) { m = { x, y, moveAt: -1e9, dir: Math.random() < 0.5 ? -1 : 1, seed: Math.random() * 100 }; monsterMemo.set(enemy, m); }
+        const dx = x - m.x, dy = y - m.y;
+        if (Math.hypot(dx, dy) > 0.3) {
+            m.moveAt = now;
+            if (Math.abs(dx) > 0.2) m.dir = dx < 0 ? -1 : 1;
+        }
+        m.x = x;
+        m.y = y;
+        const moving = now - m.moveAt < 160;
+        const sprite = spriteFor(enemy, now);
+        const boss = !!(enemy.bossId || enemy.boss || enemy.isBoss);
+        const scale = boss ? 1.35 : enemy.tier === 'Thống lĩnh' ? 1.2 : enemy.tier === 'Tinh anh' ? 1.08 : 1;
+        const dir = enemy.facing != null ? facingDir(enemy.facing) : m.dir;
+        const w = ACTION_SPRITE_W * scale, h = ACTION_SPRITE_H * scale;
+        if (boss || enemy.tier === 'Thống lĩnh') {
+            const col = boss ? '#c8e6ff' : '#ffcf8a';
+            g.save();
+            g.globalCompositeOperation = 'lighter';
+            glow(g, x, y - h * 0.4, w * 1.1, col, 0.28 + Math.sin(now / 380 + m.seed) * 0.08);
+            g.restore();
+        }
+        shadow(g, x, y, 17 * scale, 6 * scale);
+        const phase = now / 120 + m.seed;
+        const bob = moving ? Math.abs(Math.sin(phase)) * 2 : Math.sin(now / 700 + m.seed) * 0.8;
+        const opts = { w, h, flip: dir * sprite.base < 0, legs: moving ? phase : null };
+        if (sprite.canvas) {
+            const rim = tinted(sprite.canvas, '#f0c9b4', sprite.key);
+            for (const [dx, dy] of [[-1.6, 0], [1.6, 0], [0, -1.6], [0, 1.6]]) drawSprite(g, rim, x + dx, y - bob + dy, { ...opts, alpha: 0.8 });
+        }
+        drawSprite(g, sprite.canvas, x, y - bob, opts);
+        if (enemy.name) {
+            g.font = `bold ${12 + (boss ? 2 : 0)}px 'Noto Serif', "Times New Roman", serif`;
+            g.textAlign = 'center';
+            g.lineWidth = 3;
+            g.strokeStyle = 'rgba(8,10,12,.85)';
+            g.strokeText(enemy.name, x, y - h - 2);
+            g.fillStyle = boss ? '#ff8a7a' : TIER_COLORS[enemy.tier] || '#d8d8d0';
+            g.fillText(enemy.name, x, y - h - 2);
+            if (enemy.realmIndex != null && typeof REALMS !== 'undefined' && typeof STAGES !== 'undefined') {
+                const mine = typeof state !== 'undefined' ? (state.realmIndex || 0) * 4 + (state.realmStage || 0) : 0;
+                const theirs = enemy.realmIndex * 4 + (enemy.realmStage || 0);
+                const rank = `${REALMS[enemy.realmIndex]} ${STAGES[enemy.realmStage || 0] || ''}`.trim();
+                g.font = `11px 'Noto Serif', "Times New Roman", serif`;
+                g.strokeText(rank, x, y - h + 11);
+                g.fillStyle = theirs > mine + 1 ? '#ff7a6a' : theirs > mine ? '#f2c87a' : '#bfe0c8';
+                g.fillText(rank, x, y - h + 11);
+            }
+        }
+    }
+
+    return {
+        rgb, rgba, mix, glow, glowCanvas, inkBlot, spriteFor, tinted, drawSprite, drawDissolve, shadow,
+        facingAngle, facingDir, swordShape, drawTraveler, drawMonster, sourceOf, isPlayerUnit,
+        clear() { rasters.clear(); tints.clear(); }
+    };
+})();
