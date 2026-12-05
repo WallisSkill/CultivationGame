@@ -1,14 +1,14 @@
 /* ===========================
     NGÔI HƯ VÔ — sau khi thắng phân thân của Hư Vô Chi Chủ.
     - Phải thắng lần lượt các đệ tử, đánh với chỉ số lúc họ nhập môn. Thua một người, hoặc đầu hàng trước khi thắng hết: Sơ Kỳ.
-    - Thắng hết rồi đầu hàng: Hậu Kỳ. Khiêu chiến Chủ mà thua: Trung Kỳ.
-    - Khiêu chiến là PvP thật với Chủ đang online, tối đa HU_VO_MAX_DUELS lần thua.
+    - Thua phân thân HU_VO_CLONE_TRIES lần: Sơ Kỳ. Thắng hết rồi đầu hàng, hoặc khiêu chiến Chủ mà thua: Hậu Kỳ.
+    - Khiêu chiến là PvP thật với Chủ đang online, chỉ HU_VO_MAX_DUELS lần.
     - Đệ tử mất tên, ở Hư Vô Cung, chỉ rời đi khi được giao việc. Bậc trên sai bậc dưới.
     - Tối đa HU_VO_SEATS ghế đệ tử. Hết ghế, người thắng đệ tử đẩy họ xuống Chung Nguyên viên mãn để thế chỗ; họ giữ đồ và chờ thách đấu lại.
     - Việc hiện cho mọi người, người nhận đầu tiên hoặc người được chỉ định. Chủ xóa được mọi việc đã giao.
     - Máy chủ giữ đệ tử, lệnh và cơ duyên; bên thắng báo kết quả, bên rời mạng tính là thua.
 =========================== */
-const HU_VO_MAX_DUELS = 5;
+const HU_VO_MAX_DUELS = 1;
 const HU_VO_CLONE_SHARE = 0.2;
 const HU_VO_CLONE_CAP = 0.6;
 const HU_VO_CLONE_TRIES = 5;
@@ -114,7 +114,7 @@ function acceptHuVoDefeat() {
 
 function huVoSurrenderStage() {
     if (huVoNextDisciple()) return 0;
-    return state.huVoDuels ? 1 : 2;
+    return 2;
 }
 
 function huVoNextDisciple() {
@@ -167,7 +167,7 @@ function finishHuVoDuel(msg) {
     if (won) return;
     state.huVoDuels = msg.tries;
     log(`💀 Khiêu chiến thất bại, đã thua ${state.huVoDuels}/${HU_VO_MAX_DUELS} lần.`);
-    if (state.huVoChoice && state.huVoDuels >= HU_VO_MAX_DUELS) becomeHuVoDisciple(1);
+    if (state.huVoChoice && state.huVoDuels >= HU_VO_MAX_DUELS) becomeHuVoDisciple(2);
     renderAll();
 }
 
@@ -365,7 +365,7 @@ function huVoPanelHTML() {
         }
         const left = HU_VO_MAX_DUELS - (state.huVoDuels || 0);
         return `<div class="quest-card main"><div class="small">Ngôi Hư Vô</div><b>${sectEscape(huVoHolder().name)} đang đợi ngươi chọn</b>
-            <div class="small">Khiêu chiến là PvP thật, Chủ phải online. Còn ${left}/${HU_VO_MAX_DUELS} lần, thua hết thành Hư Vô Đạo Giả Trung Kỳ.</div>
+            <div class="small">Khiêu chiến là PvP thật, Chủ phải online. Chỉ được ${left}/${HU_VO_MAX_DUELS} lần, thua là thành Hư Vô Đạo Giả Hậu Kỳ.</div>
             <button class="mini-btn" onclick="challengeHuVo()">⚔️ Khiêu chiến Chủ</button>${surrender}</div>`;
     }
     if (state.huVoDisciple) {

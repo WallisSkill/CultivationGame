@@ -1593,7 +1593,7 @@ function huVoStepEmpty(id) {
 }
 
 /* Thua trận cuối: mọi thứ trở về như trước Đại Kết Cục, nhiệm vụ làm lại từ đầu.
-   Thua phân thân thì chỉ đánh lại phân thân, tới HU_VO_CLONE_TRIES lần mới phải làm lại từ đầu.
+   Thua phân thân thì chỉ đánh lại phân thân; thua đủ HU_VO_CLONE_TRIES lần thì thành đệ tử Sơ Kỳ.
    Save cũ không lưu món đã tách ra thì giữ đồ Hư Vô, chỉ làm lại nhiệm vụ */
 function huVoFallBack(bossId) {
     const rt = state.questActive.find(x => x.id === 'm40');
@@ -1602,9 +1602,19 @@ function huVoFallBack(bossId) {
         state.huVoCloneLosses = (state.huVoCloneLosses || 0) + 1;
         if (state.huVoCloneLosses < HU_VO_CLONE_TRIES) {
             log(`🌀 Thua phân thân ${state.huVoCloneLosses}/${HU_VO_CLONE_TRIES} lần. Chỉ cần đánh lại phân thân, các trận trước vẫn giữ.`);
-            questsOnLocation();
+        } else if (huVoCanSit()) {
+            state.huVoCloneLosses = 0;
+            state.questActive = state.questActive.filter(x => x !== rt);
+            if (!state.questDone.includes('m40')) state.questDone.push('m40');
+            log(`🌀 Thua phân thân đủ ${HU_VO_CLONE_TRIES} lần, con đường tới ngôi Hư Vô khép lại.`);
+            becomeHuVoDisciple(0);
             return;
+        } else {
+            state.huVoCloneLosses = 0;
+            log('🪑 Thua phân thân đủ lần nhưng không còn ghế cho kẻ thua. Luyện thêm rồi đánh lại phân thân.');
         }
+        questsOnLocation();
+        return;
     }
     state.huVoCloneLosses = 0;
     const parts = state.huVoParts || [];
