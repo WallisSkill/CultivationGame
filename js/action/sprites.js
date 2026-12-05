@@ -324,12 +324,12 @@ const ActionSprites = (() => {
     function hasPainter() { return typeof ActionPainter !== 'undefined'; }
     function hasCreature(kind) { return typeof ActionBestiary !== 'undefined' && ActionBestiary.has(kind); }
 
-    function mergedLook(look, ring, stage) {
+    function mergedLook(look, ring, stage, boss = false) {
         let m = lookMerge.get(look);
         if (!m) { m = new Map(); lookMerge.set(look, m); }
-        const k = ring + ':' + stage;
+        const k = ring + ':' + stage + ':' + (boss ? 1 : 0);
         let v = m.get(k);
-        if (!v) { v = { ringRealm: ring, ringStage: stage, ...look }; m.set(k, v); }
+        if (!v) { v = { ringRealm: ring, ringStage: stage, ...look, boss: boss || !!look.boss }; m.set(k, v); }
         return v;
     }
 
@@ -339,7 +339,7 @@ const ActionSprites = (() => {
         let l = tierLooks.get(id);
         if (!l) {
             const pal = tier ? tier.palette : ['#1d3a2c', '#2f5d3f', '#7bb26a'];
-            l = { robe: pal[1], trim: pal[2], hair: '#1b1b22', hairStyle: 4, weapon: 'sword' };
+            l = { robe: pal[1], trim: pal[2], hair: '#1b1b22', hairStyle: 4, weapon: 'sword', outfit: 'martial' };
             tierLooks.set(id, l);
         }
         return l;
@@ -357,27 +357,77 @@ const ActionSprites = (() => {
         return playerFig;
     }
 
+    /* Nhân vật thần thoại theo tên: dáng chuẩn của truyền thuyết, áp cho mọi đơn vị mang tên đó */
+    const MYTHIC = [
+        [/bàn cổ/, { type: 'char', look: { body: 'm', special: 'giant', hairStyle: 1, hair: '#2a1a10', beard: 2, skin: '#c98a5a', eyes: '#ffcf40', outfit: 'giant', robe: '#6b4a2a', sash: '#3a2a1a', weapon: 'great_axe', weaponColor: '#ffd479', props: ['leaves', 'markings'], aura: '#ffcf40' } }],
+        [/hồng quân/, { type: 'char', look: { body: 'm', hairStyle: 0, hair: '#ecebf2', beard: 2, robe: '#efe8da', trim: '#ffd479', outfit: 'dao', weapon: 'whisk', weaponColor: '#ffffff', helmStyle: 'guan', crownColor: '#ffd479', aura: '#fff4c8' } }],
+        [/la hầu|ma tổ/, { type: 'char', merge: { outfit: 'ma', eyes: '#ff3b3b', aura: '#a8342a', props: ['veins'] }, look: { body: 'm', hairStyle: 1, hair: '#2b2b35', robe: '#2b0b12', trim: '#a8342a', weapon: 'sword', weaponColor: '#a8342a' } }],
+        [/kim ô/, { type: 'creature', kind: 'bird', palette: ['#5a1a08', '#d9801e', '#ffe07a'] }],
+        [/côn bằng/, { type: 'creature', kind: 'bird', palette: ['#0e1e3a', '#2a4f8f', '#9fd3ff'] }],
+        [/đế giang/, { type: 'creature', kind: 'chaos', palette: ['#3a0a12', '#a83a2a', '#ffcf40'] }],
+        [/nữ oa/, { type: 'char', merge: { special: 'snake_tail' }, look: { body: 'f', hairStyle: 6, robe: '#3e7d5a', outfit: 'dancer' } }]
+    ];
+    /* Hỗn Độn Đạo Giả: mỗi vị một dáng riêng theo tên */
+    const CANON = {
+        vong_ky: { special: 'nine', outfit: 'dancer', robe: '#f2ead8', trim: '#ffd479', hair: '#f4f0e8', helmStyle: 'crown', crownColor: '#ffd479', aura: '#ffe9a0', weapon: null },
+        vo_danh: { special: 'formless', outfit: 'dao', robe: '#bfe8f0', trim: '#e8f8ff', aura: '#bfe8ff', crown: null },
+        thich_thien: { special: 'destroyer', outfit: 'kasaya', robe: '#2a0b0b', trim: '#ff7a2a', skin: '#8a5a4a', eyes: '#ffcf40', weapon: 'khakkhara', weaponColor: '#ffb04a', aura: '#ff7a2a', props: ['beads'], crown: null },
+        am_duong: { special: 'yinyang', outfit: 'dancer', robe: '#f4f0e8', hair: '#f4f0e8', trim: '#1a1714', sash: '#1a1714', aura: '#e9eef7', weaponColor: '#f4f0e8' },
+        hd_vo_thuc: { special: 'cocoon', outfit: 'dao', robe: '#e8f4f4', hair: '#5fe6e6', aura: '#5fe6e6' },
+        hd_thu_cuu: { special: 'chaos_lord', outfit: 'huvo', robe: '#0a2a30', trim: '#5fe6e6', hair: '#0e3a40', eyes: '#5fe6e6', crown: 'huvo', crownColor: '#5fe6e6', crownStage: 3, weapon: 'huvo', weaponColor: '#5fe6e6', aura: '#5fe6e6', huVoGear: { armor: true } }
+    };
+    const canonByLook = new WeakMap();
+    let canonReady = false;
+
+    function canonOf(look) {
+        if (!look || typeof look !== 'object') return look;
+        if (!canonReady && typeof NPCS !== 'undefined') {
+            canonReady = true;
+            for (const id in CANON) if (NPCS[id] && NPCS[id].look) canonByLook.set(NPCS[id].look, { ...NPCS[id].look, ...CANON[id] });
+        }
+        return canonByLook.get(look) || look;
+    }
+
+    const mythicMemo = new Map();
+    function mythicOf(name, look) {
+        const n = String(name || '').toLowerCase();
+        if (!n) return null;
+        for (const [re, d] of MYTHIC) {
+            if (!re.test(n)) continue;
+            if (d.type === 'creature') return d;
+            const key = n + '|' + (look ? 1 : 0);
+            let v = mythicMemo.get(key);
+            if (!v) { v = { type: 'char', look: look && d.merge ? { ...look, ...d.merge } : d.look }; if (mythicMemo.size > 200) mythicMemo.clear(); mythicMemo.set(key, v); }
+            return v;
+        }
+        return null;
+    }
+
     function figureOf(unit, now = performance.now()) {
         if (isPlayerUnit(unit) && !unit.look) return playerFigure(now);
         const src = sourceOf(unit);
-        const look = unit.look || src.look;
-        const kind = unit.kind || src.kind;
+        const name = unit.name || src.name || '';
+        let look = canonOf(unit.look || src.look);
+        let kind = unit.kind || src.kind;
         const realm = src.realmIndex ?? unit.realmIndex ?? unit.realm ?? 0;
         const tier = unit.tier || src.tier || null;
         const boss = !!(unit.boss || unit.isBoss || unit.bossId || src.boss || src.isBoss || src.bossId || tier === 'Boss' || tier === 'boss');
-        if (look) return { type: 'char', look: mergedLook(look, src.shownRealm ?? realm, src.realmStage ?? unit.stage ?? 0), realm, boss, tier };
-        if (kind && kind !== 'human' && hasCreature(kind)) return { type: 'creature', kind, realm, boss, tier };
-        return { type: 'char', look: tierLook(realm), realm, boss, tier };
+        const myth = mythicOf(name, look);
+        if (myth && myth.type === 'creature') return { type: 'creature', kind: myth.kind, realm, boss, tier, name, palette: myth.palette };
+        if (myth) look = myth.look;
+        if (look) return { type: 'char', look: mergedLook(look, src.shownRealm ?? realm, src.realmStage ?? unit.stage ?? 0, boss), realm, boss, tier, name };
+        if (kind && kind !== 'human' && hasCreature(kind)) return { type: 'creature', kind, realm, boss, tier, name };
+        return { type: 'char', look: tierLook(realm), realm, boss, tier, name };
     }
 
     function frameFor(fig, o = {}) {
         if (!fig) return null;
         if (fig.type === 'creature') {
             if (!hasCreature(fig.kind)) return null;
-            return ActionBestiary.frame(fig.kind, { state: o.state, t: o.t, facing: o.facing, rim: o.rim, boss: fig.boss, tier: fig.tier, realm: fig.realm });
+            return ActionBestiary.frame(fig.kind, { state: o.state, t: o.t, facing: o.facing, rim: o.rim, boss: fig.boss, tier: fig.tier, realm: fig.realm, name: fig.name, palette: fig.palette });
         }
         if (!hasPainter()) return null;
-        return ActionPainter.frame(fig.look, { state: o.state, castType: o.castType, t: o.t, facing: o.facing, rim: o.rim });
+        return ActionPainter.frame(fig.look, { state: o.state, castType: o.castType, castSkill: o.castSkill, castPose: o.castPose, castHold: o.castHold, chargeK: o.chargeK, t: o.t, facing: o.facing, rim: o.rim });
     }
 
     function drawFrame(g, rec, x, y, o = {}) {
@@ -425,9 +475,9 @@ const ActionSprites = (() => {
     function drawCharacter(g, look, x, y, o = {}) {
         if (!hasPainter()) return null;
         const now = o.now ?? performance.now();
-        const L = ActionPainter.resolve(look == null || look === 'player' ? playerFigure(now).look : look);
+        const L = ActionPainter.resolve(look == null || look === 'player' ? playerFigure(now).look : canonOf(look));
         const s = o.scale || 1;
-        const rec = ActionPainter.frame(L, { state: o.state, castType: o.castType, facing: o.facing, t: timeIn(o, now), rim: o.rim });
+        const rec = ActionPainter.frame(L, { state: o.state, castType: o.castType, castSkill: o.castSkill, castPose: o.castPose, castHold: o.castHold, chargeK: o.chargeK, facing: o.facing, t: timeIn(o, now), rim: o.rim, force: o.force });
         if (o.aura !== false && L.aura) {
             const prev = g.globalCompositeOperation;
             g.globalCompositeOperation = 'lighter';
@@ -445,7 +495,7 @@ const ActionSprites = (() => {
         if (!hasCreature(kind)) return null;
         const now = o.now ?? performance.now();
         const s = o.scale || 1;
-        const rec = ActionBestiary.frame(kind, { state: o.state, t: timeIn(o, now), facing: o.facing, rim: o.rim, boss: o.boss, tier: o.tier, realm: o.realm });
+        const rec = ActionBestiary.frame(kind, { state: o.state, t: timeIn(o, now), facing: o.facing, rim: o.rim, boss: o.boss, tier: o.tier, realm: o.realm, force: o.force, name: o.name, palette: o.palette });
         if (o.boss && o.aura !== false) {
             const prev = g.globalCompositeOperation;
             g.globalCompositeOperation = 'lighter';
@@ -539,7 +589,7 @@ const ActionSprites = (() => {
         if (fig.type === 'char') {
             if (boss) { g.save(); g.globalCompositeOperation = 'lighter'; glow(g, x, y - ACTION_SPRITE_H * scale * 0.4, ACTION_SPRITE_W * scale * 1.1, '#c8e6ff', 0.28 + Math.sin(now / 380 + m.seed) * 0.08); g.restore(); }
             rec = drawCharacter(g, fig.look, x, y, { state: st, facing, t, scale, rim: '#f0c9b4', castType: enemy.castType, now });
-        } else rec = drawCreature(g, fig.kind, x, y, { state: st, facing, t, scale, rim: '#f0c9b4', boss, tier: fig.tier, realm: fig.realm, now });
+        } else rec = drawCreature(g, fig.kind, x, y, { state: st, facing, t, scale, rim: '#f0c9b4', boss, tier: fig.tier, realm: fig.realm, now, name: fig.name, palette: fig.palette });
         if (!rec) drawSprite(g, spriteFor(enemy, now).canvas, x, y, { w: ACTION_SPRITE_W * scale, h: ACTION_SPRITE_H * scale, flip: dir < 0, legs: moving ? now / 120 + m.seed : null });
         const h = rec ? rec.height * scale + 4 : ACTION_SPRITE_H * scale;
         if (enemy.name) {
@@ -566,7 +616,7 @@ const ActionSprites = (() => {
     return {
         rgb, rgba, mix, glow, glowCanvas, inkBlot, spriteFor, tinted, drawSprite, drawDissolve, shadow,
         facingAngle, facingDir, swordShape, drawTraveler, drawMonster, sourceOf, isPlayerUnit,
-        figureOf, frameFor, drawFrame, dissolveFrame, drawCharacter, drawCreature, playerFigure,
+        figureOf, frameFor, canonOf, mythicOf, drawFrame, dissolveFrame, drawCharacter, drawCreature, playerFigure,
         clear() {
             rasters.clear();
             tints.clear();

@@ -1313,13 +1313,23 @@ function openAllHall() {
     openWorldModal('allHallModal', '📜 Truyền thừa các hệ', rows);
 }
 
+/* Truyền thừa bán chiêu của hệ đã mở dải cảnh giới, độ hiếm cố định Hiếm; dải mới nhất xếp trước */
+const DAO_HALL_RARITY = 1;
+
 function openDaoHall(path = currentLocation().path) {
     if (!path) return;
     const grade = maxLinhBaoGradeForRealm(state.realmIndex);
-    const rows = LINH_BAO.filter(lb => lb.path === path).map(lb => `<div class="shop-item forge-row">
-        <div><b>${lbEffectIcons(lb)} ${lb.name}</b> <span class="small">${LB_GRADE_NAMES[grade]}</span>
-        <div class="small">${lbEffectSummary(lb)} · ${lb.desc}</div></div>
-        <button onclick="buyDaoSkill('${lb.id}')">${formatNumber(lbShopPrice(lb.cost, grade))}</button></div>`).join('');
+    const realm = state.realmIndex || 0;
+    const info = lb => typeof actionLbInfo === 'function' ? actionLbInfo({ linhBaoId: lb.id, rarity: DAO_HALL_RARITY }) : null;
+    const list = LINH_BAO.filter(lb => lb.path === path).map(lb => ({ lb, inf: info(lb) }))
+        .filter(x => !x.inf || x.inf.open).sort((a, b) => (b.inf ? b.inf.band : 0) - (a.inf ? a.inf.band : 0));
+    const rows = list.map(({ lb, inf }) => {
+        const old = inf && inf.falloff < 1 ? `<span class="small" style="color:#a8322a">Lỗi thời: −${Math.round((1 - inf.falloff) * 100)}% sát thương ở cảnh giới hiện tại</span>` : '';
+        return `<div class="shop-item forge-row">
+        <div><b>${lbEffectIcons(lb)} ${lb.name}</b> <span class="small">${inf ? `${inf.catName} · ${inf.bandLabel} · ` : ''}${LB_GRADE_NAMES[grade]}</span>
+        <div class="small">${lbEffectSummary(lb)} · ${lb.desc}</div>${old}</div>
+        <button onclick="buyDaoSkill('${lb.id}')">${formatNumber(lbShopPrice(lb.cost, grade))}</button></div>`;
+    }).join('') || `<div class="small">Chưa có truyền thừa ${DAO_PATHS[path].name} hợp cảnh giới ${realm}.</div>`;
     openWorldModal('daoHallModal', `📜 Truyền thừa ${DAO_PATHS[path].name}`, rows);
 }
 
@@ -1328,7 +1338,7 @@ function buyDaoSkill(id) {
     const price = lbShopPrice(LINH_BAO_MAP[id].cost, grade);
     if (state.gold < price) { showToast('Không đủ linh thạch.', 'warn'); return; }
     state.gold -= price;
-    addItemToInventory(makeLinhBao(id, grade, 1));
+    addItemToInventory(makeLinhBao(id, grade, 1, DAO_HALL_RARITY));
     log(`📜 Học được ${LINH_BAO_MAP[id].name}.`);
 }
 
@@ -1460,8 +1470,9 @@ function growHuVoBoard() {
     ensureBoardState();
     const lb = huVoLinhBao();
     state.inventory.push(lb);
-    state.board[state.board.indexOf(null)] = lb.uid;
-    log(`🎴 Bế quan xong: trận pháp thêm một ô, ${state.maxBoardSlots} ô ${lb.name}.`);
+    const free = state.board.findIndex((uid, i) => !uid && i >= (typeof ACTION_ACTIVE_SLOTS !== 'undefined' ? ACTION_ACTIVE_SLOTS : 5));
+    if (free >= 0) state.board[free] = lb.uid;
+    log(`🎴 Bế quan xong: trận pháp thêm một ô, ${state.maxBoardSlots} ô — nhận ${lb.name}${free >= 0 ? ' vào ô tâm pháp' : ' vào túi'}.`);
     renderAll();
     return true;
 }
@@ -1512,7 +1523,10 @@ function grantQuestReward(q) {
     if (r.lb) grantLinhBaoDrop({ source: q.title, gradeBonus: 0 });
     if (r.relic) {
         const saint = SAINTS.find(s => s.drop?.name === r.relic);
-        if (saint) state.inventory.push({ ...saint.drop });
+        if (saint) {
+            state.inventory.push({ ...saint.drop });
+            log(`🔱 ${saint.name} ban Thánh bảo ${saint.drop.name}: Tuyệt kỹ Thần thánh, gắn vào ô R trong bảng Kỹ năng; dùng khi đánh Boss, ${saint.drop.uses} lần mỗi trận, hồi đủ mỗi trận.`);
+        }
     }
     if (r.boardSlot) {
         state.maxBoardSlots = (state.maxBoardSlots || LB_BOARD_SLOTS) + 1;

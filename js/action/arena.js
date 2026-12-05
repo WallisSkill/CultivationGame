@@ -30,6 +30,13 @@ const ACTION_MSG_MS = 1300;
 const ACTION_FLOAT_MS = 800;
 const ACTION_MELEE_REACH = 70;
 const ACTION_SLOT_COUNT = 5;
+const ACTION_ELEMENT_MAIN_SHARE = 0.5;
+const ACTION_LINK_CAST_MS = 520;
+const ACTION_LONG_PRESS_MS = 450;
+const ACTION_CLASH_CELL = 80;
+const ACTION_CLASH_PAD = 4;
+const ACTION_CLASH_AREA_MIN = 90;
+const ACTION_CLASH_AREA_OVERLAP = 0.6;
 const ACTION_ACCEL_S = 0.08;
 const ACTION_DECEL_S = 0.06;
 const ACTION_LERP_SNAP = 200;
@@ -39,6 +46,11 @@ const ACTION_HEAVY_POWER = 2;
 const ACTION_COMBO_WINDOW_MS = 380;
 const ACTION_COMBO = { power: [0.9, 1.0, 1.35], arc: [1.0, 1.0, 1.35], reach: [0, 6, 18], knockback: [8, 10, 28], recover: [1, 1, 1.25], ranged: [1, 1, 3] };
 const ACTION_PROJECTILE_CAP = 300;
+const ACTION_CHARGE_MOVE = 0.6;
+const ACTION_HOLD_FX_MS = 110;
+const ACTION_HEAVY_HIT_FRAC = 0.1;
+const ACTION_CHARGE_TTK = 1.6;
+const ACTION_NET_RETURN_CAP = 0.5;
 const ACTION_HUD_EASE = 14;
 const ACTION_TRAIL_DELAY_MS = 450;
 const ACTION_TRAIL_EASE = 5;
@@ -93,6 +105,16 @@ function actionTimeToKill(attacker, foe, opts = {}) {
     const basicHit = hit(b.basicPower * grade * (ranged ? b.rangedBasicMul : 1));
     const basicDps = basicHit * rate / (b.basicIntervalMs / 1000) * (opts.uptime ?? 1);
     const skills = (attacker.skills || opts.skills || []).map(s => {
+        if (s.hold === 'charge') {
+            const dmg = hit(Math.min((s.power || 1) * ACTION_CHARGE_TTK, b.skillPowerCap)) * (s.hits || 1);
+            const full = typeof ActionSkills !== 'undefined' && ActionSkills.chargeFullSec || 1.2;
+            return { dmg, dps: dmg * rate / Math.max(full, s.cooldown || 5) };
+        }
+        if (s.hold === 'channel') {
+            const mul = typeof ActionSkills !== 'undefined' && ActionSkills.channelDps || 1.4;
+            const dmg = hit(Math.min(s.power || 1, b.skillPowerCap)) * (s.hits || 1);
+            return { dmg, dps: dmg * mul * rate / Math.max(0.5, s.cooldown || 5) };
+        }
         const dmg = hit(Math.min(s.power || 1, b.skillPowerCap)) * (s.hits || 1);
         return { dmg, dps: dmg * rate / Math.max(0.5, s.cooldown || 5) };
     });
@@ -214,7 +236,8 @@ const ActionArena = {
             entities: () => [A.player, ...A.allies, ...A.foes],
             stagger: (e, ms) => A.stagger(e, ms),
             kill: e => A.kill(e),
-            say: text => A.say(text)
+            say: text => A.say(text),
+            emitPassive: evt => A.emitLocal(Object.assign({ kind: 'passive' }, evt, { def: A.netDef(evt.def) }))
         };
     },
 
@@ -254,15 +277,54 @@ const ActionArena = {
         this.remoteTelegraph(e, evt, aim);
         if (evt.kind === 'basic') { this.basicAttack(e, Number.isFinite(evt.angle) ? evt.angle : e.facing, !!evt.ranged, evt.combo || 0); return true; }
         if (evt.kind === 'dodge') {
+            this.stopFoeHold(e);
             e.dodgeUntil = this.now + ACTION_DODGE_MS;
             this.ctx.fx.spawn?.('dodge', e.x, e.y, { angle: e.facing });
             return true;
         }
-        if (evt.kind === 'parry') { e.parryUntil = this.now + ACTION_PARRY_MS; return true; }
-        if (evt.kind !== 'cast' && evt.kind !== 'relic') return false;
+        if (evt.kind === 'parry') { e.parryUntil = this.now + ACTION_PARRY_MS; this.stopFoeHold(e); return true; }
         if (typeof ActionSkills === 'undefined') return false;
-        e.cooldowns = {};
         const ctx = Object.assign({}, this.ctx, { aim, player: this.ctx.player });
+        if (evt.kind === 'chargeStart') {
+            e.castHold = 'charge';
+            e.chargeStart = this.now;
+            e.chargeDur = (ActionSkills.chargeFullSec || 1.2) * 1000;
+            e.chargeK = 0;
+            return true;
+        }
+        if (evt.kind === 'chargeCancel') { this.stopFoeHold(e); return true; }
+        if (evt.kind === 'chargeRelease') {
+            this.stopFoeHold(e);
+            e.cooldowns = {};
+            let ok = false;
+            try { ok = typeof ActionSkills.castDefCharged === 'function' && ActionSkills.castDefCharged(e, evt.def, aim, ctx, evt.seed, evt.chargeK); } catch (err) { console.warn(err); }
+            if (ok) this.setAction(e, 'cast', 300, evt.def?.type || null);
+            return !!ok;
+        }
+        if (evt.kind === 'channelStart') {
+            const dist = Math.max(40, Math.hypot(aim.x - e.x, aim.y - e.y));
+            const aimFn = () => ({ x: e.x + Math.cos(e.facing) * dist, y: e.y + Math.sin(e.facing) * dist });
+            let ok = false;
+            try { ok = typeof ActionSkills.channelDef === 'function' && ActionSkills.channelDef(e, evt.def, aimFn, ctx, { seed: evt.seed }); } catch (err) { console.warn(err); }
+            return !!ok;
+        }
+        if (evt.kind === 'channelStop') { this.stopFoeHold(e); return true; }
+        if (evt.kind === 'passive') {
+            let ok = false;
+            this.replayingPassive = true;
+            try { ok = typeof ActionSkills.passiveDef === 'function' && ActionSkills.passiveDef(e, evt.def, ctx, evt.seed); } catch (err) { console.warn(err); } finally { this.replayingPassive = false; }
+            return !!ok;
+        }
+        if (evt.kind === 'leech' || evt.kind === 'reflect') {
+            const p = this.player;
+            const amount = Math.max(0, Math.min(Number(evt.amount) || 0, (p?.maxHp || 0) * ACTION_NET_RETURN_CAP));
+            if (!p || p.state === 'dead' || !amount) return false;
+            if (evt.kind === 'leech') this.heal(p, amount, true);
+            else this.applyRaw(p, amount, 'dot');
+            return true;
+        }
+        if (evt.kind !== 'cast' && evt.kind !== 'relic') return false;
+        e.cooldowns = {};
         let ok = false;
         try {
             if (evt.def && typeof ActionSkills.castDef === 'function') ok = ActionSkills.castDef(e, evt.def, aim, ctx, evt.seed);
@@ -393,12 +455,12 @@ const ActionArena = {
         }
         const capped = opts.basic || opts.flat ? power : Math.min(power, ACTION_BALANCE.skillPowerCap);
         const dmgType = typeof DMG_TYPES !== 'undefined' && DMG_TYPES[opts.dmgType] ? opts.dmgType : (source.dmgType || 'phys');
-        const crit = !opts.noCrit && Math.random() < (typeof edgeCrit === 'function' ? edgeCrit(source, target) : source.crit || 0);
+        const crit = !!opts.forceCrit || (!opts.noCrit && Math.random() < (typeof edgeCrit === 'function' ? edgeCrit(source, target) : source.crit || 0));
         const critMult = typeof edgeCritMult === 'function' ? edgeCritMult(source, target) : source.critMult || 1.5;
         const counter = source.path && target.path && typeof pathDamageMult === 'function' && typeof DAO_PATHS !== 'undefined'
             && DAO_PATHS[source.path] && DAO_PATHS[target.path] ? pathDamageMult(source.path, target.path) : 1;
         const edge = typeof edgeDamage === 'function' ? edgeDamage(source, target) : 1;
-        const elemMod = opts.element && typeof calcLinhBaoElementMod === 'function' ? calcLinhBaoElementMod(source, target, opts.element) : 1;
+        const elemMod = this.elementMod(source, target, opts);
         const reach = opts.aoe ? source.aoeBonus || 1 : source.singleBonus || 1;
         const buff = 1 + actionStatusValue(source, 'buffAtk', now);
         const grade = opts.basic && !opts.flat && source.side !== 'foe' && typeof actionGradeScale === 'function' ? actionGradeScale(source.realmIndex || 0) : 1;
@@ -422,7 +484,10 @@ const ActionArena = {
         }
         const dealt = this.applyRaw(target, dmg, crit ? 'crit' : null);
         const thorns = actionStatusValue(target, 'thorns', now);
-        if (dealt > 0 && thorns > 0 && source !== target && source.state !== 'dead') this.applyRaw(source, dealt * thorns, 'dot');
+        if (dealt > 0 && thorns > 0 && source !== target && source.state !== 'dead') {
+            if (source.remote) this.emitLocal({ kind: 'reflect', amount: dealt * thorns });
+            else this.applyRaw(source, dealt * thorns, 'dot');
+        }
         if (dealt > 0 && source.lifesteal && source.state !== 'dead') {
             const leech = typeof edgeLeech === 'function' ? edgeLeech(source, target, source.lifesteal) : source.lifesteal;
             this.heal(source, dealt * leech, true);
@@ -443,6 +508,16 @@ const ActionArena = {
         if (target.state === 'dead' && source.killRefund > 0) this.refundCooldowns(source, source.killRefund);
         if (dealt > 0 && source.chainHit > 0 && !opts.chained && Math.random() < source.chainHit) this.chainHit(source, target, power, opts);
         return dealt;
+    },
+
+/* Chiêu nhiều hệ: hệ chính nặng một nửa, các hệ còn lại chia đều nửa kia, mỗi hệ tự tính khắc/sinh với linh căn mục tiêu */
+    elementMod(source, target, opts) {
+        if (typeof calcLinhBaoElementMod !== 'function') return 1;
+        const els = Array.isArray(opts.elements) && opts.elements.length ? opts.elements : (opts.element ? [opts.element] : []);
+        if (!els.length) return 1;
+        if (els.length === 1) return calcLinhBaoElementMod(source, target, els[0]);
+        const rest = ACTION_ELEMENT_MAIN_SHARE / (els.length - 1);
+        return els.reduce((sum, el, i) => sum + calcLinhBaoElementMod(source, target, el) * (i === 0 ? 1 - ACTION_ELEMENT_MAIN_SHARE : rest), 0);
     },
 
     /* Hư Vô liên kích: đòn trúng nảy sang kẻ địch gần nhất với nửa lực */
@@ -481,11 +556,14 @@ const ActionArena = {
         const shown = kind || (target.side === 'foe' ? 'dmg' : 'hurt');
         if (dmg > 0 || amount > 0) this.ctx.fx.number?.(target.x + (Math.random() - 0.5) * 16, target.y - target.r - 14, dmg, shown);
         if (target === this.player && dmg > 0) this.ctx.fx.shake?.(Math.min(8, 2 + dmg / Math.max(1, target.maxHp) * 40));
+        if (target === this.player && target.charge && dmg >= target.maxHp * ACTION_HEAVY_HIT_FRAC) this.cancelHold('Bị trọng kích, tụ lực tan biến');
+        if (target.hp <= 0 && target === this.player && typeof ActionSkills !== 'undefined' && typeof ActionSkills.relicSave === 'function' && ActionSkills.relicSave(target, this.ctx)) return dmg;
         if (target.hp <= 0) this.kill(target);
         return dmg;
     },
 
     heal(target, amount, quiet = false) {
+        if (target && target.remote && !this.replayingPassive && amount > 0 && target.state !== 'dead') this.emitLocal({ kind: 'leech', amount });
         if (!target || target.state === 'dead' || target.remote || !(amount > 0)) return 0;
         const before = target.hp;
         target.hp = Math.min(target.maxHp, target.hp + amount);
@@ -498,6 +576,8 @@ const ActionArena = {
         if (!e || e.state === 'dead') return;
         e.staggerUntil = Math.max(e.staggerUntil, this.now + ms);
         e.dash = null;
+        if (e === this.player) this.cancelHold();
+        else this.stopFoeHold(e);
         if (e.brain) { e.brain.queue = []; e.brain.until = e.staggerUntil; }
         e.lockUntil = 0;
         e.anim = { name: 'stagger', t: 0 };
@@ -507,6 +587,8 @@ const ActionArena = {
 
     kill(e) {
         if (e.state === 'dead') return;
+        if (e === this.player) this.cancelHold();
+        else if (e.castHold) this.stopFoeHold(e);
         e.hp = 0;
         e.state = 'dead';
         e.deadAt = this.now;
@@ -565,6 +647,7 @@ const ActionArena = {
             if (e.state === 'dead') continue;
             e.speed = actionSpeedOf(e, now);
             if (e === this.player) continue;
+            if (e.castHold === 'charge' && e.chargeDur) e.chargeK = Math.min(1, (now - e.chargeStart) / e.chargeDur);
             if (e.remote) { actionRemoteTick(e); continue; }
             const blocked = now < e.staggerUntil || now < e.stunUntil;
             if (blocked) { e.vx = 0; e.vy = 0; continue; }
@@ -668,6 +751,8 @@ const ActionArena = {
     },
 
     updateProjectiles(now, dt) {
+        this.updateLongPress();
+        this.resolveClashes(now);
         const opp = { foe: this.livingFriends(), player: this.livingFoes() };
         for (const p of this.projectiles) {
             if (p.dead) continue;
@@ -704,6 +789,67 @@ const ActionArena = {
             else this.projectiles[j++] = p;
         }
         this.projectiles.length = j;
+    },
+
+    /* Khắc chế ngũ hành giữa chiêu hai phe: lưới ô vuông để vài trăm viên đạn vẫn rẻ.
+       PvP: mỗi máy tự xử lý va chạm giữa đạn của mình và đạn phát lại của đối thủ; sát thương chỉ rơi vào người chơi ở máy đó */
+    resolveClashes(now) {
+        if (typeof ActionSkills === 'undefined' || typeof ActionSkills.clash !== 'function') return;
+        const cell = ACTION_CLASH_CELL;
+        const grid = new Map();
+        const key = (cx, cy) => cx * 73856093 ^ cy * 19349663;
+        const clashable = p => !p.dead && p.skill && !p.orbit && !p.basic;
+        for (const p of this.projectiles) {
+            if (!clashable(p) || p.side !== 'foe') continue;
+            const k = key(Math.floor(p.x / cell), Math.floor(p.y / cell));
+            if (!grid.has(k)) grid.set(k, []);
+            grid.get(k).push(p);
+        }
+        for (const a of this.projectiles) {
+            if (!clashable(a) || a.side !== 'player') continue;
+            const cx = Math.floor(a.x / cell), cy = Math.floor(a.y / cell);
+            for (let dx = -1; dx <= 1 && !a.dead; dx++) for (let dy = -1; dy <= 1 && !a.dead; dy++) {
+                for (const b of grid.get(key(cx + dx, cy + dy)) || []) {
+                    if (b.dead || a.dead || actionDist(a, b) > a.radius + b.radius + ACTION_CLASH_PAD) continue;
+                    this.applyClash(a, b, (a.x + b.x) / 2, (a.y + b.y) / 2);
+                }
+            }
+        }
+        const zones = this.areas.filter(z => !z.dead && z.side === 'foe' && z.telegraph && !z.active && !z.clashed);
+        if (!zones.length) return;
+        for (const z of this.areas) {
+            if (z.dead || z.side !== 'player' || z.follow || z.clashUsed || (z.radius || 0) < ACTION_CLASH_AREA_MIN) continue;
+            for (const t of zones) {
+                if (t.dead || t.clashed || actionDist(z, t) > (z.radius + t.radius) * ACTION_CLASH_AREA_OVERLAP) continue;
+                t.clashed = true;
+                z.clashUsed = true;
+                this.applyClash(z, t, t.x, t.y, true);
+                break;
+            }
+        }
+    },
+
+    applyClash(a, b, x, y, zone = false) {
+        const els = o => (Array.isArray(o.elements) && o.elements.length ? o.elements : (o.element ? [o.element] : []));
+        const r = ActionSkills.clash({ elements: els(a), bossUlt: a.bossUlt }, { elements: els(b), bossUlt: b.bossUlt });
+        if (r.kind === 'pass') return;
+        const apply = (o, res) => {
+            if (res.cancel) {
+                o.dead = true;
+                if (zone) o.dispelled = true;
+            } else if (res.mul < 1) {
+                o.powerMul = (o.powerMul || 1) * res.mul;
+                if (o.power > 0) o.power *= res.mul;
+                if (zone) o.clashMul = (o.clashMul == null ? 1 : o.clashMul) * res.mul;
+            }
+            if (res.empower > 0 && o.owner && typeof ActionSkills.empower === 'function') ActionSkills.empower(o.owner, res.empower);
+        };
+        apply(a, r.a);
+        apply(b, r.b);
+        const fx = this.ctx.fx;
+        fx.spawn?.(r.kind === 'sinh' ? 'heal' : 'parry', x, y, { element: els(a)[0], elements: [...els(a), ...els(b)], clash: r.kind });
+        fx.number?.(x, y - 18, r.text, 'combo');
+        fx.shake?.(r.kind === 'khac' || r.kind === 'tie' ? 3 : 1.5);
     },
 
     reflect(p, by) {
@@ -827,18 +973,164 @@ const ActionArena = {
         if (len > 1) { mx /= len; my /= len; }
         p.speed = actionSpeedOf(p, now);
         if (!p.dash) {
-            actionApproach(p, canAct ? mx * p.speed.move : 0, canAct ? my * p.speed.move : 0, dt, p.speed.move);
+            const move = p.speed.move * this.holdMoveMul(p);
+            actionApproach(p, canAct ? mx * move : 0, canAct ? my * move : 0, dt, move);
             this.faceFor(p, mx, my, now);
         }
         for (const action of queue) {
             if (action === 'flee') { this.stop('flee'); return; }
+            if (action.startsWith('skillup:')) { this.skillAction(action, now); continue; }
             if (!canAct) continue;
             if (action === 'dodge') this.playerDodge(now, mx, my);
             else if (action === 'parry') this.playerParry(now);
             else if (action === 'relic') this.playerRelic();
-            else if (action.startsWith('skill:')) this.playerSkill(Number(action.slice(6)));
+            else if (action.startsWith('link:')) this.playerLink(Number(action.slice(5)));
+            else if (action.startsWith('skill')) this.skillAction(action, now);
         }
-        if (inp.attackHeld && canAct && !p.dash && now >= (p.cooldowns.basic || 0)) this.playerBasic(now);
+        this.updateHold(now);
+        if (inp.attackHeld && canAct && !p.dash && !this.holding(p) && now >= (p.cooldowns.basic || 0)) this.playerBasic(now);
+    },
+
+    /* ---------- kỹ năng giữ phím: tụ lực và duy trì ---------- */
+    holding(p) {
+        return !!(p.charge || p.channelSlot != null);
+    },
+
+    holdMoveMul(p) {
+        if (p.channelSlot != null) return typeof ActionSkills !== 'undefined' && ActionSkills.channelSlow || 0.4;
+        return p.charge ? ACTION_CHARGE_MOVE : 1;
+    },
+
+    holdOf(i) {
+        if (typeof ActionSkills === 'undefined' || typeof ActionSkills.holdOf !== 'function') return null;
+        try { return ActionSkills.holdOf(i); } catch (err) { return null; }
+    },
+
+    skillAction(action, now) {
+        const [kind, n] = action.split(':');
+        const i = Number(n);
+        const p = this.player;
+        if (kind === 'skill') return this.playerSkill(i);
+        if (kind === 'skillup') {
+            if (p.charge && p.charge.slot === i) this.releaseCharge(now);
+            else if (p.channelSlot === i) this.stopChannel();
+            return;
+        }
+        const hold = this.holdOf(i);
+        if (!hold) return this.playerSkill(i);
+        if (this.holding(p) || typeof ActionSkills.holdReady !== 'function' || !ActionSkills.holdReady(i, this.ctx)) return;
+        const def = this.slotSkill(i);
+        const aim = { x: this.input.aim.x, y: this.input.aim.y };
+        if (hold === 'charge') {
+            p.charge = { slot: i, start: now, def, fxAt: 0, flashed: false };
+            p.castHold = 'charge';
+            p.chargeK = 0;
+            p.castType = def?.type || null;
+            this.emitLocal({ kind: 'chargeStart', slot: i, aim });
+            return;
+        }
+        const seed = Math.floor(Math.random() * 1e9);
+        let ok = false;
+        try { ok = ActionSkills.channelStart(i, this.ctx, seed); } catch (err) { console.warn(err); }
+        if (!ok) return;
+        p.channelSlot = i;
+        p.castHold = 'channel';
+        p.castType = def?.type || null;
+        this.emitLocal({ kind: 'channelStart', slot: i, def: this.netDef(def), aim, seed });
+    },
+
+    releaseCharge(now) {
+        const p = this.player;
+        const c = p.charge;
+        if (!c) return;
+        const full = (typeof ActionSkills !== 'undefined' && ActionSkills.chargeFullSec || 1.2) * 1000;
+        const k = Math.min(1, (now - c.start) / full);
+        p.charge = null;
+        p.castHold = null;
+        p.chargeK = 0;
+        p.lockUntil = 0;
+        const seed = Math.floor(Math.random() * 1e9);
+        let ok = false;
+        try { ok = ActionSkills.castCharged(c.slot, this.ctx, k, seed); } catch (err) { console.warn(err); }
+        if (!ok) return;
+        p.facing = Math.atan2(this.input.aim.y - p.y, this.input.aim.x - p.x);
+        this.setAction(p, 'cast', 300, c.def?.type || null);
+        if (k >= 1) { this.ctx.fx.shake?.(3); this.hitStop(ACTION_HITSTOP_MS.heavy); }
+        this.emitLocal({ kind: 'chargeRelease', slot: c.slot, def: this.netDef(this.castedDef('base') || c.def), aim: { x: this.input.aim.x, y: this.input.aim.y }, chargeK: k, seed });
+    },
+
+    stopChannel() {
+        const p = this.player;
+        if (p.channelSlot == null) return;
+        p.channelSlot = null;
+        p.castHold = null;
+        p.lockUntil = 0;
+        if (typeof ActionSkills !== 'undefined' && typeof ActionSkills.channelStop === 'function') ActionSkills.channelStop(p, this.ctx);
+        this.emitLocal({ kind: 'channelStop' });
+    },
+
+    cancelHold(text) {
+        const p = this.player;
+        if (!p) return;
+        if (p.charge) {
+            p.charge = null;
+            p.castHold = null;
+            p.chargeK = 0;
+            p.lockUntil = 0;
+            if (text) this.say(text);
+            this.emitLocal({ kind: 'chargeCancel' });
+        }
+        if (p.channelSlot != null) this.stopChannel();
+    },
+
+    stopFoeHold(e) {
+        if (e.castHold === 'channel' && typeof ActionSkills !== 'undefined' && typeof ActionSkills.channelStop === 'function') ActionSkills.channelStop(e, this.ctx);
+        e.castHold = null;
+        e.chargeK = 0;
+        e.chargeDur = 0;
+    },
+
+    /* Mỗi bước: tụ lực tăng dần, hạt sáng gom về tay, đầy thì lóe; duy trì thì giữ dáng thi pháp tới khi kỹ năng tự dừng */
+    updateHold(now) {
+        const p = this.player;
+        if (p.charge) {
+            if (p.state === 'dead' || now < p.staggerUntil || now < p.stunUntil) { this.cancelHold(); return; }
+            const full = (typeof ActionSkills !== 'undefined' && ActionSkills.chargeFullSec || 1.2) * 1000;
+            const k = Math.min(1, (now - p.charge.start) / full);
+            p.chargeK = k;
+            p.castHold = 'charge';
+            p.lockState = 'cast';
+            p.lockUntil = now + 40;
+            const hx = p.x + Math.cos(p.facing) * p.r * 0.9, hy = p.y - p.r * 0.8 + Math.sin(p.facing) * p.r * 0.5;
+            if (now - p.charge.fxAt > ACTION_HOLD_FX_MS) {
+                p.charge.fxAt = now;
+                this.ctx.fx.spawn?.('cast', hx, hy, { element: p.charge.def?.element || p.elements?.[0], radius: 8 + 18 * k });
+            }
+            if (k >= 1 && !p.charge.flashed) {
+                p.charge.flashed = true;
+                this.ctx.fx.spawn?.('explosion', hx, hy, { element: p.charge.def?.element || p.elements?.[0], radius: 22 });
+                this.ctx.fx.shake?.(1.5);
+            }
+        }
+        if (p.channelSlot != null) {
+            const live = typeof ActionSkills !== 'undefined' && typeof ActionSkills.channeling === 'function' && ActionSkills.channeling(p);
+            if (!live) { p.channelSlot = null; p.castHold = null; p.lockUntil = 0; this.emitLocal({ kind: 'channelStop' }); return; }
+            p.castHold = 'channel';
+            p.lockState = 'cast';
+            p.lockUntil = now + 40;
+        }
+    },
+
+    drawHoldBars(g, list, now) {
+        for (const e of list) {
+            if (!e || e.state === 'dead' || e.castHold !== 'charge') continue;
+            const k = Math.max(0, Math.min(1, e.chargeK || 0));
+            const w = 44, x = e.x - w / 2, y = e.y + e.r * 0.9 + 8;
+            g.fillStyle = 'rgba(10,10,12,.7)';
+            g.fillRect(x - 1, y - 1, w + 2, 6);
+            g.fillStyle = k >= 1 ? `rgba(255,248,220,${0.75 + 0.25 * Math.sin(now / 70)})` : ACTION_PALETTE.gold;
+            g.fillRect(x, y, w * k, 4);
+        }
     },
 
     /* Ra đòn hay thi pháp thì nhìn theo chuột, còn lại nhìn theo hướng đi */
@@ -893,6 +1185,7 @@ const ActionArena = {
         const p = this.player;
         if (now < (p.cooldowns.dodge || 0)) return;
         if (p.stamina < ACTION_DODGE_STAMINA) return this.say('Không đủ thể lực');
+        this.cancelHold();
         const angle = Math.hypot(mx, my) > 0.1 ? Math.atan2(my, mx) : p.facing;
         const v = Math.max(ACTION_BASE_MOVE, p.speed.move) * ACTION_DODGE_SPEED;
         p.dash = { vx: Math.cos(angle) * v, vy: Math.sin(angle) * v, until: now + ACTION_DODGE_MS, dodge: true };
@@ -913,6 +1206,7 @@ const ActionArena = {
         const p = this.player;
         if (now < (p.cooldowns.parry || 0)) return;
         if (p.stamina < ACTION_PARRY_STAMINA) return this.say('Không đủ thể lực');
+        this.cancelHold();
         p.parryUntil = now + ACTION_PARRY_MS;
         p.cooldowns.parry = now + ACTION_PARRY_CD;
         p.stamina -= ACTION_PARRY_STAMINA;
@@ -946,31 +1240,52 @@ const ActionArena = {
         const def = this.slotSkill(i);
         const seed = Math.floor(Math.random() * 1e9);
         let ok = false;
-        try { ok = ActionSkills.cast(i, this.ctx); } catch (err) { console.warn(err); }
+        try { ok = ActionSkills.cast(i, this.ctx, seed); } catch (err) { console.warn(err); }
         if (!ok) return;
         if (p.lockState !== 'cast' || this.now >= p.lockUntil) this.setAction(p, 'cast', 320, def?.type || null);
         p.facing = Math.atan2(this.input.aim.y - p.y, this.input.aim.x - p.x);
-        this.emitLocal({ kind: 'cast', slot: i, template: def?.template || null, def: this.netDef(def), aim: { x: this.input.aim.x, y: this.input.aim.y }, power: def?.power || 0, seed });
+        const sent = this.castedDef('def') || def;
+        this.emitLocal({ kind: 'cast', slot: i, template: sent?.template || null, def: this.netDef(sent), aim: { x: this.input.aim.x, y: this.input.aim.y }, power: sent?.power || 0, seed });
+    },
+
+    /* Chiêu thật sự vừa phát (đã áp liên kích, hợp chiêu) để gửi cho máy đối thủ */
+    castedDef(which) {
+        if (typeof ActionSkills === 'undefined' || typeof ActionSkills.lastCast !== 'function') return null;
+        try { return ActionSkills.lastCast()[which] || null; } catch (err) { return null; }
+    },
+
+    /* Alt + phím của một cặp hợp chiêu: phát chiêu hợp nhất, cả hai chiêu vào hồi */
+    playerLink(i) {
+        const p = this.player;
+        if (typeof ActionSkills === 'undefined' || typeof ActionSkills.castLinked !== 'function') return this.playerSkill(i);
+        if (this.holding(p)) return;
+        const seed = Math.floor(Math.random() * 1e9);
+        let ok = false;
+        try { ok = ActionSkills.castLinked(i, this.ctx, seed); } catch (err) { console.warn(err); }
+        if (!ok) return;
+        const sent = this.castedDef('def');
+        this.setAction(p, 'cast', ACTION_LINK_CAST_MS, sent?.type || null);
+        p.castPose = sent?.pose || 'twin_palm';
+        p.facing = Math.atan2(this.input.aim.y - p.y, this.input.aim.x - p.x);
+        this.emitLocal({ kind: 'cast', slot: i, link: true, template: sent?.template || null, def: this.netDef(sent), aim: { x: this.input.aim.x, y: this.input.aim.y }, power: sent?.power || 0, seed });
     },
 
     relicDef() {
-        if (typeof ActionSkills === 'undefined' || typeof ActionSkills.relicSkill !== 'function' || typeof ActionSkills.relics !== 'function') return null;
-        try {
-            const name = state.actionSkills?.relic;
-            const item = name ? (ActionSkills.relics() || []).find(it => it && it.name === name) : null;
-            return item ? ActionSkills.relicSkill(item) : null;
-        } catch (err) { return null; }
+        if (typeof ActionSkills === 'undefined' || typeof ActionSkills.ultSkill !== 'function') return null;
+        try { return ActionSkills.ultSkill() || null; } catch (err) { return null; }
     },
 
     playerRelic() {
         const p = this.player;
         if (typeof ActionSkills === 'undefined' || typeof ActionSkills.castRelic !== 'function') return false;
         const def = this.relicDef();
+        const seed = Math.floor(Math.random() * 1e9);
         let ok = false;
-        try { ok = ActionSkills.castRelic(this.ctx); } catch (err) { console.warn(err); }
+        try { ok = ActionSkills.castRelic(this.ctx, seed); } catch (err) { console.warn(err); }
         if (!ok) return false;
         if (p.lockState !== 'cast' || this.now >= p.lockUntil) this.setAction(p, 'cast', 320, def?.type || null);
-        this.emitLocal({ kind: 'relic', template: def?.template || null, def: this.netDef(def), aim: { x: this.input.aim.x, y: this.input.aim.y }, power: def?.power || 0, seed: Math.floor(Math.random() * 1e9) });
+        const sent = this.castedDef('def') || def;
+        this.emitLocal({ kind: 'relic', template: sent?.template || null, def: this.netDef(sent), aim: { x: this.input.aim.x, y: this.input.aim.y }, power: sent?.power || 0, seed });
         return true;
     },
 
@@ -1035,8 +1350,8 @@ const ActionArena = {
         root.querySelector('.aa-flee').onclick = () => this.input.queue.push('flee');
         this.handlers = {
             keydown: ev => this.onKeyDown(ev),
-            keyup: ev => { this.input.keys.delete(ev.code); },
-            blur: () => { this.input.keys.clear(); this.input.attackHeld = false; },
+            keyup: ev => this.onKeyUp(ev),
+            blur: () => this.releaseInputs(),
             resize: () => this.fit(),
             down: ev => this.onPointerDown(ev),
             move: ev => this.onPointerMove(ev),
@@ -1097,11 +1412,44 @@ const ActionArena = {
         else if (code === 'ShiftLeft' || code === 'ShiftRight' || code === 'Space') { if (!ev.repeat) this.input.queue.push('dodge'); }
         else if (code === 'KeyF') { if (!ev.repeat) this.input.queue.push('parry'); }
         else if (code === 'KeyR') { if (!ev.repeat) this.input.queue.push('relic'); }
-        else if (/^(Digit|Numpad)[1-5]$/.test(code)) { if (!ev.repeat) this.input.queue.push(`skill:${Number(code.slice(-1)) - 1}`); }
+        else if (code === 'AltLeft' || code === 'AltRight') { }
+        else if (ev.altKey && /^(Digit|Numpad)[1-5]$/.test(code)) { if (!ev.repeat) this.input.queue.push(`link:${Number(code.slice(-1)) - 1}`); }
+        else if (/^(Digit|Numpad)[1-5]$/.test(code)) { if (!ev.repeat) this.pressSlot(Number(code.slice(-1)) - 1, code); }
         else if (code === 'Escape') this.input.queue.push('flee');
         else handled = false;
         if (handled) ev.preventDefault();
         ev.stopImmediatePropagation();
+    },
+
+    pressSlot(i, source) {
+        const inp = this.input;
+        inp.slotHeld = inp.slotHeld || {};
+        inp.slotHeld[source] = i;
+        inp.queue.push(`skilldown:${i}`);
+    },
+
+    releaseSlot(source) {
+        const inp = this.input;
+        const i = inp?.slotHeld?.[source];
+        if (i == null) return false;
+        delete inp.slotHeld[source];
+        inp.queue.push(`skillup:${i}`);
+        return true;
+    },
+
+    onKeyUp(ev) {
+        if (ev.code === 'AltLeft' || ev.code === 'AltRight') ev.preventDefault();
+        if (!this.input) return;
+        this.input.keys.delete(ev.code);
+        if (/^(Digit|Numpad)[1-5]$/.test(ev.code)) this.releaseSlot(ev.code);
+    },
+
+    releaseInputs() {
+        const inp = this.input;
+        if (!inp) return;
+        inp.keys.clear();
+        inp.attackHeld = false;
+        Object.keys(inp.slotHeld || {}).forEach(k => this.releaseSlot(k));
     },
 
     hitSlot(pt) {
@@ -1120,7 +1468,7 @@ const ActionArena = {
         try { this.canvas.setPointerCapture(ev.pointerId); } catch (err) { }
         ev.preventDefault();
         const slot = this.hitSlot(pt);
-        if (slot) { inp.queue.push(slot); return; }
+        if (slot) { this.pushSlotAction(slot, ev.pointerId); return; }
         if (inp.touch && ev.pointerType !== 'mouse') {
             const T = this.touchLayout();
             const near = b => Math.hypot(pt.x - b.x, pt.y - b.y) <= b.r * 1.25;
@@ -1145,8 +1493,31 @@ const ActionArena = {
         if (ev.pointerType === 'mouse') { inp.aim.x = pt.x; inp.aim.y = pt.y; }
     },
 
+    /* Chạm giữ một ô đã hợp chiêu thì phát hợp chiêu; chạm nhanh vẫn là chiêu thường */
+    pushSlotAction(slot, pointerId) {
+        if (!slot.startsWith('skill:')) { this.input.queue.push(slot); return; }
+        const i = Number(slot.slice(6));
+        const paired = this.input.touch && typeof ActionSkills !== 'undefined' && typeof ActionSkills.pairOf === 'function' && ActionSkills.pairOf(i);
+        if (!paired) { this.pressSlot(i, `ptr${pointerId}`); return; }
+        this.input.longPress = { i, pointerId, at: this.now, fired: false };
+    },
+
+    updateLongPress() {
+        const lp = this.input && this.input.longPress;
+        if (!lp || lp.fired || this.now - lp.at < ACTION_LONG_PRESS_MS) return;
+        lp.fired = true;
+        this.input.queue.push(`link:${lp.i}`);
+    },
+
     onPointerUp(ev) {
         const inp = this.input;
+        if (inp.longPress && inp.longPress.pointerId === ev.pointerId) {
+            const lp = inp.longPress;
+            inp.longPress = null;
+            if (!lp.fired) { inp.queue.push(`skilldown:${lp.i}`, `skillup:${lp.i}`); }
+            return;
+        }
+        if (this.releaseSlot(`ptr${ev.pointerId}`)) return;
         if (ev.pointerId === inp.stickId) { inp.stickId = null; inp.stick = { x: 0, y: 0 }; return; }
         if (ev.pointerId === inp.attackId) { inp.attackId = null; inp.attackHeld = false; return; }
         if (ev.pointerType === 'mouse' && ev.buttons === 0) inp.attackHeld = false;
@@ -1216,6 +1587,7 @@ const ActionArena = {
             if (e.state === 'dead' && now - e.deadAt > 1500) continue;
             FX?.drawEntity ? FX.drawEntity(g, e, now) : this.drawEntityFallback(g, e, now);
         }
+        this.drawHoldBars(g, units, now);
         for (const p of this.projectiles) FX?.drawProjectile ? FX.drawProjectile(g, p, now) : this.drawProjectileFallback(g, p);
         if (typeof ActionSkills !== 'undefined' && ActionSkills.draw) ActionSkills.draw(g, now);
         if (FX?.drawEffects) FX.drawEffects(g, now);
@@ -1572,9 +1944,13 @@ const ActionArena = {
             g.strokeRect(sx + 0.5, sy + 0.5, size - 1, size - 1);
             g.textAlign = 'center';
             if (!s.locked) {
-                g.font = '24px serif';
-                g.fillStyle = P.text;
-                g.fillText(s.icon || '✦', sx + size / 2, sy + size / 2 + 1);
+                const ic = s.def && typeof ActionIcons !== 'undefined' ? ActionIcons.forSkill(s.def, 64) : null;
+                if (ic) g.drawImage(ic, sx + 2, sy + 2, size - 4, size - 4);
+                else {
+                    g.font = '24px serif';
+                    g.fillStyle = P.text;
+                    g.fillText(s.icon || '✦', sx + size / 2, sy + size / 2 + 1);
+                }
                 const total = s.cdTotal || 0;
                 if (s.cdLeft > 0 && total > 0) {
                     g.fillStyle = P.cooldown;
@@ -1587,6 +1963,26 @@ const ActionArena = {
                 if (qi > p.qi) {
                     g.fillStyle = 'rgba(30,45,70,.55)';
                     g.fillRect(sx, sy, size, size);
+                }
+                if (s.hold) {
+                    g.font = '10px serif';
+                    g.fillStyle = s.hold === 'charge' ? '#e8c27a' : '#9cc8e8';
+                    g.fillText(s.hold === 'charge' ? '◔' : '≋', sx + size - 7, sy + 8);
+                }
+                if (p.charge && p.charge.slot === i) {
+                    const k = p.chargeK || 0;
+                    g.strokeStyle = k >= 1 ? `rgba(255,248,220,${0.7 + 0.3 * Math.sin(now / 70)})` : P.gold;
+                    g.lineWidth = 3;
+                    g.beginPath();
+                    g.arc(sx + size / 2, sy + size / 2, size * 0.42, -Math.PI / 2, -Math.PI / 2 + Math.PI * 2 * k);
+                    g.stroke();
+                    g.lineWidth = 1;
+                }
+                if (p.channelSlot === i) {
+                    g.strokeStyle = `rgba(156,200,232,${0.55 + 0.35 * Math.sin(now / 120)})`;
+                    g.lineWidth = 2.5;
+                    g.strokeRect(sx + 1.5, sy + 1.5, size - 3, size - 3);
+                    g.lineWidth = 1;
                 }
             } else {
                 g.font = '16px serif';
@@ -1614,9 +2010,19 @@ const ActionArena = {
             g.stroke();
             g.textAlign = 'center';
             if (s && !s.locked) {
-                g.font = '17px serif';
-                g.fillStyle = P.text;
-                g.fillText(s.icon || '✧', cx, cy + 1);
+                const ic = s.def && typeof ActionIcons !== 'undefined' ? ActionIcons.forSkill(s.def, 64) : null;
+                if (ic) {
+                    g.save();
+                    g.beginPath();
+                    g.arc(cx, cy, 17, 0, Math.PI * 2);
+                    g.clip();
+                    g.drawImage(ic, cx - 19, cy - 19, 38, 38);
+                    g.restore();
+                } else {
+                    g.font = '17px serif';
+                    g.fillStyle = P.text;
+                    g.fillText(s.icon || '✧', cx, cy + 1);
+                }
                 if (s.cdTotal > 0) this.drawCooldown(g, cx, cy, 19, s.cdLeft / s.cdTotal);
             } else {
                 g.font = '12px serif';
@@ -1641,9 +2047,13 @@ const ActionArena = {
         g.textAlign = 'center';
         if (r) {
             g.globalAlpha = usable ? 1 : 0.35;
-            g.font = '24px serif';
-            g.fillStyle = P.text;
-            g.fillText(r.icon || '✴', sx + size / 2, sy + size / 2 + 1);
+            const ric = r.def && typeof ActionIcons !== 'undefined' ? ActionIcons.forSkill(r.def, 64) : null;
+            if (ric) g.drawImage(ric, sx + 2, sy + 2, size - 4, size - 4);
+            else {
+                g.font = '24px serif';
+                g.fillStyle = P.text;
+                g.fillText(r.icon || '✴', sx + size / 2, sy + size / 2 + 1);
+            }
             g.globalAlpha = 1;
             const total = r.cdTotal || 0;
             if (r.cdLeft > 0 && total > 0) {
@@ -1657,11 +2067,13 @@ const ActionArena = {
                 g.fillStyle = 'rgba(20,18,16,.55)';
                 g.fillRect(sx, sy, size, size);
             }
-            g.fillStyle = '#0c0a08';
-            g.fillRect(sx + size - 16, sy + size - 14, 16, 14);
-            g.font = '10px serif';
-            g.fillStyle = usable ? P.gold : P.dim;
-            g.fillText(String(r.charges ?? 0), sx + size - 8, sy + size - 6.5);
+            if (r.charges != null) {
+                g.fillStyle = '#0c0a08';
+                g.fillRect(sx + size - 22, sy + size - 14, 22, 14);
+                g.font = '10px serif';
+                g.fillStyle = usable ? P.gold : P.dim;
+                g.fillText(`${r.charges}/${r.maxCharges ?? r.charges}`, sx + size - 11, sy + size - 6.5);
+            }
             this.hudSlots.push({ x: sx, y: sy, w: size, h: size, index: 'relic', action: 'relic' });
         } else {
             g.font = '12px serif';

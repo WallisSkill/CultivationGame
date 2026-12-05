@@ -534,6 +534,13 @@ function playerLook() {
         look.crownColor = HU_VO_GLOW;
         look.crownStage = look.ringStage;
     }
+    if (typeof gearStyleOf === 'function') {
+        if (armor) look.outfit = gearStyleOf(armor);
+        if (helm) look.helmStyle = gearStyleOf(helm);
+        if (boots) look.bootStyle = gearStyleOf(boots);
+        if (amulet) look.amuletStyle = gearStyleOf(amulet);
+    }
+    if (armor?.huVo) look.outfit = 'huvo';
     const ring = (typeof equippedInSlot === 'function') ? equippedInSlot('ring') : null;
     if ([armor, weapon, helm, boots, amulet, ring].some(it => it?.huVo)) {
         look.huVoGear = { armor: !!armor?.huVo, boots: !!boots?.huVo, amulet: !!amulet?.huVo, ring: !!ring?.huVo };

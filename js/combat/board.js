@@ -120,8 +120,12 @@ function upgradeAllLinhBaoToRealmTier() {
 if (typeof window !== 'undefined') window.upgradeAllLinhBaoToRealmTier = upgradeAllLinhBaoToRealmTier;
 
 // Helper to get effective board slots (can be increased to 9 by Đạo Tổ)
+/* Ô tâm pháp mở theo cảnh giới; Đạo Tổ, phần thưởng ô trận, Thiên Ma Cốt, Hư Vô Tọa mở sớm hoặc thêm ô dự bị */
+const LB_PASSIVE_SLOT_REALMS = [0, 5, 12, 20];
 function getEffectiveBoardSlots() {
-    return state.maxBoardSlots || LB_BOARD_SLOTS;
+    const realm = (typeof state !== 'undefined' && state && state.realmIndex) || 0;
+    const byRealm = 5 + LB_PASSIVE_SLOT_REALMS.filter(r => realm >= r).length;
+    return Math.max(state.maxBoardSlots || LB_BOARD_SLOTS, byRealm);
 }
 
 /* ---------- gems (khảm ngọc) ---------- */
@@ -204,6 +208,14 @@ LINH_BAO.push(
     { id: 'me_hon', name: 'Mê Hồn Thuật', element: 'Thổ', cooldown: 3.8, cost: 700, path: 'ho', target: 'aoe', effects: [{ action: 'damage', magnitude: 0.7 }, { action: 'stun', magnitude: 0.6 }], desc: 'Một ánh mắt, cả bầy địch đứng ngẩn.' },
     { id: 'ho_hoa', name: 'Hồ Hỏa', element: 'Thổ', cooldown: 3.0, cost: 680, path: 'ho', effects: [{ action: 'damage', magnitude: 1.5 }, { action: 'burn', magnitude: 0.3 }], desc: 'Lửa hồ ly cháy âm ỉ trong thần hồn.' }
 );
+/* Bổ khuyết để mỗi loại kỹ năng đều có chiêu ở mọi dải cảnh giới */
+LINH_BAO.push(
+    { id: 'dia_thu_phu', name: 'Địa Thứ Phù', element: 'Thổ', cooldown: 2.6, cost: 300, path: 'tran', target: 'aoe', effects: [{ action: 'damage', magnitude: 0.9 }, { action: 'stun', magnitude: 0.4 }], desc: 'Lá bùa đất ném xuống, gai đá trồi lên tại chỗ.' },
+    { id: 'lang_ba_bo', name: 'Lăng Ba Bộ', element: 'Thủy', cooldown: 2.4, cost: 520, path: 'long', effects: [{ action: 'damage', magnitude: 1.0 }, { action: 'freeze', magnitude: 0.6 }], desc: 'Bước trên sóng nước, lướt qua để lại hàn khí.' },
+    { id: 'tung_dia_kim_quang', name: 'Túng Địa Kim Quang', element: 'Kim', cooldown: 3.2, cost: 900, path: 'the', effects: [{ action: 'damage', magnitude: 2.2 }, { action: 'stun', magnitude: 0.6 }], desc: 'Hóa thành đạo kim quang vượt ngàn dặm, chém xuyên trận địch.' },
+    { id: 'thien_don', name: 'Thiên Độn Kiếm Quang', element: 'Kim', cooldown: 3.6, cost: 1300, path: 'kiem', effects: [{ action: 'damage', magnitude: 3.0 }], desc: 'Người theo kiếm độn, một vệt sáng xé ngang trời đất.' },
+    { id: 'hong_mong_tu_khi', name: 'Hồng Mông Tử Khí', element: 'Mộc', cooldown: 4.0, cost: 1300, path: 'dan', effects: [{ action: 'damage', magnitude: 1.2 }, { action: 'heal', magnitude: 0.1 }], desc: 'Tử khí khai thiên xoay quanh thân, vừa diệt địch vừa dưỡng mệnh.' }
+);
 [['phi_kiem', 'kiem'], ['cuong_phong', 'kiem'], ['vo_cuc', 'kiem'], ['loi_dinh', 'phap'], ['huyen_bang', 'phap'], ['tu_linh', 'phap'],
  ['hau_tho', 'the'], ['huyen_vu', 'the'], ['kim_cang', 'the'], ['huyet_sat', 'ma'], ['huyet_ma', 'ma'], ['cuu_u', 'ma'],
  ['thanh_moc', 'yeu'], ['thai_at', 'yeu'], ['can_khon', 'yeu']].forEach(([id, path]) => { LINH_BAO.find(lb => lb.id === id).path = path; });
@@ -235,14 +247,20 @@ function lbMaxLevelFor() { return LB_MAX_LEVEL; }
 function lbLevelOf(item) { return lbClamp(item.level || 1, 1, LB_MAX_LEVEL); }
 function lbMasteryPct(item) { return Math.floor(lbLevelOf(item)); }
 
+/* Thành thạo: hạ quái khi đang bày trên trận hoặc ở ô Tuyệt kỹ, và mỗi lần thi triển trúng trận */
+function lbGainMasteryItem(lb, kills) {
+    if (!lb || !(kills > 0)) return;
+    const before = lbLevelOf(lb);
+    const need = LB_MASTERY_KILLS_BASE + lbGradeOf(lb) * LB_MASTERY_KILLS_GRADE;
+    lb.level = Math.min(LB_MAX_LEVEL, before + kills * (LB_MAX_LEVEL - 1) / need);
+    const mark = Math.floor(lb.level / LB_MASTERY_LOG_STEP);
+    if (mark > Math.floor(before / LB_MASTERY_LOG_STEP)) log(`🌟 ${lb.name} đạt thành thạo ${mark * LB_MASTERY_LOG_STEP}%.`);
+}
 function lbGainMastery(kills) {
-    boardItems().filter(Boolean).forEach(lb => {
-        const before = lbLevelOf(lb);
-        const need = LB_MASTERY_KILLS_BASE + lbGradeOf(lb) * LB_MASTERY_KILLS_GRADE;
-        lb.level = Math.min(LB_MAX_LEVEL, before + kills * (LB_MAX_LEVEL - 1) / need);
-        const mark = Math.floor(lb.level / LB_MASTERY_LOG_STEP);
-        if (mark > Math.floor(before / LB_MASTERY_LOG_STEP)) log(`🌟 ${lb.name} đạt thành thạo ${mark * LB_MASTERY_LOG_STEP}%.`);
-    });
+    const items = boardItems().filter(Boolean);
+    const ult = typeof actionUltItem === 'function' ? actionUltItem() : null;
+    if (ult && !items.includes(ult)) items.push(ult);
+    items.forEach(lb => lbGainMasteryItem(lb, kills));
 }
 function lbFuseReady(item) { return lbLevelOf(item) >= LB_MAX_LEVEL; }
 function lbMasteryAfterFuse(item) { return Math.max(1, lbLevelOf(item) * (1 - LB_FUSE_MASTERY_LOSS)); }
@@ -647,12 +665,13 @@ function ensureItemUid(item) {
 }
 
 // Build a fresh inventory linh-bảo item from a catalog id at a given grade/level.
-function makeLinhBao(id, grade = 0, level = 1) {
+function makeLinhBao(id, grade = 0, level = 1, rarity = null) {
     const base = LINH_BAO_MAP[id];
     if (!base) return null;
+    const r = rarity == null ? (typeof actionRollRarity === 'function' ? actionRollRarity() : 1) : lbClamp(Math.floor(rarity), 0, 5);
     const it = {
-        name: base.name, type: 'linhbao', linhBaoId: id,
-        element: base.element, cooldown: base.cooldown,
+        name: base.name, type: 'linhbao', linhBaoId: id, rarity: r,
+        element: base.element, elements: typeof actionElementsFor === 'function' ? actionElementsFor(id, r) : [base.element], cooldown: base.cooldown,
         effects: JSON.parse(JSON.stringify(base.effects)),
         grade: lbClamp(grade, 0, LB_MAX_GRADE),
         level: lbClamp(level, 1, LB_MAX_LEVEL),
@@ -706,9 +725,10 @@ function placeOnBoard(inventoryIndex) {
     if (!it || it.type !== 'linhbao') return;
     ensureItemUid(it);
     if (state.board.includes(it.uid)) { log(`⚠️ ${it.name} đã ở trên trận.`); return; }
+    if (!canUseLinhBaoGrade(lbGradeOf(it))) { log(`⚠️ Cảnh giới chưa đủ để điều khiển ${LB_GRADE_NAMES[lbGradeOf(it)]}.`); return; }
+    if (typeof actionAutoEquip === 'function') { actionAutoEquip(it.uid); return; }
     const slot = state.board.indexOf(null);
     if (slot < 0) { log(`⚠️ Trận pháp đã đầy (${state.board.length} ô). Gỡ bớt linh bảo trước.`); return; }
-    if (!canUseLinhBaoGrade(lbGradeOf(it))) { log(`⚠️ Cảnh giới chưa đủ để điều khiển ${LB_GRADE_NAMES[lbGradeOf(it)]}.`); return; }
     state.board[slot] = it.uid;
     log(`⚜️ Đặt ${it.name} vào ô ${slot + 1} của trận pháp.`);
     renderAll();
@@ -736,12 +756,13 @@ function grantLinhBaoDrop(opts = {}) {
     if (Math.random() < 0.2) grade = Math.min(LB_MAX_GRADE, grade + 1); // lucky bump
     let level = 1;
     if (grade >= LB_MAX_GRADE) level = lbClamp(1 + Math.floor(Math.random() * Math.max(1, (realm - 24) * 4)), 1, LB_MAX_LEVEL);
-    const def = opts.id ? LINH_BAO_MAP[opts.id] : LINH_BAO[Math.floor(Math.random() * LINH_BAO.length)];
+    const pickId = opts.id || (typeof actionPickLinhBao === 'function' ? actionPickLinhBao({ realm, path: opts.path, cat: opts.cat, ult: opts.ult }) : LINH_BAO[Math.floor(Math.random() * LINH_BAO.length)].id);
+    const def = LINH_BAO_MAP[pickId];
     if (!def) return null;
-    const lb = makeLinhBao(def.id, grade, level);
+    const lb = makeLinhBao(def.id, grade, level, opts.rarity != null ? opts.rarity : (typeof actionRollRarity === 'function' ? actionRollRarity(opts.rarityBonus || 0) : null));
     if (!lb) return null;
     addItemToInventory(lb);
-    log(`🎴 ${opts.source || 'Kỳ ngộ'} — nhận Trận Pháp Bảo ${lb.name} [${lbGradePlain(lb)}]!`);
+    log(`🎴 ${opts.source || 'Kỳ ngộ'} — nhận pháp bảo ${lb.name} [${typeof actionRarityName === 'function' ? actionRarityName(lb) + ' · ' : ''}${lbGradePlain(lb)}]!`);
     return lb;
 }
 if (typeof window !== 'undefined') window.grantLinhBaoDrop = grantLinhBaoDrop;
@@ -780,20 +801,19 @@ if (typeof window !== 'undefined') window.grantGemDrop = grantGemDrop;
 /* ---------- Starting Linh Bảo based on Linh căn ---------- */
 // Grant starting Trận Pháp Bảo based on player's Linh căn
 // Higher tier Linh căn = better chance, better grade, more matching elements
+/* Pháp bảo khởi thủy: một chiêu dải cảnh giới đầu cho mỗi loại Võ kỹ, Linh kỹ, Thần thông, ưu tiên hợp linh căn */
 function grantStartingLinhBao() {
     const playerElements = state.root?.elements || [];
-    const matching = LINH_BAO.filter(lb => playerElements.includes(lb.element) && lb.cost <= 620);
-    const offensive = matching.find(lb => lb.effects.some(e => e.action === 'damage')) || LINH_BAO_MAP.phi_kiem;
-    const support = matching.find(lb => lb !== offensive) || LINH_BAO_MAP.thanh_moc;
-    const startPath = state.startPath || ORIGINS[pickOrigin()].path;
-    const pathAoe = LINH_BAO.find(lb => lb.path === startPath && lb.target === 'aoe' && lb.cost >= 660 && lb.effects.some(e => e.action === 'damage'));
-    return [offensive, support, pathAoe].map((def, i) => {
-        const lb = makeLinhBao(def.id, 0, 1);
+    const kit = typeof actionStarterKit === 'function' ? actionStarterKit(playerElements) : [{ id: 'phi_kiem', slot: 0 }, { id: 'thanh_moc', slot: 4 }];
+    ensureBoardState();
+    return kit.map(({ id, slot }) => {
+        const lb = makeLinhBao(id, 0, 1, 1);
+        if (!lb) return null;
         state.inventory.push(lb);
-        state.board[i] = lb.uid;
+        if (slot != null && slot < state.board.length && !state.board[slot]) state.board[slot] = lb.uid;
         log(`🎴 Pháp bảo khởi thủy: ${lb.name}.`);
         return lb;
-    });
+    }).filter(Boolean);
 }
 if (typeof window !== 'undefined') window.grantStartingLinhBao = grantStartingLinhBao;
 
@@ -1118,8 +1138,8 @@ function _lbRewardPool() {
         opts.push({ kind: 'gem', gemKind: kind, tier: t });
     }
     if (Math.random() < 0.5) {
-        const def = LINH_BAO[Math.floor(Math.random() * LINH_BAO.length)];
-        opts.push({ kind: 'linhbao', id: def.id, grade: lbClamp(Math.floor(realm / 5), 0, LB_MAX_GRADE) });
+        const id = typeof actionPickLinhBao === 'function' ? actionPickLinhBao({ realm }) : LINH_BAO[Math.floor(Math.random() * LINH_BAO.length)].id;
+        opts.push({ kind: 'linhbao', id, grade: lbClamp(Math.floor(realm / 5), 0, LB_MAX_GRADE), rarity: typeof actionRollRarity === 'function' ? actionRollRarity() : 1 });
     } else {
         // Instead of linhbao, give another gem of different kind
         const kind = shuffled[2 % shuffled.length];
@@ -1137,7 +1157,7 @@ function pickBattleReward(i) {
         const g = makeGem(o.gemKind, o.tier);
         if (g) { addItemToInventory(g); log(`🎁 Chọn phần thưởng: ${g.name}.`); }
     } else if (o.kind === 'linhbao') {
-        const lb = makeLinhBao(o.id, o.grade, 1);
+        const lb = makeLinhBao(o.id, o.grade, 1, o.rarity);
         if (lb) { addItemToInventory(lb); log(`🎁 Chọn phần thưởng: ${lb.name} [${lbGradePlain(lb)}].`); }
     }
     window.__lbRewardOpts = null;
@@ -1168,11 +1188,11 @@ function showBoardRewardChoice() {
             </div>`;
         }
         const def = LINH_BAO_MAP[o.id];
-        const col = LB_ELEMENT_COLORS[def.element] || '#a6ffd1';
+        const col = typeof actionRarityColor === 'function' ? actionRarityColor(o.rarity) : (LB_ELEMENT_COLORS[def.element] || '#a6ffd1');
         return `<div class="lb-reward-card" onclick="pickBattleReward(${i})" style="border-color:${col}">
             <div style="font-size:1.4em">${lbEffectIcons({ ...def, grade: o.grade })}</div>
             <div style="font-weight:700;color:${col}">${def.name}</div>
-            <div class="small">${LB_GRADE_NAMES[o.grade]}</div>
+            <div class="small">${typeof actionRarityName === 'function' ? actionRarityName({ rarity: o.rarity }) + ' · ' : ''}${typeof actionCatLabel === 'function' ? actionCatLabel(o.id) + ' · ' : ''}${LB_GRADE_NAMES[o.grade]}</div>
             <div class="small">${lbEffectSummary({ ...def })}</div>
         </div>`;
     }).join('');
@@ -2004,7 +2024,7 @@ function renderBoardArena() {
     if (typeof actionSkillBarHTML === 'function') {
         if (typeof actionUiRefresh === 'function') actionUiRefresh();
         const enemyHint = state.currentEnemy && !state.currentEnemy.isPvP ? `<div class="small" style="margin-bottom:6px">Kẻ địch chờ giao chiến: <b>${state.currentEnemy.name}</b>.</div>` : '';
-        el.innerHTML = `<div class="lb-editor-head">🎴 Trận Pháp Bảo · thanh kỹ năng <span class="small">(ô 1-5 là phím 1-5, ô ◇ tự phát, R là Thánh bảo)</span></div>
+        el.innerHTML = `<div class="lb-editor-head">🎴 Trận Pháp Bảo · thanh kỹ năng <span class="small">(ô 1-5 theo loại chiêu, ô ◇ tâm pháp, R là Tuyệt kỹ)</span></div>
             ${enemyHint}${actionSkillBarHTML(true)}
             <button class="mini-btn" onclick="openActionSkills()">📜 Mở bảng Kỹ năng để sắp trận</button>`;
         return;

@@ -382,6 +382,7 @@ const ActionField = Object.assign(Object.create(ActionArena), {
 
     replacePlayer(next) {
         const old = this.player;
+        if (old) this.cancelHold();
         if (old) {
             Object.assign(next, { x: old.x, y: old.y, facing: old.facing, qi: Math.min(next.qiMax, old.qi), stamina: Math.min(next.staminaMax, old.stamina), cooldowns: old.cooldowns, statuses: old.statuses.filter(s => s.until > this.now), flying: old.flying, flyState: old.flyState });
         }
@@ -444,6 +445,7 @@ const ActionField = Object.assign(Object.create(ActionArena), {
         this.acc = 0;
         this.projectiles = [];
         this.areas = [];
+        this.cancelHold();
         this.disengageAll();
         if (this.deadAt) return;
         this.replacePlayer(this.buildPlayer());
@@ -551,6 +553,7 @@ const ActionField = Object.assign(Object.create(ActionArena), {
 
     sleep(m) {
         const e = m.ent;
+        if (e && e.castHold) this.stopFoeHold(e);
         m.ent = null;
         m.engaged = false;
         if (e) this.foes = this.foes.filter(f => f !== e);
@@ -574,6 +577,7 @@ const ActionField = Object.assign(Object.create(ActionArena), {
         const e = m.ent;
         m.engaged = false;
         if (!e || e.state === 'dead') return;
+        this.stopFoeHold(e);
         Object.assign(e, {
             idleWander: true, brain: actionNewBrain(), dash: null, hp: e.maxHp, statuses: [], shield: 0, staggerUntil: 0, stunUntil: 0,
             freezeUntil: 0, lockUntil: 0, vx: 0, vy: 0
@@ -786,7 +790,7 @@ const ActionField = Object.assign(Object.create(ActionArena), {
         if (!fight) return;
         this.bossFight = null;
         fight.marker.fighting = false;
-        fight.ents.forEach(e => this.cancelVisuals(e));
+        fight.ents.forEach(e => { this.stopFoeHold(e); this.cancelVisuals(e); });
         this.foes = this.foes.filter(e => e.bossPack !== fight);
     },
 
@@ -924,6 +928,7 @@ const ActionField = Object.assign(Object.create(ActionArena), {
         const calm = now - this.calmAt > FIELD_CALM_MS;
         let walk = calm ? Math.max(p.speed.move, SCENE_SPEED * (typeof renownWalkMult === 'function' ? renownWalkMult() : 1)) : p.speed.move;
         if (p.flying) walk *= (this.flightMode() || FIELD_FLY.sword).speed;
+        walk *= this.holdMoveMul(p);
         if (!p.dash) {
             actionApproach(p, canAct ? mx * walk : 0, canAct ? my * walk : 0, dt, walk);
             p.blockedFor = (mx || my) && this.blocked(p.x + mx * 6, p.y + my * 6, p.r) ? (p.blockedFor || 0) + dt : 0;
@@ -932,17 +937,21 @@ const ActionField = Object.assign(Object.create(ActionArena), {
         }
         const fight = this.canFight();
         for (const action of queue) {
+            if (action.startsWith('skillup:')) { this.skillAction(action, now); continue; }
             if (!canAct) continue;
             if (action === 'dodge') { this.playerDodge(now, mx, my); continue; }
             if (action === 'parry') { this.playerParry(now); continue; }
             if (!this.readyToFight(fight)) continue;
             this.land();
             if (action === 'relic') this.playerRelic();
-            else if (action.startsWith('skill:')) this.playerSkill(Number(action.slice(6)));
+            else if (action.startsWith('link:')) this.playerLink(Number(action.slice(5)));
+            else if (action.startsWith('skill')) this.skillAction(action, now);
         }
+        this.updateHold(now);
+        const holding = this.holding(p);
         if (inp.attackHeld && p.flying) this.land();
-        else if (inp.attackHeld && canAct && !p.dash && now >= (p.cooldowns.basic || 0) && this.readyToFight(fight)) this.playerBasic(now);
-        else if (state.autoHunt && !inp.attackHeld && !p.flying && fight && canAct && !p.dash && now >= (p.cooldowns.basic || 0)) this.autoAttack(now);
+        else if (inp.attackHeld && !holding && canAct && !p.dash && now >= (p.cooldowns.basic || 0) && this.readyToFight(fight)) this.playerBasic(now);
+        else if (state.autoHunt && !inp.attackHeld && !holding && !p.flying && fight && canAct && !p.dash && now >= (p.cooldowns.basic || 0)) this.autoAttack(now);
     },
 
     /* Không có chuột: ngắm kẻ địch gần nhất trong tầm, không có thì ngắm theo hướng mặt */
@@ -994,8 +1003,8 @@ const ActionField = Object.assign(Object.create(ActionArena), {
         this.cssH = 0;
         this.handlers = {
             keydown: ev => this.onKeyDown(ev),
-            keyup: ev => { this.input?.keys.delete(ev.code); },
-            blur: () => { if (this.input) { this.input.keys.clear(); this.input.attackHeld = false; } },
+            keyup: ev => this.onKeyUp(ev),
+            blur: () => this.releaseInputs(),
             down: ev => this.onPointerDown(ev),
             move: ev => this.onPointerMove(ev),
             up: ev => this.onPointerUp(ev),
@@ -1098,9 +1107,14 @@ const ActionField = Object.assign(Object.create(ActionArena), {
     },
 
     onKeyDown(ev) {
-        if (!this.running || !this.input || actionIsTyping(ev.target) || ev.ctrlKey || ev.metaKey || ev.altKey || this.isPaused()) return;
+        if (!this.running || !this.input || actionIsTyping(ev.target) || ev.ctrlKey || ev.metaKey || this.isPaused()) return;
         const code = ev.code;
         const inp = this.input;
+        if (code === 'AltLeft' || code === 'AltRight') { ev.preventDefault(); return; }
+        if (ev.altKey) {
+            if (/^(Digit|Numpad)[1-5]$/.test(code)) { ev.preventDefault(); if (!ev.repeat) inp.queue.push(`link:${Number(code.slice(-1)) - 1}`); }
+            return;
+        }
         if (ACTION_MOVE_KEYS[code]) {
             inp.keys.add(code);
             if (code.startsWith('Arrow')) ev.preventDefault();
@@ -1111,7 +1125,7 @@ const ActionField = Object.assign(Object.create(ActionArena), {
         else if (code === 'KeyR') { if (!ev.repeat) inp.queue.push('relic'); }
         else if (code === 'KeyE') { if (!ev.repeat) this.interact(); }
         else if (code === 'KeyQ') { if (!ev.repeat) this.toggleFlight(); }
-        else if (/^(Digit|Numpad)[1-5]$/.test(code)) { if (!ev.repeat) inp.queue.push(`skill:${Number(code.slice(-1)) - 1}`); }
+        else if (/^(Digit|Numpad)[1-5]$/.test(code)) { if (!ev.repeat) this.pressSlot(Number(code.slice(-1)) - 1, code); }
     },
 
     minimapHit(c) {
@@ -1130,7 +1144,7 @@ const ActionField = Object.assign(Object.create(ActionArena), {
         this.canvas.focus({ preventScroll: true });
         ev.preventDefault();
         const slot = this.hitSlot(pt);
-        if (slot) { inp.queue.push(slot); return; }
+        if (slot) { this.pushSlotAction(slot, ev.pointerId); return; }
         const goal = this.minimapHit(c);
         if (goal) { sceneState.tx = goal.x; sceneState.ty = goal.y; return; }
         const world = { x: this.cam.x + c.x / this.scale, y: this.cam.y + c.y / this.scale };
@@ -1172,6 +1186,13 @@ const ActionField = Object.assign(Object.create(ActionArena), {
     onPointerUp(ev) {
         const inp = this.input;
         if (!inp) return;
+        if (inp.longPress && inp.longPress.pointerId === ev.pointerId) {
+            const lp = inp.longPress;
+            inp.longPress = null;
+            if (!lp.fired) inp.queue.push(`skilldown:${lp.i}`, `skillup:${lp.i}`);
+            return;
+        }
+        if (this.releaseSlot(`ptr${ev.pointerId}`)) return;
         if (ev.pointerId === inp.stickId) { inp.stickId = null; inp.stick = { x: 0, y: 0 }; return; }
         if (ev.pointerId === inp.attackId) { inp.attackId = null; inp.attackHeld = false; return; }
         if (ev.pointerType === 'mouse' && ev.buttons === 0) inp.attackHeld = false;
@@ -1513,6 +1534,7 @@ const ActionField = Object.assign(Object.create(ActionArena), {
         if (typeof FieldEvents !== 'undefined') FieldEvents.drawGround(this, g, now);
         for (const a of this.areas) if (this.inView(a.x, a.y, (a.radius || 80) + (a.length || 0))) (FX?.drawArea ? FX.drawArea(g, a, now) : this.drawAreaFallback(g, a));
         this.collectUnits(now).sort((a, b) => a.y - b.y).forEach(u => u.draw(g));
+        this.drawHoldBars(g, [this.player, ...this.foes.filter(e => e.castHold && this.inView(e.x, e.y))], now);
         for (const p of this.projectiles) if (this.inView(p.x, p.y, 60)) (FX?.drawProjectile ? FX.drawProjectile(g, p, now) : this.drawProjectileFallback(g, p));
         if (typeof ActionSkills !== 'undefined' && ActionSkills.draw) ActionSkills.draw(g, now);
         if (FX?.drawEffects) FX.drawEffects(g, now);

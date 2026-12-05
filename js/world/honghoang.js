@@ -541,7 +541,7 @@ const LUC_THANH_QUESTS = [
             { hunt: { loc: 'ngoc_hu', name: 'Xiển Giáo Kim Tiên', n: 4 }, say: [['nguyen_thuy', 'Đệ tử ta thua mà không oán. Đó là thiên mệnh ta chép cho chúng.']] },
             { gather: { loc: 'ngoc_hu', hours: 3, label: 'Chép một trang thiên mệnh cho chính mình' }, say: [['nguyen_thuy', 'Ngươi viết toàn chữ chưa. Chưa đi, chưa biết, chưa xong. Được, ta không sửa.']] }
         ],
-        reward: { hours: 6, goldRefs: 40 }
+        reward: { hours: 6, goldRefs: 40, relic: 'Tam Bảo Ngọc Như Ý' }
     },
     {
         id: 'lt_thong_thien', loc: 'bich_du', npc: 'thong_thien', title: 'Lục Thánh · Thông Thiên', needs: [20, 0], gate: 'm20',
@@ -555,13 +555,13 @@ const LUC_THANH_QUESTS = [
         id: 'lt_nu_oa', loc: 'oa_hoang', npc: 'nu_oa', title: 'Lục Thánh · Nữ Oa', needs: [20, 1], gate: 'm20', after: 'lt_thong_thien',
         intro: [['nu_oa', 'Con ăn gì chưa? Ăn rồi thì giúp ta nhặt đá. Năm xưa vá trời ta dùng năm màu, giờ chỗ vá lại mỏng.']],
         steps: [{ gather: { loc: 'oa_hoang', hours: 4, label: 'Nhặt Ngũ Sắc Thạch vá lại vòm trời' }, say: [['nu_oa', 'Cộng Công đâm đổ Bất Chu Sơn, ta vá. Con người cãi nhau, ta lại vá. Làm mẹ là vá mãi không xong.'], ['narr', 'Viên đá cuối cùng ngươi đặt vào vết nứt có màu thứ sáu. Nữ Oa nhìn rất lâu rồi để yên.']] }],
-        reward: { hours: 7, goldRefs: 45 }
+        reward: { hours: 7, goldRefs: 45, relic: 'Chiêu Yêu Phiến' }
     },
     {
         id: 'lt_chuan_de', loc: 'cuc_lac', npc: 'chuan_de', title: 'Lục Thánh · Chuẩn Đề', needs: [21, 0], gate: 'm22',
         intro: [['chuan_de', 'Tây Phương nghèo, đất cằn, linh mạch mỏng. Bọn ta phải xin, phải đổi, phải mời người về.'], ['me', 'Kể cả mời một con khỉ đi phá Thiên Đình?'], ['chuan_de', 'Con khỉ tự đi. Ta chỉ dạy nó bay.']],
         steps: [{ hunt: { loc: 'cuc_lac', name: 'Kim Cương Hộ Pháp', n: 4 }, say: [['chuan_de', 'Kim Cương ở đây không biết đau, cũng không biết vì sao đứng gác. Ngươi đánh xong mà không giận, vậy là hiểu Tây Phương hơn chúng.']] }],
-        reward: { hours: 8, goldRefs: 50 }
+        reward: { hours: 8, goldRefs: 50, relic: 'Thất Bảo Diệu Thọ' }
     },
     {
         id: 'lt_tiep_dan', loc: 'linh_son', npc: 'tiep_dan', title: 'Lục Thánh · Tiếp Dẫn', needs: [21, 1], gate: 'm22', after: 'lt_chuan_de',
@@ -571,7 +571,7 @@ const LUC_THANH_QUESTS = [
             { gather: { loc: 'linh_son', hours: 3, label: 'Đi cùng Tiếp Dẫn qua đất Tây Phương' }, say: [['tiep_dan', 'Đây là ruộng của dân Tây Phương. Thánh Nhân không cày được, chỉ đứng nhìn họ cày.'], ['narr', 'Ông cúi nhặt một bông lúa lép, cất vào tay áo như một món bảo vật.']] },
             { go: 'linh_son', say: [['tiep_dan', 'Ngươi đã gặp đủ Lục Thánh. Sáu kẻ ngồi cao nhất mà chẳng ai rảnh tay.'], ['tiep_dan', 'Còn một vị Thánh ở dưới đáy Tam Giới. Bà ấy không ngồi với bọn ta, nhưng ngươi đã gặp rồi.']] }
         ],
-        reward: { hours: 8, goldRefs: 50 }
+        reward: { hours: 8, goldRefs: 50, relic: 'Tiếp Dẫn Bảo Tràng' }
     }
 ];
 LUC_THANH_QUESTS.forEach(q => { QUEST_INDEX[q.gate].needsSide = [...(QUEST_INDEX[q.gate].needsSide || []), q.id]; });

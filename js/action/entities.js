@@ -31,6 +31,12 @@ const ACTION_BOSS_PATTERNS = ['combo', 'nova', 'barrage', 'charge'];
 const ACTION_BOSS_PATTERN_EVERY = 3400;
 const ACTION_FOE_SKILL_EVERY = 6500;
 const ACTION_NET_DELAY_MS = 100;
+const ACTION_FOE_CHARGE_MS = 1100;
+const ACTION_FOE_CHARGE_K = 0.75;
+const ACTION_FOE_CHANNEL_WINDUP_MS = 650;
+const ACTION_FOE_CHANNEL_S = 2.2;
+const ACTION_FOE_CHANNEL_TRACK = 170;
+const ACTION_FOE_HOLD_TIERS = ['Tinh anh', 'Thống lĩnh', 'Boss'];
 const ACTION_NET_BUFFER = 12;
 const ACTION_NET_SNAP_DIST = 400;
 const ACTION_ELEMENT_COLORS = { 'Kim': '#c9b27a', 'Mộc': '#7f9d6a', 'Thủy': '#6f8fa8', 'Hỏa': '#b8674f', 'Thổ': '#a08a64' };
@@ -469,11 +475,58 @@ function actionFoeSkillCooldown(id) {
     return Math.max(3000, ((def?.cooldown || 6) * 1000) * 1.6);
 }
 
+/* Boss và tinh anh: chiêu tụ lực (vạch cảnh báo rồi mới phát) và chiêu duy trì (luồng bám theo chậm, né được) */
+function actionFoeHoldSkill(ctx, e, target, id, now) {
+    if (!(e.boss || ACTION_FOE_HOLD_TIERS.includes(e.tier)) || typeof ActionSkills.foeHold !== 'function') return false;
+    const hold = ActionSkills.foeHold(id);
+    const def = typeof ACTION_SKILL_MAP !== 'undefined' ? ACTION_SKILL_MAP[id] : null;
+    if (!hold || !def) return false;
+    const p = def.params || {};
+    const reach = 1 + 0.5 * ACTION_FOE_CHARGE_K;
+    if (hold === 'charge' && typeof ActionSkills.castForCharged === 'function') {
+        const windup = ACTION_FOE_CHARGE_MS / e.speed.rate;
+        const aim = { x: target.x, y: target.y };
+        const angle = actionAngle(e, aim);
+        e.facing = angle;
+        ctx.setAction(e, 'cast', windup, def.type);
+        Object.assign(e, { castHold: 'charge', chargeStart: now, chargeDur: windup, chargeK: 0 });
+        if (def.type === 'blast') actionTelegraph(ctx, e, { x: aim.x, y: aim.y, radius: (p.radius || 70) * reach, shape: 'circle', delay: windup / 1000 });
+        else actionTelegraph(ctx, e, { x: e.x, y: e.y, radius: e.r, shape: 'line', angle, length: (p.range || p.distance || 420) * reach, width: (p.width || p.radius * 2 || 30) * reach, delay: windup / 1000, follow: e });
+        actionSchedule(e, windup, () => {
+            e.castHold = null;
+            e.chargeK = 0;
+            e.chargeDur = 0;
+            if (e.state === 'dead') return;
+            ActionSkills.castForCharged(e, id, aim, ctx, ACTION_FOE_CHARGE_K);
+        }, now);
+        e.brain.until = now + windup + 500;
+        return true;
+    }
+    if (hold === 'channel' && typeof ActionSkills.channelFor === 'function') {
+        const windup = ACTION_FOE_CHANNEL_WINDUP_MS / e.speed.rate;
+        ctx.setAction(e, 'cast', windup, def.type);
+        e.castHold = 'channel';
+        const self = def.type === 'nova' || def.type === 'heal';
+        actionTelegraph(ctx, e, self ? { x: e.x, y: e.y, radius: p.radius || 150, shape: 'circle', delay: windup / 1000, follow: e }
+            : { x: target.x, y: target.y, radius: p.radius || p.width || 120, shape: 'circle', delay: windup / 1000 });
+        actionSchedule(e, windup, () => {
+            if (e.state === 'dead') { e.castHold = null; return; }
+            const ok = ActionSkills.channelFor(e, id, () => (target && target.state !== 'dead' ? { x: target.x, y: target.y } : null), ctx, { maxSec: ACTION_FOE_CHANNEL_S, track: ACTION_FOE_CHANNEL_TRACK });
+            if (!ok) e.castHold = null;
+        }, now);
+        actionHold(e);
+        e.brain.until = now + windup + ACTION_FOE_CHANNEL_S * 1000 + 300;
+        return true;
+    }
+    return false;
+}
+
 function actionFoeTrySkill(ctx, e, target, now) {
     if (!e.skills.length || now < e.brain.nextSkill) return false;
     if (typeof ActionSkills === 'undefined' || typeof ActionSkills.castFor !== 'function') return false;
     const id = e.skills[Math.floor(Math.random() * e.skills.length)];
     e.brain.nextSkill = now + Math.max(ACTION_FOE_SKILL_EVERY, actionFoeSkillCooldown(id)) / e.speed.rate;
+    if (actionFoeHoldSkill(ctx, e, target, id, now)) return true;
     const windup = 420 / e.speed.rate;
     ctx.setAction(e, 'cast', windup);
     actionTelegraph(ctx, e, { x: e.x, y: e.y, radius: e.r + 16, shape: 'circle', delay: windup / 1000, follow: e });

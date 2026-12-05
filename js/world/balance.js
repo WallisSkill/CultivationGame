@@ -336,6 +336,47 @@ function gearBudget(realm) {
     return { atk: ref.atk * k, def: ref.def * k, hp: ref.hp * k };
 }
 
+/* Kiểu dáng đồ: mỗi món mang một kiểu cố định; áo nghiêng theo hệ tu và chủng tộc nhưng vẫn có món lạ */
+const GEAR_STYLES = {
+    armor: ['dao', 'scholar', 'martial', 'armor', 'kasaya', 'court', 'dancer', 'assassin', 'tribal', 'ma', 'phat'],
+    helm: ['guan', 'crown', 'hood', 'veil', 'phoenix', 'warhelm'],
+    boots: ['cloth', 'boots', 'greaves'],
+    amulet: ['jade', 'necklace', 'talisman']
+};
+const GEAR_STYLE_BIAS = {
+    armor: {
+        kiem: ['dao', 'martial', 'scholar'], phat: ['phat', 'kasaya'], dan: ['scholar', 'dao'], phap: ['dao', 'court', 'dancer'], ma: ['ma', 'assassin'],
+        the: ['armor', 'martial'], tran: ['scholar', 'dao'], yeu: ['tribal', 'martial'], doc: ['assassin', 'dancer', 'tribal'], long: ['armor', 'court', 'tribal'],
+        cam: ['martial', 'dancer', 'tribal'], ho: ['dancer', 'tribal', 'court']
+    },
+    helm: { kiem: ['guan', 'hood'], phat: ['crown', 'veil'], dan: ['guan', 'veil'], phap: ['guan', 'phoenix', 'crown'], ma: ['hood', 'warhelm'], the: ['warhelm'], tran: ['guan', 'veil'], ho: ['phoenix', 'veil'], cam: ['phoenix', 'hood'] }
+};
+
+function gearStyleHash(text) {
+    let h = 2166136261;
+    for (let i = 0; i < text.length; i++) { h ^= text.charCodeAt(i); h = Math.imul(h, 16777619); }
+    return h >>> 0;
+}
+
+function pickGearStyle(slot, seed, biased = true) {
+    const list = GEAR_STYLES[slot];
+    if (!list) return null;
+    const st = typeof state !== 'undefined' ? state : null;
+    const path = st && (st.daoPath || st.startPath);
+    let bias = biased && GEAR_STYLE_BIAS[slot] ? GEAR_STYLE_BIAS[slot][path] : null;
+    if (biased && !bias && slot === 'armor' && st && st.race === 'yeu') bias = ['tribal', 'martial'];
+    const h = seed >>> 0;
+    if (bias && h % 10 < 6) return bias[(h >>> 4) % bias.length];
+    return list[(h >>> 8) % list.length];
+}
+
+/* Món cũ chưa có kiểu thì suy ra từ uid hoặc tên, nên bản lưu cũ vẫn giữ một dáng cố định */
+function gearStyleOf(item) {
+    if (!item) return null;
+    if (item.style) return item.style;
+    return pickGearStyle(item.slot, gearStyleHash(String(item.uid || item.id || item.name || '')), false);
+}
+
 function makeGearItem(realm, slot, quality = 0, chosenSubs = null) {
     const s = GEAR_SLOTS[slot];
     const q = GEAR_QUALITIES[quality];
@@ -351,6 +392,7 @@ function makeGearItem(realm, slot, quality = 0, chosenSubs = null) {
         hp: Math.floor(b.hp * s.hp * q.mult),
         speed: slot === 'boots' ? 0.05 + quality * 0.05 : 0,
         subs: rollGearSubs(realm, quality, chosenSubs),
+        style: pickGearStyle(slot, Math.floor(Math.random() * 4294967296)),
         desc: `Yêu cầu ${GEAR_SERIES[realm]} cảnh trở lên`
     };
 }

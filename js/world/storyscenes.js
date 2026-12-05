@@ -615,9 +615,23 @@ function treasureSteps(loc, key, bossId, thanks) {
     ];
 }
 
+/* Mỗi loại kẻ địch ẩn một dáng riêng, chi tiết đổi theo hạt giống để không ai giống ai */
+const HIDDEN_FOE_LOOKS = {
+    'Oán Linh Cổ Xưa': s => ({ body: s % 3 ? 'f' : 'm', hairStyle: 1, hair: ['#1b1b22', '#2a2a33', '#d8dde6'][s % 3], robe: ['#e8ecef', '#d9dfe6', '#cfd8e0'][(s >> 2) % 3], trim: '#9fb4c4', sash: '#8a9aa8', skin: '#dfe6ea', eyes: '#9fd3ff', outfit: 'wraith', special: 'wraith', aura: '#bfe8ff' }),
+    'Thủ Mộ Nhân': s => ({ body: 'm', hairStyle: 4, robe: ['#55524a', '#4a4f55', '#5a4a3a'][s % 3], trim: ['#8a867a', '#a89a6a', '#6a7a6a'][(s >> 2) % 3], outfit: 'armor', helmStyle: 'mask', weapon: 'halberd', weaponColor: ['#b8c0c8', '#c9b98f', '#9aa6b4'][(s >> 3) % 3], bootStyle: 'greaves', aura: '#8a9a7a' }),
+    'Kẻ Canh Mật Tàng': s => ({ body: s % 2 ? 'm' : 'f', hairStyle: 2, robe: ['#8a6a3a', '#7a5a2a', '#9a7a40'][s % 3], trim: '#e0b060', outfit: 'vault', helmStyle: 'hood', weapon: 'lantern', weaponColor: ['#ffcf6a', '#9fe0ff', '#c8ff9a'][(s >> 2) % 3], props: ['keys'], bootStyle: 'greaves', aura: '#ffcf6a' }),
+    'Kẻ Phản Thệ': s => ({ body: s % 2 ? 'm' : 'f', hairStyle: [1, 6, 2][s % 3], hair: '#1b1b22', robe: ['#3f6f9e', '#3e7d5a', '#6b4a8f'][(s >> 2) % 3], trim: '#a8342a', eyes: '#ff3b3b', outfit: 'torn', weapon: 'broken_sword', weaponColor: '#9aa6b4', props: ['veins'], aura: '#a8342a' })
+};
+
+function hiddenFoeLook(name, seed) {
+    const make = HIDDEN_FOE_LOOKS[name];
+    return make ? make(seed) : { ...npcLookFromSeed(seed), aura: '#c58bff' };
+}
+
 function treasureBoss(loc, id, realm) {
     const seed = NPC_SEED(id);
-    BOSSES[id] = { npc: { name: HIDDEN_FOES[seed % HIDDEN_FOES.length], look: { ...npcLookFromSeed(seed), aura: '#c58bff' } }, realm: Math.min(realm, loc.enemyMax ?? realm), stage: 2, scale: HIDDEN_BOSS_SCALE, board: 5 };
+    const name = HIDDEN_FOES[seed % HIDDEN_FOES.length];
+    BOSSES[id] = { npc: { name, look: hiddenFoeLook(name, seed) }, realm: Math.min(realm, loc.enemyMax ?? realm), stage: 2, scale: HIDDEN_BOSS_SCALE, board: 5 };
 }
 
 /* Khu vực theo cốt truyện: Giới có release thì trước nhiệm vụ đó chỉ đi được những nơi cốt truyện đã dẫn tới.

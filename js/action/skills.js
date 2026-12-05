@@ -3,7 +3,6 @@ const ACTION_ACTIVE_SLOTS = 5;
 const ACTION_PASSIVE_SLOTS = 4;
 const ACTION_SKILL_SCALE = 1.1;
 const ACTION_LEGACY_KEYS = ['learned', 'active', 'passive', 'passiveLv', 'seenA', 'seenP'];
-const ACTION_LB_MAX_TIER = 6;
 const ACTION_LB_REF_MASTERY = 1.5;
 const ACTION_LB_REF_DPS = 0.6;
 const ACTION_LB_REF_DPS_AOE = 0.35;
@@ -13,13 +12,7 @@ const ACTION_LB_SUPPORT_CLAMP = [0.6, 1.5];
 const ACTION_LB_SUPPORT_REF = { heal: 0.1, regen: 0.1, shield: 0.15, thorns: 0.5, atkUp: 0.06, haste: 0.06 };
 const ACTION_LB_SUPPORT_SOURCE = { heal: ['heal'], regen: ['heal'], shield: ['shield'], thorns: ['parry'], atkUp: ['buffAtk'], haste: ['buffAtk'] };
 const ACTION_SUPPORT_CAPS = { heal: 0.2, regen: 0.04, shield: 0.3, atkUp: 0.5, haste: 0.6, thorns: 0.8 };
-const ACTION_LB_OFFENSE = ['damage', 'burn', 'stun', 'freeze', 'lifesteal'];
 const ACTION_LB_TAG_WEIGHT = 3;
-const ACTION_LB_MISS_WEIGHT = 0.5;
-const ACTION_LB_ELEMENT_WEIGHT = 2;
-const ACTION_LB_PATH_WEIGHT = 1.5;
-const ACTION_LB_AOE_WEIGHT = 2;
-const ACTION_LB_TIER_WEIGHT = 0.8;
 const ACTION_LB_BURN_WEIGHT = 2;
 const ACTION_LB_BURN_SHARE = 0.6;
 const ACTION_LB_BURN_CAP = 0.5;
@@ -34,13 +27,16 @@ const ACTION_LB_MIN_INTERVAL = 0.8;
 const ACTION_LB_MIN_CD = 0.8;
 const ACTION_REMOTE_PARAM_MAX = 4;
 const ACTION_REMOTE_POWER_MAX = 12;
-const ACTION_REMOTE_EXTRA_PARAMS = { burn: 0.5, burnDur: 5, slow: [0.9, 3], stun: 1, stunChance: 1, lifesteal: 0.6, root: 2, shield: 0.3, heal: 0.2, thorns: 0.8, atkUp: 0.5, haste: 0.6, regen: 0.04 };
+const ACTION_REMOTE_EXTRA_PARAMS = {
+    burn: 0.5, burnDur: 5, slow: [0.9, 3], stun: 1, stunChance: 1, lifesteal: 0.6, root: 2, shield: 0.3, heal: 0.2, thorns: 0.8, atkUp: 0.5, haste: 0.6, regen: 0.04, knock: 120, pierce: 99,
+    dashFirst: 520, pullR: 320, pull: 300, novaR: 340, blastAt: 280, extraBolts: 8, chainJumps: 5, chainRange: 320, riderPower: 40, selfShield: 0.3, selfHeal: 0.2, selfAtk: 0.5
+};
+const ACTION_REMOTE_POSE = /^[a-z_]{1,20}$/;
 const ACTION_LB_TYPE_MIN_CD = { dash: 2, beam: 1.2 };
 const ACTION_LB_GUARD_SHIELD = 0.05;
 const ACTION_LB_GUARD_DUR = 2.5;
 const ACTION_LB_CACHE_MAX = 200;
 const ACTION_PERSIST_TYPES = ['orbit', 'summon', 'vortex', 'trap', 'shield', 'heal', 'buff'];
-const ACTION_PASSIVE_AOE_KINDS = ['swordRain', 'thornAura', 'frostRing', 'starfall', 'holyPulse', 'demonDomain', 'daoMark', 'orbitFire', 'rebirth'];
 const ACTION_RELIC_POWER = 1.5;
 const ACTION_RELIC_CD_MULT = 1.5;
 const ACTION_RELIC_MIN_CD = 6;
@@ -67,6 +63,21 @@ const ACTION_QI_CAP = 60;
 const ACTION_DOT_TICK = 0.5;
 const ACTION_ARC_LIFE = 0.2;
 const ACTION_SKILL_EDGE = 24;
+const ACTION_HOLD_CHARGE_TYPES = ['blast', 'dash', 'beam', 'bolt'];
+const ACTION_HOLD_CHANNEL_TYPES = ['beam', 'rain', 'nova', 'vortex', 'heal'];
+const ACTION_HOLD_MIN_GRADE = 2;
+const ACTION_HOLD_HEAVY_BOLT = 2;
+const ACTION_CHARGE_FULL_S = 1.2;
+const ACTION_CHARGE_POWER = [0.6, 2.2];
+const ACTION_CHARGE_REACH = 0.5;
+const ACTION_CHARGE_REACH_KEYS = ['range', 'radius', 'width', 'distance', 'strikeR'];
+const ACTION_CHANNEL_TICK = 0.2;
+const ACTION_CHANNEL_DPS = 1.4;
+const ACTION_CHANNEL_QI_RATE = 0.5;
+const ACTION_CHANNEL_QI_MIN = 4;
+const ACTION_CHANNEL_START_QI = 0.25;
+const ACTION_CHANNEL_SLOW = 0.4;
+const ACTION_CHANNEL_PULL = 0.6;
 const ACTION_AOE_TYPES = ['fan', 'blast', 'rain', 'wave', 'nova', 'vortex', 'chain', 'trap', 'orbit', 'swarm'];
 const ACTION_SELF_TYPES = ['shield', 'heal', 'buff', 'orbit', 'summon', 'nova'];
 const ACTION_FX_FALLBACK = { 'Kim': 'sword_qi', 'Mộc': 'wood_vine', 'Thủy': 'ice_shard', 'Hỏa': 'fireball', 'Thổ': 'earth_spike', '': 'qi_bolt' };
@@ -82,6 +93,9 @@ const ACTION_KIND_TYPES = {
     golem: ['nova', 'blast', 'shield', 'rain'], spirit: ['bolt', 'chain', 'vortex', 'swarm', 'rain'], chaos: ['vortex', 'beam', 'rain', 'swarm'],
     human: ['bolt', 'fan', 'blast', 'chain', 'rain', 'wave', 'heal', 'shield', 'dash']
 };
+/* Quái tinh anh, Boss chuộng chiêu khắc hệ chính của người chơi; quái thường đôi khi */
+const ACTION_FOE_COUNTER_ELITE = 2.5;
+const ACTION_FOE_COUNTER_BASE = 0.8;
 const ACTION_FOE_SKILL_COUNT = { 'Thường': 1, 'Tinh anh': 2, 'Thống lĩnh': 2, 'Boss': 3 };
 
 const ACTION_SKILLS = [
@@ -103,7 +117,7 @@ const ACTION_SKILLS = [
     { id: 'huyen_minh_lao', name: 'Huyền Minh Thủy Lao', type: 'vortex', element: 'Thủy', tier: 1, realm: 11, cooldown: 7, power: 0.22, params: { range: 400, radius: 150, duration: 2.5, tick: 0.25, pull: 140 }, fx: 'vortex_pull', icon: '🌀', path: 'phap', tags: ['damage', 'freeze'], desc: 'Xoáy nước u minh hút kẻ địch vào giữa và bào mòn.' },
     { id: 'bang_phong', name: 'Băng Phong Thiên Lý', type: 'nova', element: 'Thủy', tier: 1, realm: 12, source: 'reward', foe: false, cooldown: 8, power: 1.4, params: { radius: 200, rings: 1, slow: [0.6, 2.5] }, fx: 'frost_nova', icon: '🧊', path: 'phap', tags: ['damage', 'freeze'], desc: 'Hàn khí nổ quanh thân, cả vùng chậm như đóng băng.' },
     { id: 'tran_ta_phu', name: 'Phù Lục Trấn Tà', type: 'trap', element: 'Kim', tier: 1, realm: 12, cooldown: 6, power: 1.3, params: { range: 420, count: 3, spreadR: 70, arm: 0.3, life: 12, trigger: 50, radius: 85, stun: 0.5 }, fx: 'talisman', icon: '📜', path: 'tran', tags: ['damage', 'stun'], desc: 'Ba lá bùa chu sa dán xuống đất, nổ khi tà vật bước qua.' },
-    { id: 'hu_hoa_quan_linh', name: 'Hồ Hỏa Quần Linh', type: 'swarm', element: 'Hỏa', tier: 1, realm: 13, cooldown: 6, power: 0.35, params: { count: 7, spread: 1.4, speed: 340, turn: 5, radius: 10, life: 2.6, burn: 0.12, burnDur: 2 }, fx: 'fox_swarm', icon: '🦊', path: 'ho', tags: ['damage', 'burn'], desc: 'Bảy đốm hồ hỏa lượn lờ như hồn cáo, tự tìm mồi.' },
+    { id: 'hu_hoa_quan_linh', name: 'Hồ Hỏa Quần Linh', type: 'swarm', element: 'Hỏa', tier: 1, realm: 13, cooldown: 6, power: 0.2, params: { count: 12, spread: 1.4, speed: 340, turn: 5, radius: 10, life: 2.6, burn: 0.07, burnDur: 2, waves: 2, waveGap: 0.12 }, fx: 'fox_swarm', icon: '🦊', path: 'ho', tags: ['damage', 'burn'], desc: 'Mười hai đốm hồ hỏa lượn lờ như hồn cáo, tự tìm mồi.' },
     { id: 'huyet_anh', name: 'Huyết Ảnh Phân Thân', type: 'summon', element: 'Hỏa', tier: 1, realm: 13, cooldown: 14, power: 0.6, params: { duration: 8, every: 0.9, range: 480, follow: true, speed: 620, radius: 14, shots: 1 }, fx: 'shadow_claw', icon: '👤', path: 'ma', tags: ['damage', 'lifesteal'], desc: 'Tách một bóng máu theo sau, liên tục chém ra huyết khí.' },
     { id: 'cuu_thien_loi', name: 'Cửu Thiên Lôi Vân', type: 'rain', element: 'Kim', tier: 1, realm: 14, cooldown: 7, power: 0.8, params: { range: 420, radius: 160, strikes: 6, duration: 2.4, strikeR: 55, delay: 0.25, stunChance: 0.2, stun: 0.4 }, fx: 'thunder_cloud', icon: '🌩️', path: 'phap', tags: ['damage', 'stun'], desc: 'Mây đen tụ lại, sấm sét giáng liên hồi.' },
     { id: 'dai_nhat_kim_quang', name: 'Đại Nhật Kim Quang', type: 'beam', element: 'Kim', tier: 1, realm: 15, cooldown: 4.5, power: 2.6, params: { range: 700, width: 28, speed: 2400 }, fx: 'holy_beam', icon: '☀️', path: 'phat', tags: ['damage'], desc: 'Một cột kim quang xuyên thấu cả hàng địch.' },
@@ -118,10 +132,10 @@ const ACTION_SKILLS = [
 
     { id: 'thien_ma_nhan', name: 'Thiên Ma Nhãn', type: 'chain', element: 'Hỏa', tier: 3, realm: 23, cooldown: 5, power: 1.6, params: { range: 520, jumps: 6, jumpRange: 240, decay: 0.85, lifesteal: 0.15 }, fx: 'dark_orb', icon: '👁️', path: 'ma', tags: ['damage', 'lifesteal'], desc: 'Ma nhãn mở ra, hắc quang lan qua sáu kẻ địch và hút máu.' },
     { id: 'chu_thien_tinh_van', name: 'Chu Thiên Tinh Vẫn', type: 'rain', element: 'Thổ', tier: 3, realm: 24, cooldown: 9, power: 1.25, params: { range: 460, radius: 240, strikes: 10, duration: 2.5, strikeR: 80, delay: 0.45, knock: 30, shake: 4 }, fx: 'meteor', icon: '☄️', path: 'tran', tags: ['damage'], desc: 'Kéo sao trời rơi xuống, đất trời rung chuyển.' },
-    { id: 'van_kiem_quy_tong', name: 'Vạn Kiếm Quy Tông', type: 'swarm', element: 'Kim', tier: 3, realm: 25, cooldown: 7, power: 0.5, params: { count: 12, spread: 2.2, speed: 460, turn: 6, radius: 12, life: 2.4 }, fx: 'flying_swords', icon: '🌠', path: 'kiem', tags: ['damage'], desc: 'Mười hai phi kiếm rời vỏ, tự truy đuổi từng kẻ địch.' },
+    { id: 'van_kiem_quy_tong', name: 'Vạn Kiếm Quy Tông', type: 'swarm', element: 'Kim', tier: 3, realm: 25, cooldown: 7, power: 0.2, params: { count: 30, spread: 2.2, speed: 480, turn: 6, radius: 12, life: 2.4, windup: 0.55, waves: 3, waveGap: 0.15 }, fx: 'flying_swords', icon: '🌠', path: 'kiem', tags: ['damage'], desc: 'Ba mươi phi kiếm hiện thành vòng hào quang trên đầu rồi lao đi từng đợt, tự truy đuổi từng kẻ địch.' },
     { id: 'huyet_hai_phien_dao', name: 'Huyết Hải Phiên Đào', type: 'wave', element: 'Hỏa', tier: 3, realm: 26, cooldown: 6, power: 2.0, params: { segments: 7, step: 70, gap: 0.07, radius: 75, lifesteal: 0.2 }, fx: 'blood_slash', icon: '🩸', path: 'ma', tags: ['damage', 'lifesteal'], desc: 'Biển máu dâng sóng, nuốt kẻ địch và nuôi bản thân.' },
     { id: 'bat_hoang_tran', name: 'Bát Hoang Lục Hợp Trận', type: 'summon', element: 'Thổ', tier: 3, realm: 27, cooldown: 16, power: 0.6, params: { duration: 10, every: 0.7, range: 520, follow: false, speed: 700, radius: 14, shots: 2 }, fx: 'summon_circle', icon: '🧿', path: 'tran', tags: ['damage'], desc: 'Dựng trận bàn tại chỗ, tự bắn phù quang vào kẻ địch.' },
-    { id: 'bach_quy_da_hanh', name: 'Bách Quỷ Dạ Hành', type: 'swarm', element: 'Thủy', tier: 3, realm: 28, cooldown: 9, power: 0.45, params: { count: 16, spread: 6.2832, speed: 300, turn: 4, radius: 11, life: 3.2, slow: [0.2, 1] }, fx: 'ink_crow', icon: '👻', path: 'doc', tags: ['damage', 'freeze'], desc: 'Trăm bóng quỷ mực tràn ra bốn phía, bám riết kẻ sống.' },
+    { id: 'bach_quy_da_hanh', name: 'Bách Quỷ Dạ Hành', type: 'swarm', element: 'Thủy', tier: 3, realm: 28, cooldown: 9, power: 0.3, params: { count: 24, waves: 2, waveGap: 0.14, spread: 6.2832, speed: 300, turn: 4, radius: 11, life: 3.2, slow: [0.2, 1] }, fx: 'ink_crow', icon: '👻', path: 'doc', tags: ['damage', 'freeze'], desc: 'Trăm bóng quỷ mực tràn ra bốn phía, bám riết kẻ sống.' },
 
     { id: 'khai_thien_phu', name: 'Hỗn Độn Khai Thiên Phủ', type: 'beam', element: 'Kim', tier: 4, realm: 29, cooldown: 7, power: 6.0, params: { range: 900, width: 64, speed: 2600, stun: 0.5, shake: 10 }, fx: 'void_rift', icon: '🪓', path: 'the', tags: ['damage', 'stun'], desc: 'Một búa bổ đôi hỗn độn, vệt chém xuyên suốt chiến trường.' },
     { id: 'thon_thien_ma_uyen', name: 'Thôn Thiên Ma Uyên', type: 'vortex', element: 'Thủy', tier: 4, realm: 29, cooldown: 12, power: 0.4, params: { range: 440, radius: 260, duration: 3, tick: 0.25, pull: 220, burst: 4.0, shake: 9 }, fx: 'chaos_vortex', icon: '🕳️', path: 'ma', tags: ['damage', 'freeze'], desc: 'Vực đen nuốt trời hút sạch kẻ địch rồi nổ tung.' },
@@ -159,7 +173,194 @@ const ACTION_PASSIVES = [
 ];
 const ACTION_PASSIVE_MAP = ACTION_PASSIVES.reduce((m, d) => (m[d.id] = d, m), {});
 
-/* ---------- thanh kỹ năng = trận pháp bảo: ô 1-5 chủ động, các ô sau là tâm pháp tự phát ---------- */
+/* ---------- danh mục: 5 loại chiêu chủ động (ô 1-5), Tuyệt kỹ (R), tâm pháp tự do ---------- */
+const ACTION_CATEGORIES = [
+    { id: 'vo', name: 'Võ kỹ', icon: '🗡️', desc: 'Đòn cận chiến, kiếm chưởng, liên chiêu' },
+    { id: 'linh', name: 'Linh kỹ', icon: '✴️', desc: 'Pháp đạn tầm xa, quang trụ, liên tỏa' },
+    { id: 'than', name: 'Thân pháp', icon: '🌫️', desc: 'Lướt, độn, vừa né vừa đánh' },
+    { id: 'phap', name: 'Pháp thuật', icon: '🌀', desc: 'Khống chế vùng, mưa pháp, cạm bẫy' },
+    { id: 'thong', name: 'Thần thông', icon: '🪷', desc: 'Triệu hồi, hộ thể, cường hóa, hồi phục' }
+];
+const ACTION_ULT_CAT = { id: 'U', name: 'Tuyệt kỹ', icon: '✦' };
+const ACTION_CAT_INDEX = ACTION_CATEGORIES.reduce((m, c, i) => (m[c.id] = i, m), {});
+
+/* Dải cảnh giới chiêu được luyện ra cho; vượt quá đỉnh dải thì chiêu lỗi thời, giảm sát thương */
+const ACTION_BANDS = [
+    { lo: 0, hi: 4, name: 'Sơ Nhập' }, { lo: 5, hi: 8, name: 'Phàm Cảnh' }, { lo: 9, hi: 18, name: 'Tiên Cảnh' },
+    { lo: 19, hi: 22, name: 'Thánh Cảnh' }, { lo: 23, hi: 28, name: 'Thiên Ma Cảnh' }, { lo: 29, hi: 32, name: 'Hỗn Độn Cảnh' }
+];
+const ACTION_FALLOFF_STEP = 0.25;
+const ACTION_FALLOFF_FLOOR = 0.2;
+
+/* Độ hiếm: mạnh hơn, nhiều đạn hơn, rộng hơn, thêm hiệu ứng; trọng số rơi, kỳ vọng xấp xỉ mốc cân bằng (Hiếm) */
+const ACTION_RARITY = [
+    { name: 'Thường', color: '#b8c0c8', power: 0.85, weight: 45 },
+    { name: 'Hiếm', color: '#7be4a3', power: 1.0, weight: 30 },
+    { name: 'Quý', color: '#6db8ff', power: 1.12, weight: 15 },
+    { name: 'Sử thi', color: '#d59bff', power: 1.25, weight: 7 },
+    { name: 'Huyền thoại', color: '#ffc14d', power: 1.4, weight: 2.5 },
+    { name: 'Thần thánh', color: '#ff5a4e', power: 1.6, weight: 0.5 }
+];
+const ACTION_RARITY_EXTRA_ELEMENTS = [0, 0, 1, 1, 2, 4];
+const ACTION_RARITY_COUNT_KEYS = ['count', 'strikes', 'blades', 'jumps', 'segments', 'shots'];
+const ACTION_RARITY_AREA_KEYS = ['radius', 'strikeR', 'width'];
+const ACTION_RARITY_AREA_STEP = 0.06;
+const ACTION_RARITY_STATUS_FROM = 3;
+const ACTION_RARITY_LUCK_SHIFT = 0.6;
+const ACTION_ELEMENT_STATUS = {
+    'Kim': { stun: 0.3, stunChance: 0.3 }, 'Mộc': { lifesteal: 0.08 }, 'Thủy': { slow: [0.3, 1.2] },
+    'Hỏa': { burn: 0.15, burnDur: 3 }, 'Thổ': { knock: 40 }
+};
+const ACTION_ELEMENTS = ['Kim', 'Mộc', 'Thủy', 'Hỏa', 'Thổ'];
+const ACTION_ELEMENT_GEN = { 'Mộc': 'Hỏa', 'Hỏa': 'Thổ', 'Thổ': 'Kim', 'Kim': 'Thủy', 'Thủy': 'Mộc' };
+const ACTION_ELEMENT_ICON = { 'Kim': '⚪', 'Mộc': '🟢', 'Thủy': '🔵', 'Hỏa': '🔴', 'Thổ': '🟤' };
+
+/* Bảng chiêu: mỗi loại pháp bảo một chiêu thiết kế riêng
+   [loại, dải, mẫu chủ động, thế thi pháp, tâm pháp, bộ liên kết, kiểu giữ phím, tham số riêng, fx riêng] */
+const ACTION_LB_DESIGN = {
+    phi_kiem: ['vo', 0, 'kiem_khi_tram', 'sword_dance', 'kiem_vu', 'kiem', null, null, null],
+    huyet_sat: ['vo', 1, 'huyet_hai_phien_dao', 'heavy_slash', 'huyet_phe', 'ma', null, { segments: 3, radius: 60 }, null],
+    ba_the: ['vo', 2, 'kim_cuong_chan', 'earth_stomp', 'huyen_giap', 'tho', null, { radius: 120 }, null],
+    yeu_trao: ['vo', 2, 'phuong_duc', 'dragon_claw', 'kinh_cuc', 'moc', null, { count: 3, spread: 0.6, range: 280, speed: 640 }, 'shadow_claw'],
+    phuc_ma: ['vo', 3, 'thuong_lang', 'palm_push', 'phat_quang', 'phat', null, { segments: 3, radius: 70, knock: 60 }, 'golden_palm'],
+    long_trao: ['vo', 3, 'thuong_lang', 'dragon_claw', 'long_hon', 'long', null, { segments: 5, radius: 55 }, null],
+    phe_tam: ['vo', 4, 'kiem_khi_tram', 'twin_palm', 'huyet_phe', 'ma', 'charge', { range: 320, radius: 26, speed: 720, pierce: 0 }, 'dark_orb'],
+    tuyet_kiem: ['vo', 5, 'kiem_khi_tram', 'heavy_slash', 'kiem_vu', 'kiem', 'charge', { radius: 30, range: 760, pierce: 99, speed: 900 }, 'ink_brush'],
+
+    liet_hoa: ['linh', 0, 'xich_diem_chau', 'finger', 'hoa_ngan', 'hoa', null, null, null],
+    loi_dinh: ['linh', 1, 'loi_quang', 'talisman_toss', 'loi_phat', 'loi', null, null, null],
+    cuu_u: ['linh', 2, 'thien_ma_nhan', 'seal', 'huyet_phe', 'ma', null, { jumps: 3, jumpRange: 200 }, null],
+    xa_nha: ['linh', 2, 'han_bang_tien', 'finger', 'kinh_cuc', 'moc', null, { count: 2, spread: 0.25 }, 'shadow_claw'],
+    ho_hoa: ['linh', 2, 'hu_hoa_quan_linh', 'fan_flick', 'hoa_ngan', 'hoa', null, null, null],
+    long_tuc: ['linh', 3, 'dai_nhat_kim_quang', 'twin_palm', 'long_hon', 'long', 'channel', null, 'water_wave'],
+    dai_nhat: ['linh', 4, 'dai_nhat_kim_quang', 'seal', 'phat_quang', 'phat', 'channel', { width: 40, range: 820 }, null],
+    van_kiem: ['linh', 5, 'van_kiem_quy_tong', 'sky_point', 'kiem_vu', 'kiem', null, null, null],
+
+    cuong_phong: ['than', 0, 'luu_van_bo', 'leap_strike', 'sat_y', 'moc', null, null, null],
+    lang_ba_bo: ['than', 1, 'luu_van_bo', 'backstep', 'han_khi', 'bang', null, { distance: 260 }, 'water_wave'],
+    bang_kich: ['than', 2, 'luu_van_bo', 'leap_strike', 'tinh_quang', 'hoa', 'charge', { distance: 300, width: 44 }, 'phoenix_wing'],
+    van_thu: ['than', 3, 'tieu_dao_du', 'dragon_claw', 'sat_y', 'moc', null, { width: 40 }, 'shadow_claw'],
+    me_hon: ['than', 3, 'tieu_dao_du', 'backstep', 'thuy_kinh', 'tho', null, { distance: 300 }, 'fox_swarm'],
+    tung_dia_kim_quang: ['than', 4, 'luu_van_bo', 'leap_strike', 'hon_nguyen_khi', 'tho', 'charge', { distance: 420, width: 50, slashes: 1, slashGap: 0.15, slashPower: 0.4 }, 'golden_palm'],
+    thien_don: ['than', 5, 'chung_cuc_nhat_kiem', 'heavy_slash', 'hon_nguyen_khi', 'kiem', 'charge', null, null],
+
+    dia_thu_phu: ['phap', 0, 'dia_thu', 'talisman_toss', 'tinh_quang', 'tho', null, null, null],
+    huyen_bang: ['phap', 1, 'bang_phong', 'seal', 'han_khi', 'bang', null, { radius: 160 }, null],
+    kim_than: ['phap', 2, 'kim_cuong_chan', 'earth_stomp', 'huyen_giap', 'tho', null, null, null],
+    phong_an: ['phap', 2, 'tran_ta_phu', 'seal', 'tuy_than_phu', 'tho', null, { count: 1, spreadR: 0, radius: 80 }, null],
+    khon_long: ['phap', 2, 'thanh_dang', 'earth_stomp', 'huyen_giap', 'tho', null, { count: 3 }, 'earth_spike'],
+    phan_thien: ['phap', 2, 'liet_diem_phan_thien', 'med_burst', 'thien_ma_linh_vuc', 'hoa', null, { rings: 2 }, null],
+    bang_thuat: ['phap', 3, 'huyen_minh_lao', 'whirlwind', 'han_khi', 'bang', 'channel', { pull: 60 }, 'frost_nova'],
+    van_doc: ['phap', 3, 'hu_cot_doc_vu', 'fan_flick', 'thien_ma_linh_vuc', 'moc', null, null, null],
+    dan_hoa: ['phap', 3, 'chu_thien_tinh_van', 'talisman_toss', 'hoa_ngan', 'hoa', null, { strikes: 8, strikeR: 60 }, 'fireball'],
+    thien_loi: ['phap', 4, 'cuu_thien_loi', 'sky_point', 'loi_phat', 'loi', 'channel', { strikes: 9 }, null],
+    huyet_hai: ['phap', 4, 'huyet_hai_phien_dao', 'twin_palm', 'thien_ma_linh_vuc', 'ma', null, { segments: 8 }, null],
+    vo_cuc: ['phap', 5, 'van_kiem_trieu_tong', 'sky_point', 'kiem_vu', 'kiem', null, null, null],
+
+    thanh_moc: ['thong', 0, 'moc_linh_hoi_xuan', 'med_burst', 'sinh_co', 'moc', null, null, null],
+    hau_tho: ['thong', 0, 'hau_tho_ho_than', 'seal', 'huyen_giap', 'tho', null, null, null],
+    kim_cang: ['thong', 1, 'thanh_lien_kiem_ca', 'med_burst', 'sat_y', 'phat', null, { atkUp: 0.2, haste: 0.1 }, null],
+    tu_linh: ['thong', 1, 'moc_linh_hoi_xuan', 'summon', 'sinh_co', 'moc', null, { team: true }, null],
+    thai_at: ['thong', 2, 'thanh_lien_kiem_ca', 'sky_point', 'hon_nguyen_khi', 'moc', null, null, null],
+    hoi_xuan: ['thong', 2, 'tu_khi_dong_lai', 'summon', 'sinh_co', 'moc', null, { blades: 4, duration: 6, regen: 0.01 }, null],
+    huyet_ma: ['thong', 3, 'huyet_anh', 'summon', 'huyet_phe', 'ma', null, null, null],
+    phuong_viem: ['thong', 3, 'kiem_luan', 'whirlwind', 'phuong_hoang_niet_ban', 'hoa', null, { blades: 5, burn: 0.2, burnDur: 2 }, 'phoenix_wing'],
+    huyen_vu: ['thong', 4, 'cuu_pham_kim_lien', 'seal', 'thuy_kinh', 'tho', null, null, null],
+    hong_mong_tu_khi: ['thong', 5, 'tu_khi_dong_lai', 'summon', 'hong_mong_dao_van', 'moc', null, null, null],
+
+    can_khon: ['U', 1, 'nhu_lai_chuong', 'leap_strike', 'loi_phat', 'moc', null, { radius: 200, stun: 1 }, null],
+    hon_don: ['U', 3, 'thon_thien_ma_uyen', 'whirlwind', 'thien_ma_linh_vuc', 'bang', null, null, null],
+    chung_nguyen_luc: ['U', 5, 'khai_thien_phu', 'heavy_slash', 'hong_mong_dao_van', 'kiem', null, null, null]
+};
+
+/* Thánh bảo: Tuyệt kỹ Thần thánh, thành thạo tối đa; chỉ dùng trước Boss, N lần mỗi trận, hồi đầy mỗi trận, không bao giờ mất */
+const ACTION_RELIC_DESIGN = {
+    'Thái Cực Đồ': { t: 'cuu_pham_kim_lien', fx: 'taiji', pose: 'seal', elements: ['Thủy', 'Hỏa', 'Kim', 'Mộc', 'Thổ'], set: 'phat', icon: '☯️',
+        effect: 'Thái cực lĩnh vực 6 giây: triệt tiêu đạn địch, sát thương nhận giảm một nửa. Trúng đòn chí mạng khi còn lượt thì tự kích hoạt: sống lại với 30% khí huyết, bất khả xâm phạm 1,5 giây.' },
+    'Tru Tiên Kiếm': { t: 'khai_thien_phu', fx: 'tru_tien', pose: 'heavy_slash', elements: ['Kim', 'Hỏa'], set: 'kiem', icon: '🗡️',
+        effect: 'Tru Tiên Kiếm Trận: bốn kiếm trấn bốn góc quanh mục tiêu, chém pháp thuật nặng trong 3 giây. Kẻ thường dưới 20% khí huyết bị kết liễu, Boss trong trận chịu thêm 30% sát thương.' },
+    'Tam Bảo Ngọc Như Ý': { t: 'nhu_lai_chuong', fx: 'tam_bao', pose: 'palm_push', elements: ['Thổ', 'Kim'], set: 'phat', icon: '🔱',
+        effect: 'Một đòn giáng nặng làm choáng 2 giây, sau đó phản 75% sát thương nhận vào trong 6 giây.' },
+    'Chiêu Yêu Phiến': { t: 'bach_quy_da_hanh', fx: 'chieu_yeu', pose: 'fan_flick', elements: ['Thủy', 'Mộc'], set: 'ma', icon: '🪭',
+        effect: 'Phẩy quạt gọi 3 yêu tướng chiến đấu cùng ngươi 15 giây, mạnh theo thực lực của ngươi.' },
+    'Thất Bảo Diệu Thọ': { t: 'thien_ma_nhan', fx: 'that_bao', pose: 'sky_point', elements: ['Kim', 'Thổ', 'Mộc'], set: 'phat', icon: '🎋',
+        effect: 'Quét cành thất bảo lên mục tiêu: phong ấn chiêu thức 4 giây và giảm 40% công lực 8 giây.' },
+    'Tiếp Dẫn Bảo Tràng': { t: 'van_phap_quy_nguyen', fx: 'tiep_dan', pose: 'summon', elements: ['Hỏa', 'Mộc', 'Kim'], set: 'phat', icon: '🏮',
+        effect: 'Gọi ba hư ảnh Tam Thanh, mỗi vị giáng một đòn cực mạnh; sau đó hồi 30% khí huyết và giải mọi hiệu ứng xấu.' }
+};
+const ACTION_RELIC_FX = ['taiji', 'tru_tien', 'tam_bao', 'chieu_yeu', 'that_bao', 'tiep_dan'];
+const ACTION_RELIC_MASTERY_MUL = 2 / ACTION_LB_REF_MASTERY;
+const ACTION_RELIC_SAVE_HP = 0.3;
+const ACTION_RELIC_SAVE_INVULN = 1.5;
+const ACTION_RELIC_DEBUFFS = ['slow', 'root', 'stun', 'burn', 'vulnerable', 'silence', 'poison'];
+
+/* ---------- liên kết kỹ năng ---------- */
+const ACTION_SETS = {
+    kiem: { name: 'Kiếm Đạo', proc: { pierce: 2 }, procText: 'đạn xuyên thêm 2' },
+    hoa: { name: 'Hỏa Diễm', proc: { burn: 0.15, burnDur: 3 }, procText: 'thêm thiêu đốt' },
+    loi: { name: 'Lôi Đình', proc: { stun: 0.4, stunChance: 0.3 }, procText: 'thêm 30% choáng' },
+    bang: { name: 'Băng Phách', proc: { slow: [0.4, 1.5] }, procText: 'thêm làm chậm' },
+    moc: { name: 'Mộc Linh', proc: { lifesteal: 0.08 }, procText: 'thêm hút máu' },
+    tho: { name: 'Thổ Giáp', proc: { guard: 0.4 }, procText: 'ra chiêu ngưng hộ thuẫn' },
+    ma: { name: 'Ma Đạo', proc: { lifesteal: 0.12 }, procText: 'hút máu mạnh' },
+    phat: { name: 'Phật Quang', proc: { guard: 0.3, lifesteal: 0.05 }, procText: 'hộ thuẫn và hồi máu' },
+    long: { name: 'Long Uy', proc: { knock: 50 }, procText: 'đánh bật lùi' }
+};
+const ACTION_SET_TIERS = [
+    { n: 2, dmg: 0.06, cd: 1 }, { n: 3, dmg: 0.1, cd: 0.92 }, { n: 4, dmg: 0.15, cd: 0.88, proc: true }
+];
+const ACTION_ELEMENT_LINK = [{ n: 2, dmg: 0.03 }, { n: 3, dmg: 0.06, status: true }, { n: 4, dmg: 0.09, status: true }];
+const ACTION_PATH_LINK_QI = 0.05;
+const ACTION_PATH_LINK_QI_MIN = 0.85;
+const ACTION_SINH_LINK = 0.03;
+const ACTION_SINH_LINK_MAX = 0.09;
+const ACTION_ULT_LINK = [{ n: 2, dmg: 0.2, cd: 1 }, { n: 3, dmg: 0.35, cd: 0.85 }];
+/* Mức liên kết trung bình đã tính vào mốc cân bằng (bảng mô phỏng không đếm liên kết) */
+const ACTION_LINK_EXPECTED = 1.08;
+
+/* ---------- liên kích: chiêu A rồi chiêu B trong cửa sổ ngắn ---------- */
+const ACTION_COMBO_WINDOW = 2.5;
+const ACTION_COMBOS = [
+    { id: 'bang_loi', name: 'Băng Lôi Phá', a: d => asDefFreezes(d), b: d => asHasEl(d, 'Kim') && ['chain', 'bolt', 'rain', 'beam'].includes(d.type), power: 1.5, add: { stun: 0.3, stunChance: 1 } },
+    { id: 'hap_bao', name: 'Hấp Bạo Liên Hoàn', a: d => d.type === 'vortex' || (d.type === 'trap' && !!(d.params || {}).root), b: d => ['blast', 'nova', 'rain', 'wave'].includes(d.type), power: 1.4, area: 1.2 },
+    { id: 'dot_tram', name: 'Đột Trảm', a: d => d.type === 'dash', b: d => d.cat === 'vo' || ['blast', 'bolt', 'wave', 'fan'].includes(d.type), power: 1.6, add: { crit: true } },
+    { id: 'phong_hoa', name: 'Phong Hỏa Liêu Nguyên', a: d => asHasEl(d, 'Hỏa'), b: d => asHasEl(d, 'Mộc') && (d.power || 0) > 0, power: 1.2, area: 1.3, add: { burn: 0.3, burnDur: 3 } },
+    { id: 'hop_kich', name: 'Thiên Địa Hợp Kích', a: d => (d.power || 0) > 0, b: d => d.cat === 'U', power: 1.3 },
+    { id: 'phan_kich', name: 'Hộ Thể Phản Kích', a: d => ['shield', 'buff', 'heal'].includes(d.type), b: d => (d.power || 0) > 0, power: 1.25 },
+    { id: 'tuong_sinh', name: 'Tương Sinh Kích', a: () => true, b: (d, a) => (d.power || 0) > 0 && asElements(a).some(x => asElements(d).includes(ACTION_ELEMENT_GEN[x])), power: 1.2 }
+];
+
+/* ---------- hợp chiêu (Alt + phím): hai chiêu liên kết hợp thành một chiêu mới ---------- */
+const ACTION_FUSE_MAX_PAIRS = 2;
+const ACTION_FUSE_POWER = 1.4;
+const ACTION_FUSE_QI = 1.5;
+const ACTION_FUSE_QI_CAP = 95;
+const ACTION_FUSE_MAIN_SHARE = 0.72;
+const ACTION_FUSE_POSE = 'twin_palm';
+const ACTION_FUSE_DOMINANCE = ['beam', 'rain', 'vortex', 'swarm', 'chain', 'nova', 'fan', 'blast', 'wave', 'bolt', 'summon', 'orbit', 'trap', 'dash', 'shield', 'heal', 'buff'];
+const ACTION_FUSE_EL_WORD = { 'Kim': 'Lôi', 'Mộc': 'Phong', 'Thủy': 'Băng', 'Hỏa': 'Hỏa', 'Thổ': 'Nham' };
+const ACTION_FUSE_NOUN = {
+    bolt: 'Thương', beam: 'Quang', fan: 'Vũ', chain: 'Tỏa', swarm: 'Triều', blast: 'Bạo', rain: 'Vân', vortex: 'Toàn', nova: 'Luân',
+    wave: 'Lãng', dash: 'Độn', trap: 'Trận', summon: 'Hồn', orbit: 'Hoàn', shield: 'Giáp', heal: 'Xuân', buff: 'Ca'
+};
+const ACTION_FUSE_SUFFIX = { dash: 'Tập', vortex: 'Phệ', chain: 'Phá', nova: 'Chấn', blast: 'Phá', rain: 'Lạc', fan: 'Tán', swarm: 'Phi', bolt: 'Xuyên', beam: 'Diệt', wave: 'Cuộn', trap: 'Khốn', summon: 'Linh', orbit: 'Hộ', shield: 'Thủ', heal: 'Sinh', buff: 'Thăng' };
+
+/* ---------- khắc chế giữa hai chiêu chạm nhau ---------- */
+const ACTION_CLASH_WIN_BASE = 0.2;
+const ACTION_CLASH_WIN_SPAN = 0.4;
+const ACTION_CLASH_FIVE_KEEP = 0.5;
+const ACTION_CLASH_BOSS_KEEP = 0.6;
+const ACTION_CLASH_EMPOWER = 0.12;
+const ACTION_CLASH_EMPOWER_MAX = 0.36;
+
+/* ---------- mở bậc và ô ---------- */
+const ACTION_ULT_POWER = 1.8;
+const ACTION_ULT_CD = 50;
+const ACTION_ULT_CD_RANGE = [35, 60];
+const ACTION_MASTERY_PER_CAST = 0.05;
+const ACTION_PICK_UP_BAND = 0.1;
+
+/* ---------- thanh kỹ năng = trận pháp bảo: ô 1-5 theo loại chiêu, ô sau là tâm pháp, R là Tuyệt kỹ ---------- */
 function actionRealm() { return (typeof state !== 'undefined' && state && state.realmIndex) || 0; }
 
 function ensureActionSkills() {
@@ -167,8 +368,17 @@ function ensureActionSkills() {
     let s = state.actionSkills;
     if (!s || typeof s !== 'object' || Array.isArray(s)) s = state.actionSkills = {};
     ACTION_LEGACY_KEYS.forEach(k => { delete s[k]; });
-    if (s.relic && !asRelicItem(s.relic)) s.relic = null;
-    if (s.relic === undefined) s.relic = null;
+    if (s.ult === undefined) s.ult = s.relic ? `relic:${s.relic}` : null;
+    if (s.ult && !asUltRef(s.ult)) s.ult = null;
+    s.relic = s.ult && s.ult.startsWith('relic:') ? s.ult.slice(6) : null;
+    if (!Array.isArray(s.pairs)) s.pairs = [];
+    s.pairs = s.pairs.filter(pr => Array.isArray(pr) && pr.length === 2 && pr.every(i => Number.isInteger(i) && i >= 0 && i < ACTION_ACTIVE_SLOTS) && pr[0] !== pr[1]).slice(0, ACTION_FUSE_MAX_PAIRS);
+    if (!s.boardFixed || s.boardFixed !== actionRealm()) { actionFixBoard(); s.boardFixed = actionRealm(); }
+    if (!s.relicPerBattle) {
+        actionRefillRelics();
+        asRelicItems().forEach(it => { const d = ACTION_RELIC_DESIGN[it.name]; if (d) it.effect = `${d.effect} ${asRelicMax(it)} lần mỗi trận, chỉ dùng khi đánh Boss.`; });
+        s.relicPerBattle = true;
+    }
     return s;
 }
 
@@ -181,15 +391,77 @@ function asLbBase(item) { return typeof lbDefOf === 'function' ? lbDefOf(item) :
 function asLbEffects(item) { return typeof lbEffectList === 'function' ? lbEffectList(item) : (item.effects || []); }
 function asLbGrade(item) { return typeof lbGradeOf === 'function' ? lbGradeOf(item) : Math.max(0, item.grade || 0); }
 function asLbLevel(item) { return typeof lbLevelOf === 'function' ? lbLevelOf(item) : Math.max(1, item.level || 1); }
-function asLbTier(item) { return Math.min(ACTION_LB_MAX_TIER, Math.round(asLbGrade(item) / 2)); }
 function asLbAoe(item) { return asLbBase(item).target === 'aoe'; }
 function asLbPath(item) { return asLbBase(item).path || null; }
-function asLbElement(item) { return item.element || asLbBase(item).element || ''; }
 function asLbMag(item, action) { return asLbEffects(item).filter(e => e.action === action).reduce((sum, e) => sum + (e.magnitude || 0), 0); }
 function asLbGems(item) { return typeof lbGemMods === 'function' ? lbGemMods(item) : { powerMul: 1, cdMul: 1, leech: 0, guard: 0 }; }
 function asLbIcon(item) { return item.icon || (typeof lbItemIcon === 'function' ? lbItemIcon(item) : '⚜️'); }
 function asLbBaseCd(item) { return item.cooldown || asLbBase(item).cooldown || 2.5; }
 function asLbEffCd(item) { return typeof lbEffCooldown === 'function' ? lbEffCooldown(item) : asLbBaseCd(item); }
+function asLbId(item) { return item ? (item.huVoFrom || item.linhBaoId || item.id) : null; }
+function asDesignOf(id) {
+    const d = ACTION_LB_DESIGN[id] || ACTION_LB_DESIGN.phi_kiem;
+    return { cat: d[0], band: d[1], t: d[2], pose: d[3], pas: d[4], set: d[5], hold: d[6], p: d[7], fx: d[8] };
+}
+function asDesign(item) { return asDesignOf(asLbId(item)); }
+function asLbCat(item) { return item ? asDesign(item).cat : null; }
+function asLbBand(item) { return item ? asDesign(item).band : 0; }
+function asLbRarity(item) { const r = item && item.rarity; return Number.isFinite(r) ? Math.max(0, Math.min(ACTION_RARITY.length - 1, Math.floor(r))) : 1; }
+
+/* ---------- ngũ hành của chiêu: hệ gốc, độ hiếm càng cao càng thêm hệ theo vòng tương sinh ---------- */
+function actionElementsFor(id, rarity) {
+    const base = (typeof LINH_BAO_MAP !== 'undefined' && LINH_BAO_MAP[id] && LINH_BAO_MAP[id].element) || 'Kim';
+    const n = ACTION_RARITY_EXTRA_ELEMENTS[Math.max(0, Math.min(ACTION_RARITY.length - 1, rarity | 0))] || 0;
+    const out = [base];
+    let cur = base;
+    while (out.length < 1 + n) { cur = ACTION_ELEMENT_GEN[cur]; if (!out.includes(cur)) out.push(cur); }
+    return out;
+}
+function asItemElements(item) {
+    const els = Array.isArray(item.elements) ? item.elements.filter(e => ACTION_ELEMENTS.includes(e)) : [];
+    return els.length ? [...new Set(els)] : actionElementsFor(asLbId(item), asLbRarity(item));
+}
+function asElements(def) {
+    if (!def) return [];
+    if (Array.isArray(def.elements) && def.elements.length) return def.elements;
+    return def.element ? [def.element] : [];
+}
+function asHasEl(def, el) { return asElements(def).includes(el); }
+function asDefFreezes(def) { const p = def.params || {}; return asHasEl(def, 'Thủy') || !!p.slow || !!p.root; }
+function asKhac(a, b) {
+    if (typeof ELEMENT_MATRIX !== 'undefined' && ELEMENT_MATRIX[a]) return (ELEMENT_MATRIX[a][b] || 0) >= 20;
+    return typeof ELEMENT_BEATS !== 'undefined' && ELEMENT_BEATS[a] === b;
+}
+
+/* ---------- độ hiếm, dải cảnh giới, lỗi thời ---------- */
+function actionRarityName(item) { return ACTION_RARITY[asLbRarity(item)].name; }
+function actionRarityColor(r) { return ACTION_RARITY[Math.max(0, Math.min(ACTION_RARITY.length - 1, Number(r) | 0))].color; }
+function actionRollRarity(bonus = 0) {
+    const luck = (typeof totalLuck === 'function' ? Math.max(0, totalLuck()) : 0) + Math.max(0, bonus);
+    const w = ACTION_RARITY.map((r, i) => r.weight * Math.pow(1 + luck * ACTION_RARITY_LUCK_SHIFT, i));
+    let x = Math.random() * w.reduce((a, b) => a + b, 0);
+    for (let i = 0; i < w.length; i++) { x -= w[i]; if (x <= 0) return i; }
+    return 0;
+}
+function actionBandOfRealm(realm) {
+    const i = ACTION_BANDS.findIndex(b => realm >= b.lo && realm <= b.hi);
+    return i < 0 ? ACTION_BANDS.length - 1 : i;
+}
+function actionBandLabel(band) {
+    const b = ACTION_BANDS[band] || ACTION_BANDS[0];
+    const name = r => (typeof REALMS !== 'undefined' && REALMS[r]) || `cảnh giới ${r + 1}`;
+    return `${b.name} (${name(b.lo)} – ${name(Math.min(b.hi, 31))})`;
+}
+function actionFalloff(item, realm = actionRealm()) {
+    const b = ACTION_BANDS[asLbBand(item)] || ACTION_BANDS[0];
+    if (realm <= b.hi) return 1;
+    return Math.max(ACTION_FALLOFF_FLOOR, 1 - ACTION_FALLOFF_STEP * (realm - b.hi));
+}
+function actionCatLabel(id) {
+    const d = asDesignOf(id);
+    return d.cat === 'U' ? ACTION_ULT_CAT.name : (ACTION_CATEGORIES[ACTION_CAT_INDEX[d.cat]] || ACTION_CATEGORIES[0]).name;
+}
+function asBandOpen(item, realm = actionRealm()) { return realm >= (ACTION_BANDS[asLbBand(item)] || ACTION_BANDS[0]).lo; }
 
 function asSlotLayout() {
     const items = asBoardItems();
@@ -200,45 +472,12 @@ function asSlotLayout() {
     };
 }
 
-/* Lực của pháp bảo so với mốc cân bằng: pháp bảo đúng giai cảnh giới, thành thạo một nửa, không ngọc = actionGradeScale */
+/* Lực so với mốc cân bằng: đúng giai cảnh giới, thành thạo một nửa, không ngọc, độ hiếm Hiếm, liên kết trung bình = actionGradeScale */
 function asLbScale(item, realm) {
-    const ref = actionGradeScale(realm);
+    const ref = actionGradeScale(realm) / ACTION_LINK_EXPECTED;
     if (typeof lbPowerScale !== 'function' || typeof LB_GRADE_POWER === 'undefined' || typeof maxLinhBaoGradeForRealm !== 'function') return ref;
     const realmPower = (LB_GRADE_POWER[maxLinhBaoGradeForRealm(realm)] || 1) * ACTION_LB_REF_MASTERY;
     return ref * lbPowerScale(item) * asLbGems(item).powerMul / realmPower;
-}
-
-function asLbActs(item) {
-    const acts = asLbEffects(item).map(e => e.action);
-    if (acts.includes('parry') && !acts.includes('shield')) acts.push('shield');
-    return acts;
-}
-
-function asTemplateScore(t, item, acts, aoe, multi) {
-    const tags = t.tags || [];
-    const hits = tags.filter(x => acts.includes(x)).length;
-    const miss = tags.filter(x => !acts.includes(x)).length;
-    return hits * ACTION_LB_TAG_WEIGHT - miss * ACTION_LB_MISS_WEIGHT
-        + (t.element === asLbElement(item) ? ACTION_LB_ELEMENT_WEIGHT : 0)
-        + (t.path && t.path === asLbPath(item) ? ACTION_LB_PATH_WEIGHT : 0)
-        + (multi === aoe ? ACTION_LB_AOE_WEIGHT : 0)
-        - Math.abs((t.tier || 0) - asLbTier(item)) * ACTION_LB_TIER_WEIGHT
-        + (asHash(`${item.linhBaoId || item.id || item.name}|${t.id}`) % 1000) / 10000;
-}
-
-function asPickTemplate(item, kind) {
-    const acts = asLbActs(item);
-    const aoe = asLbAoe(item);
-    const offense = acts.some(a => ACTION_LB_OFFENSE.includes(a));
-    const all = kind === 'passive' ? ACTION_PASSIVES : ACTION_SKILLS;
-    const fit = all.filter(t => ((t.power || 0) > 0) === offense);
-    let best = null, bs = -Infinity;
-    (fit.length ? fit : all).forEach(t => {
-        const multi = kind === 'passive' ? ACTION_PASSIVE_AOE_KINDS.includes(t.kind) : ACTION_AOE_TYPES.includes(t.type);
-        const sc = asTemplateScore(t, item, acts, aoe, multi);
-        if (sc > bs) { bs = sc; best = t; }
-    });
-    return best;
 }
 
 function asSupportRatio(item, key) {
@@ -249,15 +488,29 @@ function asSupportRatio(item, key) {
     return Math.max(ACTION_LB_SUPPORT_CLAMP[0], Math.min(ACTION_LB_SUPPORT_CLAMP[1], mag / ACTION_LB_SUPPORT_REF[key]));
 }
 
-/* Hiệu ứng của pháp bảo phủ lên tham số mẫu: thiêu, băng, choáng, hút máu, ngọc */
-function asLbParams(item, t, quality) {
-    const p = JSON.parse(JSON.stringify(t.params || {}));
+function asAddParams(p, add) {
+    Object.keys(add || {}).forEach(k => {
+        const v = add[k];
+        if (Array.isArray(v)) p[k] = p[k] ? p[k].map((x, i) => Math.max(x, v[i])) : v.slice();
+        else if (typeof v === 'number') p[k] = k === 'pierce' || k === 'knock' || k === 'guard' ? (p[k] || 0) + v : Math.max(p[k] || 0, v);
+        else p[k] = v;
+    });
+    return p;
+}
+
+/* Tham số chiêu: mẫu + tham số thiết kế + hiệu ứng pháp bảo + độ hiếm + ngọc */
+function asLbParams(item, t, design, quality, rarity, elements) {
+    const p = Object.assign(JSON.parse(JSON.stringify(t.params || {})), JSON.parse(JSON.stringify(design.p || {})));
     const burn = asLbMag(item, 'burn'), freeze = asLbMag(item, 'freeze'), stun = asLbMag(item, 'stun'), steal = asLbMag(item, 'lifesteal');
     if (burn && !p.burn) { p.burn = Math.min(ACTION_LB_BURN_CAP, burn * ACTION_LB_BURN_SHARE); p.burnDur = p.burnDur || 3; }
     if (freeze && !p.slow && !p.root) p.slow = [ACTION_LB_FREEZE_SLOW, Math.min(ACTION_LB_FREEZE_MAX, freeze)];
     if (stun && !p.stun) { p.stun = Math.min(ACTION_LB_STUN_MAX, stun * ACTION_LB_STUN_SHARE); if (p.stunChance == null) p.stunChance = ACTION_LB_STUN_CHANCE; }
     const leech = (p.lifesteal || 0) + steal + asLbGems(item).leech;
     if (leech) p.lifesteal = Math.min(ACTION_LB_LEECH_CAP, leech);
+    const extra = Math.floor(rarity / 2);
+    ACTION_RARITY_COUNT_KEYS.forEach(k => { if (typeof p[k] === 'number' && extra) p[k] += extra; });
+    ACTION_RARITY_AREA_KEYS.forEach(k => { if (typeof p[k] === 'number') p[k] *= 1 + ACTION_RARITY_AREA_STEP * rarity; });
+    if (rarity >= ACTION_RARITY_STATUS_FROM) elements.forEach(el => asAddParams(p, ACTION_ELEMENT_STATUS[el]));
     Object.keys(ACTION_SUPPORT_CAPS).forEach(k => {
         if (typeof p[k] === 'number') p[k] = Math.min(ACTION_SUPPORT_CAPS[k], p[k] * quality * asSupportRatio(item, k));
     });
@@ -271,18 +524,10 @@ function asCdrMul(unit) {
     return 1 - Math.min(ACTION_CDR_MAX, Math.max(0, (unit && unit.cdr) || 0));
 }
 
-/* Mẫu chiêu đang gắn với pháp bảo; Hư Vô công pháp giữ mẫu của món nó thay */
-function asLockedTemplate(item, kind) {
-    const id = item && item.lockTemplate ? item.lockTemplate[kind] : null;
-    const map = kind === 'passive' ? ACTION_PASSIVE_MAP : ACTION_SKILL_MAP;
-    return id && map[id] ? map[id] : null;
-}
-
 function actionLbTemplates(item) {
     if (!item) return null;
-    const a = asLockedTemplate(item, 'active') || asPickTemplate(item, 'active');
-    const p = asLockedTemplate(item, 'passive') || asPickTemplate(item, 'passive');
-    return { active: a ? a.id : null, passive: p ? p.id : null };
+    const d = asDesign(item);
+    return { active: d.t, passive: d.pas };
 }
 
 function asLbDmgType(item) {
@@ -291,72 +536,244 @@ function asLbDmgType(item) {
     return typeof pathRole === 'function' && typeof state !== 'undefined' && state ? pathRole(state.daoPath).dmg : 'phys';
 }
 
-/* Mỗi pháp bảo thành một kỹ năng: mẫu hành vi gần nhất, giữ tên và biểu tượng riêng */
+/* ---------- liên kết: bộ, ngũ hành, hệ phái, cặp tương sinh của mọi chiêu đang dùng ---------- */
+let AS_LINK_CACHE = { sig: null, state: null };
+
+function asEquippedItems() {
+    const lay = asSlotLayout();
+    const open = Math.max(0, Math.min(ACTION_PASSIVE_SLOTS, lay.size - ACTION_ACTIVE_SLOTS));
+    const list = [...lay.active, ...lay.passive.slice(0, open)].filter(Boolean);
+    const ult = actionUltItem();
+    if (ult && !list.includes(ult)) list.push(ult);
+    return list;
+}
+
+function actionLinkState() {
+    const items = asEquippedItems();
+    const s = typeof state !== 'undefined' && state ? state.actionSkills : null;
+    const relic = s && s.ult && s.ult.startsWith('relic:') ? ACTION_RELIC_DESIGN[s.ult.slice(6)] : null;
+    const sig = items.map(it => `${it.uid}:${asLbRarity(it)}:${asItemElements(it).join('')}`).join('|') + (relic ? `|r:${s.ult}` : '');
+    if (AS_LINK_CACHE.sig === sig) return AS_LINK_CACHE.state;
+    const sets = {}, elements = {}, paths = {};
+    items.forEach(it => {
+        const d = asDesign(it);
+        sets[d.set] = (sets[d.set] || 0) + 1;
+        asItemElements(it).forEach(e => { elements[e] = (elements[e] || 0) + 1; });
+        const path = asLbPath(it);
+        if (path) paths[path] = (paths[path] || 0) + 1;
+    });
+    if (relic) {
+        sets[relic.set] = (sets[relic.set] || 0) + 1;
+        relic.elements.forEach(e => { elements[e] = (elements[e] || 0) + 1; });
+    }
+    const present = Object.keys(elements);
+    const sinh = present.filter(e => present.includes(ACTION_ELEMENT_GEN[e])).length;
+    const st = { sets, elements, paths, sinh, sinhBonus: Math.min(ACTION_SINH_LINK_MAX, sinh * ACTION_SINH_LINK) };
+    AS_LINK_CACHE = { sig, state: st };
+    return st;
+}
+
+function asTierFor(list, n) {
+    let best = null;
+    list.forEach(t => { if (n >= t.n) best = t; });
+    return best;
+}
+
+/* Thưởng liên kết cho một chiêu: sát thương, hồi chiêu, linh lực, hiệu ứng bộ */
+function asLinkBonus(set, elements, path, isUlt) {
+    const L = actionLinkState();
+    const st = asTierFor(ACTION_SET_TIERS, L.sets[set] || 0);
+    let dmg = 1 + (st ? st.dmg : 0) + L.sinhBonus;
+    let cd = st ? st.cd : 1;
+    const add = {};
+    elements.forEach(e => {
+        const et = asTierFor(ACTION_ELEMENT_LINK, L.elements[e] || 0);
+        if (et) { dmg += et.dmg / elements.length; if (et.status) asAddParams(add, ACTION_ELEMENT_STATUS[e]); }
+    });
+    if (st && st.proc && ACTION_SETS[set]) asAddParams(add, ACTION_SETS[set].proc);
+    const pn = path ? (L.paths[path] || 0) : 0;
+    const qi = Math.max(ACTION_PATH_LINK_QI_MIN, 1 - ACTION_PATH_LINK_QI * Math.max(0, pn - 1));
+    if (isUlt) {
+        const ut = asTierFor(ACTION_ULT_LINK, (L.sets[set] || 0) - 1);
+        if (ut) { dmg += ut.dmg; cd *= ut.cd; }
+    }
+    return { dmg, cd, qi, add };
+}
+
+/* ---------- mỗi pháp bảo một chiêu thiết kế sẵn ---------- */
 function actionLbSkill(item, kind, realm = actionRealm()) {
     if (!item) return null;
+    const design = asDesign(item);
+    const ult = design.cat === 'U' && kind !== 'passive';
+    const mode = kind === 'passive' ? 'passive' : ult ? 'ult' : 'active';
     const gems = asLbGems(item);
-    const key = [item.uid || item.name, item.linhBaoId || item.id, item.huVo ? 'hv' : '', item.huVoFrom || '', asLbGrade(item), asLbLevel(item).toFixed(2), gems.powerMul, gems.cdMul, gems.leech, gems.guard, realm, kind,
-        typeof state !== 'undefined' && state ? state.daoPath : ''].join('|');
+    const rarity = asLbRarity(item);
+    const elements = asItemElements(item);
+    const L = actionLinkState();
+    const key = [item.uid || item.name, asLbId(item), item.huVo ? 'hv' : '', asLbGrade(item), asLbLevel(item).toFixed(2), gems.powerMul, gems.cdMul, gems.leech, gems.guard, realm, mode, rarity, elements.join(''),
+        AS_LINK_CACHE.sig, typeof state !== 'undefined' && state ? state.daoPath : ''].join('|');
     const hit = AS_LB_CACHE.get(key);
     if (hit) return hit;
-    const t = asLockedTemplate(item, kind) || asPickTemplate(item, kind);
+    const t = mode === 'passive' ? ACTION_PASSIVE_MAP[design.pas] : ACTION_SKILL_MAP[design.t];
     if (!t) return null;
+    const falloff = actionFalloff(item, realm);
+    const rar = ACTION_RARITY[rarity];
+    const link = asLinkBonus(design.set, elements, asLbPath(item), ult);
     const scale = asLbScale(item, realm);
-    const quality = Math.max(ACTION_LB_QUALITY_CLAMP[0], Math.min(ACTION_LB_QUALITY_CLAMP[1], scale / actionGradeScale(realm)));
+    const quality = Math.max(ACTION_LB_QUALITY_CLAMP[0], Math.min(ACTION_LB_QUALITY_CLAMP[1], scale * ACTION_LINK_EXPECTED / actionGradeScale(realm)));
     const baseCd = asLbBaseCd(item), effCd = asLbEffCd(item);
     const dmg = asLbMag(item, 'damage') + asLbMag(item, 'burn') * ACTION_LB_BURN_WEIGHT;
     const ref = asLbAoe(item) ? ACTION_LB_REF_DPS_AOE : ACTION_LB_REF_DPS;
     const k = dmg > 0 ? Math.max(ACTION_LB_DPS_CLAMP[0], Math.min(ACTION_LB_DPS_CLAMP[1], dmg / baseCd / ref)) : ACTION_LB_DPS_CLAMP[0];
+    const mul = rar.power * falloff * link.dmg;
     const grade = asLbGrade(item);
+    const params = asAddParams(asLbParams(item, t, design, quality, rarity, elements), link.add);
+    const guard = gems.guard + (params.guard || 0);
+    delete params.guard;
     const def = {
-        id: `lb:${item.uid || item.name}`, uid: item.uid || null, name: item.name, icon: asLbIcon(item), slotKind: kind,
-        element: asLbElement(item) || t.element, tier: t.tier, path: asLbPath(item), tags: t.tags, fx: t.fx,
-        template: t.id, templateName: t.name, scale, quality, grade, level: asLbLevel(item), guard: gems.guard, dmgType: asLbDmgType(item), huVo: !!item.huVo,
-        params: asLbParams(item, t, quality), desc: t.desc
+        id: `lb:${item.uid || item.name}`, uid: item.uid || null, name: item.name, icon: asLbIcon(item), slotKind: mode,
+        cat: design.cat, band: design.band, rarity, rarityName: rar.name, color: rar.color, set: design.set, pose: design.pose,
+        element: elements[0], elements, tier: t.tier, path: asLbPath(item), tags: t.tags, fx: design.fx || t.fx,
+        template: t.id, templateName: t.name, scale, quality, falloff, grade, level: asLbLevel(item), guard, dmgType: asLbDmgType(item), huVo: !!item.huVo,
+        linkMul: link.dmg, params, desc: asLbBase(item).desc || t.desc
     };
-    if (kind === 'passive') {
-        Object.assign(def, { kind: t.kind, power: t.power * k, interval: Math.max(ACTION_LB_MIN_INTERVAL, t.interval * effCd / baseCd), qi: 0 });
+    if (mode === 'passive') {
+        Object.assign(def, { kind: t.kind, power: t.power * k * mul, interval: Math.max(ACTION_LB_MIN_INTERVAL, t.interval * effCd / baseCd * link.cd), qi: 0 });
+    } else if (mode === 'ult') {
+        def.type = t.type;
+        def.power = t.power * ACTION_ULT_POWER * k * mul;
+        def.cooldown = Math.max(ACTION_ULT_CD_RANGE[0], Math.min(ACTION_ULT_CD_RANGE[1], ACTION_ULT_CD * effCd / baseCd * link.cd));
+        def.qi = 0;
+        def.hold = null;
     } else {
         const stretch = ACTION_PERSIST_TYPES.includes(t.type) ? Math.max(1, t.cooldown / baseCd) : 1;
         def.type = t.type;
-        def.power = t.power * (baseCd * stretch / t.cooldown) * k;
-        def.cooldown = Math.max(ACTION_LB_TYPE_MIN_CD[t.type] || ACTION_LB_MIN_CD, effCd * stretch);
-        def.qi = Math.min(ACTION_QI_CAP, Math.round(((ACTION_TYPE_QI[t.type] || 12) + def.power * ACTION_QI_PER_POWER) * (1 + grade * ACTION_LB_QI_GRADE)));
+        def.power = t.power * (baseCd * stretch / t.cooldown) * k * mul;
+        def.cooldown = Math.max(ACTION_LB_TYPE_MIN_CD[t.type] || ACTION_LB_MIN_CD, effCd * stretch * link.cd);
+        def.qi = Math.min(ACTION_QI_CAP, Math.round(((ACTION_TYPE_QI[t.type] || 12) + def.power * ACTION_QI_PER_POWER) * (1 + grade * ACTION_LB_QI_GRADE) * link.qi));
+        def.hold = design.hold || null;
     }
     if (AS_LB_CACHE.size > ACTION_LB_CACHE_MAX) AS_LB_CACHE.clear();
     AS_LB_CACHE.set(key, def);
     return def;
 }
 
+/* Kiểu giữ phím cho chiêu của quái: theo loại mẫu */
+function asHoldHash(text) {
+    let h = 7;
+    for (const ch of String(text || '')) h = (h * 31 + ch.charCodeAt(0)) >>> 0;
+    return h;
+}
+
+function asHoldFor(t, grade, key) {
+    const charge = ACTION_HOLD_CHARGE_TYPES.includes(t.type) && (t.type !== 'bolt' || t.path === 'kiem' || t.power >= ACTION_HOLD_HEAVY_BOLT);
+    const channel = ACTION_HOLD_CHANNEL_TYPES.includes(t.type);
+    if (!charge && !channel) return null;
+    const h = asHoldHash(key);
+    if (grade < ACTION_HOLD_MIN_GRADE && h % 2) return null;
+    if (charge && channel) return (h >>> 3) % 2 ? 'charge' : 'channel';
+    return charge ? 'charge' : 'channel';
+}
+
+function actionFoeHold(id) {
+    const t = ACTION_SKILL_MAP[id];
+    return t ? asHoldFor(t, ACTION_HOLD_MIN_GRADE, id) : null;
+}
+
 function actionSlotSkill(slot) {
     const lay = asSlotLayout();
     if (slot < ACTION_ACTIVE_SLOTS) return actionLbSkill(lay.active[slot], 'active');
-    return actionLbSkill(lay.passive[slot - ACTION_ACTIVE_SLOTS], 'passive');
+    const i = slot - ACTION_ACTIVE_SLOTS;
+    if (i >= Math.min(ACTION_PASSIVE_SLOTS, lay.size - ACTION_ACTIVE_SLOTS)) return null;
+    return actionLbSkill(lay.passive[i], 'passive');
 }
 
 function actionActiveTemplates() {
     return asSlotLayout().active.map(it => it && actionLbSkill(it, 'active')).filter(Boolean).map(d => d.template);
 }
 
-/* Gắn pháp bảo trong túi vào một ô trận; pháp bảo đã ở ô khác thì đổi chỗ */
+/* ---------- gắn pháp bảo: ô 1-5 đúng loại, ô tâm pháp tự do, Tuyệt kỹ vào R ---------- */
+function asBattleLocked() {
+    return (typeof ActionArena !== 'undefined' && ActionArena.running) || (typeof window !== 'undefined' && !!window._battleActive);
+}
+
+function actionCanEquip(slot, item, realm = actionRealm()) {
+    if (!item) return { ok: true };
+    if (typeof canUseLinhBaoGrade === 'function' && !canUseLinhBaoGrade(asLbGrade(item))) return { ok: false, msg: `Cảnh giới chưa đủ để điều khiển ${item.name}.` };
+    if (!asBandOpen(item, realm)) return { ok: false, msg: `${item.name} luyện cho ${actionBandLabel(asLbBand(item))}, cảnh giới ngươi chưa tới.` };
+    const cat = asLbCat(item);
+    if (slot >= 0 && slot < ACTION_ACTIVE_SLOTS) {
+        const want = ACTION_CATEGORIES[slot];
+        if (cat === 'U') return { ok: false, msg: `${item.name} là Tuyệt kỹ, chỉ đặt vào ô R.` };
+        if (cat !== want.id) return { ok: false, msg: `${item.name} thuộc ${actionCatLabel(asLbId(item))}, ô ${slot + 1} chỉ nhận ${want.name}.` };
+    }
+    return { ok: true };
+}
+
 function actionEquip(slot, uid) {
     if (typeof state === 'undefined' || !state || typeof ensureBoardState !== 'function') return false;
-    if ((typeof ActionArena !== 'undefined' && ActionArena.running) || (typeof window !== 'undefined' && window._battleActive)) { log('🔒 Đang giao chiến — không thể sắp trận.'); return false; }
+    if (asBattleLocked()) { log('🔒 Đang giao chiến — không thể sắp trận.'); return false; }
     ensureBoardState();
     if (slot < 0 || slot >= state.board.length) return false;
     if (!uid) { state.board[slot] = null; if (typeof renderAll === 'function') renderAll(); return true; }
     const it = (state.inventory || []).find(x => x && x.uid === uid && x.type === 'linhbao');
     if (!it) return false;
-    if (typeof canUseLinhBaoGrade === 'function' && !canUseLinhBaoGrade(asLbGrade(it))) { log(`⚠️ Cảnh giới chưa đủ để điều khiển ${it.name}.`); return false; }
+    const check = actionCanEquip(slot, it);
+    if (!check.ok) { log(`⚠️ ${check.msg}`); return false; }
     const prev = state.board.indexOf(uid);
-    if (prev >= 0) state.board[prev] = state.board[slot];
+    if (prev >= 0) {
+        const other = state.inventory.find(x => x && x.uid === state.board[slot]);
+        if (other && !actionCanEquip(prev, other).ok) state.board[prev] = null;
+        else state.board[prev] = state.board[slot];
+    }
     state.board[slot] = uid;
-    log(`⚜️ ${it.name} vào ${slot < ACTION_ACTIVE_SLOTS ? `phím ${slot + 1}` : `ô tâm pháp ${slot - ACTION_ACTIVE_SLOTS + 1}`}.`);
+    const s = ensureActionSkills();
+    if (s && s.ult === `lb:${uid}`) s.ult = null;
+    log(`⚜️ ${it.name} vào ${slot < ACTION_ACTIVE_SLOTS ? `ô ${slot + 1} · ${ACTION_CATEGORIES[slot].name}` : `ô tâm pháp ${slot - ACTION_ACTIVE_SLOTS + 1}`}.`);
     if (typeof renderAll === 'function') renderAll();
     return true;
 }
 
-/* ---------- Thánh bảo: chiêu tuyệt kỹ của Thánh Nhân, chỉ dùng khi đối đầu Boss, hết lượt thì tan biến ---------- */
+/* Bấm pháp bảo trong túi: Tuyệt kỹ vào R, chiêu thường vào ô đúng loại, đầy thì vào ô tâm pháp trống */
+function actionAutoEquip(uid) {
+    const it = (state.inventory || []).find(x => x && x.uid === uid && x.type === 'linhbao');
+    if (!it) return false;
+    if (asLbCat(it) === 'U') return actionEquipUlt(`lb:${uid}`);
+    const slot = ACTION_CAT_INDEX[asLbCat(it)];
+    if (!state.board[slot] || !actionCanEquip(slot, state.inventory.find(x => x && x.uid === state.board[slot])).ok) return actionEquip(slot, uid);
+    const open = Math.min(ACTION_PASSIVE_SLOTS, state.board.length - ACTION_ACTIVE_SLOTS);
+    for (let i = 0; i < open; i++) if (!state.board[ACTION_ACTIVE_SLOTS + i]) return actionEquip(ACTION_ACTIVE_SLOTS + i, uid);
+    return actionEquip(slot, uid);
+}
+
+/* Save cũ: pháp bảo sai loại về đúng ô của loại nó (ô đó còn trống) hoặc về túi; Tuyệt kỹ lên R */
+function actionFixBoard() {
+    if (typeof state === 'undefined' || !state || !Array.isArray(state.board) || typeof ensureBoardState !== 'function') return;
+    ensureBoardState();
+    const s = state.actionSkills || (state.actionSkills = {});
+    const find = uid => (state.inventory || []).find(x => x && x.uid === uid);
+    const moved = [];
+    for (let i = 0; i < state.board.length; i++) {
+        const it = find(state.board[i]);
+        if (!it || actionCanEquip(i, it).ok) continue;
+        state.board[i] = null;
+        moved.push({ it, from: i });
+    }
+    const openPassive = Math.min(ACTION_PASSIVE_SLOTS, state.board.length - ACTION_ACTIVE_SLOTS);
+    moved.forEach(({ it, from }) => {
+        const cat = asLbCat(it);
+        const home = ACTION_CAT_INDEX[cat];
+        if (cat === 'U' && !s.ult && asBandOpen(it)) { s.ult = `lb:${it.uid}`; log(`🎴 ${it.name} là Tuyệt kỹ — chuyển sang ô R.`); return; }
+        if (home != null && !state.board[home] && actionCanEquip(home, it).ok) { state.board[home] = it.uid; log(`🎴 ${it.name} chuyển sang ô ${home + 1} · ${ACTION_CATEGORIES[home].name}.`); return; }
+        for (let k = 0; k < openPassive; k++) {
+            const slot = ACTION_ACTIVE_SLOTS + k;
+            if (!state.board[slot] && actionCanEquip(slot, it).ok) { state.board[slot] = it.uid; log(`🎴 ${it.name} chuyển sang ô tâm pháp ${k + 1}.`); return; }
+        }
+        log(`🎴 ${it.name} không hợp ô ${from + 1}${asBandOpen(it) ? '' : ' (chưa tới dải cảnh giới của nó)'}, đã cất về túi.`);
+    });
+}
+
+/* ---------- Tuyệt kỹ (R): pháp bảo tuyệt kỹ hoặc Thánh bảo của Thánh Nhân ---------- */
 function asRelicItems() {
     if (typeof state === 'undefined' || !state || !Array.isArray(state.inventory)) return [];
     return state.inventory.filter(it => it && it.type === 'relic');
@@ -369,14 +786,21 @@ function asRelicRealm(item) {
     const saint = asRelicSaint(item);
     return Math.max(saint ? saint.realm : (item.realm || 0), actionRealm());
 }
+/* Số lượt mỗi trận: theo Thánh bảo gốc của Thánh Nhân; uses là lượt còn lại của trận này */
+function asRelicMax(item) {
+    const saint = asRelicSaint(item);
+    const fromSaint = saint && saint.drop && saint.drop.uses;
+    if (!(item.maxUses > 0)) item.maxUses = fromSaint || (item.uses > 0 ? item.uses : ACTION_RELIC_CHARGES[0]);
+    if (fromSaint && item.maxUses !== fromSaint) item.maxUses = fromSaint;
+    return item.maxUses;
+}
 function asRelicCharges(item) {
-    if (!(item.uses > 0) && item.uses !== 0) {
-        const saint = asRelicSaint(item);
-        const r = saint ? saint.realm : actionRealm();
-        item.uses = Math.max(ACTION_RELIC_CHARGES[0], Math.min(ACTION_RELIC_CHARGES[1], ACTION_RELIC_CHARGES[0] + Math.floor((r - ACTION_RELIC_CHARGE_REALM) / ACTION_RELIC_CHARGE_STEP)));
-    }
-    if (!item.maxUses) item.maxUses = item.uses;
+    const max = asRelicMax(item);
+    if (!Number.isFinite(item.uses) || item.uses < 0 || item.uses > max) item.uses = max;
     return item.uses;
+}
+function actionRefillRelics() {
+    asRelicItems().forEach(it => { it.uses = asRelicMax(it); });
 }
 
 function asRelicTags(item) {
@@ -386,37 +810,84 @@ function asRelicTags(item) {
     return tags.length ? tags : ['damage'];
 }
 
+/* Thánh bảo đi chung đường với Tuyệt kỹ: độ hiếm Thần thánh, thành thạo 100%, không lỗi thời; hiệu ứng riêng theo điển tích */
 function actionRelicSkill(item) {
     if (!item) return null;
-    const tags = asRelicTags(item);
-    const realm = asRelicRealm(item);
-    let best = null, bs = -Infinity;
-    ACTION_SKILLS.filter(t => t.tier >= ACTION_RELIC_MIN_TIER).forEach(t => {
-        const sc = (t.tags || []).filter(x => tags.includes(x)).length * ACTION_LB_TAG_WEIGHT + t.tier * ACTION_RELIC_TIER_WEIGHT + (asHash(`${item.name}|${t.id}`) % 1000) / 1000;
-        if (sc > bs) { bs = sc; best = t; }
-    });
+    const design = ACTION_RELIC_DESIGN[item.name];
+    let best = design ? ACTION_SKILL_MAP[design.t] : null;
+    if (!best) {
+        const tags = asRelicTags(item);
+        let bs = -Infinity;
+        ACTION_SKILLS.filter(t => t.tier >= ACTION_RELIC_MIN_TIER).forEach(t => {
+            const sc = (t.tags || []).filter(x => tags.includes(x)).length * ACTION_LB_TAG_WEIGHT + t.tier * ACTION_RELIC_TIER_WEIGHT;
+            if (sc > bs) { bs = sc; best = t; }
+        });
+    }
     if (!best) return null;
-    const p = JSON.parse(JSON.stringify(best.params || {}));
-    Object.keys(ACTION_SUPPORT_CAPS).forEach(k => { if (typeof p[k] === 'number') p[k] = Math.min(ACTION_SUPPORT_CAPS[k], p[k] * ACTION_RELIC_SUPPORT_MULT); });
+    const realm = actionRealm();
+    const top = ACTION_RARITY.length - 1;
+    const elements = design ? design.elements.slice() : [best.element];
+    const set = design ? design.set : 'phat';
+    const link = asLinkBonus(set, elements, null, true);
+    const p = asAddParams(JSON.parse(JSON.stringify(best.params || {})), link.add);
+    const guard = p.guard || 0;
+    delete p.guard;
     const saint = asRelicSaint(item);
     return {
-        id: `relic:${item.name}`, name: item.name, icon: item.icon || ACTION_RELIC_ICON, type: best.type, element: best.element, tier: best.tier,
-        path: null, tags: best.tags, fx: best.fx, template: best.id, templateName: best.name, params: p, qi: 0, relic: true,
-        power: best.power * ACTION_RELIC_POWER, cooldown: Math.max(ACTION_RELIC_MIN_CD, best.cooldown * ACTION_RELIC_CD_MULT),
-        scale: actionGradeScale(realm), saint: saint ? saint.name : null, desc: item.effect || best.desc
+        id: `relic:${item.name}`, name: item.name, icon: (design && design.icon) || item.icon || ACTION_RELIC_ICON, type: best.type, element: elements[0], elements, tier: best.tier,
+        cat: 'U', slotKind: 'ult', rarity: top, rarityName: ACTION_RARITY[top].name, color: ACTION_RARITY[top].color, set, level: 100, relicFx: design ? design.fx : null,
+        pose: design ? design.pose : 'summon', path: null, tags: best.tags, fx: best.fx, template: best.id, templateName: best.name, params: p, qi: 0, relic: true, guard,
+        power: best.power * ACTION_ULT_POWER * ACTION_RARITY[top].power * link.dmg,
+        cooldown: Math.max(ACTION_ULT_CD_RANGE[0], Math.min(ACTION_ULT_CD_RANGE[1], ACTION_ULT_CD * link.cd)),
+        scale: actionGradeScale(realm) / ACTION_LINK_EXPECTED * ACTION_RELIC_MASTERY_MUL, falloff: 1, linkMul: link.dmg, saint: saint ? saint.name : null,
+        desc: (design && design.effect) || item.effect || best.desc, dmgType: 'magic'
     };
 }
 
-function actionEquipRelic(name) {
+function asUltRef(ref) {
+    if (!ref || typeof ref !== 'string') return null;
+    if (ref.startsWith('relic:')) return asRelicItem(ref.slice(6));
+    if (ref.startsWith('lb:')) {
+        const it = (typeof state !== 'undefined' && state && state.inventory || []).find(x => x && x.uid === ref.slice(3) && x.type === 'linhbao');
+        return it && asLbCat(it) === 'U' ? it : null;
+    }
+    return null;
+}
+
+function actionUltItem() {
+    const s = typeof state !== 'undefined' && state ? state.actionSkills : null;
+    return s && s.ult && s.ult.startsWith('lb:') ? asUltRef(s.ult) : null;
+}
+
+function actionUltSkill() {
+    const s = ensureActionSkills();
+    if (!s || !s.ult) return null;
+    const it = asUltRef(s.ult);
+    if (!it) return null;
+    return s.ult.startsWith('relic:') ? actionRelicSkill(it) : actionLbSkill(it, 'ult');
+}
+
+function actionEquipUlt(ref) {
     const s = ensureActionSkills();
     if (!s) return false;
-    if (typeof ActionArena !== 'undefined' && ActionArena.running) { log('🔒 Đang giao chiến — không thể đổi Thánh bảo.'); return false; }
-    if (name && !asRelicItem(name)) return false;
-    s.relic = name || null;
-    if (name) log(`💠 ${name} vào ô Thánh bảo (phím R, chỉ dùng khi đối đầu Boss).`);
+    if (asBattleLocked()) { log('🔒 Đang giao chiến — không thể đổi Tuyệt kỹ.'); return false; }
+    const it = ref ? asUltRef(ref) : null;
+    if (ref && !it) return false;
+    if (it && it.type === 'linhbao') {
+        const check = actionCanEquip(-1, it);
+        if (!check.ok) { log(`⚠️ ${check.msg}`); return false; }
+        const at = state.board.indexOf(it.uid);
+        if (at >= 0) state.board[at] = null;
+    }
+    const before = s.ult ? asUltRef(s.ult) : null;
+    s.ult = ref || null;
+    s.relic = s.ult && s.ult.startsWith('relic:') ? s.ult.slice(6) : null;
+    if (it) log(`✦ ${it.name} vào ô Tuyệt kỹ (phím R)${before && before !== it ? `, thay ${before.name}` : ''}${it.type === 'relic' ? ' — Thánh bảo chỉ thức tỉnh trước Boss' : ''}.`);
     if (typeof renderAll === 'function') renderAll();
     return true;
 }
+
+function actionEquipRelic(name) { return actionEquipUlt(name ? `relic:${name}` : null); }
 
 function asRelicBossPresent(ctx) {
     const foes = (ctx && (ctx.foes || ctx.allFoes)) || [];
@@ -428,43 +899,343 @@ function asSay(ctx, text) {
     else if (ctx && ctx.arena && typeof ctx.arena.say === 'function') ctx.arena.say(text);
 }
 
+/* R: Tuyệt kỹ. Thánh bảo chỉ dùng trước Boss và mất lượt; pháp bảo tuyệt kỹ hồi lâu, không tốn linh lực */
 function actionCastRelic(ctx, seed) {
     const s = ensureActionSkills();
-    if (!s || !s.relic || !ctx || !ctx.player) return false;
-    const item = asRelicItem(s.relic);
-    if (!item) { s.relic = null; return false; }
-    if (asRelicCharges(item) <= 0) return false;
-    if (!asRelicBossPresent(ctx)) { asSay(ctx, 'Thánh bảo chỉ thức tỉnh trước Boss'); return false; }
-    const def = actionRelicSkill(item);
-    if (!def || !asCastDef(ctx.player, def, ctx.aim, ctx, seed != null ? seed : ctx.seed)) return false;
+    if (!s || !s.ult || !ctx || !ctx.player) return false;
+    const item = asUltRef(s.ult);
+    if (!item) { s.ult = null; s.relic = null; return false; }
+    const relic = item.type === 'relic';
+    if (relic && !asRelicBossPresent(ctx)) { asSay(ctx, 'Thánh bảo chỉ thức tỉnh trước Boss'); return false; }
+    if (relic) asRelicBossEngage(ctx);
+    if (relic && asRelicCharges(item) <= 0) { asSay(ctx, 'Thánh bảo đã hết lượt trong trận này'); return false; }
+    const base = relic ? actionRelicSkill(item) : actionLbSkill(item, 'ult');
+    if (!base) return false;
+    const def = asPrepareCast(ctx.player, base, ctx);
+    if (!asCastDef(ctx.player, def, ctx.aim, ctx, seed != null ? seed : ctx.seed)) return false;
+    asAfterCast(ctx, ctx.player, def, item);
+    if (!relic) return true;
     item.uses = Math.max(0, item.uses - 1);
-    if (item.uses <= 0) {
-        const i = state.inventory.indexOf(item);
-        if (i >= 0) state.inventory.splice(i, 1);
-        s.relic = null;
-        log(`✨ ${item.name} thi triển ${def.templateName} lần cuối rồi tan biến.`);
-    } else {
-        log(`💠 ${item.name} thi triển ${def.templateName} — còn ${item.uses} lần.`);
-    }
+    log(`💠 ${item.name} thức tỉnh — còn ${item.uses}/${asRelicMax(item)} lần trong trận này.`);
+    return true;
+}
+
+/* Gặp Boss mới (Boss lên thanh máu, kéo aggro trên đồng) thì Thánh bảo hồi đủ lượt */
+function asRelicBossEngage(ctx) {
+    const foes = (ctx && (ctx.foes || ctx.allFoes)) || [];
+    const boss = foes.find(f => asAlive(f) && (f.boss === true || !!(f.ref && (f.ref.bossId || f.ref.tier === 'Boss'))));
+    if (!boss || AS_RT.relicBoss === boss) return;
+    AS_RT.relicBoss = boss;
+    actionRefillRelics();
+}
+
+/* Thái Cực Đồ: trúng đòn chí mạng khi còn lượt thì tự kích hoạt, sống lại 30% khí huyết */
+function actionRelicSave(entity, ctx) {
+    const s = typeof state !== 'undefined' && state ? state.actionSkills : null;
+    if (!entity || !s || !s.ult || !s.ult.startsWith('relic:')) return false;
+    const item = asUltRef(s.ult);
+    const design = item && ACTION_RELIC_DESIGN[item.name];
+    if (!design || design.fx !== 'taiji' || !asRelicBossPresent(ctx) || asRelicCharges(item) <= 0) return false;
+    item.uses -= 1;
+    entity.hp = Math.max(1, (entity.maxHp || 100) * ACTION_RELIC_SAVE_HP);
+    entity.invulnUntil = Math.max(entity.invulnUntil || 0, asNowMs(ctx) + ACTION_RELIC_SAVE_INVULN * 1000);
+    asSpawnFx(ctx, 'levelup', entity.x, entity.y, { element: 'Thủy', elements: design.elements });
+    const F = asFxApi(ctx);
+    if (F && typeof F.number === 'function') F.number(entity.x, entity.y - (entity.r || 18) - 34, 'Thái Cực hộ mệnh!', 'combo');
+    asShake(ctx, 6);
+    log(`☯️ Thái Cực Đồ hộ mệnh — còn ${item.uses}/${asRelicMax(item)} lần trong trận này.`);
     return true;
 }
 
 function actionRelicHud() {
     const s = ensureActionSkills();
-    const item = s && s.relic ? asRelicItem(s.relic) : null;
-    if (!item) return { icon: '', name: '', charges: 0, maxCharges: 0, cdLeft: 0, cdTotal: 0, usable: false, empty: true, key: 'R' };
-    const def = actionRelicSkill(item);
+    const item = s && s.ult ? asUltRef(s.ult) : null;
+    if (!item) return { icon: '', name: '', charges: 0, maxCharges: 0, cdLeft: 0, cdTotal: 0, usable: false, empty: true, key: 'R', label: ACTION_ULT_CAT.name };
+    const relic = item.type === 'relic';
+    const def = relic ? actionRelicSkill(item) : actionLbSkill(item, 'ult');
     const p = AS_RT.player;
     const cds = p && p.cooldowns;
     const k = def ? asCdKey(def.id) : '';
     const cdLeft = cds ? Math.max(0, (cds[k] || 0) - AS_RT.clock) : 0;
-    const charges = asRelicCharges(item);
+    const charges = relic ? asRelicCharges(item) : null;
     const ctx = AS_RT.ctx;
     return {
-        icon: def ? def.icon : ACTION_RELIC_ICON, name: item.name, charges, maxCharges: item.maxUses || charges, cdLeft,
-        cdTotal: (cds && cds[k + ':total']) || (def ? def.cooldown : 0), usable: !!def && charges > 0 && cdLeft <= 0 && !!ctx && asRelicBossPresent(ctx),
-        empty: false, key: 'R', skill: def ? def.templateName : ''
+        icon: def ? def.icon : ACTION_RELIC_ICON, name: item.name, charges, maxCharges: relic ? (item.maxUses || charges) : null, cdLeft, relic,
+        cdTotal: (cds && cds[k + ':total']) || (def ? def.cooldown : 0), usable: !!def && (!relic || (charges > 0 && !!ctx && asRelicBossPresent(ctx))) && cdLeft <= 0,
+        empty: false, key: 'R', label: ACTION_ULT_CAT.name, skill: def ? def.templateName : '', elements: def ? def.elements : [], color: def ? def.color : null
     };
+}
+
+/* ---------- rơi đồ, cửa hàng, Truyền thừa: dải cảnh giới hiện tại, loại ngẫu nhiên hoặc theo hệ ---------- */
+function actionPickLinhBao(opts = {}) {
+    const realm = opts.realm != null ? opts.realm : actionRealm();
+    let band = actionBandOfRealm(realm);
+    if (Math.random() < ACTION_PICK_UP_BAND && band > 0) band -= 1;
+    const all = Object.keys(ACTION_LB_DESIGN).filter(id => typeof LINH_BAO_MAP === 'undefined' || (LINH_BAO_MAP[id] && id !== (typeof HU_VO_LB !== 'undefined' ? HU_VO_LB : '')));
+    const fit = id => {
+        const d = asDesignOf(id);
+        if (opts.ult === true && d.cat !== 'U') return false;
+        if (opts.ult !== true && d.cat === 'U' && !opts.allowUlt) return false;
+        if (opts.cat && d.cat !== opts.cat) return false;
+        if (opts.path && typeof LINH_BAO_MAP !== 'undefined' && LINH_BAO_MAP[id].path !== opts.path) return false;
+        return true;
+    };
+    for (let b = band; b >= 0; b--) {
+        const pool = all.filter(id => fit(id) && asDesignOf(id).band === b);
+        if (pool.length) return pool[Math.floor(Math.random() * pool.length)];
+    }
+    const any = all.filter(fit);
+    return any.length ? any[Math.floor(Math.random() * any.length)] : 'phi_kiem';
+}
+
+function actionStarterKit(elements = []) {
+    const kit = [];
+    ['vo', 'linh', 'thong'].forEach(cat => {
+        const pool = Object.keys(ACTION_LB_DESIGN).filter(id => asDesignOf(id).cat === cat && asDesignOf(id).band === 0 && typeof LINH_BAO_MAP !== 'undefined' && LINH_BAO_MAP[id]);
+        const pick = pool.find(id => elements.includes(LINH_BAO_MAP[id].element)) || pool[0];
+        if (pick) kit.push({ id: pick, slot: ACTION_CAT_INDEX[cat] });
+    });
+    return kit;
+}
+
+function actionLbInfo(item) {
+    if (!item) return null;
+    const d = asDesign(item);
+    const r = asLbRarity(item);
+    return {
+        cat: d.cat, catName: actionCatLabel(asLbId(item)), band: d.band, bandLabel: actionBandLabel(d.band), rarity: r, rarityName: ACTION_RARITY[r].name, color: ACTION_RARITY[r].color,
+        elements: asItemElements(item), set: d.set, setName: (ACTION_SETS[d.set] || {}).name || '', falloff: actionFalloff(item), open: asBandOpen(item), pose: d.pose, template: d.t, passive: d.pas
+    };
+}
+
+/* ---------- liên kích: chiêu trước mở, chiêu sau kết ---------- */
+function asComboPopup(ctx, caster, text, def) {
+    const F = asFxApi(ctx);
+    if (F && typeof F.number === 'function') F.number(caster.x, caster.y - (caster.r || 18) - 34, text, 'combo');
+    asSpawnFx(ctx, 'levelup', caster.x, caster.y, { element: def ? def.element : null, elements: def ? asElements(def) : null });
+    asShake(ctx, 3);
+}
+
+function asApplyCombo(def, rule) {
+    const p = asAddParams(JSON.parse(JSON.stringify(def.params || {})), rule.add || {});
+    if (rule.area) ACTION_RARITY_AREA_KEYS.forEach(k => { if (typeof p[k] === 'number') p[k] *= rule.area; });
+    const crit = !!p.crit;
+    delete p.crit;
+    return Object.assign({}, def, { power: (def.power || 0) * rule.power, params: p, combo: rule.id, comboName: rule.name, crit: crit || !!def.crit });
+}
+
+function actionComboRule(a, b) {
+    if (!a || !b) return null;
+    return ACTION_COMBOS.find(r => r.a(a) && r.b(b, a)) || null;
+}
+
+/* Trước khi phát: áp liên kích nếu chiêu trước còn trong cửa sổ, và sức mạnh tương sinh đã hấp thụ */
+function asPrepareCast(caster, def, ctx) {
+    let out = def;
+    const last = caster.asLast;
+    if (last && AS_RT.clock - last.at <= ACTION_COMBO_WINDOW && last.id !== def.id && !def.fused) {
+        const rule = actionComboRule(last.def, def);
+        if (rule) {
+            out = asApplyCombo(def, rule);
+            asComboPopup(ctx, caster, `Liên kích: ${rule.name}`, def);
+        }
+    }
+    if (caster.asEmpower > 0) {
+        out = Object.assign({}, out, { power: (out.power || 0) * (1 + caster.asEmpower) });
+        caster.asEmpower = 0;
+    }
+    AS_RT.lastBase = out;
+    return out;
+}
+
+function asAfterCast(ctx, caster, def, item) {
+    caster.asLast = { id: def.id, at: AS_RT.clock, def: { id: def.id, type: def.type, cat: def.cat, power: def.power, element: def.element, elements: asElements(def), params: def.params || {} } };
+    AS_RT.lastCast = def;
+    if (item && caster === AS_RT.player && typeof lbGainMasteryItem === 'function' && asEnemiesOf(caster, ctx).length) lbGainMasteryItem(item, ACTION_MASTERY_PER_CAST);
+}
+
+function asItemOfDef(def) {
+    if (!def || !def.uid || typeof state === 'undefined' || !state) return null;
+    return (state.inventory || []).find(x => x && x.uid === def.uid) || null;
+}
+
+function actionLastCast() { return { def: AS_RT.lastCast || null, base: AS_RT.lastBase || null }; }
+
+/* ---------- hợp chiêu: hai chiêu liên kết hợp thành một chiêu mới (Alt + phím) ---------- */
+function actionCanPair(a, b) {
+    const da = actionSlotSkill(a), db = actionSlotSkill(b);
+    if (!da || !db || a === b) return { ok: false, why: 'Cần hai ô đều đã gắn chiêu.' };
+    if (da.set === db.set) return { ok: true, why: `cùng bộ ${(ACTION_SETS[da.set] || {}).name || da.set}` };
+    const shared = asElements(da).filter(e => asElements(db).includes(e));
+    if (shared.length) return { ok: true, why: `cùng hệ ${shared.join(', ')}` };
+    if (da.path && da.path === db.path) return { ok: true, why: 'cùng hệ phái' };
+    const rule = actionComboRule(da, db) || actionComboRule(db, da);
+    if (rule && rule.id !== 'tuong_sinh' && rule.id !== 'hop_kich') return { ok: true, why: `liên kích ${rule.name}` };
+    if (asElements(da).some(x => asElements(db).includes(ACTION_ELEMENT_GEN[x])) || asElements(db).some(x => asElements(da).includes(ACTION_ELEMENT_GEN[x]))) return { ok: true, why: 'ngũ hành tương sinh' };
+    return { ok: false, why: 'Hai chiêu không cùng bộ, cùng hệ, cùng phái, cũng không tương sinh.' };
+}
+
+function actionPairs() { const s = ensureActionSkills(); return s ? s.pairs : []; }
+function actionPairOf(slot) { return actionPairs().find(pr => pr.includes(slot)) || null; }
+
+function actionSetPair(a, b) {
+    const s = ensureActionSkills();
+    if (!s) return false;
+    if (asBattleLocked()) { log('🔒 Đang giao chiến — không thể đổi hợp chiêu.'); return false; }
+    const check = actionCanPair(a, b);
+    if (!check.ok) { log(`⚠️ ${check.why}`); return false; }
+    s.pairs = s.pairs.filter(pr => !pr.includes(a) && !pr.includes(b));
+    if (s.pairs.length >= ACTION_FUSE_MAX_PAIRS) { log(`⚠️ Tối đa ${ACTION_FUSE_MAX_PAIRS} cặp hợp chiêu. Gỡ một cặp trước.`); return false; }
+    s.pairs.push([Math.min(a, b), Math.max(a, b)]);
+    const f = actionFusedSkill(a);
+    log(`☯️ Hợp chiêu ô ${a + 1} + ô ${b + 1} (${check.why})${f ? `: ${f.name}` : ''}. Giữ Alt rồi bấm một trong hai phím.`);
+    if (typeof renderAll === 'function') renderAll();
+    return true;
+}
+
+function actionClearPair(slot) {
+    const s = ensureActionSkills();
+    if (!s) return false;
+    s.pairs = s.pairs.filter(pr => !pr.includes(slot));
+    if (typeof renderAll === 'function') renderAll();
+    return true;
+}
+
+function asFuseName(da, db, dom, sec) {
+    const ea = ACTION_FUSE_EL_WORD[da.element] || 'Huyền', eb = ACTION_FUSE_EL_WORD[db.element] || 'Huyền';
+    const head = ea === eb ? `Song ${ea}` : `${ea} ${eb}`;
+    return `${head} ${ACTION_FUSE_NOUN[dom.type] || 'Kích'} ${ACTION_FUSE_SUFFIX[sec.type] || 'Phá'}`;
+}
+
+/* Cơ chế của chiêu phụ gắn lên chiêu chính thành tham số phụ (lướt trước, hút, nảy, nổ quanh thân, mưa đạn, hộ thể) */
+function asFuseRiders(sec) {
+    const q = sec.params || {};
+    switch (sec.type) {
+        case 'dash': return { dashFirst: q.distance || 240 };
+        case 'vortex': return { pullR: q.radius || 150, pull: q.pull || 140 };
+        case 'chain': return { chainJumps: q.jumps || 3, chainRange: q.jumpRange || 220 };
+        case 'nova': case 'wave': return { novaR: q.radius || 150 };
+        case 'blast': case 'rain': case 'trap': return { blastAt: q.radius || q.strikeR || 110 };
+        case 'fan': case 'swarm': return { extraBolts: Math.min(8, q.count || 5) };
+        case 'bolt': case 'beam': return { extraBolts: 2 };
+        case 'shield': return { selfShield: q.shield || 0.15 };
+        case 'heal': return { selfHeal: q.heal || 0.1 };
+        case 'buff': return { selfAtk: q.atkUp || 0.15 };
+        default: return { novaR: 120 };
+    }
+}
+
+function actionFuseDef(da, db) {
+    if (!da || !db) return null;
+    const rank = d => { const i = ACTION_FUSE_DOMINANCE.indexOf(d.type); return i < 0 ? 99 : i; };
+    const dom = rank(da) <= rank(db) ? da : db;
+    const sec = dom === da ? db : da;
+    const elements = [...new Set([...asElements(da), ...asElements(db)])];
+    const params = JSON.parse(JSON.stringify(dom.params || {}));
+    const q = sec.params || {};
+    ['slow', 'root', 'stun', 'stunChance', 'burn', 'burnDur', 'lifesteal', 'knock'].forEach(k => { if (q[k] != null) asAddParams(params, { [k]: q[k] }); });
+    if (dom.type === sec.type) ACTION_RARITY_COUNT_KEYS.forEach(k => { if (typeof params[k] === 'number') params[k] += 2; });
+    Object.assign(params, asFuseRiders(sec));
+    const abs = d => (d.power || 0) * (d.scale || 1);
+    const total = (abs(da) + abs(db)) * ACTION_FUSE_POWER;
+    const domScale = dom.scale || 1;
+    const riderHits = !['shield', 'heal', 'buff'].includes(sec.type);
+    const main = (dom.power || 0) > 0 ? total * (riderHits ? ACTION_FUSE_MAIN_SHARE : 1) : 0;
+    params.riderPower = (total - main) / domScale;
+    return {
+        id: `fuse:${da.id}+${db.id}`, name: asFuseName(da, db, dom, sec), icon: dom.icon, icons: [da.icon, db.icon], fused: true, parts: [da.name, db.name],
+        slotKind: 'active', cat: dom.cat, set: dom.set, pose: ACTION_FUSE_POSE, type: dom.type, template: dom.template, templateName: dom.templateName,
+        element: elements[0], elements, tier: dom.tier, path: dom.path, tags: [...new Set([...(dom.tags || []), ...(sec.tags || [])])], fx: dom.fx, fx2: sec.fx,
+        rarity: Math.max(da.rarity || 0, db.rarity || 0), color: (da.rarity || 0) >= (db.rarity || 0) ? da.color : db.color,
+        scale: domScale, power: main / domScale, params, guard: (da.guard || 0) + (db.guard || 0), dmgType: dom.dmgType,
+        cooldown: Math.max(da.cooldown || 0, db.cooldown || 0), qi: Math.min(ACTION_FUSE_QI_CAP, Math.round(((da.qi || 0) + (db.qi || 0)) * ACTION_FUSE_QI)),
+        partIds: [da.id, db.id], desc: `Hợp từ ${da.name} và ${db.name}: ${dom.templateName} mang thêm cơ chế của ${sec.templateName}.`
+    };
+}
+
+function actionFusedSkill(slot) {
+    const pr = actionPairOf(slot);
+    if (!pr) return null;
+    return actionFuseDef(actionSlotSkill(pr[0]), actionSlotSkill(pr[1]));
+}
+
+/* Alt + phím: cả hai chiêu phải hồi xong, đủ linh lực ×1.5; phát xong cả hai vào hồi chiêu đầy */
+function actionCastLinked(slot, ctx, seed) {
+    if (!ctx || !ctx.player) return false;
+    const pr = actionPairOf(slot);
+    if (!pr) { asSay(ctx, 'Ô này chưa hợp chiêu'); return false; }
+    const da = actionSlotSkill(pr[0]), db = actionSlotSkill(pr[1]);
+    const fused = actionFuseDef(da, db);
+    if (!fused) return false;
+    const p = ctx.player;
+    p.cooldowns = p.cooldowns || {};
+    if ([da, db].some(d => (p.cooldowns[asCdKey(d.id)] || 0) > AS_RT.clock)) { asSay(ctx, 'Hai chiêu chưa hồi xong'); return false; }
+    if (typeof p.qi === 'number' && p.qi < fused.qi) { asSay(ctx, `Cần ${fused.qi} linh lực để hợp chiêu`); return false; }
+    const def = asPrepareCast(p, fused, ctx);
+    if (!asCastDef(p, def, ctx.aim, ctx, seed != null ? seed : ctx.seed)) return false;
+    [da, db].forEach(d => {
+        const cd = asCooldownOf(p, d);
+        p.cooldowns[asCdKey(d.id)] = AS_RT.clock + cd;
+        p.cooldowns[asCdKey(d.id) + ':total'] = cd;
+    });
+    if (typeof p.qi === 'number') p.qi = Math.max(0, p.qi - fused.qi);
+    p.castPose = ACTION_FUSE_POSE;
+    asGuard(ctx, p, def);
+    asComboPopup(ctx, p, `Song Kỹ: ${fused.name}`, fused);
+    asAfterCast(ctx, p, def, null);
+    [asItemOfDef(da), asItemOfDef(db)].forEach(it => { if (it && typeof lbGainMasteryItem === 'function' && asEnemiesOf(p, ctx).length) lbGainMasteryItem(it, ACTION_MASTERY_PER_CAST); });
+    return true;
+}
+
+/* ---------- khắc chế khi hai chiêu của hai phe chạm nhau ---------- */
+function actionClash(a, b) {
+    const A = (a && a.elements || []).filter(e => ACTION_ELEMENTS.includes(e));
+    const B = (b && b.elements || []).filter(e => ACTION_ELEMENTS.includes(e));
+    const res = { a: { cancel: false, mul: 1, empower: 0 }, b: { cancel: false, mul: 1, empower: 0 }, kind: 'pass', text: '' };
+    if (!A.length || !B.length) return res;
+    let wa = 0, wb = 0, sa = 0, sb = 0;
+    A.forEach(x => B.forEach(y => {
+        if (asKhac(x, y)) wa++;
+        if (asKhac(y, x)) wb++;
+        if (ACTION_ELEMENT_GEN[x] === y) sa++;
+        if (ACTION_ELEMENT_GEN[y] === x) sb++;
+    }));
+    const same = A.length === B.length && A.every(e => B.includes(e));
+    if (wa === 0 && wb === 0) {
+        if (same) Object.assign(res, { kind: 'same', text: 'Triệt tiêu' }, { a: { cancel: true, mul: 0, empower: 0 }, b: { cancel: true, mul: 0, empower: 0 } });
+        else if (sa !== sb) {
+            const feeder = sa > sb ? 'a' : 'b', recv = feeder === 'a' ? 'b' : 'a';
+            res[feeder] = { cancel: true, mul: 0, empower: 0 };
+            res[recv] = { cancel: false, mul: 1, empower: ACTION_CLASH_EMPOWER };
+            Object.assign(res, { kind: 'sinh', text: 'Tương sinh' });
+        }
+    } else if (wa === wb) {
+        Object.assign(res, { kind: 'tie', text: 'Triệt tiêu' }, { a: { cancel: true, mul: 0, empower: 0 }, b: { cancel: true, mul: 0, empower: 0 } });
+    } else {
+        const win = wa > wb ? 'a' : 'b', lose = win === 'a' ? 'b' : 'a';
+        res[win] = { cancel: false, mul: ACTION_CLASH_WIN_BASE + ACTION_CLASH_WIN_SPAN * Math.abs(wa - wb) / (wa + wb), empower: 0 };
+        res[lose] = { cancel: true, mul: 0, empower: 0 };
+        Object.assign(res, { kind: 'khac', text: 'Khắc chế!', winner: win });
+    }
+    [['a', A, a], ['b', B, b]].forEach(([k, els, src]) => {
+        if (!res[k].cancel) return;
+        if (els.length >= ACTION_ELEMENTS.length) res[k] = { cancel: false, mul: ACTION_CLASH_FIVE_KEEP, empower: 0 };
+        else if (src && src.bossUlt) res[k] = { cancel: false, mul: ACTION_CLASH_BOSS_KEEP, empower: 0 };
+    });
+    return res;
+}
+
+function actionEmpower(unit, v) {
+    if (!unit || !(v > 0)) return;
+    unit.asEmpower = Math.min(ACTION_CLASH_EMPOWER_MAX, (unit.asEmpower || 0) + v);
+}
+
+/* Hệ chính trên thanh chiêu của người chơi: quái tinh anh trở lên ưu tiên chiêu khắc hệ này */
+function asPlayerMainElements() {
+    const count = {};
+    asSlotLayout().active.forEach(it => { if (it) asItemElements(it).forEach(e => { count[e] = (count[e] || 0) + 1; }); });
+    const max = Math.max(0, ...Object.values(count));
+    return max ? Object.keys(count).filter(e => count[e] === max) : [];
 }
 
 /* ---------- con số ---------- */
@@ -476,7 +1247,7 @@ function actionGradeScale(realm) {
 
 
 /* ---------- vận hành trong trận ---------- */
-const AS_RT = { player: null, ctx: null, clock: 0, timers: [], constructs: [], dots: [], pushes: [], passives: [], passiveSig: '' };
+const AS_RT = { player: null, ctx: null, clock: 0, timers: [], constructs: [], dots: [], pushes: [], passives: [], passiveSig: '', channels: [] };
 
 function asReset(player) {
     AS_RT.player = player || null;
@@ -487,6 +1258,8 @@ function asReset(player) {
     AS_RT.pushes = [];
     AS_RT.passives = [];
     AS_RT.passiveSig = null;
+    (AS_RT.channels || []).forEach(ch => { if (ch.area) ch.area.dead = true; if (ch.caster) { ch.caster.channeling = null; ch.caster.castHold = null; } });
+    AS_RT.channels = [];
     asSyncPassives();
 }
 
@@ -580,7 +1353,7 @@ function asBaseAtk(caster, def, ctx) {
 
 function asDealFlat(source, target, power, def, ctx, extra) {
     if (!asAlive(target) || !(power > 0)) return 0;
-    const r = ctx.dealDamage(source, target, power, Object.assign({ flat: true, element: def.element, skill: def.id, source: 'skill', aoe: ACTION_AOE_TYPES.includes(def.type), dmgType: def.dmgType || source.dmgType }, extra || {}));
+    const r = ctx.dealDamage(source, target, power, Object.assign({ flat: true, element: def.element, elements: asElements(def), skill: def.id, source: 'skill', aoe: ACTION_AOE_TYPES.includes(def.type), dmgType: def.dmgType || source.dmgType, forceCrit: !!def.crit }, extra || {}));
     return asAmount(r);
 }
 
@@ -614,6 +1387,27 @@ function asOnHit(caster, target, def, p, ctx, dealt) {
         AS_RT.pushes.push({ e: target, vx: Math.cos(a) * k / 0.15, vy: Math.sin(a) * k / 0.15, t: 0.15 });
     }
     if (p.lifesteal && dealt > 0 && typeof ctx.heal === 'function') ctx.heal(caster, dealt * p.lifesteal);
+    if (p.chainJumps && !p.chained) asChainRider(caster, target, def, p, ctx);
+}
+
+/* Hợp chiêu mang cơ chế liên tỏa: trúng lần đầu thì nảy sang các kẻ gần đó */
+function asChainRider(caster, target, def, p, ctx) {
+    p.chained = true;
+    const hit = new Set([target]);
+    const each = asBaseAtk(caster, def, ctx) * (p.riderPower || (def.power || 0) * 0.5) / Math.max(1, p.chainJumps);
+    let from = target;
+    for (let i = 0; i < p.chainJumps; i++) {
+        const next = asNearest(asEnemiesOf(caster, ctx), from.x, from.y, p.chainRange || 220, hit);
+        if (!next) break;
+        hit.add(next);
+        const f = from;
+        asAfter(0.08 * (i + 1), () => {
+            if (!asAlive(next)) return;
+            asArc(ctx, f.x, f.y, next.x, next.y, def);
+            asDealFlat(caster, next, each, def, ctx);
+        });
+        from = next;
+    }
 }
 
 function asCircle(caster, x, y, radius, mult, def, p, ctx, once) {
@@ -631,7 +1425,8 @@ function asArea(ctx, caster, def, x, y, radius, delay, duration, extra) {
     if (typeof ctx.spawnArea !== 'function') return null;
     return ctx.spawnArea(Object.assign({
         owner: caster, x, y, radius, delay: delay || 0, duration: duration || 0.35, power: 0, tick: 0,
-        fx: asFx(def.fx, def.element), element: def.element, visual: true, telegraph: caster.side === 'foe'
+        fx: asFx(def.fx, def.element), element: def.element, elements: asElements(def), visual: true, telegraph: caster.side === 'foe',
+        bossUlt: caster.side === 'foe' && asIsBoss(caster) && (def.tier || 0) >= 3
     }, extra || {}));
 }
 
@@ -642,15 +1437,19 @@ function asProjectile(ctx, caster, def, p, x, y, angle, extra) {
     return ctx.spawnProjectile(Object.assign({
         owner: caster, x, y, angle, speed: p.speed || 560, radius: p.radius || 14,
         power: 0, asPower, pierce: p.pierce || 0, range: p.range || 520,
-        fx: asFx(def.fx, def.element), element: def.element, skill: def.id,
+        fx: asFx(def.fx, def.element), fx2: def.fx2 ? asFx(def.fx2, asElements(def)[1] || def.element) : null, element: def.element, elements: asElements(def), skill: def.id, powerMul: 1,
+        bossUlt: caster.side === 'foe' && asIsBoss(caster) && (def.tier || 0) >= 3,
         onHit: (target, proj) => {
             const reflected = proj && proj.reflected;
             const src = reflected ? proj.owner : caster;
-            const dealt = asDealFlat(src, target, asPower, def, ctx, { projectile: true });
+            const dealt = asDealFlat(src, target, asPower * ((proj && proj.powerMul) || 1), def, ctx, { projectile: true });
             if (!reflected) asOnHit(caster, target, def, p, ctx, dealt);
         }
     }, extra || {}));
 }
+
+/* Vùng của chiêu bị chiêu khắc hệ làm yếu hoặc giải trừ */
+function asAreaMul(ar) { return ar && ar.clashMul != null ? ar.clashMul : 1; }
 
 function asTargetPoint(caster, aim, range) {
     const ax = aim ? aim.x : caster.x + 1, ay = aim ? aim.y : caster.y;
@@ -690,10 +1489,11 @@ const ACTION_TYPE_HANDLERS = {
     blast(c, def, p, aim, ctx) {
         const tp = asTargetPoint(c, aim, p.range), pt = asClamp(tp.x, tp.y, ctx);
         const delay = c.side === 'foe' ? Math.max(p.delay || 0, ACTION_FOE_MIN_DELAY) : (p.delay || 0);
-        asArea(ctx, c, def, pt.x, pt.y, p.radius, delay, 0.4);
+        const ar = asArea(ctx, c, def, pt.x, pt.y, p.radius, delay, 0.4);
         asAfter(delay, () => {
-            asCircle(c, pt.x, pt.y, p.radius, def.power, def, p, ctx);
-            asSpawnFx(ctx, 'explosion', pt.x, pt.y, { element: def.element, radius: p.radius });
+            if (ar && ar.dispelled) return;
+            asCircle(c, pt.x, pt.y, p.radius, def.power * asAreaMul(ar), def, p, ctx);
+            asSpawnFx(ctx, 'explosion', pt.x, pt.y, { element: def.element, elements: asElements(def), radius: p.radius });
             asShake(ctx, p.shake);
         });
     },
@@ -705,8 +1505,8 @@ const ACTION_TYPE_HANDLERS = {
             asAfter(i * (p.duration || 2) / n, () => {
                 const rng = asRand(p), a = rng() * Math.PI * 2, r = rng() * p.radius;
                 const s = asClamp(pt.x + Math.cos(a) * r, pt.y + Math.sin(a) * r, ctx);
-                asArea(ctx, c, def, s.x, s.y, p.strikeR, delay, 0.3);
-                asAfter(delay, () => { asCircle(c, s.x, s.y, p.strikeR, def.power, def, p, ctx); asShake(ctx, p.shake); });
+                const ar = asArea(ctx, c, def, s.x, s.y, p.strikeR, delay, 0.3);
+                asAfter(delay, () => { if (ar && ar.dispelled) return; asCircle(c, s.x, s.y, p.strikeR, def.power * asAreaMul(ar), def, p, ctx); asShake(ctx, p.shake); });
             });
         }
     },
@@ -740,7 +1540,7 @@ const ACTION_TYPE_HANDLERS = {
         AS_RT.pushes.push({ e: c, vx: (end.x - sx) / time, vy: (end.y - sy) / time, t: time });
         c.invulnUntil = Math.max(c.invulnUntil || 0, asNowMs(ctx) + (time + 0.05) * 1000);
         c.anim = { name: 'dash', t: 0, skill: def.id };
-        asSpawnFx(ctx, 'dodge', sx, sy, { element: def.element, angle: Math.atan2(end.y - sy, end.x - sx) });
+        asSpawnFx(ctx, 'dodge', sx, sy, { element: def.element, elements: asElements(def), angle: Math.atan2(end.y - sy, end.x - sx) });
         const strike = mult => {
             const once = new Set();
             asEnemiesOf(c, ctx).forEach(e => {
@@ -764,7 +1564,7 @@ const ACTION_TYPE_HANDLERS = {
         const k = { type: 'summon', owner: c, def, p, x: pos.x, y: pos.y, t: 0.3, until: AS_RT.clock + (p.duration || 8), born: AS_RT.clock, state: 'idle' };
         k.area = asArea(ctx, c, def, k.x, k.y, 26, 0, p.duration || 8, { follow: k, telegraph: false, summon: true, icon: def.icon });
         AS_RT.constructs.push(k);
-        asSpawnFx(ctx, 'cast', pos.x, pos.y, { element: def.element });
+        asSpawnFx(ctx, 'cast', pos.x, pos.y, { element: def.element, elements: asElements(def) });
     },
     chain(c, def, p, aim, ctx) {
         const foes = asEnemiesOf(c, ctx).filter(e => asDist(e.x, e.y, c.x, c.y) <= (p.range || 460));
@@ -795,7 +1595,7 @@ const ACTION_TYPE_HANDLERS = {
         (p.team ? asFriendsOf(c, ctx) : [c]).forEach(u => {
             if (typeof ctx.heal === 'function') ctx.heal(u, (u.maxHp || 100) * (p.heal || 0));
             if (p.regen) AS_RT.dots.push({ source: c, target: u, hps: (u.maxHp || 100) * p.regen, until: AS_RT.clock + (p.duration || 4), next: AS_RT.clock + ACTION_DOT_TICK });
-            asSpawnFx(ctx, 'heal', u.x, u.y, { element: def.element });
+            asSpawnFx(ctx, 'heal', u.x, u.y, { element: def.element, elements: asElements(def) });
         });
         asArea(ctx, c, def, c.x, c.y, (c.r || 18) + 40, 0, 0.6, { follow: c, telegraph: false });
     },
@@ -803,7 +1603,7 @@ const ACTION_TYPE_HANDLERS = {
         (p.team ? asFriendsOf(c, ctx) : [c]).forEach(u => {
             if (p.atkUp) asAddStatus(ctx, u, 'buffAtk', p.duration || 6, p.atkUp, c, def.id);
             if (p.haste) asAddStatus(ctx, u, 'buffSpeed', p.duration || 6, p.haste, c, def.id);
-            asSpawnFx(ctx, 'levelup', u.x, u.y, { element: def.element });
+            asSpawnFx(ctx, 'levelup', u.x, u.y, { element: def.element, elements: asElements(def) });
         });
         asArea(ctx, c, def, c.x, c.y, (c.r || 18) + 30, 0, p.duration || 6, { follow: c, telegraph: false });
     },
@@ -821,16 +1621,27 @@ const ACTION_TYPE_HANDLERS = {
     vortex(c, def, p, aim, ctx) {
         const tp = asTargetPoint(c, aim, p.range), pt = asClamp(tp.x, tp.y, ctx);
         const delay = c.side === 'foe' ? ACTION_FOE_MIN_DELAY : 0;
-        asArea(ctx, c, def, pt.x, pt.y, p.radius, delay, p.duration || 2.5);
-        asAfter(delay, () => AS_RT.constructs.push({ type: 'vortex', owner: c, def, p, x: pt.x, y: pt.y, next: AS_RT.clock, until: AS_RT.clock + (p.duration || 2.5) }));
+        const ar = asArea(ctx, c, def, pt.x, pt.y, p.radius, delay, p.duration || 2.5);
+        asAfter(delay, () => { if (!(ar && ar.dispelled)) AS_RT.constructs.push({ type: 'vortex', owner: c, def, p, x: pt.x, y: pt.y, next: AS_RT.clock, until: AS_RT.clock + (p.duration || 2.5), zone: ar }); });
     },
     swarm(c, def, p, aim, ctx) {
         const base = Math.atan2(aim.y - c.y, aim.x - c.x);
         const n = p.count || 8;
         const full = (p.spread || 0) >= Math.PI * 2 - 0.01;
-        for (let i = 0; i < n; i++) {
-            const a = full ? base + (i / n) * Math.PI * 2 : base + (n === 1 ? 0 : (i / (n - 1) - 0.5) * (p.spread || 1));
-            asProjectile(ctx, c, def, p, c.x, c.y, a, { homing: p.turn || 5, range: (p.speed || 340) * (p.life || 2.5), swarm: true });
+        const waves = Math.max(1, p.waves || 1), gap = p.waveGap || 0.15, windup = p.windup || 0;
+        if (windup && typeof ActionFx !== 'undefined') ActionFx.spawn('sword_halo', c.x, c.y, { count: n, duration: windup + waves * gap + 0.1, follow: c, element: def.element, tier: def.tier || 0 });
+        for (let w = 0; w < waves; w++) {
+            asAfter(windup + w * gap, () => {
+                if (c.state === 'dead') return;
+                for (let i = w; i < n; i += waves) {
+                    const a = full ? base + (i / n) * Math.PI * 2 : base + (n === 1 ? 0 : (i / (n - 1) - 0.5) * (p.spread || 1));
+                    asProjectile(ctx, c, def, p, c.x, c.y, a, { homing: p.turn || 5, range: (p.speed || 340) * (p.life || 2.5), swarm: true });
+                }
+                if (w === waves - 1 && windup && typeof ActionFx !== 'undefined') {
+                    const d = Math.hypot(aim.x - c.x, aim.y - c.y);
+                    asAfter(Math.min(1.6, d / (p.speed || 400) + 0.15), () => ActionFx.spawn('sword_burst', aim.x, aim.y, { element: def.element, elements: asElements(def), tier: def.tier || 0 }));
+                }
+            });
         }
     }
 };
@@ -854,6 +1665,7 @@ function asCastRate(unit) {
 function asCanAct(caster, ctx) {
     if (!asAlive(caster)) return false;
     if (caster.state === 'stagger' || caster.state === 'dodge') return false;
+    if ((caster.silenceUntil || 0) > asNowMs(ctx)) return false;
     return !((caster.stunUntil || 0) > asNowMs(ctx));
 }
 
@@ -883,11 +1695,170 @@ function asCastDef(caster, def, aim, ctx, seed, free) {
     caster.cooldowns[key + ':total'] = cd;
     const p = Object.assign({}, def.params || {}, { rng: asSeeded(seed != null ? seed : asNewSeed()) });
     const point = aim || { x: caster.x + Math.cos(caster.facing || 0) * 100, y: caster.y + Math.sin(caster.facing || 0) * 100 };
-    if (def.type !== 'dash') caster.anim = { name: 'cast', t: 0, skill: def.id, type: def.type };
+    if (def.type !== 'dash') caster.anim = { name: 'cast', t: 0, skill: def.id, type: def.type, pose: def.pose || null };
+    caster.castPose = def.pose || null;
     caster.facing = Math.atan2(point.y - caster.y, point.x - caster.x);
-    const handler = ACTION_TYPE_HANDLERS[def.type];
-    if (handler) handler(caster, def, p, point, ctx);
+    const handler = (def.relicFx && ACTION_RELIC_HANDLERS[def.relicFx]) || ACTION_TYPE_HANDLERS[def.type];
+    const run = () => {
+        if (!asAlive(caster)) return;
+        if (handler) handler(caster, def, p, point, ctx);
+        asRiders(caster, def, p, point, ctx);
+    };
+    if (p.dashFirst) {
+        ACTION_TYPE_HANDLERS.dash(caster, Object.assign({}, def, { power: p.riderPower || 0 }), { distance: p.dashFirst, time: 0.18, width: 40, rng: p.rng }, point, ctx);
+        asAfter(0.2, run);
+    } else run();
     return true;
+}
+
+/* Thánh bảo: hiệu ứng trận theo điển tích; chạy cả khi phát lại trên máy đối thủ (PvP) */
+const ACTION_RELIC_DOMAIN_R = 170;
+const ACTION_RELIC_DOMAIN_S = 6;
+const ACTION_RELIC_DOMAIN_TAKEN = -0.5;
+const ACTION_RELIC_SQUARE = 150;
+const ACTION_RELIC_TRAP_R = 210;
+const ACTION_RELIC_TRAP_S = 3;
+const ACTION_RELIC_TRAP_TICKS = 6;
+const ACTION_RELIC_EXECUTE = 0.2;
+const ACTION_RELIC_BOSS_TAKEN = 0.3;
+const ACTION_RELIC_SMASH_R = 150;
+const ACTION_RELIC_SMASH_STUN = 2;
+const ACTION_RELIC_REFLECT = 0.75;
+const ACTION_RELIC_REFLECT_S = 6;
+const ACTION_RELIC_SUMMONS = [-0.9, 0, 0.9];
+const ACTION_RELIC_SUMMON_S = 15;
+const ACTION_RELIC_SUMMON_SHARE = 0.08;
+const ACTION_RELIC_SILENCE_S = 4;
+const ACTION_RELIC_WEAKEN = -0.4;
+const ACTION_RELIC_WEAKEN_S = 8;
+const ACTION_RELIC_PHANTOMS = 3;
+const ACTION_RELIC_PHANTOM_R = 95;
+const ACTION_RELIC_HEAL = 0.3;
+
+function asOwnSide(u) { return u.side === 'foe' ? 'foe' : 'player'; }
+function asProjectileList(ctx) {
+    if (ctx && ctx.arena && Array.isArray(ctx.arena.projectiles)) return ctx.arena.projectiles;
+    return ctx && typeof ctx.projectiles === 'function' ? ctx.projectiles() : [];
+}
+
+const ACTION_RELIC_HANDLERS = {
+    taiji(c, def, p, aim, ctx) {
+        asAddStatus(ctx, c, 'vulnerable', ACTION_RELIC_DOMAIN_S, ACTION_RELIC_DOMAIN_TAKEN, c, 'taiji');
+        const ar = asArea(ctx, c, def, c.x, c.y, ACTION_RELIC_DOMAIN_R, 0, ACTION_RELIC_DOMAIN_S, { follow: c, telegraph: false, relic: 'taiji' });
+        AS_RT.constructs.push({ type: 'domain', owner: c, def, p, x: c.x, y: c.y, until: AS_RT.clock + ACTION_RELIC_DOMAIN_S, area: ar });
+    },
+    tru_tien(c, def, p, aim, ctx) {
+        const tp = asTargetPoint(c, aim, 480), pt = asClamp(tp.x, tp.y, ctx);
+        [[-1, -1], [1, -1], [1, 1], [-1, 1]].forEach(([sx, sy]) => {
+            asArea(ctx, c, def, pt.x + sx * ACTION_RELIC_SQUARE, pt.y + sy * ACTION_RELIC_SQUARE, 28, 0, ACTION_RELIC_TRAP_S, { telegraph: false, relic: 'tru_tien_sword', icon: '🗡️' });
+        });
+        asArea(ctx, c, def, pt.x, pt.y, ACTION_RELIC_TRAP_R, 0, ACTION_RELIC_TRAP_S, { telegraph: false, relic: 'tru_tien' });
+        asEnemiesOf(c, ctx).forEach(e => { if (asIsBoss(e) && asDist(e.x, e.y, pt.x, pt.y) <= ACTION_RELIC_TRAP_R + (e.r || 16)) asAddStatus(ctx, e, 'vulnerable', ACTION_RELIC_TRAP_S, ACTION_RELIC_BOSS_TAKEN, c, 'tru_tien'); });
+        const mdef = Object.assign({}, def, { dmgType: 'magic' });
+        for (let i = 0; i < ACTION_RELIC_TRAP_TICKS; i++) {
+            asAfter((i + 1) * ACTION_RELIC_TRAP_S / ACTION_RELIC_TRAP_TICKS, () => {
+                asCircle(c, pt.x, pt.y, ACTION_RELIC_TRAP_R, def.power / ACTION_RELIC_TRAP_TICKS, mdef, p, ctx);
+                asEnemiesOf(c, ctx).forEach(e => {
+                    if (asIsBoss(e) || e.remote || e.side !== 'foe' || asDist(e.x, e.y, pt.x, pt.y) > ACTION_RELIC_TRAP_R + (e.r || 16)) return;
+                    if (e.hp / (e.maxHp || 1) < ACTION_RELIC_EXECUTE && typeof ctx.kill === 'function') { asSpawnFx(ctx, 'explosion', e.x, e.y, { element: 'Kim', elements: asElements(def), radius: 40 }); ctx.kill(e); }
+                });
+                asShake(ctx, 3);
+            });
+        }
+    },
+    tam_bao(c, def, p, aim, ctx) {
+        const tp = asTargetPoint(c, aim, 420), pt = asClamp(tp.x, tp.y, ctx);
+        const ar = asArea(ctx, c, def, pt.x, pt.y, ACTION_RELIC_SMASH_R, 0.35, 0.4);
+        const sp = Object.assign({}, p, { stun: ACTION_RELIC_SMASH_STUN, stunChance: null });
+        asAfter(0.35, () => {
+            if (ar && ar.dispelled) return;
+            asCircle(c, pt.x, pt.y, ACTION_RELIC_SMASH_R, def.power * asAreaMul(ar), def, sp, ctx);
+            asSpawnFx(ctx, 'explosion', pt.x, pt.y, { element: def.element, elements: asElements(def), radius: ACTION_RELIC_SMASH_R });
+            asShake(ctx, 8);
+        });
+        asAddStatus(ctx, c, 'thorns', ACTION_RELIC_REFLECT_S, ACTION_RELIC_REFLECT, c, 'tam_bao');
+        asArea(ctx, c, def, c.x, c.y, (c.r || 18) + 26, 0, ACTION_RELIC_REFLECT_S, { follow: c, telegraph: false });
+    },
+    chieu_yeu(c, def, p, aim, ctx) {
+        const sdef = Object.assign({}, def, { power: def.power * ACTION_RELIC_SUMMON_SHARE, icon: '👹' });
+        ACTION_RELIC_SUMMONS.forEach(off => {
+            ACTION_TYPE_HANDLERS.summon(c, sdef, { duration: ACTION_RELIC_SUMMON_S, every: 0.8, range: 520, follow: true, speed: 620, radius: 14, shots: 1, offsetAng: off, rng: p.rng }, aim, ctx);
+        });
+    },
+    that_bao(c, def, p, aim, ctx) {
+        const target = asNearest(asEnemiesOf(c, ctx), aim.x, aim.y, 520) || asNearest(asEnemiesOf(c, ctx), c.x, c.y, 520);
+        if (!target) return;
+        asArc(ctx, c.x, c.y, target.x, target.y, def, ACTION_ARC_LIFE * 3);
+        asHit(c, target, def.power, def, p, ctx);
+        const control = asIsBoss(target) ? ACTION_BOSS_CONTROL : 1;
+        target.silenceUntil = Math.max(target.silenceUntil || 0, asNowMs(ctx) + ACTION_RELIC_SILENCE_S * 1000 * control);
+        asAddStatus(ctx, target, 'silence', ACTION_RELIC_SILENCE_S * control, 1, c, 'that_bao');
+        asAddStatus(ctx, target, 'buffAtk', ACTION_RELIC_WEAKEN_S, ACTION_RELIC_WEAKEN, c, 'that_bao_weak');
+        if (target.castHold && typeof asChannelStop === 'function') asChannelStop(target, ctx);
+        const F = asFxApi(ctx);
+        if (F && typeof F.number === 'function') F.number(target.x, target.y - (target.r || 18) - 30, 'Phong ấn', 'combo');
+    },
+    tiep_dan(c, def, p, aim, ctx) {
+        const foes = asEnemiesOf(c, ctx).slice().sort((a, b) => asDist(a.x, a.y, aim.x, aim.y) - asDist(b.x, b.y, aim.x, aim.y));
+        for (let i = 0; i < ACTION_RELIC_PHANTOMS; i++) {
+            const t = foes.length ? foes[i % foes.length] : null;
+            const x = t ? t.x : aim.x, y = t ? t.y : aim.y;
+            const ar = asArea(ctx, c, def, x, y, ACTION_RELIC_PHANTOM_R, 0.25 + i * 0.3, 0.4, { telegraph: false, relic: 'tiep_dan' });
+            asAfter(0.25 + i * 0.3, () => {
+                if (ar && ar.dispelled) return;
+                asCircle(c, x, y, ACTION_RELIC_PHANTOM_R, def.power / ACTION_RELIC_PHANTOMS * asAreaMul(ar), def, p, ctx);
+                asSpawnFx(ctx, 'explosion', x, y, { element: def.element, elements: asElements(def), radius: ACTION_RELIC_PHANTOM_R });
+                asShake(ctx, 5);
+            });
+        }
+        asAfter(0.25 + ACTION_RELIC_PHANTOMS * 0.3, () => {
+            if (!asAlive(c)) return;
+            if (typeof ctx.heal === 'function') ctx.heal(c, (c.maxHp || 100) * ACTION_RELIC_HEAL);
+            c.statuses = (c.statuses || []).filter(st => !ACTION_RELIC_DEBUFFS.includes(st.kind) || (st.kind === 'vulnerable' && st.value < 0));
+            c.stunUntil = 0;
+            c.silenceUntil = 0;
+            c.freezeUntil = 0;
+            asSpawnFx(ctx, 'heal', c.x, c.y, { element: def.element, elements: asElements(def) });
+        });
+    }
+};
+
+/* Cơ chế phụ của hợp chiêu: hút về điểm rơi, nổ quanh thân, nổ tại điểm, mưa đạn, hộ thể */
+function asRiders(caster, def, p, point, ctx) {
+    const rp = p.riderPower || 0;
+    const rdef = Object.assign({}, def, { power: rp });
+    const tp = asTargetPoint(caster, point, p.range || 420), pt = asClamp(tp.x, tp.y, ctx);
+    if (p.pullR) {
+        asArea(ctx, caster, def, pt.x, pt.y, p.pullR, 0, 0.4, { telegraph: false });
+        asEnemiesOf(caster, ctx).forEach(e => {
+            const d = asDist(e.x, e.y, pt.x, pt.y);
+            if (d > p.pullR + (e.r || 16) || d < 6) return;
+            const step = Math.min(d - 6, (p.pull || 140) * (asIsBoss(e) ? 0.3 : 1));
+            AS_RT.pushes.push({ e, vx: (pt.x - e.x) / d * step / 0.25, vy: (pt.y - e.y) / d * step / 0.25, t: 0.25 });
+        });
+    }
+    if (p.novaR && rp > 0) asAfter(0.15, () => {
+        if (!asAlive(caster)) return;
+        asArea(ctx, caster, def, caster.x, caster.y, p.novaR, 0, 0.4, { follow: caster, telegraph: false });
+        asCircle(caster, caster.x, caster.y, p.novaR, rp, rdef, p, ctx);
+    });
+    if (p.blastAt && rp > 0) {
+        const ar = asArea(ctx, caster, def, pt.x, pt.y, p.blastAt, 0.35, 0.4);
+        asAfter(0.35, () => {
+            if (ar && ar.dispelled) return;
+            asCircle(caster, pt.x, pt.y, p.blastAt, rp * asAreaMul(ar), rdef, p, ctx);
+            asSpawnFx(ctx, 'explosion', pt.x, pt.y, { element: def.element, elements: asElements(def), elements: asElements(def), radius: p.blastAt });
+        });
+    }
+    if (p.extraBolts && rp > 0) {
+        const n = Math.max(1, Math.min(8, p.extraBolts | 0));
+        const base = Math.atan2(point.y - caster.y, point.x - caster.x);
+        const bdef = Object.assign({}, def, { power: rp / n });
+        for (let i = 0; i < n; i++) asProjectile(ctx, caster, bdef, Object.assign({}, p, { pierce: 0, speed: 600, radius: 12, range: 520 }), caster.x, caster.y, base + (n === 1 ? 0 : (i / (n - 1) - 0.5) * 0.6));
+    }
+    if (p.selfShield) asAddStatus(ctx, caster, 'shield', 4, (caster.maxHp || 100) * Math.min(ACTION_SUPPORT_CAPS.shield, p.selfShield), caster);
+    if (p.selfHeal && typeof ctx.heal === 'function') ctx.heal(caster, (caster.maxHp || 100) * Math.min(ACTION_SUPPORT_CAPS.heal, p.selfHeal));
+    if (p.selfAtk) asAddStatus(ctx, caster, 'buffAtk', 5, Math.min(ACTION_SUPPORT_CAPS.atkUp, p.selfAtk), caster, def.id);
 }
 
 /* Ngọc hộ: mỗi lần pháp bảo khai hỏa ngưng một lớp hộ thuẫn mỏng */
@@ -899,14 +1870,18 @@ function asGuard(ctx, caster, def) {
 /* Linh lực do kỹ năng tự trừ theo giai pháp bảo; sàn đấu không còn tìm thấy kỹ năng qua state.actionSkills.active nên không trừ lần hai */
 function actionCast(slot, ctx, seed) {
     if (!ctx || !ctx.player || !(slot >= 0 && slot < ACTION_ACTIVE_SLOTS)) return false;
-    const def = actionSlotSkill(slot);
-    if (!def) return false;
+    const base = actionSlotSkill(slot);
+    if (!base) return false;
     const p = ctx.player;
+    p.cooldowns = p.cooldowns || {};
+    if ((p.cooldowns[asCdKey(base.id)] || 0) > AS_RT.clock) return false;
     const free = p.qiFree > 0 && Math.random() < p.qiFree;
-    if (!free && typeof p.qi === 'number' && p.qi < def.qi) { asSay(ctx, 'Không đủ linh lực'); return false; }
+    if (!free && typeof p.qi === 'number' && p.qi < base.qi) { asSay(ctx, 'Không đủ linh lực'); return false; }
+    const def = asPrepareCast(p, base, ctx);
     if (!asCastDef(p, def, ctx.aim, ctx, seed != null ? seed : ctx.seed)) return false;
-    if (!free && typeof p.qi === 'number') p.qi = Math.max(0, p.qi - def.qi);
+    if (!free && typeof p.qi === 'number') p.qi = Math.max(0, p.qi - base.qi);
     asGuard(ctx, p, def);
+    asAfterCast(ctx, p, def, asItemOfDef(base));
     return true;
 }
 
@@ -919,6 +1894,11 @@ function actionQiCost(slot) {
 function asSafeNum(v, lo, hi, fallback) {
     const n = Number(v);
     return Number.isFinite(n) ? Math.max(lo, Math.min(hi, n)) : fallback;
+}
+
+function asSafeElements(list, fallback) {
+    const els = Array.isArray(list) ? [...new Set(list.filter(e => ACTION_ELEMENTS.includes(e)))].slice(0, ACTION_ELEMENTS.length) : [];
+    return els.length ? els : [fallback];
 }
 
 function asSanitizeDef(raw) {
@@ -945,6 +1925,9 @@ function asSanitizeDef(raw) {
         icon: typeof raw.icon === 'string' ? raw.icon.slice(0, 8) : t.icon, type: t.type, template: t.id, templateName: t.name,
         element: ACTION_ELEMENT_TINT[raw.element] ? raw.element : t.element, tier: t.tier, path: typeof raw.path === 'string' ? raw.path : null,
         tags: t.tags, fx: t.fx, params, qi: 0, dmgType: raw.dmgType === 'magic' ? 'magic' : raw.dmgType === 'phys' ? 'phys' : null,
+        elements: asSafeElements(raw.elements, ACTION_ELEMENT_TINT[raw.element] ? raw.element : t.element), crit: !!raw.crit, fused: !!raw.fused,
+        pose: typeof raw.pose === 'string' && ACTION_REMOTE_POSE.test(raw.pose) ? raw.pose : null, relicFx: ACTION_RELIC_FX.includes(raw.relicFx) ? raw.relicFx : null, cat: typeof raw.cat === 'string' ? raw.cat.slice(0, 6) : null,
+        fx2: typeof raw.fx2 === 'string' ? raw.fx2.slice(0, 30) : null, rarity: asSafeNum(raw.rarity, 0, ACTION_RARITY.length - 1, 1),
         power: asSafeNum(raw.power, 0, Math.max(t.power, 1) * ACTION_REMOTE_POWER_MAX, t.power),
         cooldown: asSafeNum(raw.cooldown, ACTION_LB_MIN_CD, Math.max(t.cooldown, 1) * ACTION_REMOTE_PARAM_MAX, t.cooldown)
     };
@@ -955,6 +1938,252 @@ function actionCastDef(entity, def, aim, ctx, seed) {
     if (!safe || !entity || !ctx) return false;
     const point = aim && Number.isFinite(Number(aim.x)) && Number.isFinite(Number(aim.y)) ? { x: Number(aim.x), y: Number(aim.y) } : null;
     return asCastDef(entity, safe, point, ctx, seed, true);
+}
+
+/* ---------- giữ phím: tụ lực (thả ra mới phát) và duy trì (giữ là phát liên tục) ---------- */
+function asChargedDef(def, k) {
+    const q = Math.max(0, Math.min(1, Number(k) || 0));
+    const mul = ACTION_CHARGE_POWER[0] + (ACTION_CHARGE_POWER[1] - ACTION_CHARGE_POWER[0]) * q;
+    const reach = 1 + ACTION_CHARGE_REACH * q;
+    const params = Object.assign({}, def.params || {});
+    ACTION_CHARGE_REACH_KEYS.forEach(key => { if (typeof params[key] === 'number') params[key] *= reach; });
+    return Object.assign({}, def, { power: def.power * mul, params, chargeK: q });
+}
+
+function actionHoldOf(slot) {
+    const def = slot >= 0 && slot < ACTION_ACTIVE_SLOTS ? actionSlotSkill(slot) : null;
+    return def ? def.hold || null : null;
+}
+
+function actionHoldReady(slot, ctx) {
+    const def = slot >= 0 && slot < ACTION_ACTIVE_SLOTS ? actionSlotSkill(slot) : null;
+    const p = ctx && ctx.player;
+    if (!def || !p || !asCanAct(p, ctx)) return false;
+    if (((p.cooldowns && p.cooldowns[asCdKey(def.id)]) || 0) > AS_RT.clock) return false;
+    const need = def.hold === 'channel' ? def.qi * ACTION_CHANNEL_START_QI : def.qi;
+    if (typeof p.qi === 'number' && p.qi < need) { asSay(ctx, 'Không đủ linh lực'); return false; }
+    return true;
+}
+
+function actionCastCharged(slot, ctx, k, seed) {
+    if (!ctx || !ctx.player || !(slot >= 0 && slot < ACTION_ACTIVE_SLOTS)) return false;
+    const base = actionSlotSkill(slot);
+    if (!base) return false;
+    const p = ctx.player;
+    const free = p.qiFree > 0 && Math.random() < p.qiFree;
+    if (!free && typeof p.qi === 'number' && p.qi < base.qi) { asSay(ctx, 'Không đủ linh lực'); return false; }
+    const def = asPrepareCast(p, base, ctx);
+    const charged = asChargedDef(def, k);
+    if (!asCastDef(p, charged, ctx.aim, ctx, seed != null ? seed : ctx.seed)) return false;
+    if (!free && typeof p.qi === 'number') p.qi = Math.max(0, p.qi - base.qi);
+    asGuard(ctx, p, def);
+    asAfterCast(ctx, p, charged, asItemOfDef(base));
+    return true;
+}
+
+function actionCastDefCharged(entity, def, aim, ctx, seed, k) {
+    const safe = asSanitizeDef(def);
+    if (!safe || !entity || !ctx) return false;
+    const point = aim && Number.isFinite(Number(aim.x)) && Number.isFinite(Number(aim.y)) ? { x: Number(aim.x), y: Number(aim.y) } : null;
+    return asCastDef(entity, asChargedDef(safe, k), point, ctx, seed, true);
+}
+
+function actionCastForCharged(entity, skillId, target, ctx, k) {
+    const def = ACTION_SKILL_MAP[skillId];
+    if (!def || !entity) return false;
+    const aim = target ? { x: target.x, y: target.y } : null;
+    return asCastDef(entity, asChargedDef(def, k), aim, ctx);
+}
+
+/* Sức một lần ra chiêu đầy đủ, để duy trì cho cùng mức sát thương mỗi giây (nhân ACTION_CHANNEL_DPS) */
+function asCastValue(def) {
+    const p = def.params || {};
+    switch (def.type) {
+        case 'rain': return def.power * (p.strikes || 6) * 0.5;
+        case 'nova': return def.power * (p.rings || 1);
+        case 'vortex': return def.power * (p.duration || 2.5) / (p.tick || 0.25) + (p.burst || 0);
+        case 'heal': return (p.heal || 0) + (p.regen || 0) * (p.duration || 4);
+        default: return def.power;
+    }
+}
+
+function asChannelArea(ctx, ch) {
+    const def = ch.def, p = ch.p, c = ch.caster;
+    if (def.type === 'beam') return asArea(ctx, c, def, c.x, c.y, (p.width || 28) / 2, 0, 1e6, { telegraph: false, channel: true, shape: 'line', angle: c.facing || 0, length: p.range || 600, width: p.width || 28 });
+    if (def.type === 'nova' || def.type === 'heal') return asArea(ctx, c, def, c.x, c.y, def.type === 'heal' ? (c.r || 18) + 50 : p.radius || 150, 0, 1e6, { telegraph: false, channel: true, follow: c });
+    return asArea(ctx, c, def, c.x, c.y, def.type === 'rain' ? p.radius || 160 : p.radius || 140, 0, 1e6, { telegraph: false, channel: true });
+}
+
+function asChannelStart(caster, def, ctx, opts = {}) {
+    asSync(ctx);
+    if (!def || !caster || !asAlive(caster) || (!opts.free && !asCanAct(caster, ctx))) return false;
+    asChannelStop(caster, ctx);
+    const p = Object.assign({}, def.params || {}, { rng: asSeeded(opts.seed != null ? opts.seed : asNewSeed()) });
+    const pt = Object.assign({}, p, { stun: 0, stunChance: 0, root: 0, knock: 0, burn: 0, lifesteal: p.lifesteal ? p.lifesteal * 0.5 : 0 });
+    const ch = {
+        caster, def, p, pt, aimFn: opts.aimFn || null, aim: null, free: !!opts.free, track: opts.track || 0,
+        until: opts.maxSec ? AS_RT.clock + opts.maxSec : Infinity, next: AS_RT.clock + ACTION_CHANNEL_TICK,
+        tickMult: asCastValue(def) / Math.max(0.5, def.cooldown || 3) * ACTION_CHANNEL_DPS * ACTION_CHANNEL_TICK,
+        qiRate: opts.free || !caster.isPlayer || typeof caster.qi !== 'number' ? 0 : Math.max(ACTION_CHANNEL_QI_MIN, (def.qi || 0) * ACTION_CHANNEL_QI_RATE)
+    };
+    caster.anim = { name: 'cast', t: 0, skill: def.id, type: def.type };
+    ch.area = asChannelArea(ctx, ch);
+    caster.channeling = def.id;
+    caster.castHold = 'channel';
+    caster.castType = def.type;
+    AS_RT.channels.push(ch);
+    return true;
+}
+
+function asChannelStop(caster, ctx) {
+    const i = AS_RT.channels.findIndex(ch => ch.caster === caster);
+    if (i < 0) return false;
+    const ch = AS_RT.channels[i];
+    AS_RT.channels.splice(i, 1);
+    if (ch.area) ch.area.dead = true;
+    if (!ch.free) {
+        caster.cooldowns = caster.cooldowns || {};
+        const cd = asCooldownOf(caster, ch.def);
+        caster.cooldowns[asCdKey(ch.def.id)] = AS_RT.clock + cd;
+        caster.cooldowns[asCdKey(ch.def.id) + ':total'] = cd;
+    }
+    if (ch.def.type === 'vortex' && ch.p.burst && ch.aim && asAlive(caster)) {
+        asCircle(caster, ch.aim.x, ch.aim.y, ch.p.radius || 140, ch.p.burst * 0.5, ch.def, ch.pt, ctx);
+        asSpawnFx(ctx, 'explosion', ch.aim.x, ch.aim.y, { element: ch.def.element, elements: asElements(ch.def), radius: ch.p.radius || 140 });
+    }
+    caster.channeling = null;
+    if (caster.castHold === 'channel') caster.castHold = null;
+    return true;
+}
+
+function asChannelUpdate(dt, ctx) {
+    if (!AS_RT.channels.length) return;
+    AS_RT.channels.slice().forEach(ch => {
+        const c = ch.caster;
+        if (!asAlive(c) || (!ch.free && !asCanAct(c, ctx)) || AS_RT.clock >= ch.until) { asChannelStop(c, ctx); return; }
+        if (ch.qiRate) {
+            c.qi -= ch.qiRate * dt;
+            if (c.qi <= 0) { c.qi = 0; asSay(ctx, 'Cạn linh lực'); asChannelStop(c, ctx); return; }
+        }
+        const want = ch.aimFn ? ch.aimFn() : null;
+        const fallback = { x: c.x + Math.cos(c.facing || 0) * 200, y: c.y + Math.sin(c.facing || 0) * 200 };
+        const goal = want && Number.isFinite(want.x) ? want : ch.aim || fallback;
+        if (!ch.aim || !ch.track) ch.aim = { x: goal.x, y: goal.y };
+        else {
+            const dx = goal.x - ch.aim.x, dy = goal.y - ch.aim.y, d = Math.hypot(dx, dy), step = ch.track * dt;
+            if (d <= step) ch.aim = { x: goal.x, y: goal.y };
+            else ch.aim = { x: ch.aim.x + dx / d * step, y: ch.aim.y + dy / d * step };
+        }
+        const type = ch.def.type;
+        if (type === 'rain' || type === 'vortex') {
+            const tp = asTargetPoint(c, ch.aim, ch.p.range || 420);
+            ch.aim = asClamp(tp.x, tp.y, ctx);
+        }
+        c.facing = Math.atan2(ch.aim.y - c.y, ch.aim.x - c.x);
+        const a = ch.area;
+        if (a) {
+            if (type === 'beam') { a.x = c.x; a.y = c.y; a.angle = c.facing; }
+            else if (type === 'rain' || type === 'vortex') { a.x = ch.aim.x; a.y = ch.aim.y; }
+        }
+        while (ch.next <= AS_RT.clock && AS_RT.channels.includes(ch)) {
+            ch.next += ACTION_CHANNEL_TICK;
+            asChannelPulse(ch, ctx);
+        }
+    });
+}
+
+function asChannelPulse(ch, ctx) {
+    const c = ch.caster, def = ch.def, p = ch.p, m = ch.tickMult, a = ch.aim;
+    if (def.type === 'beam') {
+        const len = p.range || 600, w = (p.width || 28) / 2;
+        const ex = c.x + Math.cos(c.facing) * len, ey = c.y + Math.sin(c.facing) * len;
+        asEnemiesOf(c, ctx).forEach(e => { if (asSegDist(e.x, e.y, c.x, c.y, ex, ey) <= w + (e.r || 16)) asHit(c, e, m, def, ch.pt, ctx); });
+    } else if (def.type === 'rain') {
+        asCircle(c, a.x, a.y, p.radius || 160, m, def, ch.pt, ctx);
+        const rng = asRand(p), ang = rng() * Math.PI * 2, r = rng() * (p.radius || 160);
+        asSpawnFx(ctx, 'explosion', a.x + Math.cos(ang) * r, a.y + Math.sin(ang) * r, { element: def.element, elements: asElements(def), radius: p.strikeR || 45 });
+    } else if (def.type === 'vortex') {
+        asCircle(c, a.x, a.y, p.radius || 140, m, def, ch.pt, ctx);
+        if (p.pull) asEnemiesOf(c, ctx).forEach(e => {
+            if (asIsBoss(e) || asDist(e.x, e.y, a.x, a.y) > (p.radius || 140) + (e.r || 16)) return;
+            const k = Math.min(1, p.pull * ACTION_CHANNEL_TICK * ACTION_CHANNEL_PULL / Math.max(1, asDist(e.x, e.y, a.x, a.y)));
+            e.x += (a.x - e.x) * k;
+            e.y += (a.y - e.y) * k;
+        });
+    } else if (def.type === 'nova') {
+        asCircle(c, c.x, c.y, p.radius || 150, m, def, ch.pt, ctx);
+    } else if (def.type === 'heal') {
+        (p.team ? asFriendsOf(c, ctx) : [c]).forEach(u => { if (typeof ctx.heal === 'function') ctx.heal(u, (u.maxHp || 100) * m, true); });
+        asSpawnFx(ctx, 'heal', c.x, c.y, { element: def.element, elements: asElements(def) });
+    }
+}
+
+/* PvP: tâm pháp của máy bên kia phát lại một lần trên con rối; đòn trúng người chơi ở máy này với lực thật của đối thủ.
+   Tâm pháp chỉ tự buff, hồi máu, hộ thuẫn thì chỉ vẽ lại (trạng thái của đối thủ đã theo ảnh chụp sang) */
+const ACTION_PASSIVE_SELF_KINDS = ['pulseHeal', 'shieldRegen', 'frenzy', 'mirror', 'haste'];
+
+function asSanitizePassive(raw) {
+    if (!raw || typeof raw !== 'object') return null;
+    const t = ACTION_PASSIVE_MAP[raw.template] || ACTION_PASSIVE_MAP[raw.id];
+    if (!t || !ACTION_PASSIVE_HANDLERS[t.kind]) return null;
+    const src = raw.params && typeof raw.params === 'object' ? raw.params : {};
+    const params = {};
+    Object.keys(t.params || {}).forEach(k => {
+        const base = t.params[k];
+        if (Array.isArray(base)) params[k] = base.map((b, i) => asSafeNum(Array.isArray(src[k]) ? src[k][i] : b, 0, Math.max(b, 1) * ACTION_REMOTE_PARAM_MAX, b));
+        else if (typeof base === 'number') params[k] = asSafeNum(src[k], 0, Math.max(base, 1) * ACTION_REMOTE_PARAM_MAX, base);
+        else params[k] = base;
+    });
+    return {
+        id: typeof raw.id === 'string' ? raw.id.slice(0, 80) : t.id, name: t.name, kind: t.kind, template: t.id, element: ACTION_ELEMENT_TINT[raw.element] ? raw.element : t.element,
+        tier: t.tier, tags: t.tags, fx: t.fx, params, slotKind: 'passive', qi: 0, dmgType: raw.dmgType === 'magic' ? 'magic' : raw.dmgType === 'phys' ? 'phys' : null,
+        elements: asSafeElements(raw.elements, ACTION_ELEMENT_TINT[raw.element] ? raw.element : t.element),
+        power: asSafeNum(raw.power, 0, Math.max(t.power, 1) * ACTION_REMOTE_POWER_MAX, t.power),
+        interval: asSafeNum(raw.interval, ACTION_LB_MIN_INTERVAL, Math.max(t.interval, 1) * ACTION_REMOTE_PARAM_MAX, t.interval)
+    };
+}
+
+function actionPassiveDef(entity, def, ctx, seed) {
+    const safe = asSanitizePassive(def);
+    if (!safe || !entity || !ctx || !asAlive(entity)) return false;
+    asSync(ctx);
+    if (ACTION_PASSIVE_SELF_KINDS.includes(safe.kind)) {
+        asSpawnFx(ctx, safe.kind === 'pulseHeal' ? 'heal' : 'levelup', entity.x, entity.y, { element: safe.element });
+        return true;
+    }
+    const handler = ACTION_PASSIVE_HANDLERS[safe.kind];
+    const r = handler(entity, safe, { power: safe.power, interval: safe.interval, p: Object.assign({}, safe.params, { rng: asSeeded(seed != null ? seed : asNewSeed()) }) }, ctx);
+    return r !== false;
+}
+
+function actionChannelStart(slot, ctx, seed) {
+    if (!ctx || !ctx.player || !(slot >= 0 && slot < ACTION_ACTIVE_SLOTS)) return false;
+    const def = actionSlotSkill(slot);
+    if (!def || !actionHoldReady(slot, ctx)) return false;
+    if (!asChannelStart(ctx.player, def, ctx, { aimFn: () => ctx.aim, seed })) return false;
+    asGuard(ctx, ctx.player, def);
+    asAfterCast(ctx, ctx.player, def, asItemOfDef(def));
+    return true;
+}
+
+function actionChannelDef(entity, def, aimFn, ctx, opts = {}) {
+    const safe = asSanitizeDef(def);
+    if (!safe || !entity || !ctx) return false;
+    return asChannelStart(entity, safe, ctx, Object.assign({ free: true }, opts, { aimFn }));
+}
+
+function actionChannelFor(entity, skillId, aimFn, ctx, opts = {}) {
+    const def = ACTION_SKILL_MAP[skillId];
+    if (!def || !entity) return false;
+    return asChannelStart(entity, def, ctx, Object.assign({}, opts, { aimFn }));
+}
+
+function actionChannelStop(entity, ctx) {
+    return asChannelStop(entity, ctx || AS_RT.ctx);
+}
+
+function actionChanneling(entity) {
+    return AS_RT.channels.some(ch => ch.caster === entity);
 }
 
 function actionCastFor(entity, skillId, target, ctx) {
@@ -1006,7 +2235,10 @@ function actionFoeSkills(enemy) {
     let count = ACTION_FOE_SKILL_COUNT[enemy.tier] || 1;
     if (enemy.bossId || enemy.boss) count += 1;
     const seed = asHash(`${enemy.name || ''}|${kind}`);
-    const ranked = pool.map(d => ({ d, score: (els.includes(d.element) ? 2 : 0) + (d.path && d.path === enemy.path ? 1 : 0) + d.realm / 40 + ((asHash(d.id) ^ seed) % 1000) / 600 }))
+    const main = asPlayerMainElements();
+    const counterW = enemy.tier && enemy.tier !== 'Thường' || enemy.boss || enemy.bossId ? ACTION_FOE_COUNTER_ELITE : ACTION_FOE_COUNTER_BASE;
+    const ranked = pool.map(d => ({ d, score: (els.includes(d.element) ? 2 : 0) + (d.path && d.path === enemy.path ? 1 : 0) + d.realm / 40 + ((asHash(d.id) ^ seed) % 1000) / 600
+        + (main.some(m => asKhac(d.element, m)) ? counterW : 0) }))
         .sort((a, b) => b.score - a.score).map(x => x.d);
     const out = [];
     const types = new Set();
@@ -1023,6 +2255,7 @@ function asUpdate(dt, ctx) {
     const due = AS_RT.timers.filter(t => t.at <= now);
     AS_RT.timers = AS_RT.timers.filter(t => t.at > now);
     due.forEach(t => { try { t.fn(); } catch (err) { console.error(err); } });
+    asChannelUpdate(dt, ctx);
 
     AS_RT.pushes = AS_RT.pushes.filter(m => {
         if (!asAlive(m.e) || m.t <= 0) return false;
@@ -1063,7 +2296,7 @@ function asOrbit(c, def, p, ctx, power, regenNext) {
     for (let i = 0; i < n; i++) {
         const b = typeof ctx.spawnProjectile === 'function' ? ctx.spawnProjectile({
             owner: c, x: c.x, y: c.y, angle: 0, speed: 0, radius: p.bladeR || 14, power: 0, pierce: ACTION_ORBIT_PIERCE, range: Infinity,
-            fx: asFx(def.fx, def.element), element: def.element, skill: def.id, noParry: true, orbit: true
+            fx: asFx(def.fx, def.element), element: def.element, elements: asElements(def), skill: def.id, noParry: true, orbit: true
         }) : null;
         if (b) blades.push(b);
     }
@@ -1077,6 +2310,15 @@ function asDropConstruct(k) {
 }
 
 const ACTION_CONSTRUCT_UPDATE = {
+    domain(k, dt, ctx, now) {
+        const side = asOwnSide(k.owner);
+        asProjectileList(ctx).forEach(pr => {
+            if (!pr || pr.dead || pr.orbit || pr.side === side) return;
+            if (asDist(pr.x, pr.y, k.owner.x, k.owner.y) > ACTION_RELIC_DOMAIN_R) return;
+            pr.dead = true;
+            asSpawnFx(ctx, 'parry', pr.x, pr.y, { element: 'Thủy', elements: asElements(k.def) });
+        });
+    },
     orbit(k, dt, ctx, now) {
         const p = k.p;
         k.angle += (p.spin || 3) * dt;
@@ -1102,7 +2344,8 @@ const ACTION_CONSTRUCT_UPDATE = {
     summon(k, dt, ctx, now) {
         const p = k.p;
         if (p.follow) {
-            const tx = k.owner.x - Math.cos(k.owner.facing || 0) * 44, ty = k.owner.y - Math.sin(k.owner.facing || 0) * 44;
+            const fa = (k.owner.facing || 0) + (p.offsetAng || 0);
+            const tx = k.owner.x - Math.cos(fa) * 44, ty = k.owner.y - Math.sin(fa) * 44;
             const f = Math.min(1, dt * 6);
             k.x += (tx - k.x) * f; k.y += (ty - k.y) * f;
         }
@@ -1124,11 +2367,12 @@ const ACTION_CONSTRUCT_UPDATE = {
         if (!trig) return;
         asArea(ctx, k.owner, k.def, k.x, k.y, p.radius, 0, 0.45, { telegraph: false });
         asCircle(k.owner, k.x, k.y, p.radius, k.def.power, k.def, p, ctx);
-        asSpawnFx(ctx, 'explosion', k.x, k.y, { element: k.def.element, radius: p.radius });
+        asSpawnFx(ctx, 'explosion', k.x, k.y, { element: k.def.element, elements: asElements(k.def), radius: p.radius });
         return false;
     },
     vortex(k, dt, ctx, now) {
         const p = k.p;
+        if (k.zone && k.zone.dispelled) return false;
         asEnemiesOf(k.owner, ctx).forEach(e => {
             const d = asDist(e.x, e.y, k.x, k.y);
             if (d > p.radius + (e.r || 16) || d < 6 || !p.pull) return;
@@ -1148,7 +2392,7 @@ const ACTION_CONSTRUCT_END = {
         const p = k.p;
         if (!p.burst) return;
         asCircle(k.owner, k.x, k.y, p.radius, p.burst, k.def, p, ctx);
-        asSpawnFx(ctx, 'explosion', k.x, k.y, { element: k.def.element, radius: p.radius });
+        asSpawnFx(ctx, 'explosion', k.x, k.y, { element: k.def.element, elements: asElements(k.def), radius: p.radius });
         asShake(ctx, p.shake);
     }
 };
@@ -1156,7 +2400,8 @@ const ACTION_CONSTRUCT_END = {
 /* ---------- tâm pháp bị động ---------- */
 const ACTION_PASSIVE_HANDLERS = {
     swordRain(c, def, v, ctx) {
-        const foes = asEnemiesOf(c, ctx).sort(() => Math.random() - 0.5).slice(0, v.p.strikes || 2);
+        const rng = asRand(v.p);
+        const foes = asEnemiesOf(c, ctx).map(e => ({ e, k: rng() })).sort((a, b) => a.k - b.k).map(o => o.e).slice(0, v.p.strikes || 2);
         if (!foes.length) return false;
         foes.forEach(e => {
             const x = e.x, y = e.y;
@@ -1165,7 +2410,7 @@ const ACTION_PASSIVE_HANDLERS = {
         });
     },
     pulseHeal(c, def, v, ctx) {
-        (v.p.team ? asFriendsOf(c, ctx) : [c]).forEach(u => { if (typeof ctx.heal === 'function') ctx.heal(u, (u.maxHp || 100) * v.p.heal); asSpawnFx(ctx, 'heal', u.x, u.y, { element: def.element }); });
+        (v.p.team ? asFriendsOf(c, ctx) : [c]).forEach(u => { if (typeof ctx.heal === 'function') ctx.heal(u, (u.maxHp || 100) * v.p.heal); asSpawnFx(ctx, 'heal', u.x, u.y, { element: def.element, elements: asElements(def) }); });
     },
     smite(c, def, v, ctx) {
         const e = asNearest(asEnemiesOf(c, ctx), c.x, c.y, v.p.range || 520);
@@ -1185,7 +2430,7 @@ const ACTION_PASSIVE_HANDLERS = {
     },
     frenzy(c, def, v, ctx) {
         asAddStatus(ctx, c, 'buffAtk', v.p.duration, v.p.atkUp, c, def.id);
-        asSpawnFx(ctx, 'levelup', c.x, c.y, { element: def.element });
+        asSpawnFx(ctx, 'levelup', c.x, c.y, { element: def.element, elements: asElements(def) });
     },
     orbitFire(c, def, v, ctx) {
         AS_RT.constructs.push(asOrbit(c, def, v.p, ctx, v.power, Infinity));
@@ -1235,7 +2480,7 @@ const ACTION_PASSIVE_HANDLERS = {
     },
     haste(c, def, v, ctx) {
         asAddStatus(ctx, c, 'buffSpeed', v.p.duration, v.p.haste, c, def.id);
-        asSpawnFx(ctx, 'levelup', c.x, c.y, { element: def.element });
+        asSpawnFx(ctx, 'levelup', c.x, c.y, { element: def.element, elements: asElements(def) });
     },
     rebirth(c, def, v, ctx) {
         if ((c.hp / (c.maxHp || 1)) > v.p.threshold) return 'wait';
@@ -1278,8 +2523,12 @@ function actionTickPassives(dt, ctx) {
         slot.t -= step * rate / asCdrMul(c);
         slot.total = def.interval;
         if (slot.t > 0) return;
-        const r = handler(c, def, { power: def.power, interval: def.interval, p: def.params }, ctx);
-        if (r !== false && r !== 'wait') asGuard(ctx, c, def);
+        const seed = asNewSeed();
+        const r = handler(c, def, { power: def.power, interval: def.interval, p: Object.assign({}, def.params || {}, { rng: asSeeded(seed) }) }, ctx);
+        if (r !== false && r !== 'wait') {
+            asGuard(ctx, c, def);
+            if (typeof ctx.emitPassive === 'function') ctx.emitPassive({ slot: ACTION_ACTIVE_SLOTS + i, def, aim: { x: c.x, y: c.y }, seed });
+        }
         slot.t = r === false || r === 'wait' ? 0.5 : def.interval;
     });
 }
@@ -1289,24 +2538,31 @@ function actionHud() {
     const p = AS_RT.player;
     const now = AS_RT.clock;
     const cds = p && p.cooldowns;
+    const pairs = actionPairs();
     const actives = lay.active.map((it, i) => {
         const def = actionLbSkill(it, 'active');
         const k = def ? asCdKey(def.id) : '';
+        const cat = ACTION_CATEGORIES[i];
+        const pair = pairs.findIndex(pr => pr.includes(i));
         return {
             kind: 'active', passive: false, slot: i, key: String(i + 1), id: def ? def.id : null, uid: it ? it.uid : null, icon: def ? def.icon : '', name: def ? def.name : '',
             cdLeft: def && cds ? Math.max(0, (cds[k] || 0) - now) : 0, cdTotal: def ? ((cds && cds[k + ':total']) || def.cooldown) : 0,
-            qi: def ? def.qi : 0, element: def ? def.element : null, grade: def ? def.grade : 0, level: def ? Math.floor(def.level) : 0,
-            template: def ? def.template : null, locked: i >= lay.size, unlockRealm: null
+            qi: def ? def.qi : 0, element: def ? def.element : null, elements: def ? def.elements : [], grade: def ? def.grade : 0, level: def ? Math.floor(def.level) : 0,
+            template: def ? def.template : null, hold: def ? def.hold || null : null, locked: i >= lay.size, unlockRealm: null,
+            cat: cat.id, catName: cat.name, label: def ? `${cat.name} · ${def.rarityName}` : cat.name, rarity: def ? def.rarity : null, color: def ? def.color : null,
+            falloff: def ? def.falloff : 1, pair: pair >= 0 ? pair : null, pose: def ? def.pose : null
         };
     });
+    const open = Math.max(0, Math.min(ACTION_PASSIVE_SLOTS, lay.size - ACTION_ACTIVE_SLOTS));
     const passives = lay.passive.map((it, i) => {
-        const def = actionLbSkill(it, 'passive');
+        const def = i < open ? actionLbSkill(it, 'passive') : null;
         const run = AS_RT.passives[i];
         return {
             kind: 'passive', passive: true, slot: ACTION_ACTIVE_SLOTS + i, key: '', id: def ? def.id : null, uid: it ? it.uid : null, icon: def ? def.icon : '', name: def ? def.name : '',
-            cdLeft: def && run ? Math.max(0, run.t) : 0, cdTotal: def ? def.interval : 0, element: def ? def.element : null,
+            cdLeft: def && run ? Math.max(0, run.t) : 0, cdTotal: def ? def.interval : 0, element: def ? def.element : null, elements: def ? def.elements : [],
             grade: def ? def.grade : 0, level: def ? Math.floor(def.level) : 0, template: def ? def.template : null,
-            locked: ACTION_ACTIVE_SLOTS + i >= lay.size, unlockRealm: null
+            locked: i >= open, unlockRealm: typeof LB_PASSIVE_SLOT_REALMS !== 'undefined' ? LB_PASSIVE_SLOT_REALMS[i] : null,
+            label: def ? `Tâm pháp · ${def.rarityName}` : 'Tâm pháp', rarity: def ? def.rarity : null, color: def ? def.color : null, falloff: def ? def.falloff : 1
         };
     });
     return [...actives, ...passives];
@@ -1316,7 +2572,7 @@ function actionHud() {
 function asTint(element) { return ACTION_ELEMENT_TINT[element] || '#e6e1d3'; }
 
 function asArc(ctx, x1, y1, x2, y2, def, life) {
-    asSpawnFx(ctx, 'chain', x1, y1, { x2, y2, color: asTint(def.element), element: def.element, duration: life || ACTION_ARC_LIFE });
+    asSpawnFx(ctx, 'chain', x1, y1, { x2, y2, color: asTint(def.element), element: def.element, elements: asElements(def), duration: life || ACTION_ARC_LIFE });
 }
 
 function actionDraw(g, now) {
@@ -1336,7 +2592,11 @@ function actionDraw(g, now) {
     });
 }
 
-function actionBeginBattle(ctx) { asReset(ctx && ctx.player); }
+function actionBeginBattle(ctx) {
+    asReset(ctx && ctx.player);
+    AS_RT.relicBoss = null;
+    actionRefillRelics();
+}
 function actionEndBattle() {
     AS_RT.constructs.forEach(asDropConstruct);
     asReset(null);
@@ -1346,6 +2606,22 @@ const ActionSkills = {
     cast: actionCast,
     castFor: actionCastFor,
     castDef: actionCastDef,
+    passiveDef: actionPassiveDef,
+    holdOf: actionHoldOf,
+    holdReady: actionHoldReady,
+    castCharged: actionCastCharged,
+    castDefCharged: actionCastDefCharged,
+    castForCharged: actionCastForCharged,
+    channelStart: actionChannelStart,
+    channelDef: actionChannelDef,
+    channelFor: actionChannelFor,
+    channelStop: actionChannelStop,
+    channeling: actionChanneling,
+    foeHold: actionFoeHold,
+    chargeFullSec: ACTION_CHARGE_FULL_S,
+    chargePower: ACTION_CHARGE_POWER,
+    channelSlow: ACTION_CHANNEL_SLOW,
+    channelDps: ACTION_CHANNEL_DPS,
     newSeed: asNewSeed,
     tickPassives: actionTickPassives,
     hud: actionHud,
@@ -1357,8 +2633,46 @@ const ActionSkills = {
     ready: actionSkillReady,
     info: actionSkillInfo,
     castRelic: actionCastRelic,
+    castUlt: actionCastRelic,
     relicHud: actionRelicHud,
+    relicSave: actionRelicSave,
+    refillRelics: actionRefillRelics,
+    ultHud: actionRelicHud,
+    ultSkill: actionUltSkill,
+    ultItem: actionUltItem,
+    equipUlt: actionEquipUlt,
     equipRelic: actionEquipRelic,
+    castLinked: actionCastLinked,
+    fusedSkill: actionFusedSkill,
+    fuseDef: actionFuseDef,
+    pairs: actionPairs,
+    pairOf: actionPairOf,
+    canPair: actionCanPair,
+    setPair: actionSetPair,
+    clearPair: actionClearPair,
+    comboRule: actionComboRule,
+    combos: ACTION_COMBOS,
+    lastCast: actionLastCast,
+    clash: actionClash,
+    empower: actionEmpower,
+    linkState: actionLinkState,
+    sets: ACTION_SETS,
+    setTiers: ACTION_SET_TIERS,
+    elementLinks: ACTION_ELEMENT_LINK,
+    categories: ACTION_CATEGORIES,
+    ultCat: ACTION_ULT_CAT,
+    bands: ACTION_BANDS,
+    rarities: ACTION_RARITY,
+    design: ACTION_LB_DESIGN,
+    lbInfo: actionLbInfo,
+    canEquip: actionCanEquip,
+    autoEquip: actionAutoEquip,
+    fixBoard: actionFixBoard,
+    falloff: actionFalloff,
+    bandLabel: actionBandLabel,
+    pick: actionPickLinhBao,
+    rollRarity: actionRollRarity,
+    elementsFor: actionElementsFor,
     relicSkill: actionRelicSkill,
     relics: asRelicItems,
     equip: actionEquip,
@@ -1382,6 +2696,7 @@ const ActionSkills = {
 if (typeof window !== 'undefined') {
     Object.assign(window, {
         ActionSkills, ensureActionSkills, ACTION_SKILLS, ACTION_PASSIVES, ACTION_SKILL_MAP, ACTION_PASSIVE_MAP, ACTION_ACTIVE_SLOTS, ACTION_PASSIVE_SLOTS,
-        actionLbSkill, actionLbTemplates, actionEquip, actionEquipRelic, actionRelicSkill
+        actionLbSkill, actionLbTemplates, actionEquip, actionEquipRelic, actionRelicSkill, actionEquipUlt, actionUltItem, actionUltSkill, actionAutoEquip,
+        actionPickLinhBao, actionRollRarity, actionRarityName, actionRarityColor, actionCatLabel, actionElementsFor, actionStarterKit, actionBandLabel, actionLbInfo
     });
 }

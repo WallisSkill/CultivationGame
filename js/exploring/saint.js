@@ -6,7 +6,7 @@ const SAINTS = [
         name: "Thái Thanh Thánh Nhân",
         realm: 21,
         realmStage: 2,
-        desc: "Phòng thủ tuyệt đối, phú giáp thiên hạ, có xác suất nhận Thái Cực Đồ (bất tử 3 lần)",
+        desc: "Phòng thủ tuyệt đối, phú giáp thiên hạ, có xác suất nhận Thái Cực Đồ (Tuyệt kỹ thái cực lĩnh vực, hộ mệnh khi trúng đòn chí mạng, 3 lần mỗi trận đánh Boss)",
         onTalk: () => {
             // 🛡️ Phòng ngự vĩnh viễn tăng 50%
             state.defense = Math.floor(state.defense * 1.5);
@@ -19,7 +19,7 @@ const SAINTS = [
 
             // ✨ Có cơ hội ban thêm pháp bảo
             if (Math.random() < 0.3 + totalLuck()) {
-                const relic = { name: "Thái Cực Đồ", type: "relic", uses: 3, effect: "Bất tử 3 lần tấn công" };
+                const relic = { name: "Thái Cực Đồ", type: "relic", uses: 3, maxUses: 3, effect: "Tuyệt kỹ: thái cực lĩnh vực triệt tiêu đạn, giảm nửa sát thương; tự hộ mệnh khi trúng đòn chí mạng. 3 lần mỗi trận đánh Boss." };
 
                 // 🪶 Không cho trùng (chỉ 1 lần trong túi)
                 const exists = state.inventory.some(i => i.name === relic.name && i.type === "relic");
@@ -35,18 +35,18 @@ const SAINTS = [
             log("💠 Khí vận của ngươi dâng trào — may mắn +5%!");
         },
         elements: ["Thủy", "Thổ", "Hỏa", "Kim", "Mộc"],
-        drop: { name: "Thái Cực Đồ", type: "relic", uses: 3, effect: "Bất tử 3 lần tấn công" }
+        drop: { name: "Thái Cực Đồ", type: "relic", uses: 3, maxUses: 3, effect: "Tuyệt kỹ: thái cực lĩnh vực triệt tiêu đạn, giảm nửa sát thương; tự hộ mệnh khi trúng đòn chí mạng. 3 lần mỗi trận đánh Boss." }
     },
     {
         name: "Thông Thiên Giáo Chủ",
         realm: 21,
         realmStage: 1,
-        desc: "Sát thương cực cao, có xác suất nhận Tru Tiên Kiếm (có thể kết liễu tức khắc)",
+        desc: "Sát thương cực cao, có xác suất nhận Tru Tiên Kiếm (Tuyệt kỹ Tru Tiên Kiếm Trận, kết liễu kẻ yếu, 3 lần mỗi trận đánh Boss)",
         onTalk: () => {
             state.power = Math.floor(state.power * 1.6);
             log("⚡ Thông Thiên truyền đạo — Sức mạnh tăng 60%!");
             if (Math.random() < 0.3 + totalLuck()) {
-                const relic = { name: "Tru Tiên Kiếm", type: "relic", uses: 3, effect: "Có cơ hội giết địch ngay lập tức" };
+                const relic = { name: "Tru Tiên Kiếm", type: "relic", uses: 3, maxUses: 3, effect: "Tuyệt kỹ: Tru Tiên Kiếm Trận chém 3 giây, kết liễu kẻ thường dưới 20% khí huyết, Boss chịu thêm 30%. 3 lần mỗi trận đánh Boss." };
                 const exists = state.inventory.some(i => i.name === relic.name && i.type === "relic");
                 if (exists) {
                     log("⚠️ Tru Tiên Kiếm đã có trong túi, không thể song tồn!");
@@ -57,13 +57,13 @@ const SAINTS = [
             }
         },
         elements: ["Thủy", "Thổ", "Hỏa", "Kim", "Mộc"],
-        drop: { name: "Tru Tiên Kiếm", type: "relic", uses: 3, effect: "Có cơ hội giết địch ngay lập tức" }
+        drop: { name: "Tru Tiên Kiếm", type: "relic", uses: 3, maxUses: 3, effect: "Tuyệt kỹ: Tru Tiên Kiếm Trận chém 3 giây, kết liễu kẻ thường dưới 20% khí huyết, Boss chịu thêm 30%. 3 lần mỗi trận đánh Boss." }
     },
     {
         name: "Nguyên Thủy Thiên Tôn",
         realm: 21,
         realmStage: 1,
-        desc: "Sinh mệnh vô tận, có xác suất nhận Tam Bảo Ngọc Như Ý (phản 75% sát thương 3 lần)",
+        desc: "Sinh mệnh vô tận, có xác suất nhận Tam Bảo Ngọc Như Ý (Tuyệt kỹ giáng choáng rồi phản 75% sát thương, 3 lần mỗi trận đánh Boss)",
         onTalk: () => {
             state.maxHp += state.maxHp * 1.25;
 
@@ -75,7 +75,7 @@ const SAINTS = [
             log(`💧 Nguyên Thủy truyền pháp — HP tối đa gấp 1.25 lần (${state.totalMaxHp}), đã hồi full!`);
 
             if (Math.random() < 0.3 + totalLuck()) {
-                const relic = { name: "Tam Bảo Ngọc Như Ý", type: "relic", uses: 3, effect: "Phản 75% sát thương trong 3 lượt" };
+                const relic = { name: "Tam Bảo Ngọc Như Ý", type: "relic", uses: 3, maxUses: 3, effect: "Tuyệt kỹ: giáng đòn choáng 2 giây rồi phản 75% sát thương 6 giây. 3 lần mỗi trận đánh Boss." };
                 const exists = state.inventory.some(i => i.name === relic.name && i.type === "relic");
                 if (exists) {
                     log("⚠️ Tam Bảo Ngọc Như Ý đã có trong túi, không thể song tồn!");
@@ -87,13 +87,13 @@ const SAINTS = [
             }
         },
         elements: ["Thủy", "Thổ", "Hỏa", "Kim", "Mộc"],
-        drop: { name: "Tam Bảo Ngọc Như Ý", type: "relic", uses: 3, effect: "Phản 75% sát thương trong 3 lượt" }
+        drop: { name: "Tam Bảo Ngọc Như Ý", type: "relic", uses: 3, maxUses: 3, effect: "Tuyệt kỹ: giáng đòn choáng 2 giây rồi phản 75% sát thương 6 giây. 3 lần mỗi trận đánh Boss." }
     },
     {
         name: "Nữ Oa Nương Nương",
         realm: 20,
         realmStage: 2,
-        desc: "Tăng Phẩm chất linh căn, có xác suất tăng 2 bậc hoặc hợp nhất thêm linh căn khác, có xác suất nhận Chiêu Yêu Phiến(Phần thưởng quái x2 trong 3 lần)",
+        desc: "Tăng Phẩm chất linh căn, có xác suất tăng 2 bậc hoặc hợp nhất thêm linh căn khác, có xác suất nhận Chiêu Yêu Phiến (Tuyệt kỹ gọi 3 yêu tướng, 3 lần mỗi trận đánh Boss)",
         onTalk: () => {
             const chance = Math.random();
             let cultivateInc = 0; // 🌿 tốc độ tu luyện tăng thêm sau mỗi thay đổi
@@ -166,7 +166,7 @@ const SAINTS = [
 
             // 💮 Nữ Oa cũng có cơ duyên sinh bảo (30%)
             if (Math.random() < 0.3 + totalLuck()) {
-                const relic = { name: "Chiêu Yêu Phiến", type: "relic", uses: 3, effect: "Phần thưởng quái x2 trong 3 lần" };
+                const relic = { name: "Chiêu Yêu Phiến", type: "relic", uses: 3, maxUses: 3, effect: "Tuyệt kỹ: gọi 3 yêu tướng cùng chiến đấu 15 giây. 3 lần mỗi trận đánh Boss." };
                 const exists = state.inventory.some(i => i.name === relic.name && i.type === "relic");
                 if (exists) {
                     log("⚠️ Chiêu Yêu Phiến đã có trong túi, không thể song tồn!");
@@ -178,14 +178,14 @@ const SAINTS = [
             }
         },
         elements: ["Thủy", "Thổ", "Hỏa", "Kim", "Mộc"],
-        drop: { name: "Chiêu Yêu Phiến", type: "relic", uses: 3, effect: "Phần thưởng quái x2 trong 3 lần" }
+        drop: { name: "Chiêu Yêu Phiến", type: "relic", uses: 3, maxUses: 3, effect: "Tuyệt kỹ: gọi 3 yêu tướng cùng chiến đấu 15 giây. 3 lần mỗi trận đánh Boss." }
     }
     ,
     {
         name: "Chuẩn Đề Đạo Nhân",
         realm: 20,
         realmStage: 1,
-        desc: "Giảm chênh lệch cảnh giới (tăng tiểu cảnh giới), có xác suất nhận Thất Bảo Diệu Thọ (thu phục vũ khí địch)",
+        desc: "Giảm chênh lệch cảnh giới (tăng tiểu cảnh giới), có xác suất nhận Thất Bảo Diệu Thọ (Tuyệt kỹ phong ấn chiêu thức và giảm công lực mục tiêu, 2 lần mỗi trận đánh Boss)",
         onTalk: () => {
             if (state.realmStage < STAGES.length - 1) {
                 state.realmStage++;
@@ -197,7 +197,7 @@ const SAINTS = [
                 log(`🌿 Chuẩn Đề điểm hóa — Đại cảnh giới tăng lên: ${REALMS[state.realmIndex]}!`);
             }
             if (Math.random() < 0.3 + totalLuck()) {
-                const relic = { name: "Thất Bảo Diệu Thọ", type: "relic", uses: 2, effect: "Thu phục vũ khí địch, 2 lần" };
+                const relic = { name: "Thất Bảo Diệu Thọ", type: "relic", uses: 2, maxUses: 2, effect: "Tuyệt kỹ: phong ấn chiêu thức mục tiêu 4 giây, giảm 40% công lực 8 giây. 2 lần mỗi trận đánh Boss." };
                 const exists = state.inventory.some(i => i.name === relic.name && i.type === "relic");
                 if (exists) {
                     log("⚠️ Thất Bảo Diệu Thọ đã có trong túi, không thể song tồn!");
@@ -208,7 +208,7 @@ const SAINTS = [
             }
         },
         elements: ["Thủy", "Thổ", "Hỏa", "Kim", "Mộc"],
-        drop: { name: "Thất Bảo Diệu Thọ", type: "relic", uses: 2, effect: "Thu phục vũ khí địch, 2 lần" }
+        drop: { name: "Thất Bảo Diệu Thọ", type: "relic", uses: 2, maxUses: 2, effect: "Tuyệt kỹ: phong ấn chiêu thức mục tiêu 4 giây, giảm 40% công lực 8 giây. 2 lần mỗi trận đánh Boss." }
     },
     {
         name: "Tiếp Dẫn Đạo Nhân",
@@ -239,7 +239,7 @@ const SAINTS = [
 
                 // 💎 10% cơ hội ban thêm Tiếp Dẫn Bảo Tràng
                 if (Math.random() < 0.1 + totalLuck()) {
-                    const relic = { name: "Tiếp Dẫn Bảo Tràng", type: "relic", uses: 1, effect: "Gọi Tam Thanh một lần" };
+                    const relic = { name: "Tiếp Dẫn Bảo Tràng", type: "relic", uses: 1, maxUses: 1, effect: "Tuyệt kỹ: ba hư ảnh Tam Thanh giáng đòn, rồi hồi 30% khí huyết và giải hiệu ứng xấu. 1 lần mỗi trận đánh Boss." };
                     const exists = state.inventory.some(i => i.name === relic.name && i.type === "relic");
                     if (exists) {
                         log("⚠️ Tiếp Dẫn Bảo Tràng đã có trong túi, không thể song tồn!");
@@ -255,7 +255,7 @@ const SAINTS = [
             }
         },
         elements: ["Thủy", "Thổ", "Hỏa", "Kim", "Mộc"],
-        drop: { name: "Tiếp Dẫn Bảo Tràng", type: "relic", uses: 1, effect: "Gọi Tam Thanh một lần" }
+        drop: { name: "Tiếp Dẫn Bảo Tràng", type: "relic", uses: 1, maxUses: 1, effect: "Tuyệt kỹ: ba hư ảnh Tam Thanh giáng đòn, rồi hồi 30% khí huyết và giải hiệu ứng xấu. 1 lần mỗi trận đánh Boss." }
     },
     {
         name: "Đạo Tổ",

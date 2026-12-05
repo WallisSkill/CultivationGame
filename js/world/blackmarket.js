@@ -44,9 +44,12 @@ const MARKET_GOODS = [
     { id: 'cai_can', icon: '🧬', name: 'Cải Căn Dịch', refs: 200, flaw: 5, desc: 'Tăng một bậc phẩm chất linh căn.', use: () => { state.root.rank = Math.min(ROOT_RANKS.length - 1, state.root.rank + 1); }, ready: () => state.root.rank < ROOT_RANKS.length - 1 }
 ];
 
+/* Thánh vật đấu giá: độ hiếm ít nhất Sử thi */
+const MARKET_HOLY_RARITY = 3;
+
 const AUCTION_ITEMS = [
     { id: 'thanh_giap', icon: '🛡️', name: 'Thánh Vật: Đồ Phẩm Thần', refs: 400, desc: 'Một món đồ phẩm Thần đúng cảnh giới.', use: () => addItemToInventory(makeGearItem(state.realmIndex, randomGearSlot(), AUCTION_HOLY_QUALITY)) },
-    { id: 'thanh_bao', icon: '🔱', name: 'Thánh Vật: Pháp Bảo Thượng Cổ', refs: 500, desc: 'Pháp bảo giai cao nhất cảnh giới của ngươi dùng được.', use: () => addItemToInventory(makeLinhBao(LINH_BAO[Math.floor(Math.random() * LINH_BAO.length)].id, maxLinhBaoGradeForRealm(state.realmIndex), 1)) },
+    { id: 'thanh_bao', icon: '🔱', name: 'Thánh Vật: Pháp Bảo Thượng Cổ', refs: 500, desc: 'Pháp bảo giai cao nhất cảnh giới của ngươi dùng được, độ hiếm từ Sử thi trở lên.', use: () => addItemToInventory(makeLinhBao(typeof actionPickLinhBao === 'function' ? actionPickLinhBao({ realm: state.realmIndex || 0 }) : LINH_BAO[Math.floor(Math.random() * LINH_BAO.length)].id, maxLinhBaoGradeForRealm(state.realmIndex), 1, Math.max(MARKET_HOLY_RARITY, typeof actionRollRarity === 'function' ? actionRollRarity(1) : MARKET_HOLY_RARITY))) },
     { id: 'ma_cot', icon: '🦴', name: 'Cấm Vật: Thiên Ma Cốt', refs: 800, flaw: 8, desc: 'Ghép vào xương sống, mở thêm 1 ô trận pháp.', use: addMarketBoardSlot },
     { id: 'co_thu_dan', icon: '🌳', name: 'Thánh Vật: Cổ Thụ Tâm', refs: 450, desc: 'Thêm 50% tuổi thọ tối đa.', use: () => { state.maxAge = Math.floor(state.maxAge * 1.5); } },
     { id: 'ma_chu', icon: '📕', name: 'Cấm Vật: Ma Chủ Tâm Kinh', refs: 700, flaw: 6, desc: 'Cộng tu vi bằng 7 ngày bế quan.', use: () => gainCultivationHours(168) }

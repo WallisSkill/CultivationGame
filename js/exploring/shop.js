@@ -473,21 +473,25 @@ function getRealmLinhBaoGradeRange(realmIdx) {
     return { min: Math.max(0, max - 1), max, tierName: LB_GRADE_NAMES[max] };
 }
 
+/* Chợ linh bảo: chiêu của dải cảnh giới hiện tại, độ hiếm theo vận may, hiếm hơn thì đắt hơn */
+const LB_SHOP_COUNT = 4;
+const LB_SHOP_RARITY_PRICE = 0.6;
+
 function lbRollShopOffer() {
     if (typeof LINH_BAO === 'undefined') { window._lbShopOffer = []; return; }
     const maxG = (typeof LB_MAX_GRADE !== 'undefined' ? LB_MAX_GRADE : 11);
     const realmGrade = getRealmLinhBaoGradeRange(state.realmIndex || 0);
-    const pool = [...LINH_BAO];
-    for (let i = pool.length - 1; i > 0; i--) {
-        const j = Math.floor(Math.random() * (i + 1));
-        [pool[i], pool[j]] = [pool[j], pool[i]];
+    const ids = [];
+    for (let tries = 0; ids.length < LB_SHOP_COUNT && tries < LB_SHOP_COUNT * 6; tries++) {
+        const id = typeof actionPickLinhBao === 'function' ? actionPickLinhBao({ realm: state.realmIndex || 0 }) : LINH_BAO[Math.floor(Math.random() * LINH_BAO.length)].id;
+        if (!ids.includes(id)) ids.push(id);
     }
-    const pick = pool.slice(0, 4);
-    window._lbShopOffer = pick.map(def => {
-        // Random grade within realm's allowed range, with some variance
+    window._lbShopOffer = ids.map(id => {
+        const def = LINH_BAO_MAP[id];
         const variance = Math.random() < 0.3 ? (Math.random() < 0.5 ? -1 : 1) : 0;
         const g = Math.max(realmGrade.min, Math.min(realmGrade.max, realmGrade.min + Math.floor(Math.random() * (realmGrade.max - realmGrade.min + 1)) + variance));
-        return { id: def.id, grade: Math.min(maxG, Math.max(0, g)), price: lbShopPrice(def.cost, g) };
+        const rarity = typeof actionRollRarity === 'function' ? actionRollRarity() : 1;
+        return { id, rarity, grade: Math.min(maxG, Math.max(0, g)), price: Math.floor(lbShopPrice(def.cost, g) * (1 + rarity * LB_SHOP_RARITY_PRICE)) };
     });
     log(`🎴 ${realmGrade.tierName} xuất hiện tại cửa hàng!`);
 }
@@ -514,8 +518,9 @@ function renderLinhBaoShop(listEl) {
     window._lbShopOffer.forEach((offer, idx) => {
         const def = LINH_BAO_MAP[offer.id];
         if (!def) return;
-        const view = { ...def, grade: offer.grade, level: 1 };
-        const col = (typeof LB_ELEMENT_COLORS !== 'undefined' && LB_ELEMENT_COLORS[def.element]) || '#a6ffd1';
+        const view = { ...def, grade: offer.grade, level: 1, rarity: offer.rarity };
+        const col = typeof actionRarityColor === 'function' ? actionRarityColor(offer.rarity) : ((typeof LB_ELEMENT_COLORS !== 'undefined' && LB_ELEMENT_COLORS[def.element]) || '#a6ffd1');
+        const tag = typeof actionLbInfo === 'function' ? (() => { const inf = actionLbInfo({ linhBaoId: def.id, rarity: offer.rarity }); return `${inf.rarityName} · ${inf.catName} · ${inf.bandLabel} · ${inf.elements.join(' ')}`; })() : '';
         const icons = (typeof lbEffectIcons === 'function') ? lbEffectIcons(view) : '⚜️';
         const summary = (typeof lbEffectSummary === 'function') ? lbEffectSummary(view) : '';
         const gradeLabel = (typeof LB_GRADE_NAMES !== 'undefined') ? LB_GRADE_NAMES[offer.grade] : `G${offer.grade}`;
@@ -525,7 +530,7 @@ function renderLinhBaoShop(listEl) {
         row.style.cssText = 'display:flex;justify-content:space-between;align-items:center;padding:10px 12px;margin-bottom:10px;border-radius:8px;background:rgba(255,255,255,0.05);border-left:3px solid ' + col + ';';
         row.innerHTML = `
             <div style="flex:1;">
-                <div style="font-weight:600;color:${col};">${icons} ${def.name} <span class="small">(${gradeLabel})</span></div>
+                <div style="font-weight:600;color:${col};">${icons} ${def.name} <span class="small">(${tag ? tag + ' · ' : ''}${gradeLabel})</span></div>
                 <div class="small" style="margin-top:4px;line-height:1.4;">${summary} · CD ${cd}s · ${def.desc}</div>
             </div>
             <div style="text-align:right;margin-left:12px;">
@@ -552,7 +557,7 @@ function buyLinhBao(idx) {
     if (state.gold < offer.price) { log(`Không đủ linh thạch (${offer.price.toLocaleString()}).`); return; }
     if (typeof makeLinhBao !== 'function') { log('Hệ thống linh bảo chưa sẵn sàng.'); return; }
 
-    const lb = makeLinhBao(offer.id, offer.grade);
+    const lb = makeLinhBao(offer.id, offer.grade, 1, offer.rarity);
     if (!lb) { log('Không thể tạo linh bảo.'); return; }
     state.gold -= offer.price;
     addItemToInventory(lb);
