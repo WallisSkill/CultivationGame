@@ -70,18 +70,18 @@ const ActionPainter = (() => {
     const OUTFITS = {
         dao: { len: 1.04, sleeve: 'wide', hem: 'plain', collar: 'cross', flow: 1.2, boots: 'cloth' },
         scholar: { len: 1.04, sleeve: 'wide', hem: 'plain', collar: 'cross', flow: 1.1, coat: 1, boots: 'cloth' },
-        martial: { len: 0.58, sleeve: 'narrow', hem: 'plain', collar: 'cross', flow: 0.95, guards: 1, trousers: 1, boots: 'boots' },
+        martial: { len: 0.58, sleeve: 'narrow', hem: 'plain', collar: 'cross', flow: 0.95, scarf: 1, guards: 1, trousers: 1, boots: 'boots' },
         armor: { len: 0.6, sleeve: 'narrow', hem: 'strips', collar: 'round', flow: 0.65, plates: 1, pauldron: 1, trousers: 1, boots: 'greaves' },
         kasaya: { len: 1, sleeve: 'wide', hem: 'plain', collar: 'cross', flow: 1, kasaya: 1, boots: 'cloth' },
         court: { len: 1.1, sleeve: 'huge', hem: 'flare', collar: 'round', flow: 0.9, dragon: 1, belt: 1, boots: 'boots' },
         dancer: { len: 1.1, sleeve: 'gauze', hem: 'plain', collar: 'low', flow: 1.6, gauze: 1, ribbons: 2, boots: 'cloth' },
         assassin: { len: 0.52, sleeve: 'narrow', hem: 'plain', collar: 'wrap', flow: 0.95, hood: 1, mask: 1, trousers: 1, guards: 1, boots: 'boots' },
         tribal: { len: 0.46, sleeve: 'bare', hem: 'jagged', collar: 'fur', flow: 0.85, hide: 1, trousers: 1, boots: 'boots' },
-        ma: { len: 1.08, sleeve: 'wide', hem: 'jagged', collar: 'fur', flow: 1.25, spikes: 1, boots: 'boots' },
+        ma: { len: 1.16, sleeve: 'wide', hem: 'jagged', collar: 'fur', flow: 1.3, lining: '#7a1a24', spikes: 1, boots: 'boots' },
         phat: { len: 1, sleeve: 'wide', hem: 'plain', collar: 'cross', flow: 1, beads: 1, kasaya: 1, boots: 'cloth' },
         huvo: { len: 1.05, sleeve: 'wide', hem: 'plain', collar: 'cross', flow: 1.2, gauze: 0.7, void: 1, boots: 'cloth' },
         wraith: { len: 1.18, sleeve: 'gauze', hem: 'jagged', collar: 'cross', flow: 1.5, gauze: 0.8, boots: 'cloth' },
-        brawler: { len: 0.5, sleeve: 'bare', hem: 'plain', collar: 'cross', flow: 0.95, belt: 1, guards: 1, trousers: 1, boots: 'boots' },
+        brawler: { len: 0.5, sleeve: 'bare', hem: 'plain', collar: 'cross', flow: 0.95, headband: 1, belt: 1, guards: 1, trousers: 1, boots: 'boots' },
         torn: { len: 0.95, sleeve: 'wide', hem: 'jagged', collar: 'cross', flow: 1, boots: 'boots' },
         giant: { len: 0.5, sleeve: 'bare', hem: 'jagged', collar: 'none', flow: 0.75, hide: 1, bare: 1, trousers: 1, boots: 'cloth' },
         vault: { len: 0.62, sleeve: 'narrow', hem: 'strips', collar: 'round', flow: 0.65, plates: 1, pauldron: 1, trousers: 1, bronze: 1, guards: 1, boots: 'greaves' }
@@ -207,7 +207,7 @@ const ActionPainter = (() => {
         const outfit = OUTFITS[l.outfit] ? l.outfit : defaultOutfit(r, l);
         r.outfit = outfit;
         r.out = OUTFITS[outfit];
-        if (!r.weapon && fem && !l.boss && !r.special && (l.parasol || ELEGANT[outfit])) r.weapon = 'parasol';
+        if (!r.weapon && fem && !l.boss && !r.special && l.parasol !== false && (l.parasol || ELEGANT[outfit])) r.weapon = 'parasol';
         r.helm = HELMS[l.helmStyle] ? l.helmStyle : (l.crown === 'guan' || r.out.hood) ? (r.out.hood ? 'hood' : 'guan') : null;
         r.bootStyle = BOOTS[l.bootStyle] ? l.bootStyle : r.out.boots;
         r.amulet = AMULETS[l.amuletStyle] ? l.amuletStyle : (l.sash && !r.out.belt ? 'jade' : null);
@@ -217,8 +217,8 @@ const ActionPainter = (() => {
         r.coat = mix(robe, '#efe8da', 0.45);
         r.hoodColor = shade(robe, -0.35);
         r.gemColor = ['#9ad0b0', '#7be4a3', '#6db8ff', '#d59bff', '#ff6b5a', '#b388ff'][clamp(r.armorQ, 0, 5)];
-        r.shawl = r.aura || (fem ? shade(robe, 0.55) : r.armorQ >= 3 ? r.trim : null);
-        r.inner = mix('#efe8da', robe, 0.12);
+        r.shawl = r.aura || (fem ? shade(robe, 0.55) : r.armorQ >= 3 ? r.trim : mix(r.sash, '#efe8da', 0.3));
+        r.inner = r.out.lining || mix('#efe8da', robe, 0.12);
         r.trousers = r.out.trousers ? shade(mix(robe, '#2a2622', 0.55), 0.05) : mix(robe, '#e8dcc4', 0.5);
         r.key = [fem ? 'f' : 'm', r.skin, r.hair, r.hairStyle, r.eyes, robe, r.trim, r.sash, r.boots, r.beard, r.weapon, r.weaponColor,
             r.crown, r.crownColor, r.crownStage, r.wing, r.aura, r.race, r.motif, r.ring ? r.ring.realm : '', r.huvo ? 1 : 0, r.armorQ, r.weaponQ,
@@ -1282,11 +1282,41 @@ const ActionPainter = (() => {
         g.strokeStyle = rgba(L.shawl, 0.85);
         g.lineWidth = 1.5;
         g.stroke();
-        strand(g, aB.e[0], aB.e[1], 20, 6, V.side ? -0.1 : 0, V.side ? 0.5 * P.hairT + 0.2 : 0, 0.4, P.wave + 0.3, 0.85, 0.55, L.shawl, { alpha: 0.85, lw: 0.3, lat: V.side ? 0 : -0.5 });
+        const bz = breeze(P, L.out);
+        strand(g, aB.e[0], aB.e[1], 22, 6, V.side ? -0.1 : 0, V.side ? 0.5 * P.hairT + 0.2 + bz * 0.4 : 0, 0.4, P.wave + 0.3, 0.85, 0.55, L.shawl, { alpha: 0.85, lw: 0.3, lat: V.side ? 0 : -0.5 + bz * 0.9 });
     }
 
     function shawlFront(g, L, P, aF, V) {
-        strand(g, aF.e[0], aF.e[1], 21, 6, V.side ? -0.05 : 0, V.side ? 0.5 * P.hairT + 0.25 : 0, 0.42, P.wave, 0.9, 0.55, L.shawl, { alpha: 0.9, lw: 0.3, lat: V.side ? 0 : 0.5 });
+        const bz = breeze(P, L.out);
+        strand(g, aF.e[0], aF.e[1], 23, 6, V.side ? -0.05 : 0, V.side ? 0.5 * P.hairT + 0.25 + bz * 0.4 : 0, 0.42, P.wave, 0.9, 0.55, L.shawl, { alpha: 0.9, lw: 0.3, lat: V.side ? 0 : 0.5 + bz * 0.9 });
+    }
+
+    /* Khăn quàng cổ của kiếm khách: hai đuôi khăn bay theo gió */
+    function neckScarf(g, L, P, x, y, V) {
+        const bz = breeze(P, L.out), c = L.sash;
+        g.beginPath(); g.ellipse(x, y + 0.6, V.side ? 2.6 : 3.6, 1.5, 0, 0, TAU); ink(g, c, 0.45, 0.6);
+        if (V.side) {
+            strand(g, x - 1.6, y + 0.8, 17, 6, -1.15, 0.12 + bz * 0.18, 0.35, P.wave, 1.4, 0.6, c, { seed: 1 });
+            strand(g, x - 1.2, y + 1.2, 13, 5, -0.95, 0.1 + bz * 0.14, 0.4, P.wave + 0.3, 1.2, 0.5, shade(c, 0.15), { seed: 2 });
+        } else {
+            strand(g, x + 1.4, y + 1, 16, 6, 0.55, -0.12 - bz * 0.16, 0.35, P.wave, 1.4, 0.6, c, { seed: 1, lat: bz * 0.4 });
+            strand(g, x + 0.6, y + 1.4, 12, 5, 0.3, -0.1 - bz * 0.12, 0.4, P.wave + 0.3, 1.2, 0.5, shade(c, 0.15), { seed: 2, lat: bz * 0.3 });
+        }
+    }
+
+    /* Băng đô buộc trán của thể tu: một vòng vải, nút sau đầu, hai đuôi bay */
+    function headband(g, L, P, a, b, knot, V) {
+        const bz = breeze(P, L.out), c = L.sash;
+        g.beginPath(); g.moveTo(a[0], a[1]); g.quadraticCurveTo((a[0] + b[0]) / 2, (a[1] + b[1]) / 2 + (V.side ? 0 : 0.9), b[0], b[1]);
+        g.strokeStyle = INK; g.lineWidth = 2.1; g.stroke();
+        g.strokeStyle = c; g.lineWidth = 1.4; g.stroke();
+        if (V.side) {
+            strand(g, knot[0], knot[1], 13, 5, -1.3, 0.1 + bz * 0.16, 0.4, P.wave, 0.9, 0.45, c, { seed: 3 });
+            strand(g, knot[0], knot[1] + 0.4, 10, 4, -1.1, 0.08 + bz * 0.12, 0.45, P.wave + 0.4, 0.8, 0.4, c, { seed: 4 });
+        } else {
+            strand(g, knot[0], knot[1], 12, 5, 1.2, -0.08 - bz * 0.12, 0.4, P.wave, 0.9, 0.45, c, { seed: 3, lat: bz * 0.3 });
+            strand(g, knot[0], knot[1] + 0.4, 9, 4, 1.0, -0.06 - bz * 0.1, 0.45, P.wave + 0.4, 0.8, 0.4, c, { seed: 4, lat: bz * 0.25 });
+        }
     }
 
     function yeuTail(g, L, P, x, y, base, trail, lat = 0) {
@@ -1767,7 +1797,7 @@ const ActionPainter = (() => {
     /* ---------- áo: lớp trong, lớp ngoài, lớp sa bay ---------- */
     /* Gió nhẹ thổi thường trực: vạt áo, tay áo, dải đai luôn bay về một phía, kể cả khi đứng yên */
     function breeze(P, O) {
-        return O.flow * (0.8 + 0.35 * Math.sin(P.wave * TAU * 2 + 0.6) + 0.15 * Math.sin(P.wave * TAU * 3 + 1.9));
+        return O.flow * (1.1 + 0.4 * Math.sin(P.wave * TAU * 2 + 0.6) + 0.18 * Math.sin(P.wave * TAU * 3 + 1.9));
     }
 
     function hemPath(g, O, x0, y0, x1, y1, sag, wave) {
@@ -2543,7 +2573,9 @@ const ActionPainter = (() => {
         const sr = hipPt(J, P, 3.4, -4.6);
         sashTails(g, L, P, sr[0], sr[1], 0.12 + P.lean, (P.hairT * 0.45 + Math.max(0, -P.sway) * 0.06) * L.out.flow);
         torsoSide(g, L, P, J);
+        if (L.out.scarf) neckScarf(g, L, P, J.neck[0], J.neck[1] + 1.2, V);
         headSide(g, L, P, J);
+        if (L.out.headband) headband(g, L, P, headPt(J, -4.7, -9.9), headPt(J, 5, -9.6), headPt(J, -4.9, -9.8), V);
         crownWorld(g, L, J.head, false);
         weaponDraw(g, L, P, aF.hand, V, 'back');
         armDraw(g, L, P, J.armF, false, V, 1);
@@ -2597,12 +2629,16 @@ const ActionPainter = (() => {
         skirtFront(g, L, P, J, V, C);
         if (!back) sashTails(g, L, P, C.W[0] + 1.4 + turn * 1.4, C.W[1] - 0.6, 0, 0, 0.2 - turn * 0.5);
         torsoFront(g, L, P, C, back);
+        const nk = V.P(J.neck[0], J.neck[1], 0);
+        if (L.out.scarf) neckScarf(g, L, P, nk[0], nk[1] + 1.4, V);
+        const band = () => { if (L.out.headband) headband(g, L, P, [C.Hd[0] - 5, C.Hd[1] - 2.6], [C.Hd[0] + 5, C.Hd[1] - 2.6], [C.Hd[0] + 4.6, C.Hd[1] - 2.4], V); };
         if (back) {
             if (L.wing) { wingShape(g, C.S[0] - 2, C.S[1] + 2, -1, flap, L.wing); wingShape(g, C.S[0] + 2, C.S[1] + 2, 1, flap, L.wing); }
             sashTails(g, L, P, C.W[0], C.W[1] - 0.6, 0, 0, -0.15);
             if (L.race === 'yeu' || L.special === 'monkey') yeuTail(g, L, P, C.H[0], C.H[1] - 1, 0.3, 0, 0.5 - turn * 0.4);
             crownWorld(g, L, C.Hd, true);
             headBackTurned(g, L, P, C.Hd, turn);
+            band();
             crownWorld(g, L, C.Hd, false);
             if (L.ring) haloDraw(g, L, [C.Hd[0], C.Hd[1] - 1], P);
             arms.forEach(([A, s, far]) => { if (!behind(A, s)) armDraw(g, L, P, A, far, V, s); });
@@ -2610,6 +2646,7 @@ const ActionPainter = (() => {
         } else {
             arms.forEach(([A, s, far]) => { if (!behind(A, s) && far) armDraw(g, L, P, A, far, V, s); });
             headTurned(g, L, P, C.Hd, turn);
+            band();
             crownWorld(g, L, C.Hd, false);
             weaponDraw(g, L, P, aF.hand, V, 'back', 1);
             arms.forEach(([A, s, far]) => { if (!behind(A, s) && !far) armDraw(g, L, P, A, far, V, s); });
@@ -2845,8 +2882,8 @@ const ActionPainter = (() => {
         }
         if (L.special !== 'formless') {
             tint(INK);
-            og.globalAlpha = 0.9;
-            for (const [dx, dy] of RIM_OFFSETS) og.drawImage(tintC, dx * d * 0.75, dy * d * 0.75);
+            og.globalAlpha = 0.92;
+            for (const [dx, dy] of RIM_OFFSETS) og.drawImage(tintC, dx * d * 0.95, dy * d * 0.95);
         }
         if (L.special === 'formless') {
             for (const [c2, dx] of [['#7fe8ff', -1.6], ['#ff9ae8', 1.6]]) { tint(c2); og.globalAlpha = 0.35; og.drawImage(tintC, dx * d, 0); }

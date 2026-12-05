@@ -101,6 +101,7 @@ function initWorldState() {
     migrateRealmShift();
     dropHuntTuning();
     migrateHuVoUnearned();
+    migrateStarterArmor();
     mergeStacks();
     migrateMainChapters();
     if (state.flags.open_da_bao && state.realmIndex >= SAINT_REALM) state.flags.open_thanh_thi = true;
@@ -137,6 +138,15 @@ const REALM_SHIFT_FROM = 16;
 const REALM_SHIFT = 3;
 
 /* Bản đầu của Đại Kết Cục cho lên Hư Vô Chí Đạo mà không qua trận nào: save cũ quay về Chung Nguyên viên mãn và đánh lại từ đầu */
+/* Bản lưu cũ: áo khởi đầu chưa được đánh dấu nên không đổi theo hệ tu */
+function migrateStarterArmor() {
+    if (state.starterArmorMarked) return;
+    state.starterArmorMarked = true;
+    const name = makeGearItem(0, 'armor', 0).name;
+    const it = (state.inventory || []).find(x => x && x.slot === 'armor' && x.equipped && !x.starter && (x.reqRealm || 0) === 0 && (x.quality || 0) === 0 && x.name === name);
+    if (it) { it.starter = true; delete it.style; }
+}
+
 function migrateHuVoUnearned() {
     if (state.huVoEarned) return;
     state.huVoEarned = true;

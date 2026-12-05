@@ -386,6 +386,45 @@ function robeDefs(l, id) {
     </defs>`;
 }
 
+/* Ảnh đại diện theo kiểu áo: áo ngắn có quần ủng, tay trần, cà sa, gấu rách, khăn quàng, băng đô, dải lụa bay theo gió */
+const AV_SHORT_OUTFITS = { martial: 1, brawler: 1, assassin: 1, tribal: 1, armor: 1, vault: 1, giant: 1 };
+const AV_BARE_OUTFITS = { brawler: 1, tribal: 1, giant: 1 };
+
+function avatarWindLayer(out, L, R, c, bare) {
+    if (out === 'dancer') return `<path d="M${L - 2} 62 Q${L - 24} 40 ${L - 12} 20 Q${L + 2} 8 60 10 Q${R} 8 ${R + 18} 28 Q${R + 28} 54 ${R + 20} 86 Q${R + 26} 104 ${R + 34} 112" stroke="${c}" stroke-width="2.2" fill="none" opacity=".85" stroke-linecap="round"/>`;
+    if (bare) return '';
+    return `<path d="M${L + 2} 50 Q60 41 ${R - 2} 50 Q${R + 14} 68 ${R + 22} 104 Q${R + 27} 124 ${R + 38} 136" stroke="${c}" stroke-width="2.4" fill="none" opacity=".85" stroke-linecap="round"/><path d="M${L + 2} 50 Q${L - 6} 78 ${L - 2} 118" stroke="${c}" stroke-width="2" fill="none" opacity=".75" stroke-linecap="round"/>`;
+}
+
+function avatarJaggedHem(id, hem) {
+    let d = `M${60 - hem} 146`;
+    for (let i = 1; i <= 8; i++) { const x = 60 - hem + (hem * 2) * i / 8; d += ` L${x - hem / 8} ${153 + (i % 2) * 3} L${x} 146`; }
+    return `<path d="${d} Z" fill="url(#${id}-robe)" stroke="${INK}" stroke-width=".6"/>`;
+}
+
+function avatarKasaya(hem, inkLine) {
+    return `<path d="M51.6 45 L57 43 L${60 + hem - 3} 146 L${60 + hem - 15} 150 L53.6 82 Z" fill="#c08a3e" opacity=".92" ${inkLine}/>
+        <path d="M56 70 L67 66 M59 96 L72 92 M62 122 L78 118" stroke="${INK}" stroke-width=".6" opacity=".55"/>
+        <path d="M52 46 Q56 64 60 66 Q64 64 68 46" stroke="#5a3a1c" stroke-width="2.6" stroke-dasharray="2 1.6" fill="none"/>`;
+}
+
+function avatarBareArm(x, side, skin, inkLine) {
+    const s = -side;
+    return `<path d="M${x + side} 47 Q${x + s * 9} 66 ${x + s * 9} 94 Q${x + s * 10} 116 ${x + s * 6} 128 L${x - s * 1} 127 Q${x - s * 1} 104 ${x + side * 4} 70 Z" fill="${skin}" ${inkLine}/>
+        <path d="M${x + s * 9.4} 112 L${x - s * 0.6} 112 M${x + s * 9.6} 117 L${x - s * 0.8} 117" stroke="#a8742c" stroke-width="2"/>
+        <circle cx="${x + s * 2.6}" cy="131" r="4.4" fill="${skin}" ${inkLine}/>`;
+}
+
+function avatarScarf(c, inkLine) {
+    return `<path d="M53 41 Q60 46 67 41 L67.6 45.6 Q60 51 52.4 45.6 Z" fill="${c}" ${inkLine}/>
+        <path d="M66 44 Q80 42 94 33 Q86 45 69 49 Z M65.4 46.6 Q79 52 92 49 Q82 56 66.6 50.6 Z" fill="${c}" ${inkLine}/>`;
+}
+
+function avatarHeadband(c, inkLine) {
+    return `<path d="M49.4 20.6 Q60 16.8 70.6 20.6 L70.6 23.8 Q60 20 49.4 23.8 Z" fill="${c}" ${inkLine}/>
+        <path d="M70 21.4 Q81 19 90 12 Q86 21 72 24.6 Z M70 23.2 Q81 27 88 25.6 Q82 30.4 71 25.8 Z" fill="${c}" ${inkLine}/>`;
+}
+
 function humanoidSvg(look, opts = {}) {
     const l = { ...defaultLook(), ...look };
     const id = `av${++_svgUid}`;
@@ -395,52 +434,67 @@ function humanoidSvg(look, opts = {}) {
     const fem = l.body === 'f';
     const sh = fem ? 13.5 : 17, waist = fem ? 7.6 : 10.4, hem = fem ? 27 : 30;
     const L = 60 - sh, R = 60 + sh;
-    const inkLine = `stroke="${INK}" stroke-width=".55" stroke-linejoin="round"`;
+    const inkLine = `stroke="${INK}" stroke-width=".85" stroke-linejoin="round"`;
+    const out = l.outfit || 'dao';
+    const short = AV_SHORT_OUTFITS[out] ? 114 : 0;
+    const bare = AV_BARE_OUTFITS[out];
+    const shawl = shadeColor(sash, 0.3);
+    const hw = waist + (hem - waist) * 0.55;
     const gear = l.huVoGear;
     const ringed = l.ringRealm != null;
     const tall = l.crown === 'huvo' || gear?.armor || ringed;
     const view = tall ? (opts.bust ? '14 -18 92 121' : '-5 -18 130 178') : (opts.bust ? '22 0 76 101' : '0 0 120 160');
     return `<svg class="avatar ${opts.cls || ''}" viewBox="${view}" xmlns="http://www.w3.org/2000/svg" role="img" aria-label="${opts.title || 'nhân vật'}">
         ${robeDefs(l, id)}
+        <defs><clipPath id="${id}-short"><rect x="-40" y="-40" width="200" height="${short + 40}"/></clipPath></defs>
         ${auraLayer(l.aura, id)}
         ${gear?.armor ? huVoWingLayer(trim) : wingLayer(l.wing)}
         ${l.crown === 'huvo' ? huVoHaloLayer(l.crownColor || trim, l.crownStage) : ''}
         ${ringed ? backRingLayer(l.ringRealm, l.ringStage) : ''}
         <ellipse cx="60" cy="153" rx="34" ry="4" fill="#000" opacity=".28"/>
         ${ribbonLayer(l.aura)}
+        ${avatarWindLayer(out, L, R, shawl, bare)}
         ${hairBack(l)}
         <g filter="url(#${id}-ink)">
+            ${short ? `<path d="M50 ${short - 8} L47.5 147 L57 147 L59 ${short + 4} L61 ${short + 4} L63 147 L72.5 147 L70 ${short - 8} Z" fill="${shadeColor(l.robe, -0.55)}" ${inkLine}/><path d="M47 136 L57.4 136 L57 148 L47.4 148 Z M62.6 136 L73 136 L72.6 148 L63 148 Z" fill="${boots}" ${inkLine}/>` : ''}
             <path d="M46 151 q-6 3 -9 1 q2 -4 9 -5 Z M74 151 q6 3 9 1 q-2 -4 -9 -5 Z" fill="${boots}" ${inkLine}/>
+            <g ${short ? `clip-path="url(#${id}-short)"` : ''}>
             <path d="M${L} 47 Q${L - 1} 62 ${60 - waist} 79 Q${60 - hem + 9} 114 ${60 - hem} 147 Q${60 - hem / 2} 154 60 151 Q${60 + hem / 2} 154 ${60 + hem} 147 Q${60 + hem - 9} 114 ${60 + waist} 79 Q${R + 1} 62 ${R} 47 Q60 41 ${L} 47 Z" fill="url(#${id}-robe)" ${inkLine}/>
-            <path d="M54 80 Q52 118 47 151 Q60 154.5 73 151 Q68 118 66 80 Z" fill="url(#${id}-inner)" stroke="${INK}" stroke-width=".5"/>
+            <path d="M54 80 Q52 118 47 151 Q60 154.5 73 151 Q68 118 66 80 Z" fill="${out === 'ma' ? '#7a1a24' : `url(#${id}-inner)`}" stroke="${INK}" stroke-width=".5"/>
             <path d="M${60 - hem} 147 Q${60 - hem / 2} 154 47 151 M73 151 Q${60 + hem / 2} 154 ${60 + hem} 147" stroke="${trim}" stroke-width="1.8" fill="none"/>
             <path d="M51 84 Q47 116 41 146 Q48 118 53 86Z M69 84 Q73 116 79 146 Q72 118 67 86Z M57 92 Q56 122 55 148 Q58 122 59 94Z M63 92 Q64 122 65 148 Q62 122 61 94Z" fill="${INK}" opacity=".3"/>
+            ${out === 'ma' ? avatarJaggedHem(id, hem) : ''}
+            </g>
+            ${short ? `<path d="M${60 - hw} ${short} Q60 ${short + 3} ${60 + hw} ${short}" stroke="${trim}" stroke-width="1.8" fill="none"/>` : ''}
             <path d="M54 44 L60 60 L66 44 Q60 42 54 44 Z" fill="#f6f1e6" stroke="${INK}" stroke-width=".4"/>
             <path d="M52.4 44.6 L55.4 43.6 L69.4 76.6 L65.6 78.4 Z" fill="${trim}" stroke="${INK}" stroke-width=".4"/>
             <path d="M67.6 44.6 L64.6 43.6 L56 62 L58.4 64.4 Z" fill="${shadeColor(trim, -0.18)}" stroke="${INK}" stroke-width=".4"/>
             <path d="M${60 - waist - 1} 75.4 Q60 79 ${60 + waist + 1} 75.4 L${60 + waist + 1.4} 81.6 Q60 85 ${60 - waist - 1.4} 81.6 Z" fill="${sash}" ${inkLine}/>
             <path d="M57 83 Q55 96 56.4 108 M59.4 83.4 Q60 98 58.8 112" stroke="${sash}" stroke-width="1.3" fill="none" stroke-linecap="round"/>
+            ${out === 'phat' || out === 'kasaya' ? avatarKasaya(hem, inkLine) : ''}
             ${robeMotifLayer(l.motif, trim)}
             ${gear ? huVoRobeLayer(l, L, R, hem) : ''}
             <circle cx="63.6" cy="92" r="2.1" fill="#bff2d2" stroke="${INK}" stroke-width=".4"/><path d="M63.6 84 L63.6 90 M63.6 94 L63.6 101" stroke="#a33" stroke-width=".7"/>
-            <path d="M${L + 1} 47 Q${L - 9} 62 ${L - 12} 96 Q${L - 17} 120 ${L - 11} 131 Q${L - 2} 137 ${L + 7} 121 Q${L + 8} 100 ${L + 7} 68 Z" fill="url(#${id}-sleeve)" ${inkLine}/>
+            ${bare ? avatarBareArm(L, 1, l.skin, inkLine) : `<path d="M${L + 1} 47 Q${L - 9} 62 ${L - 12} 96 Q${L - 17} 120 ${L - 11} 131 Q${L - 2} 137 ${L + 7} 121 Q${L + 8} 100 ${L + 7} 68 Z" fill="url(#${id}-sleeve)" ${inkLine}/>
             <path d="M${L - 11} 131 Q${L - 2} 137 ${L + 7} 121" stroke="${trim}" stroke-width="1.9" fill="none"/>
             <path d="M${L - 3} 66 Q${L - 7} 96 ${L - 7} 124 M${L + 2} 72 Q${L + 1} 100 ${L + 1} 124" stroke="${INK}" stroke-width=".6" fill="none" opacity=".35"/>
-            <path d="M${L - 4} 131.6 q2 4 4.6 3 q2 -1 1.4 -4.6 Z" fill="${l.skin}" stroke="${INK}" stroke-width=".4"/>
+            <path d="M${L - 4} 131.6 q2 4 4.6 3 q2 -1 1.4 -4.6 Z" fill="${l.skin}" stroke="${INK}" stroke-width=".4"/>`}
         </g>
         ${gear ? huVoFrontLayer(l, L) : ''}
         ${weaponLayer(l.weapon, l.weaponColor || '#c8d4e0')}
         <g filter="url(#${id}-ink)">
-            <path d="M${R - 1} 47 Q${R + 8} 56 ${R + 11} 72 L97 78 Q102 84 99 92 Q99 118 86 128 Q76 124 ${R - 3} 96 Q${R - 6} 80 ${R - 7} 64 Z" fill="url(#${id}-sleeve)" ${inkLine}/>
+            ${bare ? avatarBareArm(R, -1, l.skin, inkLine) : `<path d="M${R - 1} 47 Q${R + 8} 56 ${R + 11} 72 L97 78 Q102 84 99 92 Q99 118 86 128 Q76 124 ${R - 3} 96 Q${R - 6} 80 ${R - 7} 64 Z" fill="url(#${id}-sleeve)" ${inkLine}/>
             <path d="M97 78 Q102 84 99 92" stroke="${trim}" stroke-width="1.9" fill="none"/>
             <path d="M${R + 3} 62 Q${R + 3} 88 86 118 M${R - 2} 72 Q${R - 2} 92 80 112" stroke="${INK}" stroke-width=".6" fill="none" opacity=".35"/>
-            <path d="M96.4 80 q3.4 -2.4 5.4 0 q1.4 3 -1.4 5.4 q-3.4 .6 -4.6 -1.6 Z" fill="${l.skin}" stroke="${INK}" stroke-width=".4"/>
+            <path d="M96.4 80 q3.4 -2.4 5.4 0 q1.4 3 -1.4 5.4 q-3.4 .6 -4.6 -1.6 Z" fill="${l.skin}" stroke="${INK}" stroke-width=".4"/>`}
         </g>
         <path d="M56 36 L56 44 Q60 47 64 44 L64 36 Z" fill="${shadeColor(l.skin, -0.14)}"/><path d="M56 38 Q60 43 64 38 L64 41 Q60 44.4 56 41 Z" fill="${shadeColor(l.skin, -0.34)}" opacity=".5"/>
         <ellipse cx="50.2" cy="27" rx="1.1" ry="2.5" fill="${shadeColor(l.skin, -0.12)}"/><ellipse cx="69.8" cy="27" rx="1.1" ry="2.5" fill="${shadeColor(l.skin, -0.12)}"/>
         <path d="${FACE_SHAPES[l.face || 0]}" fill="url(#${id}-skin)" stroke="${shadeColor(l.skin, -0.4)}" stroke-width=".35"/>
+        ${out === 'martial' ? avatarScarf(sash, inkLine) : ''}
         ${faceLayer(l, id)}
         ${hairFront(l)}
+        ${out === 'brawler' ? avatarHeadband(sash, inkLine) : ''}
         ${crownLayer(l.crown, l.crownColor || trim, l.crownStage)}
     </svg>`;
 }
@@ -541,6 +595,8 @@ function playerLook() {
         if (amulet) look.amuletStyle = gearStyleOf(amulet);
     }
     if (!armor && typeof pathOutfit === 'function') look.outfit = pathOutfit();
+    if (!amulet && typeof pathAccent === 'function') look.sash = pathAccent() || look.sash;
+    look.parasol = false;
     if (armor?.huVo) look.outfit = 'huvo';
     const ring = (typeof equippedInSlot === 'function') ? equippedInSlot('ring') : null;
     if ([armor, weapon, helm, boots, amulet, ring].some(it => it?.huVo)) {

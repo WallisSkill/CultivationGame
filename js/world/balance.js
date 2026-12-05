@@ -374,6 +374,14 @@ function pickGearStyle(slot, seed, biased = true) {
 /* Áo khởi đầu mặc theo hệ tu đang theo; đổi hệ tu thì áo khởi đầu đổi theo, mặc trang bị khác thì theo kiểu của món đó */
 const PATH_OUTFITS = { kiem: 'martial', phat: 'phat', ma: 'ma', the: 'brawler', phap: 'dao', dan: 'dao', tran: 'dao', yeu: 'brawler', long: 'martial', cam: 'martial', doc: 'dao', ho: 'dao' };
 
+/* Màu nhấn theo hành của hệ tu: dải đai, khăn quàng, băng đô khi chưa đeo bùa hộ thân */
+const HANH_ACCENTS = { Kim: '#c9a24a', 'Mộc': '#4f8f5f', 'Thủy': '#3f7f9a', 'Hỏa': '#b8402e', 'Thổ': '#a8742c' };
+
+function pathAccent() {
+    const st = typeof state !== 'undefined' ? state : null;
+    return HANH_ACCENTS[DAO_PATHS[st && (st.daoPath || st.startPath)]?.hanh] || null;
+}
+
 function pathOutfit() {
     const st = typeof state !== 'undefined' ? state : null;
     const out = PATH_OUTFITS[st && (st.daoPath || st.startPath)] || 'dao';
