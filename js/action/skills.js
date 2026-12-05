@@ -332,10 +332,10 @@ const ACTION_COMBOS = [
 
 /* ---------- hợp chiêu (Alt + phím): hai chiêu liên kết hợp thành một chiêu mới ---------- */
 const ACTION_FUSE_MAX_PAIRS = 2;
-const ACTION_FUSE_POWER = 1.4;
+const ACTION_FUSE_POWER = 1.8;
 const ACTION_FUSE_QI = 1.5;
 const ACTION_FUSE_QI_CAP = 95;
-const ACTION_FUSE_MAIN_SHARE = 0.72;
+const ACTION_FUSE_MAIN_SHARE = 0.85;
 const ACTION_FUSE_POSE = 'twin_palm';
 const ACTION_FUSE_DOMINANCE = ['beam', 'rain', 'vortex', 'swarm', 'chain', 'nova', 'fan', 'blast', 'wave', 'bolt', 'summon', 'orbit', 'trap', 'dash', 'shield', 'heal', 'buff'];
 const ACTION_FUSE_EL_WORD = { 'Kim': 'Lôi', 'Mộc': 'Phong', 'Thủy': 'Băng', 'Hỏa': 'Hỏa', 'Thổ': 'Nham' };
