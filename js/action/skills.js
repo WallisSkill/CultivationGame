@@ -1318,7 +1318,37 @@ function asPrepareCast(caster, def, ctx) {
 function asAfterCast(ctx, caster, def, item) {
     caster.asLast = { id: def.id, at: AS_RT.clock, def: { id: def.id, type: def.type, cat: def.cat, power: def.power, element: def.element, elements: asElements(def), params: def.params || {}, huVo: !!def.huVo, combo: def.combo || null } };
     AS_RT.lastCast = def;
+    asCastCallout(ctx, caster, def);
     if (item && caster === AS_RT.player && typeof lbGainMasteryItem === 'function' && asEnemiesOf(caster, ctx).length) lbGainMasteryItem(item, ACTION_MASTERY_PER_CAST);
+}
+
+/* Gợi ý liên kích: ô chủ động nào nối được với chiêu vừa phát, kịp hồi trong cửa sổ liên kích. Ưu tiên luật mạnh, ô sẵn sàng */
+function actionComboHint(caster) {
+    const last = caster && caster.asLast;
+    if (!last || !last.def) return null;
+    const cds = caster.cooldowns || {};
+    let best = null;
+    for (let i = 0; i < ACTION_ACTIVE_SLOTS; i++) {
+        const d = actionSlotSkill(i);
+        if (!d || d.id === last.id) continue;
+        const wait = Math.max(0, (cds[asCdKey(d.id)] || 0) - AS_RT.clock);
+        if (wait >= ACTION_COMBO_WINDOW - 0.2) continue;
+        const rule = actionComboRule(last.def, d);
+        if (!rule) continue;
+        const score = (rule.power || 1) - wait * 0.2;
+        if (!best || score > best.score) best = { slot: i, key: String(i + 1), next: d.name, rule: rule.name, mul: rule.power, wait, score };
+    }
+    return best;
+}
+
+/* Tên chiêu vừa dùng hiện giữa màn hình, kèm phím bấm tiếp để ra liên kích */
+function asCastCallout(ctx, caster, def) {
+    if (!def || caster !== ctx.player || caster.remote) return;
+    const F = asFxApi(ctx);
+    if (!F || typeof F.skillCallout !== 'function') return;
+    let hint = null;
+    try { hint = actionComboHint(caster); } catch (err) { hint = null; }
+    F.skillCallout({ name: def.name, icon: def.icon, element: def.element, elements: asElements(def), fused: !!def.fused, huVo: !!def.huVo, combo: def.comboName || null, hint, window: ACTION_COMBO_WINDOW });
 }
 
 function asItemOfDef(def) {
@@ -1695,7 +1725,7 @@ function asArea(ctx, caster, def, x, y, radius, delay, duration, extra) {
     if (typeof ctx.spawnArea !== 'function') return null;
     return ctx.spawnArea(Object.assign({
         owner: caster, x, y, radius, delay: delay || 0, duration: duration || 0.35, power: 0, tick: 0,
-        fx: asFx(def.fx, def.element), fx2: def.fx2 ? asFx(def.fx2, asElements(def)[1] || def.element) : null, element: def.element, elements: asElements(def), visual: true, telegraph: caster.side === 'foe',
+        fx: asFx(def.fx, def.element), fx2: def.fx2 ? asFx(def.fx2, asElements(def)[1] || def.element) : null, element: def.element, elements: asElements(def), visual: true, telegraph: caster.side === 'foe', fused: !!def.fused,
         bossUlt: caster.side === 'foe' && asIsBoss(caster) && (def.tier || 0) >= 3
     }, extra || {}));
 }
@@ -1707,7 +1737,7 @@ function asProjectile(ctx, caster, def, p, x, y, angle, extra) {
     return ctx.spawnProjectile(Object.assign({
         owner: caster, x, y, angle, speed: p.speed || 560, radius: p.radius || 14,
         power: 0, asPower, pierce: p.pierce || 0, range: p.range || 520,
-        fx: asFx(def.fx, def.element), fx2: def.fx2 ? asFx(def.fx2, asElements(def)[1] || def.element) : null, element: def.element, elements: asElements(def), skill: def.id, powerMul: 1,
+        fx: asFx(def.fx, def.element), fx2: def.fx2 ? asFx(def.fx2, asElements(def)[1] || def.element) : null, element: def.element, elements: asElements(def), skill: def.id, powerMul: 1, fused: !!def.fused,
         bossUlt: caster.side === 'foe' && asIsBoss(caster) && (def.tier || 0) >= 3,
         onHit: (target, proj) => {
             const reflected = proj && proj.reflected;
@@ -1968,6 +1998,8 @@ function asCastDef(caster, def, aim, ctx, seed, free) {
     if (def.type !== 'dash') caster.anim = { name: 'cast', t: 0, skill: def.id, type: def.type, pose: def.pose || null };
     caster.castPose = def.pose || null;
     caster.facing = Math.atan2(point.y - caster.y, point.x - caster.x);
+    const F = asFxApi(ctx);
+    if (F && typeof F.castCue === 'function') F.castCue(caster, def, point, p);
     const handler = (def.relicFx && ACTION_RELIC_HANDLERS[def.relicFx]) || ACTION_TYPE_HANDLERS[def.type];
     const run = () => {
         if (!asAlive(caster)) return;
@@ -2796,6 +2828,7 @@ function actionTickPassives(dt, ctx) {
         const seed = asNewSeed();
         const r = handler(c, def, { power: def.power, interval: def.interval, p: Object.assign({}, def.params || {}, { rng: asSeeded(seed) }) }, ctx);
         if (r !== false && r !== 'wait') {
+            asSpawnFx(ctx, 'tam_proc', c.x, c.y, { follow: c, def });
             asGuard(ctx, c, def);
             if (typeof ctx.emitPassive === 'function') ctx.emitPassive({ slot: ACTION_ACTIVE_SLOTS + i, def, aim: { x: c.x, y: c.y }, seed });
         }

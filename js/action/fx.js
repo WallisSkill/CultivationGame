@@ -2349,6 +2349,11 @@ const ActionFx = (() => {
             const big = grandOf(p.skill);
             if (big >= 1.6) { g.save(); g.globalCompositeOperation = 'lighter'; glow(g, p.x, p.y, (p.radius || 10) * 4 * big, elementColor(p.element, st.c), 0.28); g.restore(); }
             const pc = ctxOf(p, m, now);
+            if (!m.muzzled) {
+                m.muzzled = true;
+                if (!p.swarm || Math.random() < 0.25) spawn('muzzle', p.x, p.y, { element: p.element, angle: pc.ang });
+            }
+            if (p.fused) fusedTrail(g, p, m, now);
             if (st.proj) st.proj(g, p, pc);
             else orbProj(st.c)(g, p, pc);
             overlayFx2(g, p, st2 => (st2.proj || orbProj(st2.c))(g, p, pc));
@@ -2441,6 +2446,7 @@ const ActionFx = (() => {
                     else genericArea(g, a, o, st);
                     overlayFx2(g, a, st2 => (st2.area ? st2.area(g, a, o) : genericArea(g, a, o, st2)));
                 }
+                if (a.fused) fusedAreaRing(g, a, o);
                 elementRing(g, a.x, a.y, R, elementList(a), now, o.fade);
                 if (a.summon && a.icon === '👹') drawYaoSpirit(g, a, o);
             }
@@ -2743,6 +2749,7 @@ const ActionFx = (() => {
                 addShape({ kind: 'telegraph', ground: true, x, y, radius: opts.radius || 50, shape: opts.shape, angle: opts.angle, length: opts.length, width: opts.width, arc: opts.arc, color: opts.color, dur: opts.duration || 0.8 });
                 return;
             }
+            case 'tam_proc': return tamCue(opts.follow || { x, y, r: 16 }, opts.def || opts);
             case 'muzzle': {
                 const col = opts.color || elementColor(opts.element);
                 addShape({ kind: 'flash', x, y, r: 18, color: col, dur: 0.1 });
@@ -2845,6 +2852,9 @@ const ActionFx = (() => {
             case 'telegraph':
                 drawTelegraph(g, s, k, now, s.color || '#e8402e');
                 break;
+            case 'cue':
+                drawCue(g, s, k, a, now);
+                break;
         }
         g.globalCompositeOperation = 'source-over';
     }
@@ -2935,6 +2945,7 @@ const ActionFx = (() => {
         drawShapes(g, now, false);
         drawParticles(g);
         drawNumbers(g, now);
+        drawBanner(g);
         if (screenFlash) {
             const k = (performance.now() - screenFlash.t0) / 1000 / screenFlash.dur;
             if (k >= 1) screenFlash = null;
@@ -3474,12 +3485,13 @@ const ActionFx = (() => {
                 g.restore();
             }
             if (/silence/.test(status)) drawSilence(g, e.x, e.y - h * 0.95 - 10, now);
-            if (/haste|buff|rage|cuồng|tốc/.test(status)) {
+            if (/haste|rage|cuồng|tốc/.test(status) && !/buffspeed/.test(status)) {
                 g.save();
                 g.globalCompositeOperation = 'lighter';
                 glow(g, e.x, e.y - h * 0.4, h * 0.6, '#f2d68a', 0.2 + Math.sin(now / 150) * 0.06);
                 g.restore();
             }
+            drawStatusMarks(g, e, x, y, w, h, now, m);
         }
 
         if (e.state === 'attack') {
@@ -3540,7 +3552,560 @@ const ActionFx = (() => {
         }
     }
 
+    /* ===========================================================
+       NGÔN NGỮ HÌNH ẢNH CHIÊU THỨC
+       - Lúc cast: chữ hệ (金木水火土混) bật lên trên đầu, trận văn dưới chân theo màu hệ, chiêu ghép hai vòng ngược chiều.
+       - Gợi ý đường đi theo kiểu chiêu: đạn thẳng = mũi tên, tia = dải sáng mở trước, quạt = hình nón,
+         vùng = tâm ngắm, quanh thân = vòng lan, lao tới = đường nét đứt, buff/hồi/khiên = hào quang riêng.
+       - Trạng thái trên mục tiêu có dấu riêng; Tâm pháp ◇ kích hoạt thì nháy hình thoi nhẹ.
+       Tất cả là hình (shape) ngắn hạn, dùng chung bể shape/hạt có giới hạn.
+    =========================================================== */
+    const ELEMENT_GLYPH = { Kim: '金', 'Mộc': '木', 'Thủy': '水', 'Hỏa': '火', 'Thổ': '土', 'Hỗn Nguyên': '混' };
+    const HU_VO_TINT = '#b388ff';
+    const HOSTILE_TINT = '#e8402e';
+    const CUE_OF_TYPE = {
+        bolt: 'line', swarm: 'line', beam: 'beam', chain: 'chain', dash: 'dash', wave: 'wave', fan: 'fan',
+        blast: 'reticle', rain: 'rain', vortex: 'vortex', trap: 'trap', summon: 'summon',
+        nova: 'nova', orbit: 'orbit', shield: 'ward', heal: 'bloom', buff: 'surge'
+    };
+    const PARTICLE_OF_EL = { Kim: K.SPARK, 'Mộc': K.LEAF, 'Thủy': K.DROP, 'Hỏa': K.EMBER, 'Thổ': K.SHARD, 'Hỗn Nguyên': K.STAR };
+
+    function cueColors(def, hostile) {
+        const els = elementList(def);
+        const c1 = def.huVo ? HU_VO_TINT : elementColor(els[0], '#e8e4d8');
+        const c2 = els[1] ? ELEMENT_COLORS[els[1]] : (def.huVo ? '#e0d0ff' : c1);
+        return { els, c1, c2, aim: hostile ? HOSTILE_TINT : c1 };
+    }
+
+    /* Gọi mỗi lần một chiêu chủ động được phát (người, quái, bản phát lại PvP) */
+    function castCue(c, def, aim, p) {
+        if (!c || !def) return;
+        p = p || def.params || {};
+        const hostile = c.side === 'foe';
+        const { els, c1, c2, aim: ac } = cueColors(def, hostile);
+        const tier = Math.min(6, def.tier || 0);
+        const fused = !!def.fused;
+        const big = 1 + tier * 0.08 + (fused ? 0.3 : 0) + (def.cat === 'U' || def.relic ? 0.25 : 0);
+        const r = (c.r || 16);
+        const tx = aim ? aim.x : c.x + Math.cos(c.facing || 0) * 100, ty = aim ? aim.y : c.y + Math.sin(c.facing || 0) * 100;
+        const ang = Math.atan2(ty - c.y, tx - c.x);
+        const dist = Math.hypot(tx - c.x, ty - c.y);
+        addShape({ kind: 'cue', cue: 'flare', x: c.x, y: c.y, follow: c, r, color: c1, color2: c2, glyph: ELEMENT_GLYPH[els[0]] || '氣', glyph2: fused && els[1] ? ELEMENT_GLYPH[els[1]] : null, big, fused, dur: 0.75 + tier * 0.05 });
+        addShape({ kind: 'cue', cue: 'sigil', ground: true, x: c.x, y: c.y, follow: c, r: r * 2.6 * big, color: c1, color2: c2, fused, dur: 0.6 });
+        burst(c.x, c.y - r, Math.round(6 + tier * 1.5 + (fused ? 6 : 0)), { colors: fused ? [c1, c2, '#ffffff'] : [c1, '#ffffff'], kinds: [PARTICLE_OF_EL[els[0]] || K.GLOW, K.GLOW], speed: 90, life: 0.55, size: 2.4, up: -50, jitter: r, drag: 2 });
+        if (fused) addShape({ kind: 'star', x: c.x, y: c.y - r * 1.6, r: 60, color: '#ffffff', dur: 0.32 });
+        const cue = def.relicFx ? null : CUE_OF_TYPE[def.type];
+        if (!cue) return;
+        const base = { kind: 'cue', cue, ground: true, x: c.x, y: c.y, ang, color: ac, color2: c2, fused, hostile };
+        switch (cue) {
+            case 'line': addShape({ ...base, len: Math.min(p.range || 520, 320), wid: (p.radius || 14) * 1.4, dur: 0.38 }); break;
+            case 'beam': addShape({ ...base, len: p.range || 700, wid: p.width || 28, dur: 0.42 }); break;
+            case 'chain': addShape({ ...base, len: Math.min(p.range || 460, Math.max(80, dist)), wid: 10, dur: 0.35 }); break;
+            case 'dash': addShape({ ...base, len: Math.min(p.distance || 230, Math.max(40, dist)), wid: (p.width || 30) * 1.2, dur: 0.45 }); break;
+            case 'wave': addShape({ ...base, len: (p.step || 80) * (p.segments || 4), wid: (p.radius || 60) * 1.4, n: p.segments || 4, dur: 0.5 }); break;
+            case 'fan': addShape({ ...base, len: Math.min(p.range || 480, 260), spread: Math.min(TAU, p.spread || 0.6), n: p.count || 3, dur: 0.4 }); break;
+            case 'reticle': case 'rain': case 'vortex': case 'trap': case 'summon': {
+                const lim = p.range || 420, k = dist > lim ? lim / dist : 1;
+                const px = cue === 'summon' && p.follow ? c.x : c.x + (tx - c.x) * k, py = cue === 'summon' && p.follow ? c.y : c.y + (ty - c.y) * k;
+                const R = cue === 'trap' ? (p.spreadR || 40) + (p.trigger || 40) : cue === 'summon' ? 34 : (p.radius || 80);
+                addShape({ ...base, x: px, y: py, R, n: p.count || p.strikes || 1, dur: cue === 'rain' ? Math.max(0.6, (p.duration || 2) + (p.delay || 0)) : 0.6 });
+                if (cue !== 'summon' || !p.follow) addShape({ ...base, cue: 'tether', x: c.x, y: c.y, x2: px, y2: py, dur: 0.3 });
+                break;
+            }
+            case 'nova': addShape({ ...base, R: p.radius || 150, n: p.rings || 1, dur: 0.4 }); break;
+            case 'orbit': addShape({ ...base, follow: c, R: p.orbitR || 80, n: p.blades || 4, dur: 0.6 }); break;
+            case 'ward': case 'bloom': case 'surge': addShape({ ...base, ground: false, follow: c, r, dur: cue === 'ward' ? 0.8 : 1.0 }); break;
+        }
+    }
+
+    /* Tâm pháp ◇ tự phát: hình thoi sáng nhẹ trên vai và vòng mỏng dưới chân */
+    function tamCue(c, def) {
+        if (!c || !def) return;
+        const { c1 } = cueColors(def, false);
+        addShape({ kind: 'cue', cue: 'tam', x: c.x, y: c.y, follow: c, r: c.r || 16, color: c1, glyph: ELEMENT_GLYPH[elementOf(def.element)] || '◇', dur: 0.7 });
+        addShape({ kind: 'ring', x: c.x, y: c.y, r: 6, r2: (c.r || 16) * 2.4, color: c1, dur: 0.4, width: 1.6, flat: true, ground: true });
+    }
+
+    function followPos(s) {
+        if (s.follow && s.follow.state !== 'dead') { s.x = s.follow.x; s.y = s.follow.y; }
+        return s;
+    }
+
+    function arrowHead(g, x, y, ang, size) {
+        g.beginPath();
+        g.moveTo(x + Math.cos(ang) * size, y + Math.sin(ang) * size);
+        g.lineTo(x + Math.cos(ang + 2.5) * size, y + Math.sin(ang + 2.5) * size);
+        g.lineTo(x + Math.cos(ang - 2.5) * size, y + Math.sin(ang - 2.5) * size);
+        g.closePath();
+    }
+
+    function drawCue(g, s, k, a, now) {
+        followPos(s);
+        const ease = 1 - Math.pow(1 - Math.min(1, k * 2.2), 3);
+        g.globalCompositeOperation = 'lighter';
+        switch (s.cue) {
+            case 'flare': {
+                const h = s.r * 4.2 * (s.follow && s.follow.r ? 1 : 1);
+                const y = s.y - h - 8 - ease * 14;
+                glow(g, s.x, s.y - h * 0.45, s.r * 2.2 * s.big, s.color, 0.45 * a);
+                if (s.big > 1.25) {
+                    const pg = g.createLinearGradient(s.x, s.y - 260, s.x, s.y);
+                    pg.addColorStop(0, rgba(s.color, 0)); pg.addColorStop(1, rgba('#ffffff', 0.35 * a));
+                    g.fillStyle = pg;
+                    g.fillRect(s.x - s.r * 0.6 * s.big, s.y - 260, s.r * 1.2 * s.big, 260);
+                }
+                const size = Math.round(18 * s.big * (0.7 + ease * 0.3));
+                const glyphs = s.glyph2 ? [[s.glyph, s.color, -size * 0.62], [s.glyph2, s.color2, size * 0.62]] : [[s.glyph, s.color, 0]];
+                g.globalCompositeOperation = 'source-over';
+                g.font = `${size}px ${ACTION_FX_FONT}`;
+                g.textAlign = 'center';
+                g.textBaseline = 'middle';
+                glyphs.forEach(([ch, col, dx]) => {
+                    g.globalAlpha = Math.min(1, a * 1.6);
+                    g.lineWidth = 4;
+                    g.strokeStyle = 'rgba(10,12,14,.8)';
+                    g.strokeText(ch, s.x + dx, y);
+                    g.fillStyle = col;
+                    g.fillText(ch, s.x + dx, y);
+                });
+                g.globalAlpha = 1;
+                g.globalCompositeOperation = 'lighter';
+                if (s.glyph2) {
+                    g.strokeStyle = rgba('#ffffff', 0.7 * a);
+                    g.lineWidth = 1.5;
+                    jagged(g, s.x - size * 0.25, y, s.x + size * 0.25, y, 4, 4, Math.floor(now / 60));
+                    g.stroke();
+                }
+                g.textBaseline = 'alphabetic';
+                break;
+            }
+            case 'sigil': {
+                runeCircle(g, s.x, s.y, s.r * (0.55 + ease * 0.45), now / 500, s.color, 0.75 * a, 5);
+                if (s.fused) runeCircle(g, s.x, s.y, s.r * (0.75 + ease * 0.5), -now / 380, s.color2, 0.7 * a, 6);
+                glow(g, s.x, s.y, s.r, s.color, 0.25 * a);
+                break;
+            }
+            case 'tam': {
+                const y = s.y - s.r * 3.2 - ease * 18;
+                const d = 7 + ease * 4;
+                g.strokeStyle = rgba(s.color, 0.9 * a);
+                g.lineWidth = 1.8;
+                g.beginPath(); g.moveTo(s.x + s.r * 1.4, y - d); g.lineTo(s.x + s.r * 1.4 + d * 0.7, y); g.lineTo(s.x + s.r * 1.4, y + d); g.lineTo(s.x + s.r * 1.4 - d * 0.7, y); g.closePath(); g.stroke();
+                glow(g, s.x + s.r * 1.4, y, 12, s.color, 0.6 * a);
+                break;
+            }
+            case 'tether': {
+                g.setLineDash([4, 6]);
+                g.lineDashOffset = -now / 20;
+                g.strokeStyle = rgba(s.color, 0.45 * a);
+                g.lineWidth = 1.5;
+                g.beginPath(); g.moveTo(s.x, s.y); g.lineTo(s.x2, s.y2); g.stroke();
+                g.setLineDash([]);
+                break;
+            }
+            case 'line': case 'beam': case 'chain': case 'dash': case 'wave': {
+                g.save();
+                g.translate(s.x, s.y);
+                g.rotate(s.ang);
+                g.scale(1, 0.85);
+                const L = s.len * ease, W = s.wid;
+                if (s.cue === 'beam') {
+                    const grad = g.createLinearGradient(0, -W, 0, W);
+                    grad.addColorStop(0, rgba(s.color, 0)); grad.addColorStop(0.5, rgba(s.color, 0.55 * a)); grad.addColorStop(1, rgba(s.color, 0));
+                    g.fillStyle = grad;
+                    g.fillRect(0, -W, L, W * 2);
+                    g.strokeStyle = rgba('#ffffff', 0.8 * a);
+                    g.lineWidth = 1.5;
+                    g.beginPath(); g.moveTo(0, -W / 2); g.lineTo(L, -W / 2); g.moveTo(0, W / 2); g.lineTo(L, W / 2); g.stroke();
+                } else if (s.cue === 'chain') {
+                    g.strokeStyle = rgba(s.color, 0.75 * a);
+                    g.lineWidth = 2;
+                    jagged(g, 0, 0, L, 0, 7, 9, Math.floor(now / 70));
+                    g.stroke();
+                    glow(g, L, 0, 16, s.color, 0.7 * a);
+                } else if (s.cue === 'dash') {
+                    g.fillStyle = rgba(s.color, 0.12 * a);
+                    g.fillRect(0, -W / 2, L, W);
+                    g.setLineDash([10, 7]);
+                    g.lineDashOffset = -now / 15;
+                    g.strokeStyle = rgba(s.color, 0.8 * a);
+                    g.lineWidth = 2;
+                    g.beginPath(); g.moveTo(0, -W / 2); g.lineTo(L, -W / 2); g.moveTo(0, W / 2); g.lineTo(L, W / 2); g.stroke();
+                    g.setLineDash([]);
+                    g.fillStyle = rgba(s.color, 0.85 * a);
+                    arrowHead(g, L + 6, 0, 0, W * 0.45); g.fill();
+                } else if (s.cue === 'wave') {
+                    const n = Math.max(2, s.n);
+                    for (let i = 1; i <= n; i++) {
+                        const u = (s.len / n) * i;
+                        if (u > L + 1) break;
+                        g.strokeStyle = rgba(s.color, (0.35 + 0.5 * i / n) * a);
+                        g.lineWidth = 3;
+                        g.beginPath(); g.moveTo(u - W * 0.25, -W * 0.5); g.quadraticCurveTo(u + W * 0.15, 0, u - W * 0.25, W * 0.5); g.stroke();
+                    }
+                } else {
+                    const grad = g.createLinearGradient(0, 0, L, 0);
+                    grad.addColorStop(0, rgba(s.color, 0.05)); grad.addColorStop(1, rgba(s.color, 0.6 * a));
+                    g.fillStyle = grad;
+                    g.beginPath(); g.moveTo(0, -W * 0.15); g.lineTo(L, -W * 0.45); g.lineTo(L, W * 0.45); g.lineTo(0, W * 0.15); g.closePath(); g.fill();
+                    g.fillStyle = rgba(s.color, 0.9 * a);
+                    arrowHead(g, L + W * 0.6, 0, 0, W * 0.7); g.fill();
+                }
+                if (s.fused) { g.strokeStyle = rgba(s.color2, 0.6 * a); g.lineWidth = 1.5; g.beginPath(); for (let x = 0; x <= L; x += 8) { const y = Math.sin(x * 0.06 - now / 60) * W * 0.6; x ? g.lineTo(x, y) : g.moveTo(x, y); } g.stroke(); }
+                g.restore();
+                break;
+            }
+            case 'fan': {
+                const half = s.spread / 2, R = s.len * ease, full = s.spread >= TAU - 0.01;
+                g.save();
+                g.translate(s.x, s.y);
+                g.scale(1, 0.85);
+                g.fillStyle = rgba(s.color, 0.14 * a);
+                g.beginPath(); g.moveTo(0, 0); g.arc(0, 0, R, s.ang - half, s.ang + half); g.closePath(); g.fill();
+                g.strokeStyle = rgba(s.color, 0.7 * a);
+                g.lineWidth = 1.6;
+                const n = Math.max(1, s.n);
+                for (let i = 0; i < n; i++) {
+                    const t = full ? s.ang + (i / n) * TAU : s.ang + (n === 1 ? 0 : (i / (n - 1) - 0.5) * s.spread);
+                    g.beginPath(); g.moveTo(Math.cos(t) * R * 0.25, Math.sin(t) * R * 0.25); g.lineTo(Math.cos(t) * R, Math.sin(t) * R); g.stroke();
+                    g.fillStyle = rgba(s.color, 0.85 * a);
+                    arrowHead(g, Math.cos(t) * (R + 6), Math.sin(t) * (R + 6), t, 7); g.fill();
+                }
+                g.restore();
+                break;
+            }
+            case 'reticle': case 'rain': case 'vortex': case 'trap': case 'summon': {
+                const R = s.R;
+                const pulse = 0.6 + 0.4 * Math.sin(now / 80);
+                const fade = s.cue === 'rain' ? Math.min(1, a * 4) : a;
+                g.save();
+                g.translate(s.x, s.y);
+                g.scale(1, 0.8);
+                g.strokeStyle = rgba(s.color, 0.8 * fade);
+                g.lineWidth = 2;
+                g.beginPath(); g.arc(0, 0, R * (0.4 + ease * 0.6), 0, TAU); g.stroke();
+                g.fillStyle = rgba(s.color, 0.08 * fade);
+                g.fill();
+                if (s.cue === 'vortex') {
+                    for (let i = 0; i < 3; i++) {
+                        const a0 = -now / 260 + i * TAU / 3;
+                        g.beginPath();
+                        for (let u = 0; u <= 1; u += 0.1) { const rr = R * (1 - u * 0.8), aa = a0 + u * 2.2; u ? g.lineTo(Math.cos(aa) * rr, Math.sin(aa) * rr) : g.moveTo(Math.cos(aa) * rr, Math.sin(aa) * rr); }
+                        g.stroke();
+                    }
+                } else if (s.cue === 'trap') {
+                    const n = Math.max(1, s.n);
+                    for (let i = 0; i < n; i++) { const t = i / n * TAU; const d = n > 1 ? R * 0.45 : 0; g.fillStyle = rgba(s.color, 0.85 * fade); starPath(g, Math.cos(t) * d, Math.sin(t) * d, 6, 4, 0.4, now / 400); g.fill(); }
+                } else if (s.cue === 'summon') {
+                    g.rotate(now / 700);
+                    for (let j = 0; j < 2; j++) { g.beginPath(); for (let i = 0; i <= 3; i++) { const t = j * Math.PI / 3 + i * TAU / 3; i ? g.lineTo(Math.cos(t) * R, Math.sin(t) * R) : g.moveTo(Math.cos(t) * R, Math.sin(t) * R); } g.stroke(); }
+                } else {
+                    const tick = R * (0.25 + 0.1 * pulse);
+                    for (let i = 0; i < 4; i++) {
+                        const t = i * Math.PI / 2 + Math.PI / 4;
+                        g.beginPath(); g.moveTo(Math.cos(t) * (R + tick), Math.sin(t) * (R + tick)); g.lineTo(Math.cos(t) * (R - tick * 0.4), Math.sin(t) * (R - tick * 0.4)); g.stroke();
+                    }
+                    g.fillStyle = rgba(s.color, 0.9 * fade);
+                    g.beginPath(); g.arc(0, 0, 3, 0, TAU); g.fill();
+                    if (s.cue === 'rain') {
+                        for (let i = 0; i < 5; i++) {
+                            const u = ((now / 400 + i / 5) % 1), t = hash(i * 13 + 1) * TAU, d = hash(i * 7 + 2) * R * 0.85;
+                            g.strokeStyle = rgba(s.color, 0.6 * fade * (1 - u));
+                            g.beginPath(); g.moveTo(Math.cos(t) * d, Math.sin(t) * d - 40 * (1 - u) - 14); g.lineTo(Math.cos(t) * d, Math.sin(t) * d - 40 * (1 - u)); g.stroke();
+                        }
+                    }
+                }
+                g.restore();
+                break;
+            }
+            case 'nova': {
+                const R = s.R * ease;
+                g.save();
+                g.translate(s.x, s.y);
+                g.scale(1, 0.8);
+                g.strokeStyle = rgba(s.color, 0.85 * a);
+                g.lineWidth = 3;
+                g.beginPath(); g.arc(0, 0, R, 0, TAU); g.stroke();
+                g.lineWidth = 2;
+                for (let i = 0; i < 12; i++) { const t = i * TAU / 12; g.beginPath(); g.moveTo(Math.cos(t) * R * 0.86, Math.sin(t) * R * 0.86); g.lineTo(Math.cos(t) * R * 1.08, Math.sin(t) * R * 1.08); g.stroke(); }
+                for (let j = 1; j < s.n; j++) { g.globalAlpha = 0.5; g.beginPath(); g.arc(0, 0, R * (1 - j * 0.22), 0, TAU); g.stroke(); g.globalAlpha = 1; }
+                g.restore();
+                break;
+            }
+            case 'orbit': {
+                g.save();
+                g.translate(s.x, s.y);
+                g.scale(1, 0.62);
+                g.setLineDash([6, 8]);
+                g.strokeStyle = rgba(s.color, 0.6 * a);
+                g.lineWidth = 2;
+                g.beginPath(); g.arc(0, 0, s.R * ease, 0, TAU); g.stroke();
+                g.setLineDash([]);
+                for (let i = 0; i < s.n; i++) { const t = now / 300 + i * TAU / s.n; glow(g, Math.cos(t) * s.R * ease, Math.sin(t) * s.R * ease, 10, s.color, 0.9 * a); }
+                g.restore();
+                break;
+            }
+            case 'ward': {
+                const h = s.r * 3.6, cy = s.y - h * 0.5, R = s.r * 1.9 * (0.6 + ease * 0.4);
+                g.strokeStyle = rgba(s.color, 0.9 * a);
+                g.lineWidth = 2.4;
+                g.beginPath();
+                for (let i = 0; i <= 6; i++) { const t = i * TAU / 6 + Math.PI / 6; const px = s.x + Math.cos(t) * R, py = cy + Math.sin(t) * R * 1.15; i ? g.lineTo(px, py) : g.moveTo(px, py); }
+                g.stroke();
+                glow(g, s.x, cy, R * 1.2, s.color, 0.3 * a);
+                break;
+            }
+            case 'bloom': {
+                const h = s.r * 3.6;
+                for (let i = 0; i < 4; i++) {
+                    const u = (k * 1.3 + i / 4) % 1, px = s.x + Math.sin(i * 2.3) * s.r * 1.2, py = s.y - u * h * 1.2;
+                    g.fillStyle = rgba(s.color, (1 - u) * a);
+                    g.fillRect(px - 1.5, py - 6, 3, 12);
+                    g.fillRect(px - 6, py - 1.5, 12, 3);
+                }
+                glow(g, s.x, s.y - h * 0.4, h * 0.7, s.color, 0.3 * a);
+                break;
+            }
+            case 'surge': {
+                const h = s.r * 3.6;
+                g.strokeStyle = rgba(s.color, 0.9 * a);
+                g.lineWidth = 3;
+                for (let i = 0; i < 3; i++) {
+                    const u = (k * 1.6 + i / 3) % 1, py = s.y - h * 0.2 - u * h;
+                    g.globalAlpha = 1 - u;
+                    g.beginPath(); g.moveTo(s.x - 10, py + 7); g.lineTo(s.x, py - 3); g.lineTo(s.x + 10, py + 7); g.stroke();
+                }
+                g.globalAlpha = 1;
+                glow(g, s.x, s.y - h * 0.4, h * 0.75, s.color, 0.3 * a);
+                break;
+            }
+        }
+    }
+
+    /* Dấu trạng thái trên thân: mỗi loại một hình riêng để biết mục tiêu đang bị gì */
+    const STATUS_BADGE = {
+        root: ['定', '#9cc98a'], slow: ['緩', '#8cc4e0'], freeze: ['冰', '#bfe3f7'], stun: ['暈', '#f2e6a0'], burn: ['焚', '#ef8a5a'],
+        poison: ['毒', '#9ac860'], vulnerable: ['破', '#f07070'], silence: ['封', '#dc9cc4'],
+        buffAtk: ['攻', '#f2a860'], buffSpeed: ['疾', '#a8e0d0'], thorns: ['棘', '#c8e090'], shield: ['盾', '#bfe3f7'], regen: ['春', '#a8e090']
+    };
+    const STATUS_ORDER = ['stun', 'root', 'freeze', 'slow', 'silence', 'vulnerable', 'burn', 'poison', 'buffAtk', 'buffSpeed', 'thorns', 'shield', 'regen'];
+
+    /* Trạng thái đã được sàn đấu lọc theo hạn mỗi nhịp, nên chỉ cần đọc loại */
+    function statusKinds(e) {
+        const out = new Set();
+        if (Array.isArray(e.statuses)) e.statuses.forEach(s => { if (s && s.kind) out.add(s.kind); });
+        if ((e.shield || 0) > 0) out.add('shield');
+        return out;
+    }
+
+    function drawStatusMarks(g, e, x, y, w, h, now, m) {
+        const kinds = statusKinds(e);
+        if (!kinds.size) return;
+        g.save();
+        g.globalCompositeOperation = 'lighter';
+        if (kinds.has('root')) {
+            g.strokeStyle = rgba('#9cc98a', 0.85);
+            g.lineWidth = 2.2;
+            for (let i = 0; i < 4; i++) {
+                const a0 = i * TAU / 4 + now / 900;
+                g.beginPath();
+                for (let u = 0; u <= 1; u += 0.125) { const aa = a0 + u * 3.2, rr = w * 0.42; const px = x + Math.cos(aa) * rr, py = y - u * h * 0.32 + Math.sin(aa) * rr * 0.3; u ? g.lineTo(px, py) : g.moveTo(px, py); }
+                g.stroke();
+            }
+        }
+        if (kinds.has('slow') || kinds.has('freeze')) {
+            g.strokeStyle = rgba('#bfe3f7', 0.6 + 0.2 * Math.sin(now / 200));
+            g.lineWidth = 1.6;
+            g.beginPath(); g.ellipse(x, y, w * 0.55, w * 0.2, 0, 0, TAU); g.stroke();
+            for (let i = 0; i < 6; i++) { const t = i * TAU / 6 + now / 1500; g.beginPath(); g.moveTo(x + Math.cos(t) * w * 0.45, y + Math.sin(t) * w * 0.16); g.lineTo(x + Math.cos(t) * w * 0.62, y + Math.sin(t) * w * 0.22); g.stroke(); }
+        }
+        if (kinds.has('freeze')) {
+            g.fillStyle = rgba('#dff2ff', 0.18);
+            g.strokeStyle = rgba('#e8f6ff', 0.55);
+            g.beginPath(); g.moveTo(x - w * 0.42, y); g.lineTo(x - w * 0.5, y - h * 0.6); g.lineTo(x - w * 0.15, y - h * 0.95); g.lineTo(x + w * 0.3, y - h * 0.82); g.lineTo(x + w * 0.48, y - h * 0.3); g.lineTo(x + w * 0.4, y); g.closePath(); g.fill(); g.stroke();
+        }
+        if (kinds.has('vulnerable')) {
+            g.strokeStyle = rgba('#f07070', 0.7 + 0.2 * Math.sin(now / 120));
+            g.lineWidth = 2;
+            g.beginPath(); g.ellipse(x, y - h * 0.45, w * 0.5, h * 0.5, 0, -2.6, -0.6); g.stroke();
+            jagged(g, x - 4, y - h * 0.9, x + 4, y - h * 0.5, 3, 5, 7); g.stroke();
+        }
+        if (kinds.has('thorns')) {
+            g.strokeStyle = rgba('#c8e090', 0.7);
+            g.lineWidth = 1.6;
+            for (let i = 0; i < 10; i++) { const t = i * TAU / 10 + now / 1200; const r0 = w * 0.55, r1 = w * 0.72; g.beginPath(); g.moveTo(x + Math.cos(t) * r0, y - h * 0.45 + Math.sin(t) * h * 0.5); g.lineTo(x + Math.cos(t) * r1, y - h * 0.45 + Math.sin(t) * h * 0.62); g.stroke(); }
+        }
+        if (kinds.has('buffAtk')) {
+            for (let i = 0; i < 2; i++) { const u = ((now / 700) + i * 0.5) % 1; g.strokeStyle = rgba('#f2a860', 0.8 * (1 - u)); g.lineWidth = 2.4; const py = y - h * 0.3 - u * h * 0.7; g.beginPath(); g.moveTo(x - w * 0.5, py + 6); g.lineTo(x - w * 0.42, py - 2); g.lineTo(x - w * 0.34, py + 6); g.moveTo(x + w * 0.34, py + 6); g.lineTo(x + w * 0.42, py - 2); g.lineTo(x + w * 0.5, py + 6); g.stroke(); }
+            glow(g, x, y - h * 0.4, h * 0.55, '#f2a860', 0.14 + Math.sin(now / 150) * 0.04);
+        }
+        if (kinds.has('buffSpeed')) {
+            g.strokeStyle = rgba('#a8e0d0', 0.65);
+            g.lineWidth = 1.6;
+            for (let i = 0; i < 3; i++) { const a0 = now / 160 + i * TAU / 3; g.beginPath(); g.ellipse(x, y - h * 0.1, w * 0.5, w * 0.17, 0, a0, a0 + 1.3); g.stroke(); }
+        }
+        if (kinds.has('regen') && due(m, now, 160)) emit(x + (Math.random() - 0.5) * w * 0.7, y - Math.random() * h * 0.5, 0, -40, 0.7, 2, '#a8e090', K.GLOW, { drag: 0 });
+        g.restore();
+        /* hàng chữ nhỏ trên đầu: tên trạng thái bằng một chữ, màu theo loại */
+        const list = STATUS_ORDER.filter(k => kinds.has(k) && !(k === 'shield' && e.side === 'foe')).slice(0, 5);
+        if (!list.length) return;
+        const sz = 13, gap = 19, d = 9, y0 = y - h - (e.side !== 'player' || e.showBar ? 24 : 12);
+        g.save();
+        g.font = `${sz}px ${ACTION_FX_FONT}`;
+        g.textAlign = 'center';
+        g.textBaseline = 'middle';
+        list.forEach((k, i) => {
+            const [ch, col] = STATUS_BADGE[k];
+            const bx = x + (i - (list.length - 1) / 2) * gap;
+            g.fillStyle = 'rgba(12,14,16,.72)';
+            g.beginPath(); g.moveTo(bx, y0 - d); g.lineTo(bx + d, y0); g.lineTo(bx, y0 + d); g.lineTo(bx - d, y0); g.closePath(); g.fill();
+            g.strokeStyle = rgba(col, 0.9);
+            g.lineWidth = 1;
+            g.stroke();
+            g.fillStyle = col;
+            g.fillText(ch, bx, y0 + 0.5);
+        });
+        g.restore();
+    }
+
+    /* Chiêu ghép: song xoắn hai màu hệ bám theo vệt bay của đạn */
+    function fusedTrail(g, p, m, now) {
+        const els = elementList(p);
+        const c1 = ELEMENT_COLORS[els[0]] || '#ffffff', c2 = ELEMENT_COLORS[els[1]] || '#fff4d8';
+        const pts = m.pts, r = Math.max(6, (p.radius || 10) * 0.9);
+        if (pts.length < 2) return;
+        g.save();
+        g.globalCompositeOperation = 'lighter';
+        g.lineWidth = 2;
+        [[c1, 0], [c2, Math.PI]].forEach(([col, ph]) => {
+            g.strokeStyle = rgba(col, 0.75);
+            g.beginPath();
+            for (let i = 0; i < pts.length; i++) {
+                const q = pts[i], n = pts[Math.min(pts.length - 1, i + 1)], o = pts[Math.max(0, i - 1)];
+                const ang = Math.atan2(n.y - o.y, n.x - o.x), off = Math.sin(i * 0.9 - now / 50 + ph) * r * (i / pts.length);
+                const px = q.x - Math.sin(ang) * off, py = q.y + Math.cos(ang) * off;
+                i ? g.lineTo(px, py) : g.moveTo(px, py);
+            }
+            g.stroke();
+        });
+        g.strokeStyle = rgba('#ffffff', 0.6 + 0.3 * Math.sin(now / 70));
+        g.lineWidth = 1.4;
+        g.beginPath(); g.arc(p.x, p.y, r * 1.5, now / 120, now / 120 + 4); g.stroke();
+        g.restore();
+    }
+
+    function fusedAreaRing(g, a, o) {
+        const els = elementList(a);
+        const c1 = ELEMENT_COLORS[els[0]] || '#ffffff', c2 = ELEMENT_COLORS[els[1]] || '#fff4d8';
+        g.save();
+        g.globalCompositeOperation = 'lighter';
+        runeCircle(g, o.x, o.y, o.R * 1.1, o.now / 700, c1, 0.5 * o.fade, 5);
+        runeCircle(g, o.x, o.y, o.R * 1.24, -o.now / 520, c2, 0.45 * o.fade, 7);
+        g.restore();
+    }
+
+    /* ---------- bảng tên chiêu + gợi ý phím liên kích (vẽ theo màn hình) ---------- */
+    let banner = null;
+    function skillCallout(info) {
+        if (!info || !info.name) return;
+        const now = performance.now();
+        const els = elementList(info);
+        banner = {
+            t0: now, name: info.name, icon: info.icon || '', combo: info.combo || null, fused: !!info.fused,
+            color: info.huVo ? HU_VO_TINT : elementColor(els[0], '#f4efe2'), color2: els[1] ? ELEMENT_COLORS[els[1]] : null,
+            hint: info.hint || null, readyAt: now + ((info.hint && info.hint.wait) || 0) * 1000,
+            until: now + Math.max(1400, info.hint ? (info.window || 2.5) * 1000 : 0)
+        };
+    }
+
+    function roundRect(g, x, y, w, h, r) {
+        g.beginPath();
+        g.moveTo(x + r, y); g.lineTo(x + w - r, y); g.quadraticCurveTo(x + w, y, x + w, y + r);
+        g.lineTo(x + w, y + h - r); g.quadraticCurveTo(x + w, y + h, x + w - r, y + h);
+        g.lineTo(x + r, y + h); g.quadraticCurveTo(x, y + h, x, y + h - r);
+        g.lineTo(x, y + r); g.quadraticCurveTo(x, y, x + r, y);
+        g.closePath();
+    }
+
+    function drawBanner(g) {
+        if (!banner) return;
+        const now = performance.now();
+        if (now >= banner.until) { banner = null; return; }
+        const b = banner, life = b.until - b.t0, t = now - b.t0;
+        const fade = Math.min(1, t / 90) * Math.min(1, (b.until - now) / 300);
+        const W = g.canvas.width, H = g.canvas.height;
+        const u = clamp(Math.min(W / 1280, H / 800), 0.7, 2.6);
+        const cx = W / 2, cy = H * 0.18;
+        const pop = 1 + Math.max(0, 0.25 - t / 600);
+        g.save();
+        g.setTransform(1, 0, 0, 1, 0, 0);
+        g.globalAlpha = fade;
+        g.textAlign = 'center';
+        g.textBaseline = 'middle';
+        g.lineJoin = 'round';
+        let y = cy;
+        if (b.combo) {
+            g.font = `bold ${Math.round(14 * u)}px ${ACTION_TEXT_FONT}`;
+            g.lineWidth = 4 * u * 0.75;
+            g.strokeStyle = 'rgba(10,12,14,.85)';
+            g.strokeText(`⚡ ${b.combo}`, cx, y - 26 * u);
+            g.fillStyle = '#ffd88a';
+            g.fillText(`⚡ ${b.combo}`, cx, y - 26 * u);
+        }
+        const nameSize = Math.round(26 * u * pop);
+        g.font = `${nameSize}px ${ACTION_FX_FONT}`;
+        const label = `${b.icon ? b.icon + ' ' : ''}${b.name}`;
+        const tw = g.measureText(label).width;
+        const grad = g.createLinearGradient(cx - tw / 2, 0, cx + tw / 2, 0);
+        grad.addColorStop(0, b.color); grad.addColorStop(0.5, '#ffffff'); grad.addColorStop(1, b.color2 || b.color);
+        g.lineWidth = 5 * u;
+        g.strokeStyle = 'rgba(10,12,14,.85)';
+        g.strokeText(label, cx, y);
+        g.fillStyle = grad;
+        g.fillText(label, cx, y);
+        g.globalCompositeOperation = 'lighter';
+        g.strokeStyle = rgba(b.color, 0.6);
+        g.lineWidth = 2 * u;
+        const sweep = Math.min(1, t / 260);
+        g.beginPath(); g.moveTo(cx - tw / 2 * sweep, y + nameSize * 0.62); g.lineTo(cx + tw / 2 * sweep, y + nameSize * 0.62); g.stroke();
+        g.globalCompositeOperation = 'source-over';
+        if (b.hint) {
+            y += nameSize * 0.62 + 22 * u;
+            const ready = now >= b.readyAt;
+            const key = b.hint.key;
+            const rest = ` ${b.hint.next}  →  Liên kích ${b.hint.rule}${b.hint.mul ? ` ×${b.hint.mul}` : ''}${ready ? '' : ` (chờ ${((b.readyAt - now) / 1000).toFixed(1)}s)`}`;
+            const pre = 'Bấm ';
+            g.font = `${Math.round(14 * u)}px ${ACTION_TEXT_FONT}`;
+            const wPre = g.measureText(pre).width, wRest = g.measureText(rest).width, kw = 24 * u;
+            const total = wPre + kw + wRest;
+            let x = cx - total / 2;
+            g.textAlign = 'left';
+            g.fillStyle = 'rgba(12,14,18,.62)';
+            roundRect(g, x - 10 * u, y - 15 * u, total + 20 * u, 30 * u, 8 * u); g.fill();
+            g.fillStyle = '#e8e4d8';
+            g.fillText(pre, x, y);
+            x += wPre;
+            const blink = ready ? 0.75 + 0.25 * Math.sin(now / 90) : 0.4;
+            g.fillStyle = rgba('#ffd88a', blink);
+            roundRect(g, x, y - 11 * u, kw - 4 * u, 22 * u, 4 * u); g.fill();
+            g.fillStyle = '#1a1410';
+            g.font = `bold ${Math.round(14 * u)}px ${ACTION_TEXT_FONT}`;
+            g.textAlign = 'center';
+            g.fillText(key, x + (kw - 4 * u) / 2, y + 1);
+            x += kw;
+            g.textAlign = 'left';
+            g.font = `${Math.round(14 * u)}px ${ACTION_TEXT_FONT}`;
+            g.fillStyle = ready ? '#ffe6b0' : '#b8b2a4';
+            g.fillText(rest, x, y);
+            const left = clamp((b.until - now) / (life || 1), 0, 1);
+            g.fillStyle = rgba('#ffd88a', 0.8);
+            g.fillRect(cx - total / 2, y + 17 * u, total * left, 2.5 * u);
+        }
+        g.restore();
+    }
+
     function reset() {
+        banner = null;
         live = 0;
         shapes.length = 0;
         numbers.length = 0;
@@ -3552,6 +4117,7 @@ const ActionFx = (() => {
     return {
         drawBackground, drawGround, drawEntity, drawProjectile, drawArea, drawEffects, drawTelegraph,
         spawn, impact, number, shake, applyShake, hitStop, flash, reset, emit, burst,
+        castCue, tamCue, skillCallout,
         frozen: () => performance.now() < freezeUntil,
         shakeOffset: () => shakeOff,
         elementColor, elementOf, styleOf: id => STYLES[id] || null,
