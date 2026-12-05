@@ -459,6 +459,7 @@ const ActionPainter = (() => {
                 P.armB = { u: 0.3 * s, f: 0.3 * s + 0.3 };
                 P.sway = -2 - 1.2 * Math.abs(s); P.hairT = 0.75 + 0.12 * c; P.sleeveT = 0.75 + 0.2 * Math.abs(s);
                 holdWeapon(P, L);
+                if (BACK_GRIP[wp]) { P.noWeapon = true; P.sheath = true; }
                 break;
             }
             case 'attack': {
@@ -557,7 +558,8 @@ const ActionPainter = (() => {
                 P.armF = { u: -0.55 * s + 0.2, f: -0.55 * s + 1 };
                 P.armB = { u: 0.55 * s, f: 0.55 * s + 0.9 };
                 P.sway = -4 - 1.5 * Math.abs(s); P.hairT = 1.15 + 0.12 * c; P.sleeveT = 1.15;
-                if (SLASH[wp] && wp !== 'parasol') P.w = -0.6;
+                if (BACK_GRIP[wp]) { P.noWeapon = true; P.sheath = true; }
+                else if (SLASH[wp] && wp !== 'parasol') P.w = -0.6;
                 else { holdWeapon(P, L); P.open = false; if (wp === 'parasol') { P.armF = { u: -0.55 * s + 0.2, f: -0.55 * s + 1 }; P.w = -0.9; } }
                 break;
             }
@@ -1191,6 +1193,30 @@ const ActionPainter = (() => {
         if (wp === 'parasol') parasolLocal(g, L, P, part);
         else (WEAPONS[wp] || WEAPONS.sword)(g, c);
         g.restore();
+    }
+
+    /* Đi, chạy: kiếm tra vào vỏ đeo bên hông, chuôi chếch ra trước; ra đòn mới rút ra tay */
+    function sheathDraw(g, L, P, J, V) {
+        if (!P.sheath || !L.weapon) return;
+        const at = V.side ? hipPt(J, P, -0.6, -2.4) : V.P(J.hip[0] - 0.6, J.hip[1] - 2.4, -6.5);
+        const w = -1.05 + P.sway * 0.03;
+        const d = V.D(Math.sin(w), Math.cos(w), -1);
+        const len = Math.max(0.35, Math.hypot(d[0], d[1]) || 0.01);
+        const wood = shade(L.boots, 0.12), fit = L.trim, c = L.weaponColor;
+        g.save();
+        g.translate(at[0], at[1]);
+        g.rotate(Math.atan2(d[1], d[0]));
+        g.scale(len, 1);
+        g.beginPath(); g.moveTo(0, -1.45); g.lineTo(24, -1.1); g.quadraticCurveTo(26, 0, 24, 1.1); g.lineTo(0, 1.45); g.closePath();
+        ink(g, wash(g, wood, -1.5, 1.5, 0.25, -0.3), 0.55, 0.85);
+        for (const [x, wd] of [[0.6, 1.4], [11, 1], [22.8, 1.6]]) { g.beginPath(); g.rect(x, -1.5, wd, 3); g.fillStyle = fit; g.fill(); }
+        g.beginPath(); g.moveTo(-0.6, -2.8); g.lineTo(-0.6, 2.8); g.strokeStyle = INK; g.lineWidth = 1.6; g.stroke();
+        g.strokeStyle = shade(c, 0.2); g.lineWidth = 0.9; g.stroke();
+        g.beginPath(); g.rect(-6.6, -0.9, 5.8, 1.8); ink(g, '#2a2420', 0.4, 0.8);
+        g.beginPath(); g.arc(-7.4, 0, 1.2, 0, TAU); ink(g, fit, 0.4, 0.8);
+        g.restore();
+        const tip = [at[0] - d[0] * 7.4 * (V.side ? 1 : 1), at[1] - d[1] * 7.4];
+        strand(g, tip[0], tip[1], 7, 4, 0.2, 0.15 + breeze(P, L.out) * 0.12, 0.4, P.wave, 0.7, 0.3, L.sash, { seed: 5 });
     }
 
     function arcDraw(g, P, J, V, side) {
@@ -2577,6 +2603,7 @@ const ActionPainter = (() => {
         const sr = hipPt(J, P, 3.4, -4.6);
         sashTails(g, L, P, sr[0], sr[1], 0.12 + P.lean, (P.hairT * 0.45 + Math.max(0, -P.sway) * 0.06) * L.out.flow);
         torsoSide(g, L, P, J);
+        sheathDraw(g, L, P, J, V);
         if (L.out.scarf) neckScarf(g, L, P, J.neck[0], J.neck[1] + 1.2, V);
         headSide(g, L, P, J);
         if (L.out.headband) headband(g, L, P, headPt(J, -4.7, -9.9), headPt(J, 5, -9.6), headPt(J, -4.9, -9.8), V);
@@ -2633,6 +2660,7 @@ const ActionPainter = (() => {
         skirtFront(g, L, P, J, V, C);
         if (!back) sashTails(g, L, P, C.W[0] + 1.4 + turn * 1.4, C.W[1] - 0.6, 0, 0, 0.2 - turn * 0.5);
         torsoFront(g, L, P, C, back);
+        sheathDraw(g, L, P, J, V);
         const nk = V.P(J.neck[0], J.neck[1], 0);
         if (L.out.scarf) neckScarf(g, L, P, nk[0], nk[1] + 1.4, V);
         const band = () => { if (L.out.headband) headband(g, L, P, [C.Hd[0] - 5, C.Hd[1] - 2.6], [C.Hd[0] + 5, C.Hd[1] - 2.6], [C.Hd[0] + 4.6, C.Hd[1] - 2.4], V); };
