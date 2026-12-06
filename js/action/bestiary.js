@@ -13,7 +13,7 @@ const ActionBestiary = (() => {
     const INK = '#14110f';
     const RES = typeof ACTION_PAINT_RES !== 'undefined' ? ACTION_PAINT_RES : 2;
     const DIMS = { normal: { fw: 160, fh: 134, ax: 80, ay: 114 }, boss: { fw: 240, fh: 214, ax: 120, ay: 184 } };
-    const HEIGHTS = { beast: 52, fox: 50, wolf: 56, tiger: 58, bull: 64, generic: 60, bird: 72, turtle: 50, ape: 72, serpent: 48, demon: 78, spirit: 84, golem: 92, dragon: 66, chaos: 70, tianwu: 72, dijiang: 70, oxhead: 80, jiangshi: 82, turban: 86, statue: 92, ghost: 84, sword: 84, scorpion: 44 };
+    const HEIGHTS = { beast: 52, fox: 50, wolf: 56, tiger: 58, bull: 64, generic: 60, bird: 72, turtle: 50, ape: 72, serpent: 48, demon: 78, spirit: 84, golem: 92, dragon: 76, chaos: 70, tianwu: 72, dijiang: 70, oxhead: 80, jiangshi: 82, turban: 86, statue: 92, ghost: 84, sword: 84, scorpion: 44 };
     const BOSS_SCALE = 1.3;
     const KINDS = ['beast', 'demon', 'spirit', 'golem', 'dragon', 'chaos'];
     const STATES = {
@@ -217,29 +217,30 @@ const ActionBestiary = (() => {
         const pale = '#f4eef0';
         for (let i = 0; i < n; i++) {
             const u = n > 1 ? i / (n - 1) : 0.5;
-            const base = lerp(-1.35, -3.35, u) + Math.sin(A.p * TAU + i * 0.7) * (boss ? 0.09 : 0.06);
+            const base = lerp(-1.0, -3.65, u) + Math.sin(A.p * TAU + i * 0.7) * (boss ? 0.16 : 0.2);
             const L = len * (0.9 + 0.2 * Math.sin(u * Math.PI));
             const ex = x + Math.sin(base) * L, ey = y + Math.cos(base) * L;
             if (boss) {
                 const outer = g.createLinearGradient(x, y, ex, ey);
-                outer.addColorStop(0, rgba(C.mid, 0.35));
-                outer.addColorStop(0.6, rgba(pale, 0.4));
-                outer.addColorStop(1, rgba(tip, 0.7));
-                strand(g, x, y, L * 1.04, 10, base, 0.24, A.p + i * 0.13, 3, 2.4, outer, { bulge: len * 0.13, curl: -0.25, seed: i, lw: 0.5 });
+                outer.addColorStop(0, C.mid);
+                outer.addColorStop(0.6, pale);
+                outer.addColorStop(0.85, mix(pale, tip, 0.4));
+                outer.addColorStop(1, tip);
+                strand(g, x, y, L * 1.04, 14, base, 0.55, A.p + i * 0.09, 2.6, 1.6, outer, { bulge: len * 0.075, curl: -0.45 + 0.35 * Math.sin(i * 1.3), seed: i, lw: 0.5 });
                 const inner = g.createLinearGradient(x, y, ex, ey);
                 inner.addColorStop(0, rgba(pale, 0.1));
                 inner.addColorStop(0.7, rgba(pale, 0.5));
                 inner.addColorStop(1, rgba('#ffffff', 0.8));
-                strand(g, x, y, L * 0.92, 10, base, 0.26, A.p + i * 0.13 + 0.05, 1.4, 1.2, inner, { bulge: len * 0.06, curl: -0.25, seed: i, lw: 0 });
+                strand(g, x, y, L * 0.92, 14, base, 0.58, A.p + i * 0.09 + 0.03, 1.4, 1.2, inner, { bulge: len * 0.03, curl: -0.45 + 0.35 * Math.sin(i * 1.3), seed: i, lw: 0 });
             } else {
                 const gr = g.createLinearGradient(x, y, ex, ey);
                 gr.addColorStop(0, C.mid);
                 gr.addColorStop(0.6, C.light);
                 gr.addColorStop(0.85, mix(C.light, tip, 0.35));
                 gr.addColorStop(1, tip);
-                const pts = strand(g, x, y, L, 9, base, 0.22, A.p + i * 0.13, 2.2, 1.6, gr, { bulge: len * 0.09, curl: -0.25, seed: i });
+                const pts = strand(g, x, y, L * 1.15, 13, base, 0.6, A.p + i * 0.09, 2.2, 1.4, gr, { bulge: len * 0.1, curl: -0.5 + 0.4 * Math.sin(i * 1.3), seed: i });
                 g.strokeStyle = rgba(INK, 0.25); g.lineWidth = 0.4;
-                g.beginPath(); g.moveTo(pts[2][0], pts[2][1]); g.lineTo(pts[6][0], pts[6][1]); g.stroke();
+                g.beginPath(); g.moveTo(pts[2][0], pts[2][1]); for (let j = 3; j < 10; j++) g.lineTo(pts[j][0], pts[j][1]); g.stroke();
             }
             g.save();
             g.globalCompositeOperation = 'lighter';
@@ -990,8 +991,21 @@ const ActionBestiary = (() => {
         const lunge = A.k > 0 ? A.k * 9 : A.k * 4;
         const rise = A.k > 0 ? Math.sin(A.k * Math.PI) * 6 : 0;
         const bob = A.moving ? -Math.abs(A.c) * 1.5 : A.bob * 0.4;
+        // Cửu Vĩ: lướt trên mây, không chạm đất
+        const flyer = S === 'fox' && B.v.tails > 1;
+        const float = flyer ? 9 + (A.moving ? Math.sin(A.p * TAU) * 3 : A.bob * 2.5) - A.die * 8 : 0;
+        if (flyer) {
+            for (let j = 0; j < 3; j++) {
+                const u = (j / 3 + A.p * (A.moving ? 1 : 0.4)) % 1;
+                const cx = 26 - u * 64, a = Math.sin(u * Math.PI) * 0.7 * (1 - A.die);
+                g.save(); g.globalAlpha *= a;
+                for (const [dx, dy, r] of [[-5, 0, 4.5], [1, -1.6, 5.5], [7, 0.4, 4]]) { g.beginPath(); g.ellipse(cx + dx, -3 + dy, r * 1.4, r * 0.6, 0, 0, TAU); g.fillStyle = '#f8f4ee'; g.fill(); }
+                cloudScroll(g, cx - 6, -2.6, 0.7, rgba(PINK, 0.8), 0.6);
+                g.restore();
+            }
+        }
         g.save();
-        g.translate(lunge - A.hit * 2.5, -rise + bob);
+        g.translate(lunge - A.hit * 2.5, -rise + bob - float);
         g.translate(0, -26);
         g.rotate(A.k > 0 ? -0.16 * A.k : A.hit ? -0.1 : 0);
         g.scale(cfg.bulk, cfg.bulk);
@@ -1058,8 +1072,14 @@ const ActionBestiary = (() => {
         const ph = o => A.moving ? Math.sin((A.p + o) * TAU) : 0;
         const bd = o => A.moving ? 0.8 * Math.max(0, Math.cos((A.p + o) * TAU)) : 0;
         const reach = A.k > 0 ? 0.9 * A.k : A.k * 0.3;
-        leg(12, -25, 0.45 * ph(0.5) + reach, bd(0.5), false, true);
-        leg(-14, -26, 0.45 * ph(0) - reach * 0.4, bd(0), true, true);
+        // phi lướt: chân trước duỗi tới, chân sau duỗi ra sau như đang nhảy giữa không trung
+        const sail = A.moving ? Math.sin(A.p * TAU) : A.bob * 0.4;
+        const fa = (o, far) => flyer ? 0.95 + 0.3 * sail + (far ? 0.15 : 0) + reach : 0.45 * ph(o) + reach;
+        const ha = (o, far) => flyer ? -1.05 + 0.25 * sail - (far ? 0.15 : 0) - reach * 0.4 : 0.45 * ph(o) - reach * 0.4;
+        const fb = o => flyer ? 0.5 + 0.3 * Math.max(0, -sail) : bd(o);
+        const hb = o => flyer ? 0.2 : bd(o);
+        leg(12, -25, fa(0.5, true), fb(0.5), false, true);
+        leg(-14, -26, ha(0, true), hb(0), true, true);
         // thân: ngực sâu, eo thon, mông tròn
         const hump = cfg.hump ? 4 : 0;
         g.beginPath();
@@ -1109,8 +1129,8 @@ const ActionBestiary = (() => {
             g.strokeStyle = rgba(C.acc, 0.7); g.lineWidth = 1;
             for (let i = 0; i < 3; i++) { g.beginPath(); g.moveTo(-10 + i * 7, -34); g.quadraticCurveTo(-12 + i * 7, -28, -9 + i * 7, -24); g.stroke(); }
         }
-        leg(12, -24, 0.45 * ph(0) + reach, bd(0), false, false);
-        leg(-14, -25, 0.45 * ph(0.5) - reach * 0.4, bd(0.5), true, false);
+        leg(12, -24, fa(0, false), fb(0), false, false);
+        leg(-14, -25, ha(0.5, false), hb(0.5), true, false);
         let eye;
         if (cfg.heads) eye = humanHeads(g, C, A, B, cfg.heads);
         else eye = beastHead(g, C, A, B, cfg, stripeC, white);
@@ -1494,15 +1514,35 @@ const ActionBestiary = (() => {
         const belly = mix(C.light, '#f0e2b8', 0.5);
         const N = 22;
         const pts = [];
-        const ph = A.p * TAU * (A.moving ? 1 : 0.5);
+        const ph = A.p * TAU * (serpent ? (A.moving ? 1 : 0.5) : (A.moving ? 2 : 1));
         for (let i = 0; i < N; i++) {
             const lead = Math.max(0, 6 - i);
             const lungeK = A.k > 0 ? A.k * lead * 2.2 : A.k * lead * 0.7;
-            const x = 34 - i * 4.4 + lungeK - A.hit * lead * 0.5;
-            const y = -30 + Math.sin(i * 0.5 - ph) * (A.moving ? 8 : 5) * Math.min(1, i / 4 + 0.3) - Math.max(0, 5 - i) * (serpent ? 3.4 : 4.6) + i * 0.5 + (A.die ? A.die * lead * 2.4 : 0);
+            if (serpent) {
+                const x = 34 - i * 4.4 + lungeK - A.hit * lead * 0.5;
+                const y = -30 + Math.sin(i * 0.5 - ph) * (A.moving ? 8 : 5) * Math.min(1, i / 4 + 0.3) - Math.max(0, 5 - i) * 3.4 + i * 0.5 + (A.die ? A.die * lead * 2.4 : 0);
+                pts.push([x, y]);
+                continue;
+            }
+            // rồng bay: sóng uốn chạy dọc thân từ đầu tới đuôi, cả thân lơ lửng trên mây
+            const env = Math.min(1, 0.3 + i / 5);
+            const x = 36 - i * 4.6 + lungeK - A.hit * lead * 0.6 + Math.cos(i * 0.45 - ph) * 2.2 * env;
+            const y = -46 + Math.sin(i * 0.45 - ph) * 14 * env - Math.max(0, 4 - i) * 3.4 + (A.k < 0 ? -A.k * lead * 1.5 : 0) + A.die * (10 + i * 0.6);
             pts.push([x, y]);
         }
-        const W = i => lerp(serpent ? 5.6 : 6.4, 1.2, Math.pow(i / (N - 1), 1.1)) * (serpent ? 1.1 : 1);
+        if (!serpent) {
+            // mây tường vân trôi dưới bụng
+            for (let j = 0; j < 4; j++) {
+                const u = ((j / 4 + A.p * (A.moving ? 1 : 0.5)) % 1);
+                const cx = 50 - u * 110, cy = -14 + Math.sin(j * 2.1) * 3, a = Math.sin(u * Math.PI) * 0.75 * (1 - A.die);
+                if (a < 0.05) continue;
+                g.save(); g.globalAlpha *= a;
+                for (const [dx, dy, r] of [[-6, 1, 5], [0, -2, 6.5], [7, 0, 5], [2, 2.5, 6]]) { g.beginPath(); g.ellipse(cx + dx, cy + dy, r * 1.3, r * 0.7, 0, 0, TAU); g.fillStyle = '#f6f2ea'; g.fill(); }
+                cloudScroll(g, cx - 7, cy + 1, 0.85, rgba('#8aa0b8', 0.8), 0.8);
+                g.restore();
+            }
+        }
+        const W = i => lerp(serpent ? 5.6 : 7.6, 1.3, Math.pow(i / (N - 1), 1.1)) * (serpent ? 1.1 : 1);
         const Lp = [], Rp = [], Mp = [];
         for (let i = 0; i < N; i++) {
             const a = pts[Math.max(0, i - 1)], b = pts[Math.min(N - 1, i + 1)];
@@ -1511,17 +1551,24 @@ const ActionBestiary = (() => {
             Rp.push([pts[i][0] + dy / d * W(i), pts[i][1] - dx / d * W(i)]);
             Mp.push([pts[i][0] + dy / d * W(i) * 0.25, pts[i][1] - dx / d * W(i) * 0.25]);
         }
+        // chân bay: chân trước vươn tới cào mây, chân sau duỗi ra sau
         const legAt = (i, far) => {
-            const p = pts[i];
-            const a = A.moving ? 0.6 * Math.sin(A.p * TAU + i + (far ? Math.PI : 0)) : 0.25;
-            const k = [p[0] + dir(a, 7)[0], p[1] + 3 + dir(a, 7)[1]];
-            const f = [k[0] + dir(a - 0.8, 6)[0], k[1] + dir(a - 0.8, 6)[1]];
+            const p = [lerp(pts[i][0], Rp[i][0], 0.6), lerp(pts[i][1], Rp[i][1], 0.6)];
+            const front = i < 8;
+            const sw = Math.sin(i * 0.45 - ph + (far ? 0.9 : 0));
+            const a = front ? 1.05 + 0.35 * sw + (A.k > 0 ? 0.5 * A.k : 0) : -0.85 + 0.3 * sw;
+            const k = [p[0] + dir(a, 8)[0], p[1] + dir(a, 8)[1]];
+            const fa = front ? a - 1.2 : a + 1.1;
+            const f = [k[0] + dir(fa, 6.5)[0], k[1] + dir(fa, 6.5)[1]];
             const c = far ? shade(C.mid, -0.35) : C.mid;
-            limb(g, p[0], p[1] + 2, k[0], k[1], 2.6, 1.9); ink(g, c, 0.7, 0.8);
-            limb(g, k[0], k[1], f[0], f[1], 1.9, 1.3); ink(g, c, 0.7, 0.8);
+            limb(g, p[0], p[1], k[0], k[1], 2.8, 2); ink(g, c, 0.7, 0.8);
+            limb(g, k[0], k[1], f[0], f[1], 2, 1.4); ink(g, c, 0.7, 0.8);
+            flame(g, k[0], k[1], 4.6, 1.3, a + (front ? -2.4 : 2.4), rgba(FIN, 0.9), 0.4);
             g.strokeStyle = rgba(INK, 0.9); g.lineWidth = 0.9;
-            for (let j = -1; j <= 2; j++) { g.beginPath(); g.moveTo(f[0], f[1]); g.quadraticCurveTo(f[0] + 2 + j * 0.6, f[1] + 0.4, f[0] + 2.6 + j * 1.1, f[1] + 2.2); g.stroke(); }
-            flame(g, k[0] - 1, k[1], 4.4, 1.2, -2.2, rgba(FIN, 0.9), 0.4);
+            for (let j = -2; j <= 2; j++) {
+                const ta = fa + j * 0.42, t = [f[0] + dir(ta, 3.2)[0], f[1] + dir(ta, 3.2)[1]];
+                g.beginPath(); g.moveTo(f[0], f[1]); g.quadraticCurveTo(t[0], t[1], t[0] + dir(ta + (front ? 1 : -1), 1.4)[0], t[1] + dir(ta + (front ? 1 : -1), 1.4)[1]); g.stroke();
+            }
         };
         if (!serpent) { legAt(4, true); legAt(13, true); }
         // vây lưng đỏ
@@ -1567,7 +1614,7 @@ const ActionBestiary = (() => {
         if (!serpent) { legAt(4, false); legAt(13, false); }
         // đầu
         const h = pts[0];
-        const ha = Math.atan2(pts[0][1] - pts[2][1], pts[0][0] - pts[2][0]) * 0.5;
+        const ha = clamp(Math.atan2(pts[0][1] - pts[2][1], pts[0][0] - pts[2][0]) * (serpent ? 0.5 : 0.75), -0.55, 0.45);
         g.save();
         g.translate(h[0], h[1]);
         g.rotate(ha);
@@ -1698,7 +1745,7 @@ const ActionBestiary = (() => {
         bird, turtle, ape, demon, spirit, golem, dragon, serpent: dragon, chaos: dijiang, dijiang,
         oxhead, jiangshi, turban, statue, ghost, sword, scorpion
     };
-    const FLOATING = { spirit: 1, chaos: 1, ghost: 1, sword: 1, dijiang: 1 };
+    const FLOATING = { spirit: 1, chaos: 1, ghost: 1, sword: 1, dijiang: 1, dragon: 1 };
 
     /* màu riêng theo loài; màu giới (acc) vẫn dùng cho mắt, hào quang */
     const SPECIES = {
