@@ -387,7 +387,7 @@ function robeDefs(l, id) {
 }
 
 /* Ảnh đại diện theo kiểu áo: áo ngắn có quần ủng, tay trần, cà sa, gấu rách, khăn quàng, băng đô, dải lụa bay theo gió */
-const AV_SHORT_OUTFITS = { martial: 1, brawler: 1, assassin: 1, tribal: 1, armor: 1, vault: 1, giant: 1 };
+const AV_SHORT_OUTFITS = { peasant: 1, martial: 1, brawler: 1, assassin: 1, tribal: 1, armor: 1, vault: 1, giant: 1 };
 const AV_BARE_OUTFITS = { brawler: 1, tribal: 1, giant: 1 };
 
 function avatarWindLayer(out, L, R, c, bare) {
@@ -551,6 +551,47 @@ function realmAuraColor(realm) {
 /* Áo quần mang màu phẩm chất của món đang mặc, viền theo thế giới của món đó */
 const GEAR_FABRIC_SHADE = -0.12;
 const WORLD_TRIMS = { pham: '#e6c97a', tien: '#7fd4ff', thanh: '#ff9d4d', thien: '#d9b8ff', hondon: '#5fe6e6', hongmong: '#ffb3e6', chungnguyen: '#111111', huvo: '#b388ff' };
+
+/* NPC chưa chọn y phục thì mặc theo chức danh: tăng nhân cà sa, thợ rèn áo cộc cầm búa, trưởng lão triều phục đội quan,
+   sư tỷ tiên tử lụa mỏng, đệ tử võ phục, dân làng áo vải nón lá. Thần thánh có hào quang, hình dạng riêng giữ nguyên */
+const NPC_DRESS = [
+    { re: /ma quân|ma tổ|ma vương|ma đầu|ma uyên|phản đồ|tâm ma|tà tu/i, outfit: 'ma' },
+    { re: /tăng|phật|hòa thượng|thiền sư|la hán|bồ tát|sư thầy|ni cô/i, outfit: 'phat', weapon: 'khakkhara', weaponColor: '#d9b45a' },
+    { re: /thợ/i, outfit: 'brawler', weapon: 'hammer', weaponColor: '#8a8f98' },
+    { re: /chưởng môn|trưởng lão|chân nhân|tinh quân|tông chủ|giáo chủ|đạo nhân|lão tổ|thái thượng|tiên đế|hoàng|thánh mẫu|quốc sư/i, elder: true },
+    { re: /thống lĩnh|nguyên soái|đại tướng|thiên vương|giám binh/i, outfit: 'armor' },
+    { re: /chưởng quỹ|thương hội|nhà cái|bán đồ|đại phu|ngỗ tác|thư sinh|các chủ/i, outfit: 'scholar' },
+    { re: /sư tỷ|sư muội|tiên tử|thánh nữ|nương|cô nương|tiểu thư|nữ/i, fem: true, outfit: 'dancer' },
+    { re: /đệ tử|sư huynh|sư đệ|thiên kiêu|kiếm|hộ pháp|tướng|thủ vệ|giữ cửa|binh|lính|hiệp/i, outfit: 'martial' },
+    { re: /dân|tiểu nhị|thôn|lý trưởng|cô bé|nông|tiều|lái đò|chủ quán|tiên nô|quét|giữ mộ|trồng|người|kẻ|lão|bà|thúc|khách/i, outfit: 'peasant' }
+];
+
+function npcDressFor(npc) {
+    const look = npc && npc.look;
+    if (!look || look.outfit || look.special || look.race || look.huVoGear || (look.props || []).length) return null;
+    const title = `${npc.title || ''}`;
+    const fem = look.body === 'f';
+    for (const rule of NPC_DRESS) {
+        if (!rule.re.test(title)) continue;
+        if (rule.outfit !== 'ma' && (look.crown === 'halo' || look.crown === 'wheel')) return null;
+        if (rule.fem && !fem) continue;
+        if (rule.elder) return { outfit: fem ? 'scholar' : look.crown || look.beard ? 'court' : 'scholar', crown: look.crown || (fem ? null : 'guan'), weapon: look.weapon ? null : fem ? null : 'whisk', weaponColor: '#efe8da' };
+        return { outfit: rule.outfit, weapon: look.weapon || !rule.weapon ? null : rule.weapon, weaponColor: rule.weaponColor };
+    }
+    return null;
+}
+
+function dressNpcs() {
+    if (typeof NPCS !== 'object') return;
+    Object.values(NPCS).forEach(npc => {
+        const d = npcDressFor(npc);
+        if (!d) return;
+        npc.look.outfit = d.outfit;
+        if (d.crown && !npc.look.crown) npc.look.crown = d.crown;
+        if (d.weapon) Object.assign(npc.look, { weapon: d.weapon, weaponColor: d.weaponColor });
+    });
+}
+if (typeof window.addEventListener === 'function') window.addEventListener('load', dressNpcs);
 
 function playerLook() {
     const look = { ...defaultLook(), ...(state.look || {}) };
