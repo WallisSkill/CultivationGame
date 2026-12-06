@@ -1,6 +1,8 @@
 /* ===========================================================
    BÁCH THÚ ĐỒ — quái vẽ tay thủy mặc theo từng loại MONSTER_DRAW:
    yêu thú, ma vật, u linh, thạch nhân, giao long, hỗn độn nhãn.
+   Theo nguyên mẫu Trung Hoa: Hắc Lang bờm lửa, hổ chữ 王, Cửu Vĩ Hồ, long sừng nai ngậm ngọc,
+   Đế Giang / Thiên Ngô (Sơn Hải Kinh), Ngưu Đầu, cương thi, Cự Linh Thần, Hoàng Cân, kiếm linh, nữ quỷ.
    Có bước đi, ra đòn, trúng đòn, ngã xuống; đầu lĩnh to hơn, yêu thú/u linh đầu lĩnh xòe chín đuôi.
    Khung vẽ một lần theo (loại, giới, bậc, trạng thái, số khung) rồi giữ lại.
 =========================================================== */
@@ -11,7 +13,7 @@ const ActionBestiary = (() => {
     const INK = '#14110f';
     const RES = typeof ACTION_PAINT_RES !== 'undefined' ? ACTION_PAINT_RES : 2;
     const DIMS = { normal: { fw: 160, fh: 134, ax: 80, ay: 114 }, boss: { fw: 240, fh: 214, ax: 120, ay: 184 } };
-    const HEIGHTS = { beast: 52, fox: 50, wolf: 56, tiger: 58, bull: 64, generic: 60, bird: 72, turtle: 50, ape: 72, serpent: 48, demon: 78, spirit: 84, golem: 92, dragon: 66, chaos: 70 };
+    const HEIGHTS = { beast: 52, fox: 50, wolf: 56, tiger: 58, bull: 64, generic: 60, bird: 72, turtle: 50, ape: 72, serpent: 48, demon: 78, spirit: 84, golem: 92, dragon: 66, chaos: 70, tianwu: 72, dijiang: 70, oxhead: 80, jiangshi: 82, turban: 86, statue: 92, ghost: 84, sword: 84, scorpion: 44 };
     const BOSS_SCALE = 1.3;
     const KINDS = ['beast', 'demon', 'spirit', 'golem', 'dragon', 'chaos'];
     const STATES = {
@@ -150,20 +152,69 @@ const ActionBestiary = (() => {
         return A;
     }
 
-    function eyeGlow(g, x, y, C, B) {
-        g.save();
-        g.globalCompositeOperation = 'lighter';
-        softGlow(g, x, y, 3 + B.elite * 1.6 + (B.boss ? 3 : 0), C.acc, 0.7);
-        g.restore();
+    const PINK = '#f2a6b8';
+    const GOLD = '#d4a636';
+    const BLOOD = '#8a1d18';
+
+    /* Nét bút vót hai đầu: từ p1 qua điểm uốn tới p2, dày nhất ở giữa */
+    function brush(g, x1, y1, cx, cy, x2, y2, w, fill) {
+        const nx = -(y2 - y1), ny = x2 - x1, d = Math.hypot(nx, ny) || 1;
+        const ox = nx / d * w, oy = ny / d * w;
         g.beginPath();
-        g.arc(x, y, 1.1, 0, TAU);
-        g.fillStyle = shade(C.acc, 0.5);
+        g.moveTo(x1, y1);
+        g.quadraticCurveTo(cx + ox, cy + oy, x2, y2);
+        g.quadraticCurveTo(cx - ox, cy - oy, x1, y1);
+        g.closePath();
+        g.fillStyle = fill;
         g.fill();
     }
 
-    /* Đuôi xòe: đầu lĩnh là lớp lụa xanh nhạt trong suốt chồng nhiều tầng, đung đưa chậm */
-    function fannedTails(g, C, A, x, y, n, len, boss) {
-        const pale = '#cfe6ff';
+    /* Vân như ý: hai cuộn xoắn và một đuôi mây */
+    function cloudScroll(g, x, y, s, color, lw) {
+        g.save();
+        g.translate(x, y);
+        g.scale(s, s);
+        g.beginPath();
+        g.moveTo(-6, 2);
+        g.bezierCurveTo(-8, -3, -2, -5, 0, -1.5);
+        g.bezierCurveTo(1.5, 1, -2, 2, -2.4, -0.4);
+        g.moveTo(0, -1.5);
+        g.bezierCurveTo(1, -6, 7, -5, 6.4, -1);
+        g.bezierCurveTo(6, 1.6, 2.6, 1.4, 3, -0.8);
+        g.moveTo(6.4, -1);
+        g.quadraticCurveTo(9, 2, 12, 1.2);
+        g.restore();
+        g.strokeStyle = color;
+        g.lineWidth = lw;
+        g.stroke();
+    }
+
+    function flame(g, x, y, h, w, a, fill, lw = 0.5) {
+        const tx = x + Math.sin(a) * h, ty = y - Math.cos(a) * h;
+        const px = Math.cos(a) * w, py = Math.sin(a) * w;
+        g.beginPath();
+        g.moveTo(x - px, y - py);
+        g.bezierCurveTo(x - px * 1.4 + (tx - x) * 0.4, y - py * 1.4 + (ty - y) * 0.4, tx - px * 0.6, ty - py * 0.6 + h * 0.15, tx, ty);
+        g.bezierCurveTo(tx + px * 0.2, ty + h * 0.35, x + px * 1.3 + (tx - x) * 0.3, y + py * 1.3 + (ty - y) * 0.3, x + px, y + py);
+        g.closePath();
+        ink(g, fill, lw, 0.6);
+    }
+
+    function eyeGlow(g, x, y, C, B, col) {
+        const c = col || C.acc;
+        g.save();
+        g.globalCompositeOperation = 'lighter';
+        softGlow(g, x, y, 3 + B.elite * 1.6 + (B.boss ? 3 : 0), c, 0.7);
+        g.restore();
+        g.beginPath();
+        g.arc(x, y, 1.1, 0, TAU);
+        g.fillStyle = shade(c, 0.5);
+        g.fill();
+    }
+
+    /* Đuôi xòe: đầu lĩnh là lớp lụa trong suốt chồng nhiều tầng, đầu đuôi phớt hồng */
+    function fannedTails(g, C, A, x, y, n, len, boss, tip = PINK) {
+        const pale = '#f4eef0';
         for (let i = 0; i < n; i++) {
             const u = n > 1 ? i / (n - 1) : 0.5;
             const base = lerp(-1.35, -3.35, u) + Math.sin(A.p * TAU + i * 0.7) * (boss ? 0.09 : 0.06);
@@ -171,152 +222,758 @@ const ActionBestiary = (() => {
             const ex = x + Math.sin(base) * L, ey = y + Math.cos(base) * L;
             if (boss) {
                 const outer = g.createLinearGradient(x, y, ex, ey);
-                outer.addColorStop(0, rgba(C.mid, 0.25));
-                outer.addColorStop(0.5, rgba(pale, 0.28));
-                outer.addColorStop(1, rgba('#ffffff', 0.5));
+                outer.addColorStop(0, rgba(C.mid, 0.35));
+                outer.addColorStop(0.6, rgba(pale, 0.4));
+                outer.addColorStop(1, rgba(tip, 0.7));
                 strand(g, x, y, L * 1.04, 10, base, 0.24, A.p + i * 0.13, 3, 2.4, outer, { bulge: len * 0.13, curl: -0.25, seed: i, lw: 0.5 });
                 const inner = g.createLinearGradient(x, y, ex, ey);
                 inner.addColorStop(0, rgba(pale, 0.1));
-                inner.addColorStop(0.7, rgba(pale, 0.45));
-                inner.addColorStop(1, rgba('#ffffff', 0.75));
+                inner.addColorStop(0.7, rgba(pale, 0.5));
+                inner.addColorStop(1, rgba('#ffffff', 0.8));
                 strand(g, x, y, L * 0.92, 10, base, 0.26, A.p + i * 0.13 + 0.05, 1.4, 1.2, inner, { bulge: len * 0.06, curl: -0.25, seed: i, lw: 0 });
             } else {
                 const gr = g.createLinearGradient(x, y, ex, ey);
                 gr.addColorStop(0, C.mid);
                 gr.addColorStop(0.6, C.light);
-                gr.addColorStop(1, mix(C.light, '#ffffff', 0.55));
-                strand(g, x, y, L, 9, base, 0.22, A.p + i * 0.13, 2.2, 1.6, gr, { bulge: len * 0.09, curl: -0.25, seed: i });
+                gr.addColorStop(0.85, mix(C.light, tip, 0.35));
+                gr.addColorStop(1, tip);
+                const pts = strand(g, x, y, L, 9, base, 0.22, A.p + i * 0.13, 2.2, 1.6, gr, { bulge: len * 0.09, curl: -0.25, seed: i });
+                g.strokeStyle = rgba(INK, 0.25); g.lineWidth = 0.4;
+                g.beginPath(); g.moveTo(pts[2][0], pts[2][1]); g.lineTo(pts[6][0], pts[6][1]); g.stroke();
             }
             g.save();
             g.globalCompositeOperation = 'lighter';
-            softGlow(g, x + Math.sin(base) * L * 0.95, y + Math.cos(base) * L * 0.95, len * 0.14, boss ? pale : C.acc, boss ? 0.45 : 0.35);
+            softGlow(g, x + Math.sin(base) * L * 0.95, y + Math.cos(base) * L * 0.95, len * 0.12, tip, boss ? 0.4 : 0.25);
             g.restore();
         }
     }
 
-    /* ---------- ma vật: thân lực lưỡng, sừng, cánh dơi ---------- */
+    /* ---------- dụng cụ hình người: chân, tay, giày ---------- */
+    function walkLeg(A, o) {
+        return { a: A.moving ? 0.42 * Math.sin((A.p + o) * TAU) : 0.04, b: A.moving ? 0.7 * Math.max(0, Math.cos((A.p + o) * TAU)) : 0.1 };
+    }
+
+    function leg2(g, hx, hy, a, b, l1, l2, w, fill) {
+        const k = [hx + dir(a + 0.15, l1)[0], hy + dir(a + 0.15, l1)[1]];
+        const f = [k[0] + dir(a - 0.3 - b, l2)[0], k[1] + dir(a - 0.3 - b, l2)[1]];
+        limb(g, hx, hy, k[0], k[1], w, w * 0.78); ink(g, fill, 0.9, 0.85);
+        limb(g, k[0], k[1], f[0], f[1], w * 0.74, w * 0.56); ink(g, fill, 0.9, 0.85);
+        return { k, f };
+    }
+
+    function arm2(g, sx, sy, u, f, l1, l2, w, fill) {
+        const e = [sx + dir(u, l1)[0], sy + dir(u, l1)[1]];
+        const h = [e[0] + dir(f, l2)[0], e[1] + dir(f, l2)[1]];
+        limb(g, sx, sy, e[0], e[1], w, w * 0.8); ink(g, fill, 0.9, 0.85);
+        limb(g, e[0], e[1], h[0], h[1], w * 0.8, w * 0.62); ink(g, fill, 0.9, 0.85);
+        return { e, h };
+    }
+
+    function boot(g, f, s, fill, sole) {
+        g.beginPath();
+        g.moveTo(f[0] - 2.6 * s, f[1] - 2.4 * s);
+        g.quadraticCurveTo(f[0] + 1 * s, f[1] - 3.4 * s, f[0] + 5.4 * s, f[1] - 0.6 * s);
+        g.lineTo(f[0] + 5.6 * s, f[1] + 0.8);
+        g.lineTo(f[0] - 2.8 * s, f[1] + 0.8);
+        g.closePath();
+        ink(g, fill, 0.8, 0.85);
+        if (sole) { g.fillStyle = sole; g.fillRect(f[0] - 2.8 * s, f[1] + 0.1, 8.4 * s, 1.3); }
+    }
+
+    function slashArc(g, x, y, r, A, color) {
+        if (!(A.k > 0.1 && A.k < 0.95)) return;
+        g.save(); g.globalCompositeOperation = 'lighter';
+        g.beginPath(); g.arc(x, y, r, -Math.PI / 2 - 0.6, -Math.PI / 2 + 2.4 * A.k);
+        g.strokeStyle = rgba(color, 0.55 * (1 - A.k * 0.6)); g.lineWidth = 4; g.stroke();
+        g.strokeStyle = rgba('#ffffff', 0.35 * (1 - A.k * 0.6)); g.lineWidth = 1.2; g.stroke();
+        g.restore();
+    }
+
+    /* tay vung theo đòn đánh chung: giơ cao khi lấy đà, chém xuống khi ra đòn */
+    function swingArm(A, rest, up, down) {
+        if (A.hit) return -0.5;
+        if (A.k < 0) return lerp(rest, up, -A.k / 0.6);
+        if (A.k > 0) return lerp(up, down, Math.min(1, A.k * 1.25));
+        return rest;
+    }
+
+    /* ---------- ma vật: dạ xoa tóc lửa, sừng ngắn, nanh, váy da hổ, dải lụa ---------- */
     function demon(g, C, A, B) {
         const bob = A.moving ? -Math.abs(A.c) * 1.4 : A.bob * 0.6;
+        const skin = C.mid, skinD = shade(C.mid, -0.3);
+        const scarf = mix(C.acc, '#b02a22', 0.5);
         g.save();
         g.translate(A.k > 0 ? A.k * 5 : A.k * 2 - A.hit * 2, bob);
-        const flap = Math.sin(A.p * TAU * (A.moving ? 2 : 1)) * 0.3 + (A.k > 0 ? 0.4 * A.k : 0);
-        const wing = (sx, far) => {
-            const root = [sx - 3, -62];
-            const arm = [root[0] - 12, root[1] - 16 - flap * 10];
-            const tip = [arm[0] - 16, arm[1] + 4 - flap * 6];
-            const f1 = [arm[0] - 10, arm[1] + 22], f2 = [arm[0] - 2, arm[1] + 28];
-            g.beginPath();
-            g.moveTo(root[0], root[1]);
-            g.lineTo(arm[0], arm[1]);
-            g.lineTo(tip[0], tip[1]);
-            g.quadraticCurveTo(tip[0] + 2, tip[1] + 12, f1[0], f1[1]);
-            g.quadraticCurveTo(f1[0] + 4, f1[1] - 2, f2[0], f2[1]);
-            g.quadraticCurveTo(f2[0] + 6, f2[1] - 8, root[0] + 2, root[1] + 14);
-            g.closePath();
-            ink(g, rgba(far ? shade(C.dark, -0.2) : C.dark, 0.88), 0.8, 0.8);
-            g.strokeStyle = rgba(INK, 0.6); g.lineWidth = 0.6;
-            g.beginPath(); g.moveTo(arm[0], arm[1]); g.lineTo(f1[0], f1[1]); g.moveTo(arm[0], arm[1]); g.lineTo(f2[0], f2[1]); g.stroke();
+        if (A.hit) g.rotate(-0.06);
+        // dải lụa (thiên y) bay sau vai
+        strand(g, -7, -64, 30, 9, -2.3, 0.3, A.p, 1, 1.9, rgba(scarf, 0.85), { curl: 1.5, lw: 0.5, seed: 1 });
+        strand(g, -5, -62, 22, 8, -2.0, 0.3, A.p + 0.3, 0.8, 1.5, rgba(shade(scarf, 0.2), 0.75), { curl: 1.2, lw: 0.4, seed: 2 });
+        // tay xa
+        const swing = A.moving ? 0.35 * Math.sin(A.p * TAU) : 0;
+        const fa = arm2(g, -6, -60, 0.25 + swing, 0.5 + swing, 13, 13, 4.4, skinD);
+        g.beginPath(); g.ellipse(fa.h[0], fa.h[1], 3, 2.6, 0, 0, TAU); ink(g, skinD, 0.7, 0.8);
+        // chân
+        const L1 = walkLeg(A, 0.5), L0 = walkLeg(A, 0);
+        const kick = A.k > 0 ? 0.35 * A.k : 0;
+        const legOne = (L, far, x) => {
+            const c = far ? skinD : skin;
+            const r = leg2(g, x, -34, L.a + (far ? -kick : kick), L.b, 14, 15, 5.2, c);
+            g.strokeStyle = GOLD; g.lineWidth = 1.4;
+            g.beginPath(); g.moveTo(r.f[0] - 2.4, r.f[1] - 3); g.lineTo(r.f[0] + 2.4, r.f[1] - 3.4); g.stroke();
+            g.beginPath(); g.moveTo(r.f[0] - 2.4, r.f[1] - 2); g.quadraticCurveTo(r.f[0] + 2, r.f[1] - 3.6, r.f[0] + 6, r.f[1]); g.lineTo(r.f[0] - 2.6, r.f[1] + 0.6); g.closePath();
+            ink(g, c, 0.8, 0.85);
+            for (let i = 0; i < 3; i++) line(g, [r.f[0] + 3 + i * 1.2, r.f[1] - 0.6, r.f[0] + 4.4 + i * 1.2, r.f[1] + 0.8], '#e8e0cc', 0.6);
         };
-        wing(-2, true);
-        wing(2, false);
-        const legDraw = (o, far) => {
-            const a = A.moving ? 0.42 * Math.sin((A.p + o) * TAU) : (A.k > 0 ? (o ? -0.35 : 0.35) * A.k : 0);
-            const b = A.moving ? 0.7 * Math.max(0, Math.cos((A.p + o) * TAU)) : 0.2;
-            const c = far ? shade(C.mid, -0.3) : C.mid;
-            const h = [o ? -2 : 2, -34];
-            const k = [h[0] + dir(a + 0.3, 14)[0], h[1] + dir(a + 0.3, 14)[1]];
-            const an = [k[0] + dir(a - 0.6 - b, 12)[0], k[1] + dir(a - 0.6 - b, 12)[1]];
-            const toe = [an[0] + dir(a + 0.5, 9)[0], an[1] + dir(a + 0.5, 9)[1]];
-            limb(g, h[0], h[1], k[0], k[1], 5, 3.6); ink(g, c, 0.9, 0.85);
-            limb(g, k[0], k[1], an[0], an[1], 3.4, 2.4); ink(g, c, 0.9, 0.85);
-            limb(g, an[0], an[1], toe[0], toe[1], 2.4, 1.6); ink(g, shade(c, -0.2), 0.8, 0.85);
-        };
-        const armDraw = (far) => {
-            const swing = A.moving ? 0.35 * Math.sin((A.p + (far ? 0 : 0.5)) * TAU) : 0;
-            let u = 0.25 + swing, f = 0.5 + swing;
-            if (!far && A.k !== 0) { u = A.k < 0 ? lerp(0.25, 3.2, -A.k / 0.6) : lerp(3.2, 0.9, A.k); f = u - 0.3; }
-            if (A.hit) { u = -0.5; f = -0.2; }
-            const s = [far ? -6 : 8, -62];
-            const e = [s[0] + dir(u, 14)[0], s[1] + dir(u, 14)[1]];
-            const w = [e[0] + dir(f, 14)[0], e[1] + dir(f, 14)[1]];
-            const c = far ? shade(C.mid, -0.3) : C.mid;
-            limb(g, s[0], s[1], e[0], e[1], 4.6, 3.6); ink(g, c, 0.9, 0.85);
-            limb(g, e[0], e[1], w[0], w[1], 3.6, 2.8); ink(g, c, 0.9, 0.85);
-            for (let i = -1; i <= 1; i++) {
-                const a = f + i * 0.3;
-                const t = [w[0] + dir(a, 6)[0], w[1] + dir(a, 6)[1]];
-                limb(g, w[0], w[1], t[0], t[1], 1, 0.3); ink(g, shade(C.light, 0.4), 0.4, 0.7);
-            }
-            if (!far && A.k > 0.1 && A.k < 0.95) {
-                g.save(); g.globalCompositeOperation = 'lighter';
-                g.beginPath(); g.arc(s[0], s[1], 30, -Math.PI / 2 - 0.6, -Math.PI / 2 + 2.4 * A.k); g.strokeStyle = rgba(C.acc, 0.55 * (1 - A.k * 0.6)); g.lineWidth = 4; g.stroke();
-                g.restore();
-            }
-        };
-        armDraw(true);
-        legDraw(0.5, true);
-        legDraw(0, false);
+        legOne(L1, true, -3);
+        legOne(L0, false, 3);
+        // thân trần: ngực, bụng, sườn
         g.beginPath();
-        g.moveTo(-8, -34); g.quadraticCurveTo(-14, -48, -10, -64); g.quadraticCurveTo(0, -70, 12, -66);
-        g.quadraticCurveTo(16, -56, 10, -44); g.quadraticCurveTo(8, -36, 6, -33); g.closePath();
-        ink(g, wash(g, C.mid, -70, -33, 0.18, -0.35), 1, 0.9);
-        g.strokeStyle = rgba(INK, 0.4); g.lineWidth = 0.7;
-        g.beginPath(); g.moveTo(2, -60); g.quadraticCurveTo(6, -54, 4, -48); g.moveTo(-4, -50); g.quadraticCurveTo(0, -46, 4, -44); g.stroke();
-        if (B.elite >= 1) { g.strokeStyle = rgba(C.acc, 0.7); g.lineWidth = 0.9; g.beginPath(); g.moveTo(-6, -58); g.lineTo(-2, -52); g.lineTo(-6, -46); g.stroke(); }
+        g.moveTo(-9, -36); g.quadraticCurveTo(-13, -50, -11, -63); g.quadraticCurveTo(-2, -70, 11, -66);
+        g.quadraticCurveTo(16, -56, 11, -44); g.quadraticCurveTo(9, -38, 7, -35); g.closePath();
+        ink(g, wash(g, skin, -70, -34, 0.2, -0.35), 1, 0.9);
+        g.strokeStyle = rgba(INK, 0.5); g.lineWidth = 0.7;
+        g.beginPath();
+        g.moveTo(-2, -60); g.quadraticCurveTo(5, -56, 11, -58);
+        g.moveTo(3, -55); g.quadraticCurveTo(8, -53, 11, -54);
+        g.moveTo(4, -50); g.lineTo(9, -50); g.moveTo(4, -46); g.lineTo(9, -46.4); g.moveTo(6.5, -53); g.lineTo(6.5, -42);
+        g.moveTo(-6, -52); g.quadraticCurveTo(-3, -50, -4, -46);
+        g.stroke();
+        // chuỗi sọ nhỏ
+        for (let i = 0; i < 6; i++) {
+            const t = i / 5, x = lerp(-6, 10, t), y = -64 + Math.sin(t * Math.PI) * 6;
+            g.beginPath(); g.arc(x, y, 1.5, 0, TAU); ink(g, '#ece4d0', 0.5, 0.7);
+            g.fillStyle = INK; g.fillRect(x - 0.7, y - 0.2, 0.5, 0.5); g.fillRect(x + 0.2, y - 0.2, 0.5, 0.5);
+        }
+        // váy da hổ, đai vàng
+        const hem = A.moving ? A.s * 1.5 : 0;
+        g.beginPath();
+        g.moveTo(-11, -40); g.lineTo(10, -42);
+        g.lineTo(13 + hem, -27); g.lineTo(9 + hem, -29); g.lineTo(6 + hem, -24); g.lineTo(2, -28); g.lineTo(-2, -23);
+        g.lineTo(-5, -28); g.lineTo(-9 - hem, -24); g.lineTo(-12 - hem, -29); g.closePath();
+        ink(g, wash(g, '#d88a2e', -42, -23, 0.25, -0.25), 0.9, 0.85);
+        for (let i = 0; i < 5; i++) { const x = -8 + i * 4.4; brush(g, x, -40, x - 1.4, -34, x + 0.4, -28, 0.9, rgba(INK, 0.85)); }
+        g.beginPath(); g.moveTo(-11.5, -42); g.lineTo(10.5, -44); g.lineTo(10.5, -40.6); g.lineTo(-11.5, -38.6); g.closePath(); ink(g, GOLD, 0.6, 0.8);
+        g.beginPath(); g.arc(0, -41.4, 2.4, 0, TAU); ink(g, shade(GOLD, -0.2), 0.6, 0.8);
+        if (B.elite >= 1) { g.save(); g.globalCompositeOperation = 'lighter'; softGlow(g, 0, -41.4, 5, C.acc, 0.5); g.restore(); }
+        // đầu: tóc lửa, sừng, mắt lồi, nanh
         g.save();
         g.translate(6, -68);
         g.rotate(A.hit ? -0.3 : A.k > 0 ? 0.15 * A.k : A.bob * 0.04);
-        g.beginPath(); g.moveTo(-2, -4); g.quadraticCurveTo(-8, -14, -14, -12); g.quadraticCurveTo(-8, -10, -5, -2); g.closePath();
-        ink(g, wash(g, C.light, -14, -2, 0.4, -0.2), 0.7, 0.85);
-        g.beginPath(); g.moveTo(3, -5); g.quadraticCurveTo(2, -15, -4, -17); g.quadraticCurveTo(0, -12, 0, -4); g.closePath();
-        ink(g, wash(g, C.light, -17, -4, 0.4, -0.2), 0.7, 0.85);
-        g.beginPath(); g.moveTo(-5, -1); g.quadraticCurveTo(-5, -8, 2, -8); g.quadraticCurveTo(9, -7, 9, -1); g.lineTo(10, 3); g.quadraticCurveTo(5, 7, -1, 5); g.quadraticCurveTo(-5, 3, -5, -1); g.closePath();
-        ink(g, wash(g, C.mid, -8, 6, 0.15, -0.2), 0.9, 0.9);
-        const jaw = A.k > 0.2 ? 2.5 * A.k : 0.3;
-        g.beginPath(); g.moveTo(2, 3); g.lineTo(9.6, 2.6 + jaw); g.lineTo(5, 3.4 + jaw); g.closePath(); g.fillStyle = '#5a0e0e'; g.fill();
-        g.fillStyle = '#efe8da'; g.beginPath(); g.moveTo(6, 2.4); g.lineTo(6.8, 4.4); g.lineTo(7.4, 2.4); g.fill();
-        eyeGlow(g, 4.6, -2.6, C, B);
-        g.restore();
-        legDraw(0.5, false);
-        armDraw(false);
-        g.restore();
-        return { eye: [10, -70] };
-    }
-
-    /* ---------- hình thể theo tên: hồ, lang, hổ, ngưu, thú lớn, xà, long, điểu, quy, viên ---------- */
-    const SHAPES = [
-        [/cửu vĩ|hồ ly|hồ yêu|hồ tiên|hồ vương|hồ tộc|(^|\s)hồ(\s|$)/, 'fox'],
-        [/(^|\s)(lang|sói)(\s|$)/, 'wolf'],
-        [/(^|\s)(hổ|cọp|bạch ngạch|bạch hổ)(\s|$)/, 'tiger'],
-        [/(^|\s)(xà|mãng|rắn)(\s|$)/, 'serpent'],
-        [/(^|\s)(long|giao|rồng)(\s|$)/, 'dragon'],
-        [/(^|\s)(bằng|điểu|phượng|phụng|hạc|ưng|ưng|loan|cầm|quạ|kim sí)(\s|$)/, 'bird'],
-        [/(^|\s)(quy|rùa|huyền vũ)(\s|$)/, 'turtle'],
-        [/(^|\s)(viên|hầu|khỉ|vượn)(\s|$)/, 'ape'],
-        [/(^|\s)(ngưu|trâu|bò)(\s|$)/, 'bull']
-    ];
-    const TAIL_WORDS = { 'nhất': 1, 'nhị': 2, 'song': 2, 'tam': 3, 'tứ': 4, 'ngũ': 5, 'lục': 6, 'thất': 7, 'bát': 8, 'cửu': 9 };
-    const BEAST_KINDS = { beast: 1, spirit: 1, dragon: 1, demon: 1 };
-
-    function variantOf(name, kind, boss) {
-        const n = String(name || '').toLowerCase();
-        let shape = null;
-        if (BEAST_KINDS[kind] || !kind) for (const [re, s] of SHAPES) if (re.test(n)) { shape = s; break; }
-        if (!shape) shape = kind === 'beast' ? 'generic' : kind === 'dragon' ? 'dragon' : kind || 'generic';
-        let tails = 0;
-        if (shape === 'fox') {
-            const m = n.match(/(nhất|nhị|song|tam|tứ|ngũ|lục|thất|bát|cửu)\s*vĩ/);
-            tails = m ? TAIL_WORDS[m[1]] : boss ? 5 : 1;
+        const hairC = shade(C.dark, -0.4);
+        for (let i = 0; i < 7; i++) {
+            const a = -1.9 + i * 0.32 + Math.sin(A.p * TAU + i) * 0.08;
+            flame(g, -2 + Math.cos(i) * 1.2, -4, 13 + (i % 3) * 3, 2.8, a, wash(g, hairC, -20, -2, 0.1, -0.1), 0.5);
         }
-        return { shape, tails };
+        for (let i = 0; i < 4; i++) flame(g, -3 + i * 0.6, -6, 8 + i, 1.4, -1.6 + i * 0.4, rgba(C.acc, 0.55), 0);
+        g.beginPath(); g.moveTo(-2, -6); g.quadraticCurveTo(-6, -14, -2, -18); g.quadraticCurveTo(-2, -12, 1, -7); g.closePath();
+        ink(g, wash(g, '#efe6cc', -18, -6, 0.3, -0.25), 0.6, 0.85);
+        g.beginPath(); g.moveTo(4, -7); g.quadraticCurveTo(5, -15, 10, -17); g.quadraticCurveTo(7, -12, 7, -6); g.closePath();
+        ink(g, wash(g, '#efe6cc', -17, -6, 0.3, -0.25), 0.6, 0.85);
+        g.beginPath();
+        g.moveTo(-5, -1); g.quadraticCurveTo(-5, -8, 2, -8); g.quadraticCurveTo(9, -8, 10, -2); g.lineTo(12, 1);
+        g.quadraticCurveTo(10, 3, 10, 4); g.quadraticCurveTo(6, 8, -1, 6); g.quadraticCurveTo(-5, 3, -5, -1); g.closePath();
+        ink(g, wash(g, skin, -8, 6, 0.18, -0.2), 0.9, 0.9);
+        g.beginPath(); g.moveTo(-4, -2); g.lineTo(-8, -6); g.lineTo(-3, -4.6); g.closePath(); ink(g, skin, 0.6, 0.8);
+        line(g, [2, -5.4, 8.4, -4.2], INK, 1.3);
+        const jaw = A.k > 0.2 ? 2.5 * A.k : 0.4;
+        g.beginPath(); g.moveTo(3, 3); g.lineTo(10.4, 2.4 + jaw); g.lineTo(5, 3.6 + jaw); g.closePath(); g.fillStyle = '#5a0e0e'; g.fill();
+        g.fillStyle = '#f2ead8';
+        g.beginPath(); g.moveTo(6, 2.4); g.lineTo(6.6, -0.4); g.lineTo(7.4, 2.4); g.fill();
+        g.beginPath(); g.moveTo(8.4, 2.6 + jaw); g.lineTo(9, 5.6 + jaw); g.lineTo(9.8, 2.4 + jaw); g.fill();
+        g.beginPath(); g.ellipse(5.2, -2.6, 2.2, 1.7, 0, 0, TAU); g.fillStyle = '#f2e8c8'; g.fill();
+        eyeGlow(g, 5.8, -2.6, C, B);
+        g.restore();
+        // tay gần cầm đao cong
+        let u = 0.25 - swing, f = 0.6 - swing;
+        if (A.k !== 0) { u = A.k < 0 ? lerp(0.25, 3.2, -A.k / 0.6) : lerp(3.2, 0.9, A.k); f = u - 0.2; }
+        if (A.hit) { u = -0.5; f = -0.2; }
+        const na = arm2(g, 8, -62, u, f, 13, 13, 4.8, skin);
+        g.strokeStyle = GOLD; g.lineWidth = 1.6;
+        g.beginPath(); g.arc(na.e[0], na.e[1], 2.6, 0, TAU); g.stroke();
+        const bx = Math.sin(f), by = Math.cos(f);
+        g.beginPath();
+        g.moveTo(na.h[0] + bx * 3, na.h[1] + by * 3);
+        g.quadraticCurveTo(na.h[0] + bx * 14 + by * 4, na.h[1] + by * 14 - bx * 4, na.h[0] + bx * 24 - by * 1, na.h[1] + by * 24 + bx * 1);
+        g.quadraticCurveTo(na.h[0] + bx * 14 - by * 1, na.h[1] + by * 14 + bx * 1, na.h[0] + bx * 3 - by * 1.6, na.h[1] + by * 3 + bx * 1.6);
+        g.closePath();
+        ink(g, wash(g, '#c8ccd0', na.h[1] - 10, na.h[1] + 10, 0.35, -0.25), 0.7, 0.85);
+        g.beginPath(); g.moveTo(na.h[0] - bx * 3, na.h[1] - by * 3); g.lineTo(na.h[0] + bx * 3, na.h[1] + by * 3); g.strokeStyle = '#3a2418'; g.lineWidth = 2; g.stroke();
+        g.beginPath(); g.ellipse(na.h[0], na.h[1], 3, 2.6, 0, 0, TAU); ink(g, skin, 0.7, 0.8);
+        slashArc(g, 8, -62, 30, A, C.acc);
+        g.restore();
+        return { eye: [12, -71] };
     }
 
+    /* ---------- Ngưu Đầu quỷ sai: đầu trâu, áo đen thắt đai đỏ, đinh ba ---------- */
+    function oxhead(g, C, A, B) {
+        const bob = A.moving ? -Math.abs(A.c) * 1.4 : A.bob * 0.6;
+        const robe = '#1e1c22', robeL = '#3a3644', sash = '#a8281e';
+        const head = C.mid, headD = C.dark;
+        g.save();
+        g.translate(A.k > 0 ? A.k * 6 : A.k * 2 - A.hit * 2, bob);
+        if (A.hit) g.rotate(-0.06);
+        const L1 = walkLeg(A, 0.5), L0 = walkLeg(A, 0);
+        for (const [L, x, far] of [[L1, -3, true], [L0, 3, false]]) {
+            const r = leg2(g, x, -34, L.a, L.b, 15, 16, 4.6, far ? '#121016' : '#24222a');
+            boot(g, r.f, 1, '#0c0b0e', '#d8d0bc');
+        }
+        // tư thế đinh ba
+        let th = 0.2 + (A.moving ? A.s * 0.06 : 0), hx = 15, hy = -46 + (A.moving ? A.s : 0);
+        if (A.k < 0) { const t = -A.k / 0.6; th = lerp(0.2, -0.45, t); hx = lerp(15, 7, t); hy = lerp(-46, -54, t); }
+        else if (A.k > 0) { const t = Math.min(1, A.k * 1.3); th = lerp(-0.45, 1.5, t); hx = 15 + 13 * A.k; hy = -46 + 3 * A.k; }
+        if (A.hit) { th = -0.2; hx = 10; hy = -50; }
+        const ux = Math.sin(th), uy = -Math.cos(th);
+        // tay xa nắm cán
+        const h2 = [hx - ux * 13, hy - uy * 13];
+        limb(g, -6, -60, (h2[0] - 6) / 2, (h2[1] - 60) / 2 + 4, 4.6, 3.8); ink(g, shade(robe, -0.1), 0.8, 0.8);
+        limb(g, (h2[0] - 6) / 2, (h2[1] - 60) / 2 + 4, h2[0], h2[1], 3.8, 3); ink(g, shade(robe, -0.1), 0.8, 0.8);
+        // áo bào
+        const sway = A.moving ? A.s * 2 : Math.sin(A.p * TAU) * 0.6;
+        g.beginPath();
+        g.moveTo(-9, -63); g.quadraticCurveTo(-12, -42, -15 - sway, -15);
+        g.quadraticCurveTo(-8, -13, -2, -16 + sway * 0.3); g.quadraticCurveTo(5, -13, 13 - sway * 0.5, -15);
+        g.quadraticCurveTo(12, -42, 10, -63); g.closePath();
+        ink(g, wash(g, robe, -63, -14, 0.25, -0.2), 1.1, 0.9);
+        g.strokeStyle = rgba(robeL, 0.8); g.lineWidth = 0.7;
+        g.beginPath(); g.moveTo(-4, -40); g.quadraticCurveTo(-7, -28, -9 - sway, -17); g.moveTo(5, -40); g.quadraticCurveTo(7, -28, 8 - sway * 0.5, -16); g.stroke();
+        g.beginPath(); g.moveTo(-6, -63); g.lineTo(4, -48); g.lineTo(9, -62); g.strokeStyle = '#e8e0cc'; g.lineWidth = 1.4; g.stroke();
+        g.beginPath(); g.moveTo(-12, -42); g.lineTo(12, -43); g.lineTo(12, -38); g.lineTo(-12.5, -37); g.closePath(); ink(g, sash, 0.6, 0.8);
+        strand(g, -2, -38, 14, 5, -0.1, 0.4, A.p, 1.6, 1, sash, { lw: 0.4 });
+        strand(g, 1, -38, 12, 5, 0.15, 0.4, A.p + 0.3, 1.4, 1, shade(sash, -0.2), { lw: 0.4 });
+        g.beginPath(); g.rect(-4, -36, 6, 8); ink(g, '#c8b48a', 0.5, 0.7);
+        line(g, [-1, -35, -1, -29], '#3a2418', 0.7);
+        // đầu trâu
+        g.save();
+        g.translate(1, -66);
+        g.rotate(A.hit ? -0.25 : A.k > 0 ? 0.12 * A.k : A.bob * 0.03);
+        const horn = far => {
+            const s = far ? -1 : 1;
+            g.beginPath();
+            g.moveTo(-1 + s * 1, -10); g.bezierCurveTo(-10 - s * 2, -12, -14, -20, -8 + s * 2, -26);
+            g.bezierCurveTo(-10, -20, -6, -15, 3 + s, -12); g.closePath();
+            ink(g, wash(g, far ? '#b8ac94' : '#ece2c8', -26, -10, 0.3, -0.3), 0.7, 0.85);
+            g.strokeStyle = rgba(INK, 0.35); g.lineWidth = 0.4;
+            for (let i = 0; i < 3; i++) { g.beginPath(); g.moveTo(-3 - i * 2.4, -11.4 - i * 1.2); g.lineTo(-1 - i * 2.4, -13.6 - i * 1.8); g.stroke(); }
+        };
+        horn(true);
+        g.beginPath(); g.ellipse(-6, -6, 3.6, 1.6, -0.6, 0, TAU); ink(g, headD, 0.6, 0.8);
+        g.beginPath();
+        g.moveTo(-6, 2); g.bezierCurveTo(-8, -10, 2, -14, 8, -9);
+        g.quadraticCurveTo(14, -6, 16, 0); g.quadraticCurveTo(17.5, 6, 13, 8);
+        g.quadraticCurveTo(6, 10, 2, 7); g.quadraticCurveTo(-4, 7, -6, 2); g.closePath();
+        ink(g, wash(g, head, -12, 9, 0.2, -0.25), 1, 0.9);
+        g.beginPath(); g.moveTo(8, 1); g.quadraticCurveTo(14, -1, 17, 2); g.quadraticCurveTo(17, 7, 12, 8.6); g.quadraticCurveTo(8, 8, 8, 1); g.closePath();
+        ink(g, shade(C.light, -0.05), 0.7, 0.8);
+        g.beginPath(); g.ellipse(14.6, 3.4, 1, 0.7, 0.4, 0, TAU); g.fillStyle = INK; g.fill();
+        g.beginPath(); g.arc(15.4, 6, 1.9, -0.5, Math.PI + 0.4); g.strokeStyle = '#e0b440'; g.lineWidth = 0.9; g.stroke();
+        g.strokeStyle = rgba(INK, 0.45); g.lineWidth = 0.6;
+        g.beginPath(); g.moveTo(2, -10); g.quadraticCurveTo(4, -6, 3, -2); g.moveTo(-3, -6); g.quadraticCurveTo(-1, -3, -3, 0); g.stroke();
+        line(g, [3.4, -5.6, 9.6, -4.2], INK, 1.3);
+        if (A.k > 0.3) { g.beginPath(); g.moveTo(9, 8); g.lineTo(15, 8.6); g.lineTo(11, 10.6); g.closePath(); g.fillStyle = '#5a0e0e'; g.fill(); }
+        eyeGlow(g, 7, -2.6, C, B, '#ff4a2a');
+        horn(false);
+        g.restore();
+        // đinh ba
+        const p0 = [hx - ux * 30, hy - uy * 30], p1 = [hx + ux * 34, hy + uy * 34];
+        line(g, [p0[0], p0[1], p1[0], p1[1]], INK, 2.8);
+        line(g, [p0[0], p0[1], p1[0], p1[1]], '#5a3a20', 1.6);
+        const px = -uy, py = ux;
+        const steel = '#a8aeb4';
+        g.strokeStyle = INK; g.lineWidth = 2.6;
+        const prongs = () => {
+            g.beginPath();
+            g.moveTo(p1[0] - px * 5, p1[1] - py * 5); g.lineTo(p1[0] + px * 5, p1[1] + py * 5);
+            g.moveTo(p1[0], p1[1]); g.lineTo(p1[0] + ux * 13, p1[1] + uy * 13);
+            for (const s of [-1, 1]) { g.moveTo(p1[0] + px * 5 * s, p1[1] + py * 5 * s); g.quadraticCurveTo(p1[0] + px * 6 * s + ux * 5, p1[1] + py * 6 * s + uy * 5, p1[0] + px * 4 * s + ux * 10, p1[1] + py * 4 * s + uy * 10); }
+            g.stroke();
+        };
+        prongs();
+        g.strokeStyle = steel; g.lineWidth = 1.3; prongs();
+        g.beginPath(); g.arc(p1[0] - ux * 2, p1[1] - uy * 2, 1.8, 0, TAU); ink(g, sash, 0.4, 0.7);
+        // tay gần
+        const s0 = [8, -61];
+        const el = [(s0[0] + hx) / 2 - 1, (s0[1] + hy) / 2 + 5];
+        limb(g, s0[0], s0[1], el[0], el[1], 5, 4.4); ink(g, robe, 0.9, 0.85);
+        limb(g, el[0], el[1], hx, hy, 4.4, 4.6); ink(g, robe, 0.9, 0.85);
+        g.beginPath(); g.ellipse(hx, hy, 2.6, 2.4, 0, 0, TAU); ink(g, head, 0.6, 0.8);
+        if (A.k > 0.2 && A.k < 0.95) { g.save(); g.globalCompositeOperation = 'lighter'; line(g, [p1[0] + ux * 6, p1[1] + uy * 6, p1[0] - ux * 26, p1[1] - uy * 26], rgba(C.acc, 0.5 * (1 - A.k * 0.5)), 3); g.restore(); }
+        g.restore();
+        return { eye: [8, -69] };
+    }
+
+    /* ---------- Thi Khôi: cương thi quan phục nhà Thanh, bùa vàng, tay duỗi, nhảy chụm chân ---------- */
+    function jiangshi(g, C, A, B) {
+        const hop = A.moving ? -Math.abs(Math.sin(A.p * TAU)) * 7 : A.bob * 0.4;
+        const land = A.moving ? Math.max(0, 1 - Math.abs(Math.sin(A.p * TAU)) * 4) : 0;
+        const robe = C.mid, robeD = C.dark, skin = '#b8c8b4';
+        g.save();
+        g.translate(A.k > 0 ? A.k * 9 : A.k * 2 - A.hit * 2, hop);
+        g.translate(0, -40); g.rotate(A.hit ? -0.14 : A.k > 0 ? 0.08 * A.k : 0); g.translate(0, 40);
+        // tay xa duỗi thẳng
+        const raise = A.k < 0 ? -A.k / 0.6 * 0.5 : A.k > 0 ? lerp(0.5, -0.35, Math.min(1, A.k * 1.3)) : 0;
+        const arm = (far) => {
+            const sy = far ? -61 : -59, sx = far ? -1 : 3;
+            const a = Math.PI / 2 + 0.06 + raise + (far ? 0.08 : 0) + (A.moving ? Math.sin(A.p * TAU * 2) * 0.03 : Math.sin(A.p * TAU) * 0.02);
+            const ex = sx + Math.sin(a) * 22, ey = sy + Math.cos(a) * 22;
+            const nx = -Math.cos(a), ny = Math.sin(a);
+            const c = far ? shade(robe, -0.3) : robe;
+            g.beginPath();
+            g.moveTo(sx - nx * 4.4, sy - ny * 4.4);
+            g.lineTo(ex - nx * 3.6, ey - ny * 3.6);
+            g.lineTo(ex + nx * 4.4, ey + ny * 4.4);
+            g.quadraticCurveTo(sx + Math.sin(a) * 10 + nx * 7, sy + Math.cos(a) * 10 + ny * 7, sx + nx * 4.4, sy + ny * 4.4);
+            g.closePath();
+            ink(g, wash(g, c, sy - 6, sy + 8, 0.2, -0.2), 0.9, 0.85);
+            g.beginPath();
+            g.moveTo(ex - nx * 3.8, ey - ny * 3.8); g.lineTo(ex + Math.sin(a) * 3 - nx * 3.4, ey + Math.cos(a) * 3 - ny * 3.4);
+            g.lineTo(ex + Math.sin(a) * 3 + nx * 4.6, ey + Math.cos(a) * 3 + ny * 4.6); g.lineTo(ex + nx * 4.6, ey + ny * 4.6); g.closePath();
+            ink(g, far ? '#c8c0b0' : '#ece6d8', 0.6, 0.8);
+            const hx = ex + Math.sin(a) * 5, hy = ey + Math.cos(a) * 5;
+            g.beginPath(); g.ellipse(hx, hy, 2.8, 2, -a + Math.PI / 2, 0, TAU); ink(g, far ? shade(skin, -0.25) : skin, 0.6, 0.8);
+            g.strokeStyle = rgba(INK, 0.85); g.lineWidth = 0.6;
+            for (let i = -1; i <= 1; i++) { g.beginPath(); g.moveTo(hx + Math.sin(a) * 2, hy + Math.cos(a) * 2 + i * 1.1); g.lineTo(hx + Math.sin(a) * 6.4, hy + Math.cos(a) * 6.4 + i * 1.3 + 0.6); g.stroke(); }
+        };
+        arm(true);
+        // chân chụm, giày đế trắng
+        for (const [x, far] of [[-2, true], [2, false]]) {
+            const b = land * 0.4;
+            const r = leg2(g, x, -30, 0.02 + (A.k > 0 ? 0.2 * A.k : 0), b, 13, 15, 4, far ? '#101218' : '#1a1e2a');
+            boot(g, r.f, 1, '#0c0d12', '#f0ece0');
+        }
+        // áo bào dài, viền gấu, bổ tử
+        const flap = A.moving ? Math.sin(A.p * TAU * 2) * 1.6 : 0;
+        g.beginPath();
+        g.moveTo(-8, -63); g.quadraticCurveTo(-11, -40, -12 + flap, -12);
+        g.lineTo(11 - flap, -12); g.quadraticCurveTo(10, -40, 9, -63); g.closePath();
+        ink(g, wash(g, robe, -63, -12, 0.22, -0.25), 1.1, 0.9);
+        g.beginPath(); g.moveTo(-12 + flap, -12); g.lineTo(11 - flap, -12); g.lineTo(11 - flap * 0.8, -15); g.lineTo(-11.6 + flap * 0.8, -15); g.closePath();
+        ink(g, '#8a6a3a', 0.5, 0.7);
+        for (let i = 0; i < 6; i++) { const x = -10 + i * 3.8; line(g, [x, -14.8, x + 1.6, -12.2], rgba('#e8c060', 0.8), 0.5); }
+        line(g, [0, -40, -0.6 + flap * 0.5, -15], rgba(INK, 0.5), 0.6);
+        g.beginPath(); g.rect(-5, -55, 10, 10); ink(g, '#9a2a22', 0.6, 0.8);
+        g.strokeStyle = '#e8c050'; g.lineWidth = 0.7;
+        g.beginPath(); g.moveTo(-3, -47); g.quadraticCurveTo(0, -54, 3, -52); g.moveTo(-1, -52); g.lineTo(2, -48); g.moveTo(-3.6, -46.6); g.lineTo(3.6, -46.6); g.stroke();
+        g.beginPath(); g.moveTo(-8, -63); g.quadraticCurveTo(0, -58, 9, -63); g.lineTo(9, -61); g.quadraticCurveTo(0, -55, -8, -61); g.closePath(); ink(g, robeD, 0.6, 0.8);
+        // chuỗi triều châu
+        g.strokeStyle = '#c86a3a'; g.lineWidth = 1;
+        g.beginPath(); g.moveTo(-6, -61); g.quadraticCurveTo(0, -36, 6, -61); g.setLineDash([0.8, 1.4]); g.stroke(); g.setLineDash([]);
+        // đầu: mặt xanh tái, mũ quan, bím tóc, bùa vàng
+        g.save();
+        g.translate(1, -66);
+        g.rotate(A.hit ? -0.2 : 0);
+        strand(g, -4, -4, 18, 6, -0.25, 0.3, A.p, 1.4, 0.6, '#141214', { lw: 0.3 });
+        g.beginPath(); g.ellipse(1, -2, 6, 7, 0, 0, TAU); ink(g, wash(g, skin, -9, 5, 0.15, -0.25), 0.9, 0.9);
+        g.beginPath(); g.ellipse(-4.4, -2, 1.4, 2.2, 0, 0, TAU); ink(g, shade(skin, -0.15), 0.5, 0.7);
+        g.fillStyle = rgba('#5a6a5a', 0.45); g.beginPath(); g.ellipse(3.4, 1.8, 2.2, 1.6, 0, 0, TAU); g.fill();
+        line(g, [2, -3.4, 6, -3.6], INK, 0.9);
+        line(g, [3, 3.6, 6.2, 3.2], '#4a1a1a', 0.8);
+        g.fillStyle = '#f4f0e4'; g.beginPath(); g.moveTo(4.6, 3.4); g.lineTo(5, 5.4); g.lineTo(5.6, 3.3); g.fill();
+        g.beginPath(); g.ellipse(1, -7.6, 9.4, 2.4, 0, 0, TAU); ink(g, '#1c1a20', 0.8, 0.85);
+        g.beginPath(); g.moveTo(-5.6, -8); g.quadraticCurveTo(-5, -15, 1, -15.4); g.quadraticCurveTo(7, -15, 7.6, -8); g.closePath();
+        ink(g, wash(g, '#2a2630', -16, -8, 0.25, -0.2), 0.8, 0.85);
+        g.strokeStyle = rgba('#a83a2a', 0.8); g.lineWidth = 0.6;
+        for (let i = 0; i < 5; i++) { g.beginPath(); g.moveTo(1, -15); g.lineTo(-4 + i * 2.4, -9); g.stroke(); }
+        g.beginPath(); g.arc(1, -16.6, 1.8, 0, TAU); ink(g, '#c03028', 0.5, 0.7);
+        strand(g, -1, -15, 13, 5, -1.9, 0.25, A.p, 1, 2, wash(g, '#3a7a5a', -18, -10, 0.3, -0.2), { lw: 0.4, curl: 0.5 });
+        const sw = Math.sin(A.p * TAU * (A.moving ? 2 : 1)) * 0.18 + (A.moving ? -0.25 : 0) + (A.k > 0 ? -0.5 * A.k : 0);
+        g.save();
+        g.translate(5.6, -6.8);
+        g.rotate(sw);
+        g.beginPath(); g.rect(-2.2, 0, 4.4, 14); ink(g, wash(g, '#f2d458', 0, 14, 0.25, -0.15), 0.5, 0.75);
+        g.strokeStyle = '#b8201a'; g.lineWidth = 0.6;
+        g.beginPath(); g.moveTo(0, 1.4); g.lineTo(0, 12.4); g.moveTo(-1.4, 3); g.lineTo(1.4, 3); g.moveTo(-1.4, 6); g.quadraticCurveTo(0, 5, 1.4, 6.6); g.moveTo(-1.2, 9); g.lineTo(1.2, 10.4); g.moveTo(1.2, 9); g.lineTo(-1.2, 10.4); g.stroke();
+        g.restore();
+        eyeGlow(g, 4.6, -2, C, B, '#e8f0a0');
+        g.restore();
+        arm(false);
+        g.restore();
+        return { eye: [6, -68] };
+    }
+
+    /* ---------- Hoàng Cân Lực Sĩ: khăn vàng, cởi trần cuồn cuộn, quần vải, chùy gai ---------- */
+    function turban(g, C, A, B) {
+        const bob = A.moving ? -Math.abs(A.c) * 1.8 : A.bob * 0.6;
+        const skin = C.mid, skinD = shade(C.mid, -0.25), cloth = '#4a3a2a', yel = '#f0c830';
+        g.save();
+        g.translate(A.k > 0 ? A.k * 6 : A.k * 2 - A.hit * 2, bob);
+        if (A.hit) g.rotate(-0.06);
+        const swing = A.moving ? 0.35 * Math.sin(A.p * TAU) : 0;
+        const fa = arm2(g, -9, -62, 0.3 + swing, 0.55 + swing, 13, 13, 5.4, skinD);
+        g.beginPath(); g.arc(fa.h[0], fa.h[1], 3.2, 0, TAU); ink(g, skinD, 0.7, 0.8);
+        const L1 = walkLeg(A, 0.5), L0 = walkLeg(A, 0);
+        for (const [L, x, far] of [[L1, -4, true], [L0, 4, false]]) {
+            const c = far ? shade(cloth, -0.25) : cloth;
+            const r = leg2(g, x, -34, L.a * 0.9, L.b, 15, 15, 6.4, c);
+            g.strokeStyle = rgba('#d8c8a0', 0.8); g.lineWidth = 0.8;
+            for (let i = 0; i < 3; i++) { const t = 0.35 + i * 0.2; const px = lerp(r.k[0], r.f[0], t), py = lerp(r.k[1], r.f[1], t); g.beginPath(); g.moveTo(px - 3, py - 0.6); g.lineTo(px + 3, py + 0.8); g.stroke(); }
+            boot(g, r.f, 1.1, '#2a2018', null);
+        }
+        // thân trần
+        g.beginPath();
+        g.moveTo(-11, -36); g.quadraticCurveTo(-17, -52, -13, -64); g.quadraticCurveTo(0, -72, 13, -66);
+        g.quadraticCurveTo(19, -56, 13, -44); g.quadraticCurveTo(11, -38, 9, -35); g.closePath();
+        ink(g, wash(g, skin, -72, -34, 0.22, -0.35), 1.1, 0.9);
+        g.strokeStyle = rgba(INK, 0.55); g.lineWidth = 0.8;
+        g.beginPath();
+        g.moveTo(-4, -61); g.quadraticCurveTo(5, -54, 14, -58);
+        g.moveTo(5, -54); g.lineTo(5, -40);
+        g.moveTo(1, -50); g.quadraticCurveTo(5, -48, 10, -50); g.moveTo(1, -45); g.quadraticCurveTo(5, -43.6, 10, -45);
+        g.moveTo(-8, -54); g.quadraticCurveTo(-4, -50, -6, -44);
+        g.stroke();
+        g.fillStyle = rgba(INK, 0.35);
+        for (let i = 0; i < 6; i++) { g.beginPath(); g.arc(2 + (i % 3) * 3, -59 + Math.floor(i / 3) * 2.4, 0.4, 0, TAU); g.fill(); }
+        // đai vàng
+        g.beginPath(); g.moveTo(-12, -40); g.lineTo(11, -42); g.lineTo(11.6, -35); g.lineTo(-12, -34); g.closePath(); ink(g, yel, 0.7, 0.85);
+        strand(g, 8, -37, 14, 5, 0.3, 0.35, A.p, 1.8, 1, yel, { lw: 0.5 });
+        // đầu: khăn vàng chít, râu quai nón
+        g.save();
+        g.translate(4, -70);
+        g.rotate(A.hit ? -0.25 : A.k > 0 ? 0.1 * A.k : A.bob * 0.03);
+        strand(g, -6, -5, 16, 6, -1.3, 0.4, A.p, 2, 1.2, yel, { lw: 0.5, curl: 0.3 });
+        strand(g, -6, -4, 13, 5, -1.0, 0.4, A.p + 0.3, 1.8, 1, shade(yel, -0.15), { lw: 0.5, curl: 0.3 });
+        g.beginPath(); g.ellipse(1, 0, 6.6, 7.4, 0, 0, TAU); ink(g, wash(g, skin, -7, 7, 0.2, -0.2), 0.9, 0.9);
+        g.beginPath(); g.moveTo(-6, 0); g.quadraticCurveTo(-5, 10, 2, 10); g.quadraticCurveTo(8, 10, 8, 3); g.lineTo(5, 4); g.quadraticCurveTo(1, 6, -3, 2); g.closePath();
+        ink(g, '#1e1814', 0.5, 0.7);
+        g.beginPath(); g.moveTo(-6.8, -1); g.quadraticCurveTo(-6, -10, 1, -10); g.quadraticCurveTo(8, -10, 8, -2); g.quadraticCurveTo(1, -4, -6.8, -1); g.closePath();
+        ink(g, wash(g, yel, -10, -1, 0.3, -0.15), 0.8, 0.85);
+        g.beginPath(); g.ellipse(-6, -5, 2.4, 2, 0, 0, TAU); ink(g, shade(yel, -0.1), 0.6, 0.8);
+        line(g, [2, -2.4, 7.2, -1.8], INK, 1.3);
+        line(g, [4, 3.6, 7.4, 3.6], A.k > 0.3 ? '#5a0e0e' : INK, A.k > 0.3 ? 1.6 : 0.7);
+        eyeGlow(g, 5, -0.8, C, B);
+        g.restore();
+        // tay gần cầm chùy gai
+        const u = swingArm(A, 0.45 - swing, 3.0, 1.0), f = A.k !== 0 ? u - 0.25 : 1.1 - swing;
+        const na = arm2(g, 9, -62, u, f, 13, 12, 5.8, skin);
+        g.strokeStyle = rgba(INK, 0.4); g.lineWidth = 0.6;
+        g.beginPath(); g.arc(lerp(9, na.e[0], 0.5), lerp(-62, na.e[1], 0.5), 2.4, 0, Math.PI); g.stroke();
+        const ca = A.k !== 0 || A.hit ? f + 0.6 : 2.6 + (A.moving ? swing * 0.2 : 0);
+        const cx = Math.sin(ca), cy = Math.cos(ca);
+        const top = [na.h[0] + cx * 22, na.h[1] + cy * 22];
+        line(g, [na.h[0] - cx * 5, na.h[1] - cy * 5, top[0], top[1]], INK, 3.2);
+        line(g, [na.h[0] - cx * 5, na.h[1] - cy * 5, top[0], top[1]], '#6a4424', 2);
+        limb(g, na.h[0] + cx * 10, na.h[1] + cy * 10, top[0] + cx * 4, top[1] + cy * 4, 3.2, 4.6);
+        ink(g, wash(g, '#5a5a62', top[1] - 8, top[1] + 8, 0.3, -0.3), 0.8, 0.85);
+        g.fillStyle = '#c8ccd0';
+        for (let i = 0; i < 4; i++) for (const s of [-1, 1]) {
+            const t = 12 + i * 3.6, bx = na.h[0] + cx * t - cy * s * (3.4 + i * 0.3), by = na.h[1] + cy * t + cx * s * (3.4 + i * 0.3);
+            g.beginPath(); g.moveTo(bx + cx, by + cy); g.lineTo(bx - cy * s * 2.4, by + cx * s * 2.4); g.lineTo(bx - cx, by - cy); g.closePath(); g.fill();
+        }
+        g.beginPath(); g.ellipse(na.h[0], na.h[1], 3.2, 2.8, 0, 0, TAU); ink(g, skin, 0.7, 0.8);
+        slashArc(g, 9, -62, 32, A, C.acc);
+        g.restore();
+        return { eye: [9, -71] };
+    }
+
+    /* ---------- Cự Linh Thần: tượng thần đá giáp trụ, vòng hào quang vàng, mắt đỏ, rìu lớn ---------- */
+    function statue(g, C, A, B) {
+        const st = C.mid, stD = C.dark, stL = C.light;
+        const bob = A.moving ? -Math.abs(A.c) * 1.2 : 0;
+        const rockF = (c, y0, y1) => wash(g, c, y0, y1, 0.22, -0.35);
+        g.save();
+        g.translate(A.k > 0 ? A.k * 5 : A.k * 2 - A.hit * 2, bob);
+        g.rotate((A.moving ? Math.sin(A.p * TAU) * 0.03 : 0) + (A.hit ? -0.07 : 0));
+        // vòng hào quang
+        const hc = [2, -82];
+        g.save();
+        g.globalCompositeOperation = 'lighter';
+        softGlow(g, hc[0], hc[1], 26 + B.elite * 3, GOLD, 0.3);
+        g.restore();
+        g.beginPath(); g.arc(hc[0], hc[1], 17, 0, TAU); g.strokeStyle = rgba(INK, 0.7); g.lineWidth = 3.4; g.stroke();
+        g.strokeStyle = GOLD; g.lineWidth = 2.2; g.stroke();
+        g.beginPath(); g.arc(hc[0], hc[1], 13.4, 0, TAU); g.strokeStyle = rgba('#f0d070', 0.8); g.lineWidth = 0.7; g.setLineDash([2, 2]); g.stroke(); g.setLineDash([]);
+        for (let i = 0; i < 12; i++) { const a = i * TAU / 12 + A.p * 0.6; flame(g, hc[0] + Math.cos(a) * 18, hc[1] + Math.sin(a) * 18, 4, 1.4, a + Math.PI / 2, rgba('#f0b830', 0.8), 0); }
+        // tay xa
+        const swing = A.moving ? 0.25 * Math.sin(A.p * TAU) : 0;
+        const fa = arm2(g, -15, -64, 0.2 + swing, 0.45 + swing, 15, 14, 6.6, shade(st, -0.3));
+        g.beginPath(); g.ellipse(fa.h[0], fa.h[1], 4, 3.6, 0, 0, TAU); ink(g, shade(st, -0.3), 0.8, 0.85);
+        // chân
+        const L1 = walkLeg(A, 0.5), L0 = walkLeg(A, 0);
+        for (const [L, x, far] of [[L1, -6, true], [L0, 6, false]]) {
+            const c = far ? shade(st, -0.3) : st;
+            const r = leg2(g, x, -34, L.a * 0.7, L.b * 0.6, 15, 15, 7.4, c);
+            g.beginPath(); g.moveTo(r.k[0] - 6, r.k[1] - 2); g.lineTo(r.k[0] + 6, r.k[1] - 3); g.lineTo(r.k[0] + 5, r.k[1] + 4); g.lineTo(r.k[0] - 5, r.k[1] + 5); g.closePath();
+            ink(g, rockF(shade(c, 0.08), r.k[1] - 3, r.k[1] + 5), 0.8, 0.85);
+            boot(g, r.f, 1.5, shade(c, -0.15), null);
+        }
+        // váy giáp nhiều lớp vảy
+        g.beginPath(); g.moveTo(-17, -42); g.lineTo(16, -43); g.lineTo(19, -22); g.quadraticCurveTo(0, -18, -20, -22); g.closePath();
+        ink(g, rockF(shade(st, -0.05), -43, -20), 1, 0.9);
+        g.strokeStyle = rgba(INK, 0.4); g.lineWidth = 0.6;
+        for (let r = 0; r < 4; r++) {
+            const y = -38 + r * 4.6;
+            g.beginPath();
+            for (let i = 0; i < 9; i++) { const x = -17 + i * 4.2; g.moveTo(x, y); g.arc(x + 2.1, y, 2.1, Math.PI, 0, true); }
+            g.stroke();
+        }
+        line(g, [0, -42, 0, -19], rgba(INK, 0.55), 0.8);
+        // ngực giáp, hộ tâm kính
+        g.beginPath();
+        g.moveTo(-18, -64); g.quadraticCurveTo(-2, -72, 17, -65); g.lineTo(16, -42); g.lineTo(-17, -41); g.closePath();
+        ink(g, rockF(st, -72, -40), 1.2, 0.9);
+        g.beginPath(); g.arc(0, -54, 6, 0, TAU); ink(g, wash(g, '#c8a040', -60, -48, 0.35, -0.25), 0.8, 0.85);
+        g.beginPath(); g.arc(0, -54, 3.4, 0, TAU); g.strokeStyle = rgba('#7a5410', 0.8); g.lineWidth = 0.6; g.stroke();
+        g.strokeStyle = rgba(INK, 0.4); g.lineWidth = 0.6;
+        g.beginPath(); g.moveTo(-14, -60); g.lineTo(-7, -56); g.moveTo(14, -60); g.lineTo(7, -56); g.moveTo(-14, -48); g.lineTo(-7, -51); g.moveTo(14, -48); g.lineTo(7, -51); g.stroke();
+        // đai thú diện
+        g.beginPath(); g.moveTo(-18, -45); g.lineTo(17, -46); g.lineTo(17, -40); g.lineTo(-18, -39); g.closePath(); ink(g, rockF(stD, -46, -39), 0.8, 0.85);
+        g.beginPath(); g.arc(0, -42.4, 4, 0, TAU); ink(g, wash(g, '#c8a040', -46, -38, 0.35, -0.25), 0.7, 0.85);
+        g.fillStyle = INK; g.fillRect(-2.2, -43.6, 1.2, 1); g.fillRect(1, -43.6, 1.2, 1); g.fillRect(-1.6, -41.4, 3.2, 0.8);
+        // vết nứt, rêu
+        g.strokeStyle = rgba(INK, 0.5); g.lineWidth = 0.6;
+        g.beginPath(); g.moveTo(-12, -66); g.lineTo(-9, -60); g.lineTo(-13, -52); g.moveTo(11, -30); g.lineTo(8, -25); g.lineTo(11, -21); g.stroke();
+        g.fillStyle = rgba('#5f8a4a', 0.55);
+        g.beginPath(); g.ellipse(-14, -44, 4, 1.6, -0.2, 0, TAU); g.fill();
+        g.beginPath(); g.ellipse(12, -66, 3, 1.2, 0.3, 0, TAU); g.fill();
+        // vai mây
+        for (const [x, far] of [[-15, true], [14, false]]) {
+            g.beginPath(); g.ellipse(x, -64, 7, 5, far ? 0.3 : -0.3, 0, TAU); ink(g, rockF(far ? shade(st, -0.2) : shade(st, 0.06), -69, -59), 1, 0.85);
+            cloudScroll(g, x - 3, -64, 0.45, rgba('#c8a040', 0.9), 0.9);
+        }
+        // đầu: mũ giáp, mắt đỏ
+        g.save();
+        g.translate(2, -76);
+        g.rotate(A.hit ? -0.2 : A.k > 0 ? 0.08 * A.k : 0);
+        g.beginPath(); g.moveTo(-6, -4); g.lineTo(-6, 4); g.quadraticCurveTo(-4, 9, 2, 9); g.quadraticCurveTo(8, 9, 9, 3); g.lineTo(9, -4); g.closePath();
+        ink(g, rockF(stL, -5, 9), 1, 0.9);
+        g.beginPath(); g.moveTo(-8, -3); g.quadraticCurveTo(-8, -13, 1.5, -14); g.quadraticCurveTo(11, -13, 11, -3); g.lineTo(13, -2); g.lineTo(-10, -2); g.closePath();
+        ink(g, rockF(st, -14, -2), 1, 0.9);
+        g.beginPath(); g.moveTo(1.5, -14); g.quadraticCurveTo(-2, -22, 4, -26); g.quadraticCurveTo(3, -20, 5, -14); g.closePath(); ink(g, '#b02a22', 0.6, 0.8);
+        for (const s of [-1, 1]) { g.beginPath(); g.moveTo(1.5 + s * 6, -10); g.quadraticCurveTo(1.5 + s * 13, -14, 1.5 + s * 12, -20); g.quadraticCurveTo(1.5 + s * 9, -14, 1.5 + s * 4, -8); g.closePath(); ink(g, wash(g, '#c8a040', -20, -8, 0.35, -0.25), 0.6, 0.8); }
+        line(g, [2, -5.6, 5, -5], INK, 1.2);
+        line(g, [6.4, -5, 9, -5.6], INK, 1.2);
+        line(g, [3, 5, 8, 5], INK, 1);
+        g.save(); g.globalCompositeOperation = 'lighter';
+        softGlow(g, 4, -3, 4 + B.elite, '#ff3020', 0.9); softGlow(g, 8, -3, 4 + B.elite, '#ff3020', 0.9);
+        g.restore();
+        line(g, [2.6, -3, 5, -2.8], '#ff5a3a', 1.4);
+        line(g, [6.8, -2.8, 9, -3], '#ff5a3a', 1.4);
+        g.restore();
+        // tay gần cầm rìu
+        const u = swingArm(A, 0.4 - swing, 3.1, 1.1), f = A.k !== 0 || A.hit ? u - 0.2 : 0.9 - swing;
+        const na = arm2(g, 15, -64, u, f, 15, 13, 7, st);
+        g.beginPath(); g.ellipse(na.e[0], na.e[1], 3.6, 3, 0, 0, TAU); ink(g, rockF(shade(st, 0.1), na.e[1] - 3, na.e[1] + 3), 0.6, 0.8);
+        const ax = A.k !== 0 || A.hit ? f + 0.4 : 2.7;
+        const vx = Math.sin(ax), vy = Math.cos(ax);
+        const tip = [na.h[0] + vx * 26, na.h[1] + vy * 26];
+        line(g, [na.h[0] - vx * 8, na.h[1] - vy * 8, tip[0], tip[1]], INK, 3.2);
+        line(g, [na.h[0] - vx * 8, na.h[1] - vy * 8, tip[0], tip[1]], '#6a4424', 2);
+        const px = vy, py = -vx;
+        g.beginPath();
+        g.moveTo(tip[0] - vx * 2, tip[1] - vy * 2);
+        g.lineTo(tip[0] - vx * 2 + px * 6, tip[1] - vy * 2 + py * 6);
+        g.quadraticCurveTo(tip[0] + px * 16 + vx * 4, tip[1] + py * 16 + vy * 4, tip[0] + px * 14 - vx * 10, tip[1] + py * 14 - vy * 10);
+        g.lineTo(tip[0] - vx * 9 + px * 5, tip[1] - vy * 9 + py * 5);
+        g.lineTo(tip[0] - vx * 9, tip[1] - vy * 9);
+        g.closePath();
+        ink(g, wash(g, '#b8bcc0', tip[1] - 12, tip[1] + 12, 0.35, -0.3), 0.9, 0.9);
+        g.strokeStyle = rgba('#c8a040', 0.9); g.lineWidth = 0.7;
+        g.beginPath(); g.moveTo(tip[0] - vx * 3 + px * 5, tip[1] - vy * 3 + py * 5); g.quadraticCurveTo(tip[0] + px * 10 - vx * 5, tip[1] + py * 10 - vy * 5, tip[0] - vx * 8 + px * 6, tip[1] - vy * 8 + py * 6); g.stroke();
+        g.beginPath(); g.ellipse(na.h[0], na.h[1], 4, 3.6, 0, 0, TAU); ink(g, st, 0.8, 0.85);
+        slashArc(g, 15, -64, 34, A, '#ffd070');
+        g.restore();
+        return { eye: [8, -79] };
+    }
+
+    /* ---------- âm hồn: nữ quỷ áo trắng tóc đen dài, không chân, lửa ma lơ lửng ---------- */
+    function ghost(g, C, A, B) {
+        const hover = -10 + Math.sin(A.p * TAU) * 2.4 + (A.die ? A.die * 10 : 0);
+        const robe = C.mid, hair = '#0e0c10';
+        const fire = mix(C.acc, '#8ae8ff', 0.5);
+        const orbs = 2 + (B.elite || 0) + (B.boss ? 3 : 0);
+        const orb = front => {
+            for (let i = 0; i < orbs; i++) {
+                const a = A.p * TAU + i * TAU / orbs;
+                if ((Math.sin(a) > 0) !== front) continue;
+                const x = Math.cos(a) * 24, y = -48 + hover + Math.sin(a) * 6;
+                g.save(); g.globalCompositeOperation = 'lighter'; softGlow(g, x, y, 7, fire, 0.7); g.restore();
+                flame(g, x, y + 2, 7, 2.2, -0.2 + Math.sin(a) * 0.2, rgba(shade(fire, 0.4), 0.85), 0);
+            }
+        };
+        orb(false);
+        g.save();
+        g.translate(A.k > 0 ? A.k * 7 : -A.hit * 2, hover);
+        g.translate(0, -40); g.rotate(A.moving ? 0.14 : A.k > 0 ? 0.2 * A.k : A.hit ? -0.2 : 0); g.translate(0, 40);
+        // tóc dài phía sau
+        const lash = A.k > 0 ? A.k : 0;
+        for (let i = 0; i < 6; i++) strand(g, -2 + i * 0.6, -74, 40 + i * 2, 9, -0.35 - i * 0.06 - (A.moving ? 0.35 : 0) + lash * 0.3, 0.3, A.p + i * 0.15, 2.4, 0.6, hair, { lw: 0, seed: i, curl: -0.35 });
+        // tay áo xa
+        const sleeve = far => {
+            const u = far ? 0.6 + lash * 0.9 : 0.9 + lash * 0.9;
+            const s = [far ? -5 : 5, -60];
+            strand(g, s[0], s[1], 24, 7, u, 0.45, A.p + (far ? 0.4 : 0), 2.4, 4.6, rgba(far ? shade(robe, -0.15) : robe, 0.9), { lw: 0.6, curl: 0.5 });
+            const h = [s[0] + dir(u + 0.3, 22)[0], s[1] + dir(u + 0.3, 22)[1]];
+            g.beginPath(); g.ellipse(h[0], h[1], 1.8, 1.2, u, 0, TAU); ink(g, '#f2f0ec', 0.5, 0.7);
+            if (lash > 0.4 && !far) { g.save(); g.globalCompositeOperation = 'lighter'; softGlow(g, h[0], h[1], 12 * lash, fire, 0.8); g.restore(); }
+        };
+        sleeve(true);
+        // áo trắng rủ, đuôi tan như khói
+        g.beginPath();
+        g.moveTo(-6, -66);
+        g.quadraticCurveTo(-11, -48, -14, -30);
+        for (let i = 0; i < 6; i++) {
+            const x = -14 + (i + 1) * 5, y = -22 + Math.sin(A.p * TAU * 2 + i) * 3 - (i % 2) * 4 + (A.moving ? i * 0.8 : 0);
+            g.quadraticCurveTo(x - 2.5, y + 7, x, y);
+        }
+        g.quadraticCurveTo(13, -46, 8, -66);
+        g.closePath();
+        const gr = g.createLinearGradient(0, -66, 0, -16);
+        gr.addColorStop(0, rgba(shade(robe, 0.2), 0.96)); gr.addColorStop(0.6, rgba(robe, 0.85)); gr.addColorStop(1, rgba(robe, 0.15));
+        ink(g, gr, 0.8, 0.55);
+        g.strokeStyle = rgba(INK, 0.3); g.lineWidth = 0.5;
+        for (const x of [-6, -1, 4]) { g.beginPath(); g.moveTo(x * 0.5 + 1, -60); g.quadraticCurveTo(x, -42, x * 1.4, -26); g.stroke(); }
+        g.beginPath(); g.moveTo(-5, -66); g.lineTo(2, -54); g.lineTo(7, -66); g.strokeStyle = rgba(INK, 0.5); g.lineWidth = 0.7; g.stroke();
+        // đầu: mặt trắng bệch, tóc rủ che nửa mặt
+        g.beginPath(); g.ellipse(2, -72, 5, 6.4, 0.08, 0, TAU); ink(g, wash(g, '#f4f2ee', -78, -66, 0.1, -0.15), 0.7, 0.8);
+        g.beginPath();
+        g.moveTo(-4, -70); g.quadraticCurveTo(-4, -81, 3, -80); g.quadraticCurveTo(8, -80, 7, -74);
+        g.quadraticCurveTo(3, -73, 2, -66); g.quadraticCurveTo(1, -56, 3 + Math.sin(A.p * TAU) * 1.2, -48);
+        g.quadraticCurveTo(-3, -56, -4, -70); g.closePath();
+        ink(g, hair, 0.4, 0.6);
+        line(g, [3, -67.6, 5, -67.8], '#8a1a24', 1);
+        eyeGlow(g, 5, -72, C, B, fire);
+        sleeve(false);
+        g.restore();
+        orb(true);
+        return { eye: [5, -70] };
+    }
+
+    /* ---------- kiếm linh: phi kiếm bọc kiếm khí, tua đỏ, kiếm ảnh xoay quanh ---------- */
+    function sword(g, C, A, B) {
+        const hover = Math.sin(A.p * TAU) * 2.4 + (A.die ? A.die * 10 : 0);
+        const qi = mix(C.acc, '#bfe6ff', 0.4);
+        const blade = (L, w, alpha) => {
+            g.globalAlpha *= alpha;
+            g.beginPath(); g.moveTo(-w, -6); g.lineTo(-w, -L + 5); g.lineTo(0, -L); g.lineTo(w, -L + 5); g.lineTo(w, -6); g.closePath();
+            const bg = g.createLinearGradient(-w, 0, w, 0); bg.addColorStop(0, '#f4f8fa'); bg.addColorStop(0.5, '#c8d4dc'); bg.addColorStop(1, '#8a9aa6');
+            ink(g, bg, 0.8, 0.85);
+            line(g, [0, -8, 0, -L + 6], rgba('#6a7a88', 0.8), 0.6);
+            g.beginPath(); g.moveTo(-w * 3.6, -4); g.quadraticCurveTo(0, -9, w * 3.6, -4); g.quadraticCurveTo(0, -5, -w * 3.6, -4); g.closePath(); ink(g, wash(g, GOLD, -8, -3, 0.35, -0.25), 0.7, 0.85);
+            g.beginPath(); g.rect(-w * 0.8, -4, w * 1.6, 10); ink(g, '#3a2a40', 0.6, 0.8);
+            g.strokeStyle = rgba('#c8a040', 0.8); g.lineWidth = 0.5;
+            for (let i = 0; i < 4; i++) { g.beginPath(); g.moveTo(-w * 0.8, -2 + i * 2.4); g.lineTo(w * 0.8, -1 + i * 2.4); g.stroke(); }
+            g.beginPath(); g.arc(0, 7.6, w * 0.9, 0, TAU); ink(g, GOLD, 0.6, 0.8);
+            g.globalAlpha /= alpha;
+        };
+        // kiếm ảnh xoay
+        const n = (B.elite || 0) + (B.boss ? 4 : 0);
+        for (let i = 0; i < n; i++) {
+            const a = A.p * TAU + i * TAU / n;
+            g.save();
+            g.translate(Math.cos(a) * 26, -46 + hover + Math.sin(a) * 9);
+            g.rotate(0.5 + Math.sin(a) * 0.3);
+            g.save(); g.globalCompositeOperation = 'lighter'; softGlow(g, 0, -12, 10, qi, 0.35); g.restore();
+            blade(26, 1.4, 0.55);
+            g.restore();
+        }
+        let th = 0.35 + Math.sin(A.p * TAU) * 0.08, dx = 0;
+        if (A.moving) th = 0.9;
+        if (A.k < 0) th = lerp(0.35, -0.6, -A.k / 0.6);
+        else if (A.k > 0) { th = lerp(-0.6, 1.55, Math.min(1, A.k * 1.4)); dx = A.k * 18; }
+        if (A.hit) th = -0.4 + Math.sin(A.p * TAU * 3) * 0.2;
+        g.save();
+        g.translate(dx - A.hit * 2, -42 + hover);
+        g.rotate(th);
+        g.save();
+        g.globalCompositeOperation = 'lighter';
+        const aura = g.createLinearGradient(0, 12, 0, -46);
+        aura.addColorStop(0, rgba(qi, 0)); aura.addColorStop(0.5, rgba(qi, 0.35 + B.elite * 0.08)); aura.addColorStop(1, rgba('#ffffff', 0.5));
+        g.beginPath(); g.ellipse(0, -18, 7 + B.elite, 32, 0, 0, TAU); g.fillStyle = aura; g.fill();
+        for (let i = 0; i < 3; i++) {
+            const s = i - 1, ph = A.p * TAU * 2 + i * 2;
+            g.beginPath(); g.moveTo(s * 5, 10); g.quadraticCurveTo(s * 9 + Math.sin(ph) * 3, -14, s * 3, -40);
+            g.strokeStyle = rgba(qi, 0.45); g.lineWidth = 0.9; g.stroke();
+        }
+        g.restore();
+        // tua kiếm
+        strand(g, 0, 9, 14, 6, -th * 0.8 + (A.moving ? -0.6 : 0), 0.5, A.p, 0.9, 1.6, wash(g, '#c03028', 8, 22, 0.2, -0.2), { lw: 0.4, curl: 0.3 });
+        blade(44, 2.2, 1);
+        g.restore();
+        if (A.k > 0.2 && A.k < 0.95) { g.save(); g.globalCompositeOperation = 'lighter'; line(g, [dx + 40, -44 + hover, dx - 14, -44 + hover], rgba(qi, 0.55 * (1 - A.k * 0.5)), 3); g.restore(); }
+        return { eye: [dx, -60 + hover] };
+    }
+
+    /* ---------- Độc Hạt: bọ cạp lớn, càng kẹp, đuôi cong móc độc ---------- */
+    function scorpion(g, C, A, B) {
+        const sh = C.mid, shD = C.dark;
+        const shellF = (y0, y1) => wash(g, sh, y0, y1, 0.3, -0.35);
+        g.save();
+        g.translate(A.k > 0 ? A.k * 6 : -A.hit * 2, A.moving ? -Math.abs(A.c) * 0.8 : 0);
+        const legs = far => {
+            for (let i = 0; i < 4; i++) {
+                const x = 6 - i * 6, o = i * 0.25 + (far ? 0.5 : 0);
+                const a = A.moving ? 0.5 * Math.sin((A.p + o) * TAU) : 0.1 * Math.sin(i);
+                const k = [x + dir(a + 1.6 - i * 0.5, 9)[0], -10 + dir(a + 1.6 - i * 0.5, 9)[1] - 4];
+                const f = [k[0] + dir(a + 0.3 - i * 0.2, 9)[0], -0.5];
+                const c = far ? shade(shD, -0.2) : shD;
+                limb(g, x, -10, k[0], k[1], 1.6, 1.2); ink(g, c, 0.6, 0.8);
+                limb(g, k[0], k[1], f[0], f[1], 1.2, 0.5); ink(g, c, 0.6, 0.8);
+            }
+        };
+        legs(true);
+        // đuôi đốt cong
+        const curl = A.k > 0 ? A.k * 0.22 : A.k < 0 ? A.k * 0.08 : Math.sin(A.p * TAU) * 0.03;
+        let px = -16, py = -12, ang = -2.3;
+        const seg = [];
+        for (let i = 0; i < 6; i++) {
+            ang -= 0.42 + curl;
+            const l = 6.2 - i * 0.3;
+            const nx = px + Math.sin(ang) * l, ny = py + Math.cos(ang) * l;
+            seg.push([px, py, nx, ny, 4 - i * 0.35]);
+            px = nx; py = ny;
+        }
+        for (const [x0, y0, x1, y1, w] of seg) {
+            limb(g, x0, y0, x1, y1, w, w * 0.85); ink(g, shellF(Math.min(y0, y1) - 4, Math.max(y0, y1) + 4), 0.8, 0.85);
+            g.beginPath(); g.arc((x0 + x1) / 2, (y0 + y1) / 2, w * 0.5, 3.6, 5.4); g.strokeStyle = rgba(shade(sh, 0.6), 0.6); g.lineWidth = 0.6; g.stroke();
+        }
+        const ta = ang - 0.6;
+        g.beginPath(); g.ellipse(px + Math.sin(ta) * 2.6, py + Math.cos(ta) * 2.6, 3.6, 2.6, -ta + Math.PI / 2, 0, TAU);
+        ink(g, wash(g, '#a8321e', py - 4, py + 4, 0.3, -0.3), 0.7, 0.85);
+        const sx = px + Math.sin(ta) * 5, sy = py + Math.cos(ta) * 5;
+        g.beginPath(); g.moveTo(sx - 1, sy - 1); g.quadraticCurveTo(sx + Math.sin(ta - 1) * 6, sy + Math.cos(ta - 1) * 6, sx + Math.sin(ta - 1.8) * 7, sy + Math.cos(ta - 1.8) * 7); g.lineTo(sx + 1, sy + 1); g.closePath();
+        ink(g, '#1a1014', 0.5, 0.8);
+        g.save(); g.globalCompositeOperation = 'lighter'; softGlow(g, sx, sy, 5 + B.elite * 2, C.acc, 0.6); g.restore();
+        // thân đốt
+        for (let i = 0; i < 5; i++) {
+            const x = -14 + i * 4.6;
+            g.beginPath(); g.ellipse(x, -12, 4.2, 5 + Math.sin(i / 4 * Math.PI) * 1.2, 0, 0, TAU);
+            ink(g, shellF(-18, -6), 0.8, 0.85);
+        }
+        g.beginPath(); g.ellipse(10, -12, 7, 5.6, 0, 0, TAU); ink(g, shellF(-18, -6), 0.9, 0.85);
+        g.strokeStyle = rgba(shade(sh, 0.6), 0.6); g.lineWidth = 0.6;
+        g.beginPath(); g.arc(10, -12, 4.6, 3.8, 5.6); g.stroke();
+        for (let i = 0; i < 5; i++) { g.beginPath(); g.arc(-14 + i * 4.6, -12, 3, 3.9, 5.5); g.stroke(); }
+        legs(false);
+        // càng kẹp
+        const open = A.k > 0 ? 0.3 + 0.5 * Math.sin(A.k * Math.PI) : A.k < 0 ? 0.6 : 0.15 + Math.sin(A.p * TAU) * 0.08;
+        const claw = far => {
+            const reach = A.k > 0 ? A.k * 6 : 0;
+            const s = [14, -12 + (far ? -1 : 1)];
+            const e = [s[0] + 6 + reach * 0.5, s[1] + (far ? -5 : 3)];
+            const w = [e[0] + 7 + reach * 0.5, e[1] - 2];
+            const c = far ? shade(sh, -0.3) : sh;
+            limb(g, s[0], s[1], e[0], e[1], 2.2, 1.8); ink(g, c, 0.7, 0.8);
+            limb(g, e[0], e[1], w[0], w[1], 1.8, 3.2); ink(g, c, 0.7, 0.8);
+            g.save(); g.translate(w[0], w[1]);
+            g.beginPath(); g.moveTo(0, -2.6); g.quadraticCurveTo(8, -4 - open * 4, 10, -1 - open * 3); g.quadraticCurveTo(6, -1, 1, 0); g.closePath(); ink(g, wash(g, c, -6, 0, 0.3, -0.3), 0.7, 0.85);
+            g.beginPath(); g.moveTo(0, 2.6); g.quadraticCurveTo(7, 3.4 + open * 3, 9, 1 + open * 2); g.quadraticCurveTo(5, 1, 1, 0); g.closePath(); ink(g, wash(g, c, 0, 5, 0.3, -0.3), 0.7, 0.85);
+            g.restore();
+        };
+        claw(true);
+        eyeGlow(g, 14, -15.4, C, B);
+        eyeGlow(g, 12, -16, C, B);
+        claw(false);
+        g.restore();
+        return { eye: [14, -16] };
+    }
+
+    /* ---------- tứ túc: hồ, lang, hổ, ngưu, Thiên Ngô, thú lớn ---------- */
     const QUAD = {
-        fox: { bulk: 0.92, ears: 'tall', snout: 1.15, mane: 0, stripes: 0, horns: null, tail: 'brush' },
-        wolf: { bulk: 1.05, ears: 'tall', snout: 1.15, mane: 1, stripes: 0, horns: null, tail: 'thick' },
-        tiger: { bulk: 1.2, ears: 'round', snout: 0.82, mane: 0, stripes: 1, horns: null, tail: 'thin' },
-        bull: { bulk: 1.32, ears: 'side', snout: 0.85, mane: 0, stripes: 0, horns: 'bull', tail: 'tuft', hump: 1 },
-        generic: { bulk: 1.18, ears: 'tall', snout: 1, mane: 1, stripes: 0, horns: 'curl', tail: 'thick' }
+        fox: { bulk: 0.92, ears: 'tall', snout: 1.3, skull: 0.85, mane: 'ruff', stripes: 0, horns: null, tail: 'brush', leg: 0.85 },
+        wolf: { bulk: 1.05, ears: 'tall', snout: 1.15, skull: 1, mane: 'flame', stripes: 0, horns: null, tail: 'thick', leg: 1 },
+        tiger: { bulk: 1.2, ears: 'round', snout: 0.62, skull: 1.18, mane: 'cheek', stripes: 1, horns: null, tail: 'thin', leg: 1.2 },
+        bull: { bulk: 1.32, ears: 'side', snout: 0.8, skull: 1.1, mane: 0, stripes: 0, horns: 'bull', tail: 'tuft', hump: 1, leg: 1.15, hoof: 1 },
+        tianwu: { bulk: 1.3, ears: null, snout: 0, skull: 1, mane: 0, stripes: 1, horns: null, tail: 'ten', leg: 1.2, heads: 8 },
+        generic: { bulk: 1.18, ears: 'tall', snout: 1, skull: 1, mane: 'tuft', stripes: 0, horns: 'curl', tail: 'thick', leg: 1.05 }
     };
 
     function tuft(g, x, y, r, a, fill) {
@@ -329,7 +986,7 @@ const ActionBestiary = (() => {
     }
 
     function quad(g, C, A, B) {
-        const cfg = QUAD[B.v.shape] || QUAD.generic;
+        const S = B.v.shape, cfg = QUAD[S] || QUAD.generic;
         const lunge = A.k > 0 ? A.k * 9 : A.k * 4;
         const rise = A.k > 0 ? Math.sin(A.k * Math.PI) * 6 : 0;
         const bob = A.moving ? -Math.abs(A.c) * 1.5 : A.bob * 0.4;
@@ -339,35 +996,63 @@ const ActionBestiary = (() => {
         g.rotate(A.k > 0 ? -0.16 * A.k : A.hit ? -0.1 : 0);
         g.scale(cfg.bulk, cfg.bulk);
         g.translate(0, 26);
-        const fur = C.mid, dark = shade(C.mid, -0.3), light = shade(C.light, 0.3);
-        const tailFill = wash(g, C.mid, -50, -26, 0.25, -0.1);
-        if (B.v.shape === 'fox' && B.v.tails > 1) fannedTails(g, C, A, -20, -30, B.v.tails, B.boss ? 62 : 28, B.boss);
-        else if (cfg.tail === 'brush') {
-            strand(g, -21, -30, 26, 7, -1.9, 0.35, A.p, 2, 1.2, tailFill, { bulge: 3.6, curl: 0.4 });
-            g.beginPath(); g.arc(-21 + Math.sin(-1.5) * 24, -30 - 18, 2.2, 0, TAU); g.fillStyle = shade(C.light, 0.6); g.fill();
-        } else if (cfg.tail === 'thick') strand(g, -21, -30, 20, 6, -2.2, 0.3, A.p, 2.2, 1, tailFill, { bulge: 2.2, curl: 0.5 });
-        else if (cfg.tail === 'thin') {
-            const pts = strand(g, -21, -30, 26, 8, -1.7, 0.4, A.p, 1.3, 0.8, fur, { curl: 0.9 });
-            g.strokeStyle = rgba(INK, 0.7); g.lineWidth = 1;
-            for (let i = 2; i < pts.length; i += 2) { g.beginPath(); g.arc(pts[i][0], pts[i][1], 1.4, 0, TAU); g.stroke(); }
+        const fur = C.mid, dk = C.dark, lt = C.light;
+        const stripeC = B.tone === 'tiger_black' ? rgba('#8a8078', 0.9) : rgba('#100c0a', 0.88);
+        const white = B.tone === 'tiger_white' || B.tone === 'fox' || B.tone === 'wolf_white';
+        const tailFill = wash(g, fur, -50, -26, 0.25, -0.1);
+        // đuôi
+        if (S === 'fox' && B.v.tails > 1) fannedTails(g, C, A, -21, -30, B.v.tails, B.boss ? 62 : 30, B.boss);
+        else if (cfg.tail === 'ten') {
+            for (let i = 0; i < 10; i++) {
+                const pts = strand(g, -21, -30, 20 + (i % 3) * 5, 7, -1.2 - i * 0.2, 0.35, A.p + i * 0.11, 1.6, 0.7, wash(g, fur, -52, -20, 0.2, -0.2), { curl: 0.6, seed: i, lw: 0.5 });
+                const e = pts[pts.length - 2];
+                tuft(g, e[0], e[1], 1.6, Math.atan2(e[1] + 30, e[0] + 21), dk);
+            }
+        } else if (cfg.tail === 'brush') {
+            const pts = strand(g, -21, -30, 28, 8, -1.9, 0.35, A.p, 2.2, 1.4, tailFill, { bulge: 4.2, curl: 0.4 });
+            const e = pts[pts.length - 2];
+            g.beginPath(); g.arc(e[0], e[1], 3, 0, TAU); g.fillStyle = B.tone === 'fox' ? PINK : shade(lt, 0.6); g.fill();
+        } else if (cfg.tail === 'thick') {
+            const pts = strand(g, -21, -30, 22, 7, -2.2, 0.3, A.p, 2.4, 1, tailFill, { bulge: 2.8, curl: 0.5 });
+            for (let i = 2; i < pts.length - 1; i += 2) tuft(g, pts[i][0], pts[i][1], 1.6, Math.PI * 0.9 + i * 0.1, dk);
+        } else if (cfg.tail === 'thin') {
+            const pts = strand(g, -21, -30, 28, 9, -1.7, 0.4, A.p, 1.6, 1, fur, { curl: 0.9 });
+            for (let i = 2; i < pts.length; i += 2) {
+                const a = pts[i - 1], b = pts[i], dx = b[0] - a[0], dy = b[1] - a[1], d = Math.hypot(dx, dy) || 1;
+                const nx = -dy / d * 2, ny = dx / d * 2;
+                line(g, [b[0] - nx, b[1] - ny, b[0] + nx, b[1] + ny], stripeC, 1.2);
+            }
+            const e = pts[pts.length - 1];
+            g.beginPath(); g.arc(e[0], e[1], 1.6, 0, TAU); g.fillStyle = stripeC; g.fill();
         } else {
-            strand(g, -21, -29, 14, 5, -0.6, 0.3, A.p, 0.8, 0.5, dark);
-            tuft(g, -27, -20, 2.2, 1.6, dark);
+            strand(g, -21, -29, 14, 5, -0.6, 0.3, A.p, 0.8, 0.5, dk);
+            tuft(g, -27, -20, 2.2, 1.6, dk);
         }
         const leg = (x, y, a, bend, hind, far) => {
-            const c = far ? shade(C.mid, -0.3) : shade(C.mid, -0.12);
+            const c = far ? shade(fur, -0.3) : shade(fur, -0.06), s = cfg.leg;
+            let p1, f;
             if (hind) {
-                const p1 = [x + dir(a + 0.4, 10)[0], y + dir(a + 0.4, 10)[1]];
+                p1 = [x + dir(a + 0.4, 10)[0], y + dir(a + 0.4, 10)[1]];
                 const p2 = [p1[0] + dir(a - 0.5 - bend, 8)[0], p1[1] + dir(a - 0.5 - bend, 8)[1]];
-                const f = [p2[0] + dir(a + 0.1, 6.5)[0], p2[1] + dir(a + 0.1, 6.5)[1]];
-                limb(g, x, y, p1[0], p1[1], 4.4, 2.8); ink(g, c, 0.8, 0.8);
-                limb(g, p1[0], p1[1], p2[0], p2[1], 2.6, 1.9); ink(g, c, 0.7, 0.8);
-                limb(g, p2[0], p2[1], f[0], f[1], 1.9, 1.7); ink(g, cfg.horns === 'bull' ? '#2a2420' : c, 0.7, 0.8);
+                f = [p2[0] + dir(a + 0.1, 6.5)[0], p2[1] + dir(a + 0.1, 6.5)[1]];
+                limb(g, x, y, p1[0], p1[1], 5 * s, 3 * s); ink(g, c, 0.8, 0.8);
+                limb(g, p1[0], p1[1], p2[0], p2[1], 2.8 * s, 2 * s); ink(g, c, 0.7, 0.8);
+                limb(g, p2[0], p2[1], f[0], f[1], 2 * s, 1.8 * s); ink(g, c, 0.7, 0.8);
             } else {
-                const p1 = [x + dir(a, 11)[0], y + dir(a, 11)[1]];
-                const f = [p1[0] + dir(a - bend, 12)[0], p1[1] + dir(a - bend, 12)[1]];
-                limb(g, x, y, p1[0], p1[1], 3.6, 2.3); ink(g, c, 0.8, 0.8);
-                limb(g, p1[0], p1[1], f[0], f[1], 2.2, 1.7); ink(g, cfg.horns === 'bull' ? '#2a2420' : c, 0.7, 0.8);
+                p1 = [x + dir(a, 11)[0], y + dir(a, 11)[1]];
+                f = [p1[0] + dir(a - bend, 12)[0], p1[1] + dir(a - bend, 12)[1]];
+                limb(g, x, y, p1[0], p1[1], 3.8 * s, 2.4 * s); ink(g, c, 0.8, 0.8);
+                limb(g, p1[0], p1[1], f[0], f[1], 2.3 * s, 1.8 * s); ink(g, c, 0.7, 0.8);
+            }
+            if (cfg.stripes) for (const t of [0.4, 0.75]) {
+                const mx = lerp(x, p1[0], t), my = lerp(y, p1[1], t), w = (hind ? 4.4 : 3.2) * s;
+                brush(g, mx - w, my - 0.6, mx, my + 0.4, mx + w * 0.6, my + 0.2, 0.7, stripeC);
+            }
+            if (cfg.hoof) { g.beginPath(); g.ellipse(f[0] + 0.6, f[1] + 0.2, 2.3 * s, 1.5, 0, 0, TAU); ink(g, '#1c1612', 0.6, 0.8); }
+            else {
+                g.beginPath(); g.ellipse(f[0] + 1.2, f[1] + 0.1, 2.7 * s, 1.6 * s, 0, 0, TAU); ink(g, c, 0.7, 0.8);
+                g.strokeStyle = rgba(INK, 0.6); g.lineWidth = 0.4;
+                g.beginPath(); g.moveTo(f[0] + 1.6, f[1] - 0.9); g.lineTo(f[0] + 1.8, f[1] + 1.4); g.moveTo(f[0] + 2.9, f[1] - 0.7); g.lineTo(f[0] + 3.1, f[1] + 1.4); g.stroke();
             }
         };
         const ph = o => A.moving ? Math.sin((A.p + o) * TAU) : 0;
@@ -375,76 +1060,177 @@ const ActionBestiary = (() => {
         const reach = A.k > 0 ? 0.9 * A.k : A.k * 0.3;
         leg(12, -25, 0.45 * ph(0.5) + reach, bd(0.5), false, true);
         leg(-14, -26, 0.45 * ph(0) - reach * 0.4, bd(0), true, true);
+        // thân: ngực sâu, eo thon, mông tròn
+        const hump = cfg.hump ? 4 : 0;
         g.beginPath();
-        g.moveTo(-22, -30);
-        g.quadraticCurveTo(-4, cfg.hump ? -40 : -37, 12, cfg.hump ? -37 : -33.5);
-        g.quadraticCurveTo(20, -32, 22, -27);
-        g.lineTo(18, -17);
-        g.quadraticCurveTo(2, -13.5, -14, -18);
-        g.quadraticCurveTo(-25, -21, -22, -30);
+        g.moveTo(-24, -28);
+        g.bezierCurveTo(-22, -38, -10, -37, 0, -35 - hump * 0.3);
+        g.bezierCurveTo(8, -35 - hump, 12, -39 - hump, 18, -37);
+        g.bezierCurveTo(24, -35, 25, -27, 22, -21);
+        g.bezierCurveTo(20, -16, 14, -15, 10, -17);
+        g.bezierCurveTo(4, -19, -4, -18, -10, -18.5);
+        g.bezierCurveTo(-18, -17, -26, -20, -24, -28);
         g.closePath();
-        const gr = g.createLinearGradient(0, -38, 0, -14);
-        gr.addColorStop(0, shade(C.mid, -0.3)); gr.addColorStop(0.5, C.mid); gr.addColorStop(1, light);
+        const gr = g.createLinearGradient(0, -39, 0, -15);
+        gr.addColorStop(0, shade(fur, -0.3)); gr.addColorStop(0.45, fur); gr.addColorStop(1, lt);
         ink(g, gr, 1, 0.85);
-        g.strokeStyle = rgba(INK, 0.35); g.lineWidth = 0.55;
-        for (let i = 0; i < 6; i++) { const x = -18 + i * 6; g.beginPath(); g.moveTo(x, -34 + Math.abs(i - 2.5) * 0.5); g.quadraticCurveTo(x - 1.4, -31.5, x - 2.6, -30); g.stroke(); }
-        if (cfg.stripes) {
-            g.strokeStyle = rgba('#141014', 0.8); g.lineWidth = 1.3;
-            for (let i = 0; i < 6; i++) { const x = -18 + i * 5.6; g.beginPath(); g.moveTo(x, -35); g.quadraticCurveTo(x - 2, -28, x + 0.6, -21); g.stroke(); }
+        g.save(); g.clip();
+        g.fillStyle = rgba(white ? '#ffffff' : lt, white ? 0.7 : 0.45);
+        g.beginPath(); g.moveTo(24, -26); g.bezierCurveTo(16, -22, 4, -22, -12, -21); g.lineTo(-12, -14); g.lineTo(24, -14); g.closePath(); g.fill();
+        if (cfg.stripes) for (let i = 0; i < 7; i++) {
+            const x = -21 + i * 6, top = -37 + Math.abs(i - 3) * 0.4;
+            brush(g, x, top, x - 2.6, top + 7, x + 0.6, top + 15, 1.8, stripeC);
+            brush(g, x - 1.4, top + 5, x + 1.6, top + 8, x + 2.6, top + 11, 0.6, stripeC);
         }
-        if (B.elite >= 1 && !cfg.stripes) {
+        g.restore();
+        g.strokeStyle = rgba(INK, 0.4); g.lineWidth = 0.6;
+        g.beginPath(); g.arc(-15, -27, 7.5, -2.2, 0.6); g.stroke();
+        g.beginPath(); g.arc(13, -27, 6, -2.6, -0.2); g.stroke();
+        g.strokeStyle = rgba(INK, 0.3); g.lineWidth = 0.5;
+        for (let i = 0; i < 7; i++) { const x = -19 + i * 5.4; g.beginPath(); g.moveTo(x, -35.6 + Math.abs(i - 3) * 0.3); g.quadraticCurveTo(x - 1.4, -33, x - 2.8, -31.6); g.stroke(); }
+        // bờm / dấu hiệu loài
+        if (cfg.mane === 'flame') {
+            const mc = wash(g, shade(dk, -0.3), -50, -26, 0.15, 0);
+            for (let i = 0; i < 9; i++) {
+                const a = -1.1 - i * 0.12 + Math.sin(A.p * TAU + i * 0.8) * 0.12 - (A.moving ? 0.25 : 0);
+                flame(g, 6 + i * 1.7, -35 + i * 0.9, (B.boss ? 11 : 8) - Math.abs(i - 4) * 0.6, 2.2, a, mc, 0.5);
+            }
+            for (let i = 0; i < 4; i++) flame(g, 9 + i * 2.4, -35 + i, 4.6, 1, -1.3 - i * 0.1, rgba(shade(lt, 0.3), 0.55), 0);
+            cloudScroll(g, 8, -28, 0.85, rgba(INK, 0.7), 2.4);
+            cloudScroll(g, 8, -28, 0.85, GOLD, 1.4);
+            cloudScroll(g, -14, -30, 0.55, GOLD, 1.1);
+        } else if (cfg.mane === 'tuft') {
+            const mc = B.boss ? shade(lt, 0.2) : shade(fur, -0.25);
+            for (let i = 0; i < (B.boss ? 9 : 6); i++) tuft(g, 13 + i * 1.3, -33 + i * 1.6, B.boss ? 3.4 : 2.6, -2.2 + i * 0.25, mc);
+        } else if (cfg.mane === 'ruff') {
+            for (let i = 0; i < 5; i++) tuft(g, 19 + i * 0.6, -30 + i * 2, 2.2, 0.2 + i * 0.25, '#ffffff');
+        }
+        if (B.elite >= 1 && !cfg.stripes && cfg.mane !== 'flame') {
             g.strokeStyle = rgba(C.acc, 0.7); g.lineWidth = 1;
             for (let i = 0; i < 3; i++) { g.beginPath(); g.moveTo(-10 + i * 7, -34); g.quadraticCurveTo(-12 + i * 7, -28, -9 + i * 7, -24); g.stroke(); }
         }
-        if (cfg.mane) {
-            const mc = B.boss ? shade(C.light, 0.2) : shade(C.mid, -0.25);
-            for (let i = 0; i < (B.boss ? 9 : 6); i++) tuft(g, 13 + i * 1.3, -33 + i * 1.6, B.boss ? 3.4 : 2.6, -2.2 + i * 0.25, mc);
-        }
-        g.beginPath(); g.moveTo(17, -28); g.quadraticCurveTo(22, -22, 18, -16); g.quadraticCurveTo(15, -21, 17, -28); g.closePath();
-        g.fillStyle = shade(C.light, 0.55); g.fill();
         leg(12, -24, 0.45 * ph(0) + reach, bd(0), false, false);
         leg(-14, -25, 0.45 * ph(0.5) - reach * 0.4, bd(0.5), true, false);
-        const jaw = A.k > 0.25 ? 0.5 * A.k : 0.04;
-        const sn = cfg.snout;
+        let eye;
+        if (cfg.heads) eye = humanHeads(g, C, A, B, cfg.heads);
+        else eye = beastHead(g, C, A, B, cfg, stripeC, white);
+        g.restore();
+        return { eye };
+    }
+
+    function beastHead(g, C, A, B, cfg, stripeC, white) {
+        const S = B.v.shape, fur = C.mid, dk = C.dark, lt = C.light;
         g.save();
         g.translate(18, -31);
         g.rotate(A.k > 0 ? -0.1 * A.k : A.hit ? -0.25 : A.bob * 0.03);
-        g.translate(-18, 31);
-        g.beginPath(); g.moveTo(15, -31); g.quadraticCurveTo(18, -38, 22, -38); g.lineTo(22, -30); g.closePath();
-        ink(g, shade(C.mid, -0.1), 0.8, 0.8);
+        g.beginPath(); g.moveTo(-5, -5); g.quadraticCurveTo(0, -11, 7, -9); g.lineTo(7, 1); g.quadraticCurveTo(1, 4, -4, 4); g.closePath();
+        ink(g, wash(g, fur, -11, 4, 0.05, -0.1), 0.8, 0.8);
+        const sk = cfg.skull, L = 9 * cfg.snout, jaw = A.k > 0.25 ? 0.55 * A.k : 0.04;
+        const hx = 8, hy = -8;
         if (cfg.horns === 'bull') {
-            for (const [dx, k] of [[0, 1], [2.4, 0.8]]) { g.beginPath(); g.moveTo(22 + dx, -41); g.quadraticCurveTo(16 + dx, -47, 21 + dx, -52 * k + 1); g.quadraticCurveTo(19 + dx, -46, 25 + dx, -40); g.closePath(); ink(g, wash(g, '#e8dcc4', -52, -40, 0.3, -0.3), 0.6, 0.8); }
+            for (const far of [true, false]) {
+                const o = far ? 2.4 : 0;
+                g.beginPath(); g.moveTo(hx - 2 + o, hy - 5); g.bezierCurveTo(hx - 9 + o, hy - 9, hx - 6 + o, hy - 17, hx + o, hy - 18); g.quadraticCurveTo(hx - 3 + o, hy - 12, hx + 2 + o, hy - 5.4); g.closePath();
+                ink(g, wash(g, far ? '#b8ac94' : '#ece2c8', hy - 18, hy - 5, 0.3, -0.3), 0.7, 0.85);
+            }
         } else if (cfg.horns === 'curl') {
-            g.beginPath(); g.moveTo(24, -41); g.bezierCurveTo(18, -50, 10, -44, 15, -39); g.strokeStyle = wash(g, C.light, -50, -38, 0.4, -0.2); g.lineWidth = 2.2; g.stroke();
+            g.beginPath(); g.moveTo(hx + 1, hy - 5); g.bezierCurveTo(hx - 6, hy - 14, hx - 14, hy - 8, hx - 9, hy - 3); g.strokeStyle = rgba(INK, 0.8); g.lineWidth = 3.2; g.stroke();
+            g.strokeStyle = wash(g, '#e8dcc4', hy - 14, hy - 2, 0.4, -0.2); g.lineWidth = 2; g.stroke();
         }
-        g.save(); g.translate(25, -32.5); g.rotate(jaw);
-        g.beginPath(); g.moveTo(-1, 0); g.lineTo(11 * sn, -0.6); g.quadraticCurveTo(9 * sn, 1.8, 3, 2.2); g.closePath();
-        ink(g, shade(C.light, 0.2), 0.7, 0.8);
+        const ear = (dx, far) => {
+            const c = far ? shade(fur, -0.25) : shade(fur, -0.08);
+            if (cfg.ears === 'round') {
+                g.beginPath(); g.arc(hx - 2 + dx, hy - 5.4 * sk, 2.6, Math.PI, 0); g.closePath(); ink(g, c, 0.6, 0.8);
+                g.beginPath(); g.arc(hx - 2 + dx, hy - 5.2 * sk, 1.3, Math.PI, 0); g.fillStyle = white ? '#2a2420' : '#f4ece0'; g.fill();
+            } else if (cfg.ears === 'side') {
+                g.beginPath(); g.ellipse(hx - 5 + dx, hy - 2, 3.4, 1.3, -0.5, 0, TAU); ink(g, c, 0.6, 0.8);
+            } else if (cfg.ears === 'tall') {
+                const h = S === 'fox' ? 10 : 8.4;
+                g.beginPath(); g.moveTo(hx - 4 + dx, hy - 4); g.lineTo(hx - 3 + dx, hy - 4 - h); g.lineTo(hx + 1 + dx, hy - 5); g.closePath(); ink(g, c, 0.7, 0.8);
+                g.beginPath(); g.moveTo(hx - 3.2 + dx, hy - 5); g.lineTo(hx - 2.8 + dx, hy - 2.5 - h); g.lineTo(hx - 0.6 + dx, hy - 5.4); g.closePath();
+                g.fillStyle = S === 'fox' ? PINK : rgba(INK, 0.5); g.fill();
+            }
+        };
+        ear(-2.4, true);
+        g.save(); g.translate(hx + 3, hy + 3.4 * sk); g.rotate(jaw);
+        g.beginPath(); g.moveTo(-4, 0); g.lineTo(L + 1.4, -0.4); g.quadraticCurveTo(L - 1, 2.6 * sk, -1, 2.8 * sk); g.closePath(); ink(g, shade(lt, 0.15), 0.7, 0.8);
+        if (jaw > 0.1) { g.fillStyle = '#f4ecd8'; g.beginPath(); g.moveTo(L - 2, -0.2); g.lineTo(L - 1.4, -2.4); g.lineTo(L - 0.6, -0.2); g.fill(); }
         g.restore();
-        if (jaw > 0.1) { g.beginPath(); g.moveTo(25, -32.5); g.lineTo(25 + 10 * sn, -33.4); g.lineTo(24 + 10 * sn, -31); g.closePath(); g.fillStyle = '#7a1a1a'; g.fill(); }
+        if (jaw > 0.1) { g.beginPath(); g.moveTo(hx, hy + 3.4 * sk); g.lineTo(hx + 4 + L, hy + 3); g.lineTo(hx + 3 + L, hy + 6 + jaw * 6); g.closePath(); g.fillStyle = '#6a1414'; g.fill(); }
         g.beginPath();
-        g.moveTo(20, -36); g.quadraticCurveTo(23, -44, 29, -41.5); g.lineTo(25 + 12 * sn, -36.2); g.quadraticCurveTo(26.4 + 12 * sn, -34.4, 24.4 + 12 * sn, -33.4); g.lineTo(25, -32.4); g.quadraticCurveTo(21, -32, 20, -36);
+        g.moveTo(hx - 6 * sk, hy + 2);
+        g.bezierCurveTo(hx - 7 * sk, hy - 6 * sk, hx + 1, hy - 8 * sk, hx + 5 * sk, hy - 4.8 * sk);
+        g.quadraticCurveTo(hx + 5 * sk + L * 0.45, hy - 3.6 * sk, hx + 4 * sk + L, hy - 1.4);
+        g.quadraticCurveTo(hx + 5.6 * sk + L, hy + 0.8, hx + 4 * sk + L, hy + 2.8);
+        g.lineTo(hx + 2, hy + 3.6 * sk);
+        g.quadraticCurveTo(hx - 3, hy + 6 * sk, hx - 6 * sk, hy + 2);
         g.closePath();
-        ink(g, wash(g, C.mid, -44, -32, 0.1, -0.15), 0.9, 0.85);
-        if (cfg.stripes) { g.strokeStyle = rgba('#141014', 0.8); g.lineWidth = 0.9; g.beginPath(); g.moveTo(23, -41); g.lineTo(25, -38); g.moveTo(26, -42); g.lineTo(27, -39); g.stroke(); }
-        g.beginPath(); g.moveTo(31, -37.5); g.quadraticCurveTo(34, -35.4, 24.4 + 12 * sn, -35.8); g.strokeStyle = rgba(shade(C.light, 0.6), 0.8); g.lineWidth = 1.1; g.stroke();
-        if (cfg.ears === 'round') {
-            for (const x of [23, 26.6]) { g.beginPath(); g.arc(x, -42, 2.2, Math.PI, 0); g.closePath(); ink(g, shade(C.mid, -0.2), 0.6, 0.8); }
-        } else if (cfg.ears === 'side') {
-            g.beginPath(); g.ellipse(21, -38, 3, 1.2, -0.4, 0, TAU); ink(g, shade(C.mid, -0.2), 0.6, 0.8);
-        } else for (const [a, b, c] of [[[22.6, -41.6], [23.4, -50.5], [26.8, -42.4]], [[25.4, -41.8], [28.6, -49], [29.6, -40.6]]]) {
-            g.beginPath(); g.moveTo(a[0], a[1]); g.lineTo(b[0], b[1]); g.lineTo(c[0], c[1]); g.closePath();
-            ink(g, shade(C.mid, -0.2), 0.7, 0.8);
+        ink(g, wash(g, fur, hy - 8, hy + 5, 0.15, -0.15), 0.9, 0.85);
+        g.beginPath(); g.moveTo(hx + 1, hy + 3.4 * sk); g.quadraticCurveTo(hx + 2 + L * 0.5, hy - 0.4, hx + 4 * sk + L, hy + 2.6); g.lineTo(hx + 2, hy + 3.8 * sk); g.closePath();
+        g.fillStyle = rgba(white || S === 'tiger' || S === 'fox' ? '#ffffff' : lt, white ? 0.85 : 0.6); g.fill();
+        if (cfg.mane === 'cheek') for (let i = 0; i < 4; i++) tuft(g, hx - 5 * sk, hy + i * 1.6, 2.2, Math.PI * 0.85 + i * 0.2, white ? '#ffffff' : shade(lt, 0.3));
+        if (cfg.mane === 'flame') for (let i = 0; i < 3; i++) tuft(g, hx - 5, hy + 1 + i * 1.6, 2, Math.PI * 0.8 + i * 0.25, shade(dk, -0.2));
+        if (cfg.stripes) {
+            brush(g, hx - 4, hy - 4, hx - 2, hy - 1, hx - 3.6, hy + 2, 0.6, stripeC);
+            brush(g, hx - 1.4, hy - 6, hx, hy - 3, hx - 1, hy - 0.6, 0.5, stripeC);
+            g.strokeStyle = stripeC; g.lineWidth = 0.7;
+            const wx = hx + 2.6, wy = hy - 6.4 * sk;
+            g.beginPath();
+            g.moveTo(wx - 1.6, wy); g.lineTo(wx + 1.6, wy);
+            g.moveTo(wx - 1.3, wy + 1.4); g.lineTo(wx + 1.3, wy + 1.4);
+            g.moveTo(wx - 1.8, wy + 2.8); g.lineTo(wx + 1.8, wy + 2.8);
+            g.moveTo(wx, wy); g.lineTo(wx, wy + 2.8);
+            g.stroke();
         }
-        g.beginPath(); g.arc(24.6 + 12 * sn, -35, 0.9, 0, TAU); g.fillStyle = INK; g.fill();
-        if (cfg.horns === 'bull') { g.beginPath(); g.arc(25 + 12 * sn, -33.6, 1.1, 0, TAU); g.strokeStyle = '#d9b45a'; g.lineWidth = 0.6; g.stroke(); }
-        eyeGlow(g, 29.2, -38.4, C, B);
+        if (S === 'wolf') { g.strokeStyle = rgba(shade(lt, 0.3), 0.7); g.lineWidth = 0.6; g.beginPath(); g.moveTo(hx + 2, hy - 4); g.quadraticCurveTo(hx + 6, hy - 3.4, hx + L + 2, hy - 1); g.stroke(); }
+        if (S === 'fox') { g.beginPath(); g.moveTo(hx + 2, hy - 7 * sk); g.quadraticCurveTo(hx + 3.4, hy - 5, hx + 2.6, hy - 3.4); g.strokeStyle = '#c84060'; g.lineWidth = 0.9; g.stroke(); }
+        g.beginPath(); g.ellipse(hx + 4 * sk + L, hy + 0.2, 1.3, 1, 0, 0, TAU); g.fillStyle = S === 'fox' && !white ? INK : '#1a1210'; g.fill();
+        if (cfg.horns === 'bull') { g.beginPath(); g.arc(hx + 4 * sk + L - 0.4, hy + 2.4, 1.3, -0.4, Math.PI + 0.3); g.strokeStyle = '#e0b440'; g.lineWidth = 0.7; g.stroke(); }
+        if (S === 'tiger' || S === 'fox') {
+            g.strokeStyle = rgba(white ? '#5a5048' : '#f4ecd8', 0.7); g.lineWidth = 0.3;
+            for (let i = -1; i <= 1; i++) { g.beginPath(); g.moveTo(hx + L - 1, hy + 2); g.lineTo(hx + L + 6, hy + 1.6 + i * 1.6); g.stroke(); }
+        }
+        const ex = hx + 3 * sk, ey = hy - 2.8 * sk;
+        g.beginPath(); g.moveTo(ex - 2, ey + 0.3); g.quadraticCurveTo(ex, ey - 1.8, ex + 2.2, ey - 0.2); g.quadraticCurveTo(ex, ey + 1.2, ex - 2, ey + 0.3); g.closePath();
+        g.fillStyle = '#1a1210'; g.fill();
+        line(g, [ex - 2.4, ey - 1.6, ex + 2, ey - 2.2], rgba(INK, 0.8), 0.7);
+        eyeGlow(g, ex + 0.3, ey - 0.2, C, B, S === 'wolf' ? '#f0c040' : S === 'tiger' ? '#e8b830' : null);
+        ear(0, false);
         g.restore();
-        g.restore();
-        return { eye: [29, -38] };
+        return [18 + ex, -31 + ey];
     }
 
-    /* ---------- điểu: thân thon, cánh lớn, đuôi lông dài ---------- */
+    /* Thiên Ngô: tám đầu mặt người mọc trên cổ hổ */
+    function humanHeads(g, C, A, B, n) {
+        const skin = '#ead2b0';
+        const spots = [[8, -18, 3.6], [15, -22, 3.6], [21, -16, 3.4], [4, -26, 3.2], [12, -30, 3.4], [20, -27, 3.2], [13, -12, 3.2], [24, -9, 3.2]].slice(0, n);
+        g.save();
+        g.translate(14, -28);
+        g.rotate(A.k > 0 ? -0.1 * A.k : A.hit ? -0.2 : 0);
+        g.translate(-14, 28);
+        g.beginPath(); g.moveTo(10, -36); g.quadraticCurveTo(14, -40, 22, -34); g.lineTo(24, -22); g.quadraticCurveTo(16, -18, 12, -24); g.closePath();
+        ink(g, wash(g, C.mid, -40, -20, 0.1, -0.15), 0.8, 0.8);
+        let eye = [12, -30];
+        spots.forEach(([x, y, r], i) => {
+            const wob = Math.sin(A.p * TAU + i * 1.3) * 0.8;
+            const cx = x + 2, cy = y - 10 + wob;
+            g.beginPath(); g.moveTo(x - 1, y - 6); g.lineTo(cx, cy); g.strokeStyle = rgba(INK, 0.8); g.lineWidth = r * 0.9; g.stroke();
+            g.strokeStyle = shade(C.mid, -0.1); g.lineWidth = r * 0.6; g.stroke();
+            g.beginPath(); g.ellipse(cx, cy, r * 0.82, r, 0, 0, TAU); ink(g, wash(g, skin, cy - r, cy + r, 0.15, -0.2), 0.7, 0.85);
+            g.beginPath(); g.arc(cx, cy - r * 0.3, r * 0.86, Math.PI * 1.02, Math.PI * 1.98); g.lineTo(cx, cy - r * 0.6); g.closePath(); g.fillStyle = '#16120f'; g.fill();
+            g.beginPath(); g.arc(cx - 0.2, cy - r * 1.1, r * 0.34, 0, TAU); g.fillStyle = '#16120f'; g.fill();
+            g.fillStyle = INK;
+            g.fillRect(cx - r * 0.42, cy - 0.2, r * 0.26, r * 0.2); g.fillRect(cx + r * 0.16, cy - 0.2, r * 0.26, r * 0.2);
+            if (A.k > 0.2) { g.beginPath(); g.ellipse(cx, cy + r * 0.5, r * 0.22, r * 0.2 + A.k * r * 0.2, 0, 0, TAU); g.fillStyle = '#6a1414'; g.fill(); }
+            else line(g, [cx - r * 0.25, cy + r * 0.5, cx + r * 0.25, cy + r * 0.5], rgba(INK, 0.7), 0.4);
+            if (i === 4) eye = [cx, cy];
+        });
+        g.save(); g.globalCompositeOperation = 'lighter'; softGlow(g, eye[0], eye[1] - 2, 10 + B.elite * 2, C.acc, 0.25); g.restore();
+        g.restore();
+        return eye;
+    }
+
+    /* ---------- điểu: thân thon, cánh lớn, đuôi lông dài; Kim Ô ba chân ---------- */
     function bird(g, C, A, B) {
         const flap = A.moving ? Math.sin(A.p * TAU * 2) : Math.sin(A.p * TAU) * 0.3 + (A.k > 0 ? -A.k : 0);
         const hop = A.moving ? -Math.abs(Math.sin(A.p * TAU * 2)) * 4 - 6 : -2;
@@ -474,7 +1260,8 @@ const ActionBestiary = (() => {
             for (let i = 1; i < 5; i++) { const t = i / 5; g.beginPath(); g.moveTo(root[0] + 4, root[1] + 1); g.lineTo(lerp(tip[0], root[0] - 12, t) - 2, lerp(tip[1], root[1] + 12, t) + 4); g.stroke(); }
         };
         wing(true);
-        for (const o of [0, 0.5]) {
+        const feet = B.v.crow ? [0, 0.33, 0.66] : [0, 0.5];
+        for (const o of feet) {
             const a = A.moving ? Math.sin((A.p + o) * TAU * 2) * 0.4 : 0.1;
             const k = [-2 + o * 4 + Math.sin(a) * 6, -16];
             limb(g, -2 + o * 4, -26, k[0], k[1], 1.4, 1); ink(g, '#c9a046', 0.5, 0.7);
@@ -484,11 +1271,13 @@ const ActionBestiary = (() => {
         g.beginPath(); g.ellipse(0, -32, 15, 9, -0.15, 0, TAU);
         ink(g, wash(g, C.mid, -41, -23, 0.25, -0.25), 1, 0.85);
         g.beginPath(); g.ellipse(4, -29, 8, 5, -0.2, 0, TAU); g.fillStyle = rgba(shade(C.light, 0.4), 0.8); g.fill();
-        const neck = [[10, -36], [15, -44], [16 + (A.k > 0 ? A.k * 6 : 0), -54]];
-        strand(g, neck[0][0], neck[0][1], 20, 5, Math.PI - 0.5 + (A.k > 0 ? 0.4 * A.k : 0), 0.05, A.p, 4, 2.6, wash(g, C.mid, -56, -36, 0.25, -0.1), { lw: 0.8 });
-        const hx = 10 + Math.sin(Math.PI - 0.5 + (A.k > 0 ? 0.4 * A.k : 0)) * 20, hy = -36 + Math.cos(Math.PI - 0.5 + (A.k > 0 ? 0.4 * A.k : 0)) * 20;
+        g.strokeStyle = rgba(INK, 0.3); g.lineWidth = 0.5;
+        for (let i = 0; i < 6; i++) { const x = -8 + i * 3.4; g.beginPath(); g.arc(x, -34 + Math.abs(i - 2.5), 2, 0.3, Math.PI - 0.3); g.stroke(); }
+        const na = Math.PI - 0.5 + (A.k > 0 ? 0.4 * A.k : 0);
+        strand(g, 10, -36, 20, 5, na, 0.05, A.p, 4, 2.6, wash(g, C.mid, -56, -36, 0.25, -0.1), { lw: 0.8 });
+        const hx = 10 + Math.sin(na) * 20, hy = -36 + Math.cos(na) * 20;
         g.beginPath(); g.ellipse(hx, hy, 4.4, 3.6, 0, 0, TAU); ink(g, wash(g, C.mid, hy - 4, hy + 4, 0.3, -0.1), 0.8, 0.85);
-        g.beginPath(); g.moveTo(hx + 3, hy - 1.6); g.lineTo(hx + 11, hy + 0.6); g.lineTo(hx + 3, hy + 1.6); g.closePath(); ink(g, '#d9a520', 0.6, 0.8);
+        g.beginPath(); g.moveTo(hx + 3, hy - 1.6); g.quadraticCurveTo(hx + 9, hy - 1.4, hx + 11, hy + 1.2); g.lineTo(hx + 3, hy + 1.6); g.closePath(); ink(g, '#d9a520', 0.6, 0.8);
         for (let i = 0; i < 3; i++) strand(g, hx - 1, hy - 3, 9 + i * 2, 4, Math.PI + 0.9 + i * 0.25, 0.3, A.p + i * 0.3, 0.9, 0.3, C.acc, { lw: 0.3 });
         eyeGlow(g, hx + 1.2, hy - 0.6, C, B);
         wing(false);
@@ -698,9 +1487,11 @@ const ActionBestiary = (() => {
         return { eye: [6, -83] };
     }
 
-    /* ---------- long / xà: thân dài uốn, vảy, bờm, râu, sừng nai, ngọc châu ---------- */
+    /* ---------- long / xà: thân dài uốn, vảy, vây lưng đỏ, bụng vảy ngang, râu, sừng nai, ngọc lửa ---------- */
     function dragon(g, C, A, B) {
         const serpent = B.v.shape === 'serpent';
+        const FIN = B.tone === 'dragon_gold' ? '#c8401e' : '#b02a22';
+        const belly = mix(C.light, '#f0e2b8', 0.5);
         const N = 22;
         const pts = [];
         const ph = A.p * TAU * (A.moving ? 1 : 0.5);
@@ -712,12 +1503,13 @@ const ActionBestiary = (() => {
             pts.push([x, y]);
         }
         const W = i => lerp(serpent ? 5.6 : 6.4, 1.2, Math.pow(i / (N - 1), 1.1)) * (serpent ? 1.1 : 1);
-        const Lp = [], Rp = [];
+        const Lp = [], Rp = [], Mp = [];
         for (let i = 0; i < N; i++) {
             const a = pts[Math.max(0, i - 1)], b = pts[Math.min(N - 1, i + 1)];
             const dx = b[0] - a[0], dy = b[1] - a[1], d = Math.hypot(dx, dy) || 1;
             Lp.push([pts[i][0] - dy / d * W(i), pts[i][1] + dx / d * W(i)]);
             Rp.push([pts[i][0] + dy / d * W(i), pts[i][1] - dx / d * W(i)]);
+            Mp.push([pts[i][0] + dy / d * W(i) * 0.25, pts[i][1] - dx / d * W(i) * 0.25]);
         }
         const legAt = (i, far) => {
             const p = pts[i];
@@ -725,68 +1517,100 @@ const ActionBestiary = (() => {
             const k = [p[0] + dir(a, 7)[0], p[1] + 3 + dir(a, 7)[1]];
             const f = [k[0] + dir(a - 0.8, 6)[0], k[1] + dir(a - 0.8, 6)[1]];
             const c = far ? shade(C.mid, -0.35) : C.mid;
-            limb(g, p[0], p[1] + 2, k[0], k[1], 2.4, 1.8); ink(g, c, 0.7, 0.8);
-            limb(g, k[0], k[1], f[0], f[1], 1.8, 1.2); ink(g, c, 0.7, 0.8);
-            for (let j = -1; j <= 1; j++) line(g, [f[0], f[1], f[0] + 2.6 + j, f[1] + 1.8], shade(C.light, 0.5), 0.6);
-            tuft(g, k[0] - 1, k[1] - 1, 1.6, Math.PI * 0.8, rgba(C.acc, 0.8));
+            limb(g, p[0], p[1] + 2, k[0], k[1], 2.6, 1.9); ink(g, c, 0.7, 0.8);
+            limb(g, k[0], k[1], f[0], f[1], 1.9, 1.3); ink(g, c, 0.7, 0.8);
+            g.strokeStyle = rgba(INK, 0.9); g.lineWidth = 0.9;
+            for (let j = -1; j <= 2; j++) { g.beginPath(); g.moveTo(f[0], f[1]); g.quadraticCurveTo(f[0] + 2 + j * 0.6, f[1] + 0.4, f[0] + 2.6 + j * 1.1, f[1] + 2.2); g.stroke(); }
+            flame(g, k[0] - 1, k[1], 4.4, 1.2, -2.2, rgba(FIN, 0.9), 0.4);
         };
         if (!serpent) { legAt(4, true); legAt(13, true); }
-        if (!serpent) for (let i = 2; i < N - 2; i += 2) {
-            const p = Rp[i], q = pts[i], nx = p[0] - q[0], ny = p[1] - q[1];
-            g.beginPath(); g.moveTo(p[0] - 1.6, p[1]); g.quadraticCurveTo(p[0] + nx * 0.5 - 1, p[1] + ny * 0.9, p[0] + nx * 0.7, p[1] + ny * 0.7); g.lineTo(p[0] + 1.6, p[1]); g.closePath();
-            ink(g, wash(g, C.acc, p[1] - 4, p[1], 0.3, -0.2), 0.45, 0.7);
+        // vây lưng đỏ
+        if (!serpent) for (let i = 2; i < N - 2; i += 1) {
+            const p = Lp[i], q = pts[i], nx = (p[0] - q[0]) / W(i), ny = (p[1] - q[1]) / W(i);
+            const h = 3.6 * (1 - i / N) + 1.4 + (i % 2) * 0.8;
+            g.beginPath(); g.moveTo(p[0] + 1.8, p[1]); g.quadraticCurveTo(p[0] + nx * h * 0.6 + 1.6, p[1] + ny * h * 0.7, p[0] + nx * h - 1.2, p[1] + ny * h); g.lineTo(p[0] - 1.8, p[1]); g.closePath();
+            ink(g, wash(g, FIN, p[1] - 5, p[1], 0.3, -0.2), 0.45, 0.7);
         }
         const tail = pts[N - 1];
-        if (!serpent) { tuft(g, tail[0] - 1, tail[1], 3.4, Math.PI + 0.2, C.acc); tuft(g, tail[0] - 1, tail[1] + 1, 2.6, Math.PI - 0.4, shade(C.acc, -0.2)); }
+        if (!serpent) for (let i = 0; i < 4; i++) flame(g, tail[0] + 1, tail[1], 7 - i, 1.6, -1.2 - i * 0.5 + Math.sin(A.p * TAU + i) * 0.15, wash(g, FIN, tail[1] - 8, tail[1] + 4, 0.3, -0.2), 0.4);
+        // thân
+        const smooth = (P, rev) => {
+            const idx = rev ? [...Array(N).keys()].reverse() : [...Array(N).keys()];
+            for (let j = 1; j < N - 1; j++) {
+                const i = idx[j], ni = idx[j + 1];
+                g.quadraticCurveTo(P[i][0], P[i][1], (P[i][0] + P[ni][0]) / 2, (P[i][1] + P[ni][1]) / 2);
+            }
+            g.lineTo(P[idx[N - 1]][0], P[idx[N - 1]][1]);
+        };
         g.beginPath();
-        g.moveTo(Lp[0][0], Lp[0][1]);
-        for (let i = 1; i < N - 1; i++) g.quadraticCurveTo(Lp[i][0], Lp[i][1], (Lp[i][0] + Lp[i + 1][0]) / 2, (Lp[i][1] + Lp[i + 1][1]) / 2);
-        g.lineTo(Lp[N - 1][0], Lp[N - 1][1]);
-        g.lineTo(Rp[N - 1][0], Rp[N - 1][1]);
-        for (let i = N - 2; i > 0; i--) g.quadraticCurveTo(Rp[i][0], Rp[i][1], (Rp[i][0] + Rp[i - 1][0]) / 2, (Rp[i][1] + Rp[i - 1][1]) / 2);
-        g.lineTo(Rp[0][0], Rp[0][1]);
+        g.moveTo(Lp[0][0], Lp[0][1]); smooth(Lp, false);
+        g.lineTo(Rp[N - 1][0], Rp[N - 1][1]); smooth(Rp, true);
         g.closePath();
         ink(g, wash(g, C.mid, -52, -18, 0.28, -0.3), 1, 0.85);
+        // bụng vảy ngang
         g.beginPath();
-        for (let i = 0; i < N; i++) i ? g.lineTo(Lp[i][0], Lp[i][1] - 0.6) : g.moveTo(Lp[i][0], Lp[i][1] - 0.6);
-        g.strokeStyle = rgba(shade(C.light, 0.55), 0.8); g.lineWidth = 1.8; g.stroke();
-        g.strokeStyle = rgba(INK, 0.28); g.lineWidth = 0.45;
-        for (let i = 1; i < N - 2; i++) { const m = [(Lp[i][0] + Rp[i][0]) / 2, (Lp[i][1] + Rp[i][1]) / 2]; g.beginPath(); g.arc(m[0], m[1], W(i) * 0.55, 0.4, Math.PI - 0.4); g.stroke(); }
+        g.moveTo(Mp[0][0], Mp[0][1]); smooth(Mp, false);
+        g.lineTo(Rp[N - 1][0], Rp[N - 1][1]); smooth(Rp, true);
+        g.closePath();
+        g.fillStyle = rgba(belly, 0.9); g.fill();
+        g.strokeStyle = rgba(INK, 0.4); g.lineWidth = 0.45;
+        for (let i = 1; i < N - 1; i++) { g.beginPath(); g.moveTo(Mp[i][0], Mp[i][1]); g.lineTo(Rp[i][0], Rp[i][1]); g.stroke(); }
+        // vảy cá chép
+        g.strokeStyle = rgba(INK, 0.32); g.lineWidth = 0.45;
+        for (let i = 1; i < N - 2; i++) for (const t of [0.3, 0.65]) {
+            const m = [lerp(Lp[i][0], Mp[i][0], t), lerp(Lp[i][1], Mp[i][1], t)];
+            g.beginPath(); g.arc(m[0] + (t > 0.5 ? 1.6 : 0), m[1], W(i) * 0.32, 0.3, Math.PI - 0.3); g.stroke();
+        }
+        g.beginPath();
+        for (let i = 0; i < N; i++) i ? g.lineTo(Lp[i][0], Lp[i][1] + 0.6) : g.moveTo(Lp[i][0], Lp[i][1] + 0.6);
+        g.strokeStyle = rgba(shade(C.light, 0.55), 0.6); g.lineWidth = 1.2; g.stroke();
         if (!serpent) { legAt(4, false); legAt(13, false); }
+        // đầu
         const h = pts[0];
         const ha = Math.atan2(pts[0][1] - pts[2][1], pts[0][0] - pts[2][0]) * 0.5;
         g.save();
         g.translate(h[0], h[1]);
         g.rotate(ha);
-        const sc = B.boss ? 1.25 : 1.1;
+        const sc = B.boss ? 1.25 : 1.12;
         g.scale(sc, sc);
         if (!serpent) {
-            for (let i = 0; i < 5; i++) tuft(g, -2 - i * 1.4, -3 + i * 1.6, 3.2, Math.PI + 0.6 + i * 0.2, i % 2 ? C.acc : shade(C.acc, -0.15));
+            const mane = B.tone === 'dragon_gold' ? '#e07a2a' : shade(C.dark, -0.3);
+            for (let i = 0; i < 7; i++) strand(g, -2, -4 + i * 1.2, 12 + (i % 3) * 3, 6, -1.7 - i * 0.12, 0.35, A.p + i * 0.17, 1.4, 0.4, wash(g, mane, -10, 6, 0.2, -0.1), { lw: 0.4, curl: -0.4, seed: i });
         }
         const jaw = A.k > 0.2 ? 0.5 * A.k : 0.06;
         g.save(); g.translate(1, 2); g.rotate(jaw);
         g.beginPath(); g.moveTo(0, 0); g.lineTo(13, 0.6); g.quadraticCurveTo(10, 3.4, 2, 3.2); g.closePath(); ink(g, shade(C.light, 0.15), 0.6, 0.8);
-        if (!serpent) { tuft(g, 4, 3.4, 2.2, 1.7, shade(C.light, 0.4)); }
+        if (!serpent) for (let i = 0; i < 3; i++) tuft(g, 3 + i * 1.6, 3.4, 1.8, 1.5 + i * 0.1, shade(C.light, 0.4));
+        g.fillStyle = '#f4ecd8'; g.beginPath(); g.moveTo(10, 0.6); g.lineTo(10.6, -1.4); g.lineTo(11.4, 0.6); g.fill();
         g.restore();
         if (jaw > 0.1) { g.beginPath(); g.moveTo(2, 2); g.lineTo(14, 1.8); g.lineTo(13, 5); g.closePath(); g.fillStyle = '#7a1a1a'; g.fill(); }
         g.beginPath();
         g.moveTo(-4, 2.4); g.quadraticCurveTo(-4.4, -6, 3, -6.6); g.quadraticCurveTo(8, -6.4, 11, -4.2); g.lineTo(15.4, -2.6); g.quadraticCurveTo(17, -0.8, 15, 1.4); g.lineTo(2, 2.6); g.closePath();
         ink(g, wash(g, C.mid, -7, 2.6, 0.25, -0.2), 0.9, 0.85);
-        line(g, [4, -5.6, 13, -2.8], rgba(shade(C.light, 0.6), 0.7), 0.6);
+        g.beginPath(); g.moveTo(3, -6.4); g.quadraticCurveTo(7, -9, 10.6, -5); g.strokeStyle = rgba(INK, 0.8); g.lineWidth = 1.2; g.stroke();
+        g.beginPath(); g.arc(14.4, -1.8, 1, 0, TAU); g.fillStyle = INK; g.fill();
+        line(g, [4, -4.6, 13, -2.6], rgba(shade(C.light, 0.6), 0.7), 0.6);
         if (!serpent) {
-            g.strokeStyle = wash(g, '#e8dcc4', -18, -5, 0.3, -0.25); g.lineWidth = 1.3;
-            g.beginPath(); g.moveTo(1, -6); g.quadraticCurveTo(-2, -12, -7, -16); g.moveTo(-2.4, -10.4); g.lineTo(-5.6, -9.6); g.moveTo(-4.6, -13.6); g.lineTo(-3.4, -17);
-            g.moveTo(4, -6.4); g.quadraticCurveTo(3, -12.4, -0.6, -17); g.moveTo(2.6, -11); g.lineTo(5.4, -13.4); g.stroke();
+            const horn = B.tone === 'dragon_gold' ? '#f4e2a8' : '#e8dcc4';
+            g.strokeStyle = rgba(INK, 0.85); g.lineWidth = 2.2;
+            const antlers = () => {
+                g.beginPath(); g.moveTo(1, -6); g.quadraticCurveTo(-2, -12, -7, -16); g.moveTo(-2.4, -10.4); g.lineTo(-5.6, -9.6); g.moveTo(-4.6, -13.6); g.lineTo(-3.4, -17);
+                g.moveTo(4, -6.4); g.quadraticCurveTo(3, -12.4, -0.6, -17); g.moveTo(2.6, -11); g.lineTo(5.4, -13.4); g.stroke();
+            };
+            antlers();
+            g.strokeStyle = wash(g, horn, -18, -5, 0.3, -0.25); g.lineWidth = 1.3; antlers();
             strand(g, 14.6, 0, 22, 8, 0.8, 0.5, A.p, 0.55, 0.12, INK, { lw: 0, curl: 1.4 });
             strand(g, 13.4, -2.6, 18, 7, 1.6, 0.5, A.p + 0.4, 0.5, 0.12, INK, { lw: 0, curl: -0.9 });
+            for (let i = 0; i < 3; i++) flame(g, -3, -2 + i * 2, 4, 1.2, -1.9 - i * 0.3, rgba(FIN, 0.9), 0.3);
         } else {
             g.beginPath(); g.moveTo(15, 0.8); g.lineTo(19, 0.2); g.moveTo(15, 0.8); g.lineTo(19, 2); g.strokeStyle = '#c23a3a'; g.lineWidth = 0.5; g.stroke();
         }
-        eyeGlow(g, 7, -3.6, C, B);
+        eyeGlow(g, 7, -3.6, C, B, serpent ? null : '#f0c040');
         g.restore();
-        if (!serpent && (B.boss || B.elite >= 1)) {
+        if (!serpent) {
             const px = h[0] + 20 + Math.sin(A.p * TAU) * 2, py = h[1] - 8 + Math.cos(A.p * TAU) * 2;
-            g.save(); g.globalCompositeOperation = 'lighter'; softGlow(g, px, py, 9, C.acc, 0.6); g.restore();
+            g.save(); g.globalCompositeOperation = 'lighter'; softGlow(g, px, py, 9 + B.elite * 2, C.acc, 0.6); g.restore();
+            for (let i = 0; i < 4; i++) flame(g, px, py - 1, 5 + i, 1.6, -0.6 + i * 0.4 + Math.sin(A.p * TAU * 2 + i) * 0.2, rgba('#f0a040', 0.7), 0);
             g.beginPath(); g.arc(px, py, 3.2, 0, TAU);
             const pg = g.createRadialGradient(px - 1, py - 1, 0.3, px, py, 3.4); pg.addColorStop(0, '#ffffff'); pg.addColorStop(0.5, shade(C.acc, 0.4)); pg.addColorStop(1, shade(C.acc, -0.3));
             ink(g, pg, 0.5, 0.6);
@@ -794,43 +1618,70 @@ const ActionBestiary = (() => {
         return { eye: [h[0] + 6, h[1] - 3] };
     }
 
-    /* ---------- hỗn độn: Đế Giang không mặt, sáu chân bốn cánh, thân tinh vân ---------- */
-    function chaos(g, C, A, B) {
-        const bob = -8 + Math.sin(A.p * TAU) * 2 + (A.die ? A.die * 12 : 0);
+    /* ---------- Đế Giang (Hỗn Độn, Sơn Hải Kinh): túi đỏ như lửa đan, sáu chân, bốn cánh, không mặt ---------- */
+    function dijiang(g, C, A, B) {
+        const hundun = B.v.shape === 'dijiang';
+        const dance = Math.sin(A.p * TAU * (A.moving ? 2 : 1));
+        const bob = -4 + dance * 2 + (A.die ? A.die * 10 : 0);
         const cy = -40 + bob;
+        const puff = 1 + (A.k > 0 ? 0.12 * Math.sin(A.k * Math.PI) : A.k < 0 ? -0.05 * A.k / -0.6 : 0);
+        const wingC = hundun ? ['#2e3c6a', '#4a5c96', '#6a8ac0'] : [shade(C.dark, -0.2), C.dark, C.acc];
+        const legC = hundun ? '#c9a040' : shade(C.mid, -0.2);
         g.save();
         g.translate(A.k > 0 ? A.k * 5 : -A.hit * 2, 0);
+        g.rotate(Math.sin(A.p * TAU) * 0.04);
         const flap = Math.sin(A.p * TAU * (A.moving ? 2 : 1)) * 0.35 + (A.k > 0 ? 0.5 * A.k : 0);
         const wing = (i, far) => {
-            const a = -2.2 + i * 0.5 - flap * (i ? 0.6 : 1);
-            const root = [-4 + i * 4, cy - 10];
-            strand(g, root[0], root[1], 30 - i * 4, 7, a, 0.25, A.p + i * 0.3, 6, 2, rgba(far ? shade(C.acc, -0.3) : C.acc, 0.55), { lw: 0.5, bulge: 3, curl: 0.4, seed: i });
+            const upper = i % 2 === 0;
+            const root = [(upper ? -2 : -8) + (far ? 0 : 5), cy + (upper ? -12 : -4)];
+            const base = (upper ? -2.7 : -1.9) - flap * (upper ? 1 : 0.6) + (far ? 0.35 : -0.25);
+            for (let j = 0; j < 5; j++) {
+                const a = base + (j - 2) * 0.17;
+                const col = far ? shade(wingC[Math.min(2, j % 3)], -0.3) : wingC[Math.min(2, j % 3)];
+                strand(g, root[0], root[1], (upper ? 30 : 22) - Math.abs(j - 1) * 3, 6, a, 0.2, A.p + j * 0.1, 2.6, 1.6, rgba(col, 0.92), { lw: 0.5, bulge: 1.4, curl: 0.25, seed: i + j });
+            }
         };
         wing(0, true); wing(1, true);
         for (let i = 0; i < 6; i++) {
             const o = i * 0.17;
-            const x = -12 + i * 4.8;
-            const a = A.moving ? 0.5 * Math.sin((A.p + o) * TAU * 1.5) : 0.15 * Math.sin(i);
-            const k = [x + dir(a, 9)[0], cy + 12 + dir(a, 9)[1]];
-            const f = [k[0] + dir(a - 0.6, 9)[0], k[1] + dir(a - 0.6, 9)[1]];
-            limb(g, x, cy + 8, k[0], k[1], 2.4, 1.8); ink(g, shade(C.dark, i % 2 ? -0.2 : 0), 0.7, 0.8);
-            limb(g, k[0], k[1], f[0], f[1], 1.8, 1.2); ink(g, shade(C.dark, i % 2 ? -0.2 : 0), 0.7, 0.8);
+            const x = -13 + i * 5.2;
+            const a = A.moving ? 0.5 * Math.sin((A.p + o) * TAU * 1.5) : 0.15 * Math.sin(i + A.p * TAU);
+            const sp = (i - 2.5) * 1.6;
+            const k = [x + sp + dir(a + 0.3, 9)[0], cy + 16 + dir(a + 0.3, 9)[1]];
+            const f = [k[0] - sp * 0.4 + Math.sin(a - 0.4) * 5, -0.6];
+            const c = i % 2 ? shade(legC, -0.2) : legC;
+            limb(g, x, cy + 8, k[0], k[1], 2.4, 1.8); ink(g, c, 0.7, 0.8);
+            limb(g, k[0], k[1], f[0], f[1], 1.6, 0.8); ink(g, c, 0.7, 0.8);
+            g.beginPath(); g.arc(k[0], k[1], 1.9, 0, TAU); ink(g, shade(c, -0.15), 0.5, 0.8);
+            g.strokeStyle = rgba(INK, 0.9); g.lineWidth = 0.6;
+            for (const d of [-2, 0, 2]) { g.beginPath(); g.moveTo(f[0], f[1]); g.lineTo(f[0] + d + 1, f[1] + 0.8); g.stroke(); }
         }
+        // thân túi
+        g.save();
+        g.translate(0, cy); g.scale(puff, puff * (1 + dance * 0.03));
+        const bodyC = hundun ? '#c8362a' : C.mid;
+        if (hundun) for (let i = 0; i < 6; i++) flame(g, -12 + i * 5, -14 + Math.abs(i - 2.5) * 1.4, 7 + (i % 2) * 3, 2.4, -0.2 + i * 0.08 + Math.sin(A.p * TAU * 2 + i) * 0.15, rgba('#f08a3a', 0.75), 0);
         g.beginPath();
-        g.moveTo(-20, cy + 4); g.bezierCurveTo(-24, cy - 22, 20, cy - 26, 22, cy - 2); g.bezierCurveTo(23, cy + 12, -18, cy + 16, -20, cy + 4); g.closePath();
-        const neb = g.createRadialGradient(-4, cy - 8, 2, 0, cy - 2, 24);
-        neb.addColorStop(0, shade(C.acc, 0.3)); neb.addColorStop(0.35, C.mid); neb.addColorStop(0.75, C.dark); neb.addColorStop(1, shade(C.dark, -0.4));
-        ink(g, neb, 1.1, 0.9);
+        g.moveTo(-21, 2);
+        g.bezierCurveTo(-24, -18, -6, -22, 2, -20);
+        g.bezierCurveTo(14, -22, 24, -14, 22, 0);
+        g.bezierCurveTo(22, 12, 8, 15, 0, 14);
+        g.bezierCurveTo(-12, 15, -20, 12, -21, 2);
+        g.closePath();
+        const neb = g.createRadialGradient(-6, -10, 2, 0, -2, 26);
+        neb.addColorStop(0, hundun ? '#f6c060' : shade(C.acc, 0.3)); neb.addColorStop(0.35, hundun ? '#e05a30' : C.mid); neb.addColorStop(0.8, hundun ? bodyC : C.dark); neb.addColorStop(1, shade(hundun ? bodyC : C.dark, -0.35));
+        ink(g, neb, 1.2, 0.9);
+        g.strokeStyle = rgba(hundun ? '#f6c040' : C.acc, 0.85); g.lineWidth = 1.2;
+        g.beginPath(); g.moveTo(-16, -6); g.quadraticCurveTo(0, -16, 18, -6); g.stroke();
+        g.beginPath(); g.moveTo(-18, 5); g.quadraticCurveTo(0, 13, 19, 4); g.stroke();
+        cloudScroll(g, -12, -1, 0.7, rgba(hundun ? '#f6c040' : C.acc, 0.9), 0.9);
+        cloudScroll(g, 6, 1, 0.6, rgba(hundun ? '#f6c040' : C.acc, 0.9), 0.9);
+        g.strokeStyle = rgba(INK, 0.3); g.lineWidth = 0.5;
+        g.beginPath(); g.moveTo(-8, -18); g.quadraticCurveTo(-10, -4, -6, 12); g.moveTo(10, -18); g.quadraticCurveTo(13, -2, 9, 12); g.stroke();
         g.save(); g.globalCompositeOperation = 'lighter';
-        for (let i = 0; i < 4; i++) {
-            const a = A.p * TAU + i * 1.6;
-            g.beginPath(); g.ellipse(Math.cos(a) * 6, cy - 4 + Math.sin(a) * 4, 9 - i, 3, a, 0, TAU);
-            g.strokeStyle = rgba(i % 2 ? '#ffffff' : C.acc, 0.25); g.lineWidth = 0.8; g.stroke();
-        }
-        g.fillStyle = '#ffffff';
-        for (let i = 0; i < 9; i++) { g.beginPath(); g.arc(Math.sin(i * 7.3) * 14, cy - 4 + Math.cos(i * 3.1) * 8, 0.5, 0, TAU); g.fill(); }
         const flare = A.k > 0.3 ? A.k : 0.2;
-        softGlow(g, 4, cy - 4, 14 + 10 * flare, C.acc, 0.35 + 0.3 * flare);
+        softGlow(g, 3, -3, 12 + 10 * flare, hundun ? '#ffb040' : C.acc, 0.3 + 0.3 * flare);
+        g.restore();
         g.restore();
         wing(2, false); wing(3, false);
         if (B.boss) {
@@ -842,7 +1693,87 @@ const ActionBestiary = (() => {
         return { eye: [4, cy - 4] };
     }
 
-    const PAINTERS = { beast: quad, fox: quad, wolf: quad, tiger: quad, bull: quad, generic: quad, bird, turtle, ape, demon, spirit, golem, dragon, serpent: dragon, chaos };
+    const PAINTERS = {
+        beast: quad, fox: quad, wolf: quad, tiger: quad, bull: quad, generic: quad, tianwu: quad,
+        bird, turtle, ape, demon, spirit, golem, dragon, serpent: dragon, chaos: dijiang, dijiang,
+        oxhead, jiangshi, turban, statue, ghost, sword, scorpion
+    };
+    const FLOATING = { spirit: 1, chaos: 1, ghost: 1, sword: 1, dijiang: 1 };
+
+    /* màu riêng theo loài; màu giới (acc) vẫn dùng cho mắt, hào quang */
+    const SPECIES = {
+        wolf: ['#0d0b0a', '#26211e', '#5c544d'], wolf_white: ['#8a8680', '#d8d4cc', '#f6f3ec'],
+        tiger: ['#7a3e12', '#d08a3a', '#f4e6c8'], tiger_white: ['#a8a296', '#efeae0', '#ffffff'], tiger_black: ['#0e0c0b', '#2a2624', '#5e5650'],
+        fox: ['#b8b0a4', '#f1ece2', '#ffffff'], fox_red: ['#7a2e12', '#c8642a', '#f4e2c8'],
+        bull: ['#2a1a12', '#5a3a26', '#a07a5a'], ape_white: ['#9a948a', '#e6e0d4', '#ffffff'],
+        dragon_ink: ['#0c1018', '#28323e', '#6a7888'], dragon_gold: ['#7a5410', '#d4a030', '#f8e6a8'], dragon_snow: ['#6a8094', '#c8d8e4', '#ffffff'],
+        serpent: ['#14281a', '#3a6a3a', '#b8d49a'], scorpion: ['#140c14', '#3a2236', '#8a6a7a'],
+        oxhead: ['#3a2014', '#6a3e2a', '#b08a6a'], jiangshi: ['#141a2c', '#26304a', '#c8d4c4'], turban: ['#6a3a1e', '#c8845a', '#f0c8a0'],
+        statue: ['#4a4740', '#9a958a', '#d6d2c6'], ghost: ['#8a9098', '#e8ecf0', '#ffffff'],
+        dijiang: ['#6a1410', '#c8362a', '#f0a050'], tianwu: ['#7a4a14', '#d8a456', '#f4e2bc'], asura: ['#5a1210', '#a83224', '#e08a6a']
+    };
+
+    function toneOf(shape, n) {
+        switch (shape) {
+            case 'wolf': return /bạch|tuyết|ngân/.test(n) ? 'wolf_white' : 'wolf';
+            case 'tiger': return /bạch/.test(n) ? 'tiger_white' : /hắc/.test(n) ? 'tiger_black' : 'tiger';
+            case 'fox': return /hồng|xích|hỏa/.test(n) ? 'fox_red' : 'fox';
+            case 'ape': return /bạch/.test(n) ? 'ape_white' : null;
+            case 'dragon': return /kim/.test(n) ? 'dragon_gold' : /tuyết|băng/.test(n) ? 'dragon_snow' : /cửu u|ma long|nghiệp|hắc|hỗn độn/.test(n) ? 'dragon_ink' : null;
+            case 'serpent': return /thanh|lục/.test(n) ? 'serpent' : null;
+            case 'demon': return /a tu la|huyết|hỏa|xích/.test(n) ? 'asura' : null;
+            default: return SPECIES[shape] ? shape : null;
+        }
+    }
+
+    function speciesPalette(C, v) {
+        if (!v.tone || !SPECIES[v.tone]) return C;
+        const [dark, mid, light] = SPECIES[v.tone];
+        return { id: C.id + '/' + v.tone, dark, mid, acc: C.acc, light };
+    }
+
+    /* ---------- hình thể theo tên ---------- */
+    const ANY = null;
+    const SHAPES = [
+        [/thiên ngô/, 'tianwu', ANY],
+        [/hỗn độn (cự thú|hung thú|trọc khí|sinh linh|ma ảnh)|đế giang/, 'dijiang', { beast: 1, chaos: 1 }],
+        [/ngưu đầu|mã diện|quỷ sai/, 'oxhead', ANY],
+        [/(^|\s)(thi khôi|khoáng thi|cương thi)(\s|$)/, 'jiangshi', { golem: 1, spirit: 1 }],
+        [/hoàng cân|lực sĩ/, 'turban', { golem: 1 }],
+        [/cự linh|kim cương|hộ pháp|thần tướng|thần đình|sơn thần|tượng|thủ linh|cổ thần|thiên phạt|chấp hành|bàn cổ|giữ miếu/, 'statue', { golem: 1 }],
+        [/kiếm/, 'sword', { spirit: 1 }],
+        [/(^|\s)(hạt|bò cạp|bọ cạp)(\s|$)/, 'scorpion', { beast: 1 }],
+        [/cửu vĩ|hồ ly|hồ yêu|hồ tiên|hồ vương|hồ tộc|hồ mị|(^|\s)hồ(\s|$)/, 'fox', 'beast'],
+        [/(^|\s)(lang|sói)(\s|$)/, 'wolf', 'beast'],
+        [/(^|\s)(hổ|cọp|bạch ngạch|bạch hổ)(\s|$)|sơn quân/, 'tiger', 'beast'],
+        [/(^|\s)(xà|mãng|rắn)(\s|$)/, 'serpent', 'beast'],
+        [/(^|\s)(long|giao|rồng)(\s|$)/, 'dragon', 'beast'],
+        [/(^|\s)(bằng|điểu|phượng|phụng|hạc|ưng|loan|cầm|quạ|ô|kim sí)(\s|$)/, 'bird', 'beast'],
+        [/(^|\s)(quy|rùa|huyền vũ)(\s|$)/, 'turtle', 'beast'],
+        [/(^|\s)(viên|hầu|khỉ|vượn)(\s|$)/, 'ape', 'beast'],
+        [/(^|\s)(ngưu|trâu|bò)(\s|$)/, 'bull', 'beast'],
+        [/hồn|quỷ|oan|vong|âm phong|tử khí|bóng|ảnh/, 'ghost', { spirit: 1 }]
+    ];
+    const TAIL_WORDS = { 'nhất': 1, 'nhị': 2, 'song': 2, 'tam': 3, 'tứ': 4, 'ngũ': 5, 'lục': 6, 'thất': 7, 'bát': 8, 'cửu': 9 };
+    const BEAST_KINDS = { beast: 1, spirit: 1, dragon: 1, demon: 1 };
+
+    function variantOf(name, kind, boss) {
+        const n = String(name || '').toLowerCase();
+        let shape = null;
+        for (const [re, s, allow] of SHAPES) {
+            const ok = allow === ANY || (allow === 'beast' ? (BEAST_KINDS[kind] || !kind) : allow[kind]);
+            if (ok && re.test(n)) { shape = s; break; }
+        }
+        if (!shape) shape = kind === 'beast' ? 'generic' : kind === 'dragon' ? 'dragon' : kind || 'generic';
+        let tails = 0;
+        if (shape === 'fox') {
+            const m = n.match(/(nhất|nhị|song|tam|tứ|ngũ|lục|thất|bát|cửu)\s*vĩ/);
+            tails = m ? TAIL_WORDS[m[1]] : boss ? 5 : 1;
+        }
+        const tone = toneOf(shape, n);
+        const crow = shape === 'bird' && /(^|\s)ô(\s|$)/.test(n);
+        return { shape, tails, tone, crow };
+    }
 
 
     /* ---------- khung hình ---------- */
@@ -902,14 +1833,14 @@ const ActionBestiary = (() => {
         const S = defOf(name, B.boss);
         const p = S.loop ? i / S.n : (S.n > 1 ? i / (S.n - 1) : 1);
         const A = anim(name, p);
-        const floating = kind === 'spirit' || kind === 'chaos';
+        const floating = !!FLOATING[kind];
         if (A.die && !floating) {
             sg.rotate(-0.35 * A.die);
             sg.scale(1, lerp(1, 0.5, A.die));
         }
         if (A.die && floating) sg.globalAlpha = 1 - 0.45 * A.die;
         if (B.boss) sg.scale(BOSS_SCALE, BOSS_SCALE);
-        (PAINTERS[kind] || beast)(sg, C, A, B);
+        (PAINTERS[kind] || quad)(sg, C, A, B);
         const hh = HEIGHTS[kind] || 60;
         const light = sg.createRadialGradient(-hh * 0.35, -hh * 0.95, hh * 0.1, 0, -hh * 0.45, hh * 1.1);
         light.addColorStop(0, 'rgba(255,248,236,0.22)');
@@ -960,14 +1891,14 @@ const ActionBestiary = (() => {
     function frame(kind, o = {}) {
         const v = variantOf(o.name, kind, !!o.boss);
         kind = painterOf(kind, v);
-        const C = paletteOf(o.realm, o.palette);
-        const B = { boss: !!o.boss, elite: o.boss ? 2 : eliteOf(o.tier), v };
+        const C = o.palette ? paletteOf(o.realm, o.palette) : speciesPalette(paletteOf(o.realm), v);
+        const B = { boss: !!o.boss, elite: o.boss ? 2 : eliteOf(o.tier), v, tone: o.palette ? null : v.tone };
         const big = B.boss;
         const D = big ? DIMS.boss : DIMS.normal;
         const name = stateOf(o.state);
         const i = frameIndex(name, o.t || 0, B.boss);
         const rim = o.rim === undefined ? '#f0c9b4' : (o.rim || '');
-        const base = kind + v.tails + ',' + C.id + ',' + (B.boss ? 'b' : B.elite) + ',' + rim;
+        const base = kind + v.tails + (v.crow ? 'c' : '') + ',' + C.id + ',' + (B.boss ? 'b' : B.elite) + ',' + rim;
         const key = base + '#' + name + i;
         let c = frames.get(key);
         if (c) {
