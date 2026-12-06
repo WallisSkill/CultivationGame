@@ -394,6 +394,26 @@ const ActionIcons = (() => {
         return Math.min(4, def.tier || 0);
     }
 
+    /* Tranh AI: phủ kín ô, nhuộm nhẹ theo hệ, viền tối để khung nổi */
+    function paintArt(g, im, light, dark, els, R) {
+        const s = Math.min(im.width, im.height), crop = s * 0.86, ox = (im.width - crop) / 2, oy = (im.height - crop) / 2;
+        g.drawImage(im, ox, oy, crop, crop, 0, 0, 100, 100);
+        g.save();
+        g.globalCompositeOperation = 'soft-light';
+        g.fillStyle = rgba(light, 0.55); g.fillRect(0, 0, 100, 100);
+        g.globalCompositeOperation = 'source-over';
+        if (els.length > 1) els.forEach((e, i) => {
+            const a = i * TAU / els.length - Math.PI / 4, x = 50 + Math.cos(a) * 40, y = 50 + Math.sin(a) * 40;
+            const gr = g.createRadialGradient(x, y, 0, x, y, 34);
+            gr.addColorStop(0, rgba(ELEMENT_BG[e][0], 0.4)); gr.addColorStop(1, rgba(ELEMENT_BG[e][0], 0));
+            g.fillStyle = gr; g.fillRect(0, 0, 100, 100);
+        });
+        const v = g.createRadialGradient(50, 50, 30, 50, 50, 72);
+        v.addColorStop(0, 'rgba(0,0,0,0)'); v.addColorStop(1, rgba(mix(dark, '#0a0806', 0.5), 0.7));
+        g.fillStyle = v; g.fillRect(0, 0, 100, 100);
+        g.restore();
+    }
+
     function paint(def, size) {
         const c = document.createElement('canvas');
         c.width = c.height = size;
@@ -413,38 +433,43 @@ const ActionIcons = (() => {
         const frame = def.relic ? '#b5332b' : GRADE_FRAME[grade];
         const motifCol = mix(light, '#ffffff', 0.15);
         g.scale(size / 100, size / 100);
-        const bg = g.createRadialGradient(35 + R() * 30, 30 + R() * 30, 6, 50, 50, 70);
-        bg.addColorStop(0, mix(light, '#ffffff', 0.25)); bg.addColorStop(0.55, mix(light, dark, 0.45)); bg.addColorStop(1, mix(dark, '#0a0806', 0.35));
-        g.fillStyle = bg; g.fillRect(0, 0, 100, 100);
-        for (let i = 0; i < 6; i++) {
-            const x = R() * 100, y = R() * 100, r = 10 + R() * 26;
-            const gr = g.createRadialGradient(x, y, 0, x, y, r);
-            gr.addColorStop(0, rgba(R() < 0.5 ? '#0a0806' : '#ffffff', 0.18)); gr.addColorStop(1, 'rgba(0,0,0,0)');
-            g.fillStyle = gr; g.beginPath(); g.arc(x, y, r, 0, TAU); g.fill();
-        }
-        if (def.huVo) { g.fillStyle = '#ffffff'; for (let i = 0; i < 14; i++) { g.beginPath(); g.arc(R() * 100, R() * 100, R() * 0.9 + 0.3, 0, TAU); g.fill(); } }
-        if (els.length > 1) {
-            els.forEach((e, i) => {
-                const a = i * TAU / els.length - Math.PI / 4, x = 50 + Math.cos(a) * 34, y = 50 + Math.sin(a) * 34;
-                const gr = g.createRadialGradient(x, y, 0, x, y, 40);
-                gr.addColorStop(0, rgba(ELEMENT_BG[e][0], 0.55)); gr.addColorStop(1, rgba(ELEMENT_BG[e][0], 0));
-                g.fillStyle = gr; g.fillRect(0, 0, 100, 100);
-            });
-        }
-        const side = Math.floor(R() * 4);
-        if (side < 2) {
-            g.save(); g.globalAlpha = 0.5;
-            g.translate(side ? 78 : 22, side ? 24 : 78); g.scale(0.32, 0.32); g.rotate(R() * TAU);
-            (M[['cloud', 'lotus', 'leaf', 'rune'][Math.floor(R() * 4)]])(g, motifCol);
+        /* Tranh thủy mặc vẽ sẵn (assets/skills/icons) nếu đã tải; không thì vẽ thủ tục */
+        const art = typeof ActionSkillArt !== 'undefined' ? ActionSkillArt.icon(motifOf(def)) : null;
+        if (art) paintArt(g, art.img, light, dark, els, R);
+        else {
+            const bg = g.createRadialGradient(35 + R() * 30, 30 + R() * 30, 6, 50, 50, 70);
+            bg.addColorStop(0, mix(light, '#ffffff', 0.25)); bg.addColorStop(0.55, mix(light, dark, 0.45)); bg.addColorStop(1, mix(dark, '#0a0806', 0.35));
+            g.fillStyle = bg; g.fillRect(0, 0, 100, 100);
+            for (let i = 0; i < 6; i++) {
+                const x = R() * 100, y = R() * 100, r = 10 + R() * 26;
+                const gr = g.createRadialGradient(x, y, 0, x, y, r);
+                gr.addColorStop(0, rgba(R() < 0.5 ? '#0a0806' : '#ffffff', 0.18)); gr.addColorStop(1, 'rgba(0,0,0,0)');
+                g.fillStyle = gr; g.beginPath(); g.arc(x, y, r, 0, TAU); g.fill();
+            }
+            if (def.huVo) { g.fillStyle = '#ffffff'; for (let i = 0; i < 14; i++) { g.beginPath(); g.arc(R() * 100, R() * 100, R() * 0.9 + 0.3, 0, TAU); g.fill(); } }
+            if (els.length > 1) {
+                els.forEach((e, i) => {
+                    const a = i * TAU / els.length - Math.PI / 4, x = 50 + Math.cos(a) * 34, y = 50 + Math.sin(a) * 34;
+                    const gr = g.createRadialGradient(x, y, 0, x, y, 40);
+                    gr.addColorStop(0, rgba(ELEMENT_BG[e][0], 0.55)); gr.addColorStop(1, rgba(ELEMENT_BG[e][0], 0));
+                    g.fillStyle = gr; g.fillRect(0, 0, 100, 100);
+                });
+            }
+            const side = Math.floor(R() * 4);
+            if (side < 2) {
+                g.save(); g.globalAlpha = 0.5;
+                g.translate(side ? 78 : 22, side ? 24 : 78); g.scale(0.32, 0.32); g.rotate(R() * TAU);
+                (M[['cloud', 'lotus', 'leaf', 'rune'][Math.floor(R() * 4)]])(g, motifCol);
+                g.restore();
+            }
+            g.save();
+            g.translate(50 + (R() - 0.5) * 6, 52 + (R() - 0.5) * 6);
+            g.rotate((R() - 0.5) * 0.7);
+            const sc = 0.92 + R() * 0.14;
+            g.scale(sc * (R() < 0.5 ? -1 : 1), sc);
+            (M[motifOf(def)] || M.orb)(g, motifCol);
             g.restore();
         }
-        g.save();
-        g.translate(50 + (R() - 0.5) * 6, 52 + (R() - 0.5) * 6);
-        g.rotate((R() - 0.5) * 0.7);
-        const sc = 0.92 + R() * 0.14;
-        g.scale(sc * (R() < 0.5 ? -1 : 1), sc);
-        (M[motifOf(def)] || M.orb)(g, motifCol);
-        g.restore();
         g.strokeStyle = rgba('#0a0806', 0.9); g.lineWidth = 6; g.strokeRect(3, 3, 94, 94);
         const fr = g.createLinearGradient(0, 0, 100, 100);
         fr.addColorStop(0, mix(frame, '#ffffff', 0.45)); fr.addColorStop(0.5, frame); fr.addColorStop(1, mix(frame, '#000000', 0.45));

@@ -3019,3 +3019,11 @@ if (typeof window !== 'undefined') {
         actionGrantTamPhap, actionSyncTamPhap
     });
 }
+
+/* Lớp ảnh chiêu thức vẽ sẵn (skillfx.js) — nạp cùng phiên bản với file này */
+if (typeof document !== 'undefined' && document.currentScript && !document.getElementById('skillfx-js')) {
+    const s = document.createElement('script');
+    s.id = 'skillfx-js';
+    s.src = document.currentScript.src.replace(/skills\.js/, 'skillfx.js');
+    document.head.appendChild(s);
+}
