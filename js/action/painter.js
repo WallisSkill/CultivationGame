@@ -3045,9 +3045,82 @@ const ActionPainter = (() => {
         return out;
     }
 
+    /* ---------- ảnh anime vẽ sẵn (assets/portraits/*_full) ----------
+       Ảnh toàn thân quay mặt sang trái; game tự tạo chuyển động: thở, nhún bước, chúi người khi chém, ngã khi chết.
+       Ảnh chưa tải xong thì vẫn vẽ bằng code như cũ */
+    const SPRITE_IMGS = new Map();
+    const SPRITE_H = HEIGHT * 1.12;
+    function spriteImg(name) {
+        const art = typeof PORTRAIT_ART === 'object' ? PORTRAIT_ART : null;
+        if (!name || !art || !art[name]) return null;
+        let im = SPRITE_IMGS.get(name);
+        if (!im) { im = new Image(); im.src = `assets/portraits/${encodeURIComponent(art[name])}`; SPRITE_IMGS.set(name, im); }
+        return im.complete && im.naturalWidth ? im : null;
+    }
+
+    function spritePose(name, p) {
+        const S = { dx: 0, dy: 0, rot: 0, sx: 1, sy: 1, alpha: 1, slash: -1, tint: 0, glow: 0 };
+        const wave = Math.sin(p * TAU);
+        if (name === 'idle' || name === 'meditate' || name === 'channel' || name === 'charge') { S.sy = 1 + wave * 0.012; S.sx = 1 - wave * 0.006; if (name !== 'idle') S.glow = 0.5 + 0.3 * wave; }
+        else if (name === 'walk' || name === 'climb') { S.dy = -Math.abs(wave) * 2; S.rot = 0.035 + wave * 0.015; S.sy = 1 - Math.abs(wave) * 0.015; }
+        else if (name === 'run') { S.dy = -Math.abs(wave) * 3.2; S.rot = 0.09 + wave * 0.02; S.sy = 1 - Math.abs(wave) * 0.025; }
+        else if (name === 'fly' || name === 'fly_sword') { S.dy = -6 + wave * 2; S.rot = 0.06; }
+        else if (name === 'hit') { S.rot = -0.1; S.dx = -2; S.tint = 0.45; }
+        else if (name === 'dodge') { S.dx = -10 * Math.sin(p * Math.PI); S.alpha = 0.55 + 0.45 * Math.abs(Math.cos(p * Math.PI)); S.rot = -0.12 * Math.sin(p * Math.PI); }
+        else if (name === 'parry') { S.rot = -0.05; S.dx = -1.5; S.glow = 0.6; }
+        else if (name === 'death') { const k = Math.min(1, p * 1.25); S.rot = -k * 1.45; S.dy = k * 2; S.alpha = 1 - Math.max(0, p - 0.7) * 1.5; }
+        else if (name === 'attack' || name.startsWith('cast')) {
+            const k = Math.sin(Math.min(1, p * 1.15) * Math.PI);
+            S.rot = 0.16 * k; S.dx = 6 * k; S.sx = 1 + 0.04 * k; S.slash = p; if (name.startsWith('cast')) S.glow = 0.7 * k;
+        }
+        return S;
+    }
+
+    function spriteFrame(img, look, L, o) {
+        const name = stateOf(o.state, o.castType, o, L);
+        const v = viewOf(o.facing, name);
+        const i = frameIndex(name, name === 'charge' ? clamp(o.chargeK ?? o.t ?? 0, 0, 1) * 0.999 : (o.t || 0));
+        const faceRight = v.view === 'side' ? !v.flip : Math.cos(o.facing || 0) >= 0;
+        const key = `spr:${look.sprite}:${name}:${i}`;
+        let c = frames.get(key);
+        if (!c) {
+            const R = ACTION_PAINT_RES * 1.5;
+            c = canvasOf(Math.ceil(FW * R), Math.ceil(FH * R));
+            const g = c.getContext('2d');
+            g.setTransform(R, 0, 0, R, AX * R, AY * R);
+            const S = spritePose(name, phaseOf(name, i));
+            const h = SPRITE_H, w = h * img.naturalWidth / img.naturalHeight;
+            /* Bộ vẽ quy ước nhân vật nhìn sang phải; ảnh nhìn sang trái nên lật ngang khi nướng */
+            g.save();
+            g.translate(S.dx, S.dy);
+            g.rotate(S.rot);
+            g.scale(-S.sx, S.sy);
+            g.globalAlpha = S.alpha;
+            if (S.glow > 0 && L.aura) { g.save(); g.globalCompositeOperation = 'lighter'; softGlow(g, 0, -h * 0.5, h * 0.45, L.aura, 0.35 * S.glow); g.restore(); }
+            g.imageSmoothingQuality = 'high';
+            g.drawImage(img, -w / 2, -h, w, h);
+            if (S.tint > 0) { g.globalCompositeOperation = 'source-atop'; g.fillStyle = `rgba(255,60,50,${S.tint})`; g.fillRect(-w / 2, -h, w, h); }
+            g.restore();
+            if (S.slash >= 0.18 && S.slash <= 0.8) {
+                const k = (S.slash - 0.18) / 0.62;
+                g.save(); g.globalCompositeOperation = 'lighter';
+                g.beginPath(); g.arc(8, -h * 0.48, h * 0.46, -1.9 + k * 0.6, -1.9 + k * 0.6 + 2.4 * Math.min(1, k * 2.2));
+                g.strokeStyle = `rgba(220,240,255,${0.85 * (1 - k * 0.6)})`; g.lineWidth = 3.2 * (1 - k * 0.5); g.lineCap = 'round'; g.stroke();
+                g.strokeStyle = `rgba(150,200,255,${0.4 * (1 - k)})`; g.lineWidth = 7; g.stroke();
+                g.restore();
+            }
+            frames.set(key, c);
+            if (frames.size > ACTION_PAINT_CAP) frames.delete(frames.keys().next().value);
+        }
+        const z = L.size;
+        return { canvas: c, key, flip: !faceRight, view: v.view, state: name, index: i, fw: FW * z, fh: FH * z, ax: AX * z, ay: AY * z, height: SPRITE_H * z, aura: L.aura, sprite: true };
+    }
+
     /* Khung của một look: lấy từ bộ nhớ, thiếu thì vẽ; quá ngân sách mỗi khung hình thì tạm dùng khung gần nhất */
     function frame(look, o = {}) {
         const L = resolve(look);
+        const art = look && look.sprite ? spriteImg(look.sprite) : null;
+        if (art) return spriteFrame(art, look, L, o);
         const name = stateOf(o.state, o.castType, o, L);
         const v = viewOf(o.facing, name);
         const i = frameIndex(name, name === 'charge' ? clamp(o.chargeK ?? o.t ?? 0, 0, 1) * 0.999 : (o.t || 0));

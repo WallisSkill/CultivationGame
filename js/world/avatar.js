@@ -631,7 +631,23 @@ function dressNpcs() {
         if (d.straw === false) npc.look.straw = false;
     });
 }
-if (typeof window.addEventListener === 'function') window.addEventListener('load', dressNpcs);
+/* Ảnh toàn thân vẽ sẵn cho bản đồ: tên ảnh chân dung + _full */
+function spriteArtKey(keys) {
+    const art = typeof PORTRAIT_ART === 'object' ? PORTRAIT_ART : {};
+    return keys.map(k => k && `${k}_full`).find(k => k && art[k]) || null;
+}
+
+function npcSprites() {
+    if (typeof NPCS !== 'object') return;
+    Object.entries(NPCS).forEach(([key, npc]) => {
+        const look = npc.look;
+        if (!look || look.sprite) return;
+        const outfit = look.outfit || (typeof ActionPainter === 'object' ? ActionPainter.resolve(look).outfit : null);
+        const sprite = spriteArtKey([`npc_${key}`, ...(outfit ? genderPair(`group_${outfit}`, look.body === 'f') : [])]);
+        if (sprite) look.sprite = sprite;
+    });
+}
+if (typeof window.addEventListener === 'function') window.addEventListener('load', () => { dressNpcs(); npcSprites(); });
 
 function playerLook() {
     const look = { ...defaultLook(), ...(state.look || {}) };
@@ -683,6 +699,8 @@ function playerLook() {
     if ([armor, weapon, helm, boots, amulet, ring].some(it => it?.huVo)) {
         look.huVoGear = { armor: !!armor?.huVo, boots: !!boots?.huVo, amulet: !!amulet?.huVo, ring: !!ring?.huVo };
     }
+    const sprite = spriteArtKey(genderPair(`player_${state.daoPath || state.startPath || 'kiem'}`, look.body === 'f'));
+    if (sprite) look.sprite = sprite;
     return look;
 }
 
