@@ -97,3 +97,38 @@ Tên file: `npc_<mã>.png`. Ảnh riêng sẽ được ưu tiên hơn ảnh nhó
 | Nữ Oa Nương Nương | `npc_nu_oa.png` | `creator goddess, long black hair, green robe, emerald halo, serpent lower body, holding a glowing green orb, motherly` |
 
 Muốn thêm NPC khác: tên file là `npc_` + mã NPC trong code (ví dụ `npc_lang_phong`). Nhờ tôi tra mã nếu cần.
+
+---
+
+## 4. Nhân vật di chuyển trên bản đồ (hình toàn thân)
+
+AI vẽ ảnh rất giỏi một ảnh đẹp, nhưng **rất kém khi vẽ nhiều khung động tác giống hệt nhau** (đi, chém…): mỗi khung mặt, áo, kiếm lại lệch một chút nên ghép lại sẽ giật. Vì vậy làm theo 2 mức:
+
+### Mức 1 (nên làm trước): một hình toàn thân đứng, game tự làm chuyển động
+
+Mỗi nhân vật chỉ cần **một ảnh toàn thân**. Game sẽ tự cho nhún bước, nghiêng người, lật trái phải, vạt áo, hiệu ứng chém bằng code.
+
+Tên file: giống chân dung nhưng thêm `_full`, ví dụ `player_kiem_m_full.png`, `npc_to_dao_full.png`, `group_peasant_m_full.png`.
+
+Yêu cầu ảnh:
+- **Toàn thân từ đầu tới chân**, đứng thẳng, **nhìn nghiêng ¾ sang phải**, hai chân chạm đất, không bị cắt chân.
+- **Nền trong suốt** (nếu công cụ không cho, dùng nền trắng trơn rồi xóa nền bằng remove.bg hoặc Photoshop).
+- Tỉ lệ dọc **1:2** (ví dụ 512×1024).
+
+Thay đoạn đầu của PHONG CÁCH CHUNG bằng đoạn này, giữ nguyên phần riêng của nhân vật ở mục 1–3:
+
+```
+Chinese donghua anime style, xianxia cultivation fantasy, full body character standing, head to toe visible, feet on the ground, three-quarter view facing right, neutral standing pose, game character sprite, clean sharp lineart, cel shading, flowing robes and hair, transparent background, no shadow on ground, centered, high detail
+```
+
+Midjourney thêm: `--ar 1:2 --niji 6 --style raw`
+
+### Mức 2 (tùy chọn, khó hơn): bảng khung đi bộ
+
+Chỉ nên thử khi đã có hình toàn thân ưng ý. Gửi kèm hình đó làm ảnh mẫu (ChatGPT: đính kèm ảnh; Midjourney: `--cref`), rồi dùng:
+
+```
+sprite sheet of the same character from the reference image, 4 frames walking cycle in a single horizontal row, three-quarter view facing right, identical outfit hair and colors in every frame, evenly spaced, same size, full body, transparent background, game animation frames
+```
+
+Tên file: `player_kiem_m_walk.png` (4 khung nằm ngang, cùng kích thước). Nếu các khung lệch nhau quá, bỏ qua mức 2; mức 1 đã đủ đẹp.
