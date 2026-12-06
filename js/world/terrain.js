@@ -1,0 +1,676 @@
+/* ===========================================================
+   ĐỊA HÌNH — núi nhiều tầng có đường mòn lên đỉnh, cao nguyên vách đá có thang dây và bậc đá,
+   khe vực có cầu xích, suối có đá kê chân, sườn đá vụn đi chậm, cửa hang dẫn vào hầm ngục.
+   Khu hầm ngục là mê cung phòng và hành lang lát đá, tối, có đèn lồng và bẫy.
+   Mọi thứ tính theo tọa độ thế giới, sinh cố định theo khu vực.
+=========================================================== */
+const TERRAIN_BAND = 60;
+const TERRAIN_FACE = 104;
+const TERRAIN_GAP_W = 78;
+const TERRAIN_RAVINE_W = 84;
+const TERRAIN_BRIDGE_HALF = 48;
+const TERRAIN_STREAM_W = 74;
+const TERRAIN_EDGE = 340;
+const TERRAIN_SLOW = { climb: 0.55, stream: 0.55, scree: 0.7 };
+const TERRAIN_COUNTS = {
+    wild: { mtn: 1, plat: 2, rav: 1, str: 1, scree: 3 },
+    gate: { mtn: 1, plat: 1, rav: 0, str: 1, scree: 2 },
+    sect: { mtn: 0, plat: 1, rav: 0, str: 1, scree: 1 },
+    town: { mtn: 0, plat: 0, rav: 0, str: 1, scree: 0 }
+};
+const TERRAIN_TRAP_CYCLE = 2.6;
+const TERRAIN_TRAP_ON = 0.8;
+const TERRAIN_TRAP_R = 28;
+const TERRAIN_TRAP_DMG = 0.05;
+const TERRAIN_CORRIDOR_W = 150;
+const TERRAIN_TAU = Math.PI * 2;
+
+function terrainRand(seed) {
+    let v = (seed >>> 0) % 2147483647 || 1;
+    return () => (v = (v * 16807) % 2147483647) / 2147483647;
+}
+
+function terrainHash(text) {
+    let h = 2166136261;
+    for (let i = 0; i < text.length; i++) { h ^= text.charCodeAt(i); h = Math.imul(h, 16777619); }
+    return h >>> 0;
+}
+
+function terrainNoise(m, a) {
+    return 1 + 0.12 * Math.sin(3 * a + m.s) + 0.07 * Math.sin(5 * a + m.s * 2.3) + 0.04 * Math.sin(9 * a + m.s * 0.7);
+}
+
+function terrainAngleDiff(a, b) {
+    return Math.atan2(Math.sin(a - b), Math.cos(a - b));
+}
+
+function terrainRingR(m, ring, a) {
+    return m.R * ring.f * terrainNoise(m, a);
+}
+
+/* ---------- sinh địa hình ---------- */
+function terrainBuild(loc, spots) {
+    const T = { massifs: [], ravines: [], streams: [], scree: [], caves: [], dungeon: null };
+    if (!loc || loc.seatOnly || typeof scenePlaza !== 'function') return T;
+    const rand = terrainRand(terrainHash(loc.id) + 101);
+    const plaza = scenePlaza(loc), boss = sceneBossSpot(loc);
+    if (loc.type === 'dungeon') { T.dungeon = terrainDungeon(loc, spots, plaza, boss, rand); return T; }
+    const counts = TERRAIN_COUNTS[loc.type] || TERRAIN_COUNTS.wild;
+    const placed = [];
+    const clear = (x, y, R) => {
+        const ex = (x - plaza.cx) / (plaza.rx * 1.1 + R + 260), ey = (y - plaza.cy) / (plaza.ry * 1.1 + R + 260);
+        if (ex * ex + ey * ey < 1) return false;
+        if (Math.hypot(x - boss.x, y - boss.y) < R + 420) return false;
+        if (Math.hypot(x - plaza.entry.x, y - plaza.entry.y) < R + 300) return false;
+        if (spots.some(s => Math.hypot(s.x - x, s.y - y) < R + 200)) return false;
+        return placed.every(p => Math.hypot(p.x - x, p.y - y) > R + p.R + 180);
+    };
+    const place = R => {
+        for (let i = 0; i < 70; i++) {
+            const x = TERRAIN_EDGE + R * 0.5 + rand() * (SCENE_W - 2 * TERRAIN_EDGE - R);
+            const y = TERRAIN_EDGE + R * 0.5 + rand() * (SCENE_H - 2 * TERRAIN_EDGE - R);
+            if (clear(x, y, R)) { placed.push({ x, y, R }); return { x, y }; }
+        }
+        return null;
+    };
+    const toward = (x, y) => Math.atan2(plaza.cy - y, plaza.cx - x);
+    for (let i = 0; i < counts.mtn; i++) {
+        const R = 640 + rand() * 260, at = place(R * 1.08);
+        if (!at) continue;
+        const a0 = toward(at.x, at.y) + (rand() - 0.5) * 0.6;
+        T.massifs.push({ kind: 'mountain', x: at.x, y: at.y, R, s: rand() * 10, rings: [
+            { f: 1, gaps: [{ a: a0, kind: 'stairs' }] },
+            { f: 0.68, gaps: [{ a: a0 + 2.1 + rand() * 0.5, kind: 'stairs' }] },
+            { f: 0.4, gaps: [{ a: a0 - 1.8 - rand() * 0.5, kind: 'stairs' }] }
+        ] });
+    }
+    for (let i = 0; i < counts.plat; i++) {
+        const R = 300 + rand() * 190, at = place(R * 1.1);
+        if (!at) continue;
+        const a0 = toward(at.x, at.y) + (rand() - 0.5) * 0.8;
+        T.massifs.push({ kind: 'plateau', x: at.x, y: at.y, R, s: rand() * 10, rings: [
+            { f: 1, gaps: [{ a: a0, kind: 'ladder' }, { a: a0 + 2.4 + rand() * 0.8, kind: 'stairs' }] }
+        ] });
+    }
+    for (let i = 0; i < counts.rav; i++) {
+        const line = terrainLine(rand, place, 1100, 2000 + rand() * 700, 160);
+        if (line) T.ravines.push({ ...line, bridges: [0.3, 0.72].map(t => t * line.len) });
+    }
+    for (let i = 0; i < counts.str; i++) {
+        const line = terrainLine(rand, place, 1300, 2600 + rand() * 900, 220);
+        if (line) T.streams.push({ ...line, stones: [0.22, 0.55, 0.85].map(t => t * line.len) });
+    }
+    for (let i = 0; i < counts.scree; i++) {
+        const R = 170 + rand() * 120, at = place(R);
+        if (at) T.scree.push({ x: at.x, y: at.y, R, s: rand() * 1000 });
+    }
+    const dungeonLink = (loc.links || []).find(id => LOCATIONS[id]?.type === 'dungeon');
+    const host = T.massifs.find(m => m.kind === 'mountain') || T.massifs[0];
+    if (dungeonLink && host) {
+        const ring = host.rings[0], a = ring.gaps[0].a + 0.75;
+        const rr = terrainRingR(host, ring, a);
+        T.caves.push({ x: host.x + Math.cos(a) * (rr + TERRAIN_BAND * 0.5 + 34), y: host.y + Math.sin(a) * (rr + TERRAIN_BAND * 0.5 + 34), a, host, target: dungeonLink });
+    }
+    return T;
+}
+
+/* Đường cong dài (khe vực, suối) đi qua một vùng trống, lắc theo hình sin */
+function terrainLine(rand, place, R, len, wobble) {
+    const at = place(R);
+    if (!at) return null;
+    const ang = rand() * Math.PI, n = 28, pts = [];
+    for (let i = 0; i <= n; i++) {
+        const t = i / n - 0.5, off = Math.sin(t * 6 + rand() * 0.2) * wobble;
+        pts.push([at.x + Math.cos(ang) * t * len - Math.sin(ang) * off, at.y + Math.sin(ang) * t * len + Math.cos(ang) * off]);
+    }
+    const inside = pts.filter(p => p[0] > TERRAIN_EDGE && p[1] > TERRAIN_EDGE && p[0] < SCENE_W - TERRAIN_EDGE && p[1] < SCENE_H - TERRAIN_EDGE);
+    if (inside.length < 8) return null;
+    const cum = [0];
+    for (let i = 1; i < inside.length; i++) cum.push(cum[i - 1] + Math.hypot(inside[i][0] - inside[i - 1][0], inside[i][1] - inside[i - 1][1]));
+    return { pts: inside, cum, len: cum[cum.length - 1], x: at.x, y: at.y, R };
+}
+
+/* Điểm gần nhất trên đường cong: khoảng cách và vị trí dọc đường */
+function terrainLineNear(L, x, y) {
+    let best = 1e9, s = 0;
+    for (let i = 1; i < L.pts.length; i++) {
+        const [ax, ay] = L.pts[i - 1], [bx, by] = L.pts[i];
+        const dx = bx - ax, dy = by - ay, l2 = dx * dx + dy * dy || 1;
+        const t = Math.max(0, Math.min(1, ((x - ax) * dx + (y - ay) * dy) / l2));
+        const d = Math.hypot(x - ax - dx * t, y - ay - dy * t);
+        if (d < best) { best = d; s = L.cum[i - 1] + Math.sqrt(l2) * t; }
+    }
+    return { d: best, s };
+}
+
+/* ---------- hầm ngục: sảnh vào, phòng boss, các phòng giữa, hành lang chữ L ---------- */
+function terrainDungeon(loc, spots, plaza, boss, rand) {
+    const text = `${loc.name} ${loc.desc || ''}`.toLowerCase();
+    const theme = /mộ|lăng|thi|hài/.test(text) ? 'tomb' : /khoáng|mỏ/.test(text) ? 'mine' : /thiên môn|điện|cung|thiên binh/.test(text) ? 'palace' : /ma|uyên|vực|hỏa|diệm/.test(text) ? 'abyss' : 'cave';
+    let x0 = plaza.cx - plaza.rx * 1.05, x1 = plaza.cx + plaza.rx * 1.05, y0 = plaza.cy - plaza.ry * 1.05, y1 = Math.max(plaza.cy + plaza.ry * 1.05, plaza.entry.y + 120);
+    const clampR = r => ({ x: Math.max(60, r.x), y: Math.max(60, r.y), w: Math.min(SCENE_W - 60, r.x + r.w) - Math.max(60, r.x), h: Math.min(SCENE_H - 60, r.y + r.h) - Math.max(60, r.y) });
+    const hall = clampR({ x: x0, y: y0, w: x1 - x0, h: y1 - y0 });
+    const bossRoom = clampR({ x: boss.x - 420, y: boss.y - 300, w: 840, h: 560 });
+    const rooms = [];
+    /* Điểm đặt sẵn nằm ngoài sảnh (NPC lạc, chỗ ẩn) có gian nhỏ riêng */
+    const inRect = (r, p, m = 0) => p.x > r.x - m && p.x < r.x + r.w + m && p.y > r.y - m && p.y < r.y + r.h + m;
+    spots.forEach(p => {
+        if (inRect(hall, p, -100) || inRect(bossRoom, p, -100) || rooms.some(r => inRect(r, p, -90))) return;
+        rooms.push(clampR({ x: p.x - 200, y: p.y - 190, w: 400, h: 330 }));
+    });
+    const cols = 4, rows = 2, top = 240, bottom = Math.min(hall.y, bossRoom.y + bossRoom.h + 900) - 160;
+    const cw = (SCENE_W - 480) / cols, ch = Math.max(700, (bottom - top) / rows);
+    for (let r = 0; r < rows; r++) for (let c = 0; c < cols; c++) {
+        const w = cw * (0.5 + rand() * 0.25), h = Math.min(ch * (0.55 + rand() * 0.25), 900);
+        const room = { x: 240 + c * cw + rand() * (cw - w), y: top + r * ch + rand() * Math.max(0, ch - h), w, h };
+        const hit = (a, b) => a.x < b.x + b.w + 120 && b.x < a.x + a.w + 120 && a.y < b.y + b.h + 120 && b.y < a.y + a.h + 120;
+        if (hit(room, bossRoom) || hit(room, hall) || rooms.some(q => hit(room, q)) || room.y + room.h > SCENE_H - 200) continue;
+        rooms.push(room);
+    }
+    const all = [hall, bossRoom, ...rooms];
+    const center = r => [r.x + r.w / 2, r.y + r.h / 2];
+    const corridors = [];
+    const link = (a, b) => {
+        const [ax, ay] = center(a), [bx, by] = center(b), hw = TERRAIN_CORRIDOR_W / 2;
+        corridors.push({ x: Math.min(ax, bx) - hw, y: ay - hw, w: Math.abs(bx - ax) + hw * 2, h: hw * 2 });
+        corridors.push({ x: bx - hw, y: Math.min(ay, by) - hw, w: hw * 2, h: Math.abs(by - ay) + hw * 2 });
+    };
+    const joined = [hall], left = [bossRoom, ...rooms];
+    while (left.length) {
+        let bi = 0, bj = 0, bd = 1e12;
+        left.forEach((r, i) => joined.forEach((q, j) => { const [ax, ay] = center(r), [bx, by] = center(q), d = Math.hypot(ax - bx, ay - by); if (d < bd) { bd = d; bi = i; bj = j; } }));
+        link(joined[bj], left[bi]);
+        joined.push(left.splice(bi, 1)[0]);
+    }
+    const rects = [...all, ...corridors];
+    const lanterns = [], traps = [], props = [];
+    all.forEach((r, i) => {
+        for (const [fx, fy] of [[0, 0], [1, 0], [0, 1], [1, 1]]) lanterns.push({ x: r.x + 70 + fx * (r.w - 140), y: r.y + 80 + fy * (r.h - 150) });
+        if (r === hall || r === bossRoom) return;
+        traps.push({ x: r.x + r.w * (0.3 + rand() * 0.4), y: r.y + r.h * (0.35 + rand() * 0.3), kind: 'fire', phase: rand() * TERRAIN_TRAP_CYCLE });
+        const n = 2 + Math.floor(rand() * 3);
+        for (let k = 0; k < n; k++) props.push({ x: r.x + 90 + rand() * (r.w - 180), y: r.y + 110 + rand() * (r.h - 200), kind: theme, s: rand() });
+    });
+    corridors.forEach(c => {
+        const long = c.w > c.h, L = long ? c.w : c.h;
+        if (L < 500) return;
+        traps.push({ x: c.x + (long ? c.w * (0.35 + rand() * 0.3) : c.w / 2), y: c.y + (long ? c.h / 2 : c.h * (0.35 + rand() * 0.3)), kind: 'spikes', phase: rand() * TERRAIN_TRAP_CYCLE });
+        for (let t = 400; t < L - 200; t += 620) lanterns.push({ x: c.x + (long ? t : c.w / 2 - 50), y: c.y + (long ? 24 : t) });
+    });
+    const D = { theme, rects, rooms: all, hall, bossRoom, corridors, lanterns, traps, props, faces: [] };
+    rects.forEach(r => {
+        for (let x = r.x; x < r.x + r.w; x += 24) if (!terrainDungeonIn(D, x + 12, r.y - 14, 0)) D.faces.push({ x, y: r.y, w: Math.min(24, r.x + r.w - x) });
+    });
+    return D;
+}
+
+function terrainDungeonIn(D, x, y, pad) {
+    return D.rects.some(r => x > r.x + pad && x < r.x + r.w - pad && y > r.y + pad && y < r.y + r.h - pad);
+}
+
+/* ---------- va chạm và tốc độ ---------- */
+function terrainActive() {
+    return typeof sceneState !== 'undefined' && sceneState.terrain && sceneState.terrain.locId === sceneState.locId ? sceneState.terrain : null;
+}
+
+function terrainMassifAt(m, x, y, pad) {
+    const dx = x - m.x, dy = y - m.y, d = Math.hypot(dx, dy);
+    if (d > m.R * 1.25 + TERRAIN_BAND + pad) return null;
+    const a = Math.atan2(dy, dx);
+    /* Vách phía nam hiện mặt đá cao TERRAIN_FACE: dải chặn phủ cả mặt vách đó */
+    const face = Math.max(0, Math.sin(a)) * TERRAIN_FACE;
+    for (const ring of m.rings) {
+        const rr = terrainRingR(m, ring, a) - TERRAIN_BAND * 0.2 + face * 0.5;
+        if (Math.abs(d - rr) >= TERRAIN_BAND / 2 + face * 0.5 + pad) continue;
+        const gap = ring.gaps.find(g => Math.abs(terrainAngleDiff(a, g.a)) * rr < TERRAIN_GAP_W / 2 - pad * 0.4);
+        return gap ? { climb: gap.kind } : { solid: true };
+    }
+    return null;
+}
+
+function terrainSolid(x, y, pad = 0) {
+    const T = terrainActive();
+    if (!T) return false;
+    if (T.dungeon) return !terrainDungeonIn(T.dungeon, x, y, pad);
+    for (const m of T.massifs) { const h = terrainMassifAt(m, x, y, pad); if (h && h.solid) return true; }
+    for (const L of T.ravines) {
+        if (Math.hypot(x - L.x, y - L.y) > L.len) continue;
+        const n = terrainLineNear(L, x, y);
+        if (n.d < TERRAIN_RAVINE_W / 2 + pad && !L.bridges.some(s => Math.abs(n.s - s) < TERRAIN_BRIDGE_HALF - pad * 0.5)) return true;
+    }
+    return false;
+}
+
+function terrainSpeed(x, y) {
+    const T = terrainActive();
+    if (!T || T.dungeon) return null;
+    for (const m of T.massifs) { const h = terrainMassifAt(m, x, y, 0); if (h && h.climb) return { mul: TERRAIN_SLOW.climb, climb: h.climb }; }
+    for (const L of T.streams) {
+        if (Math.hypot(x - L.x, y - L.y) > L.len) continue;
+        const n = terrainLineNear(L, x, y);
+        if (n.d < TERRAIN_STREAM_W / 2 && !L.stones.some(s => Math.abs(n.s - s) < 40)) return { mul: TERRAIN_SLOW.stream, climb: null, wade: true };
+    }
+    for (const z of T.scree) if (Math.hypot((x - z.x) / z.R, (y - z.y) / (z.R * 0.6)) < 1) return { mul: TERRAIN_SLOW.scree, climb: null };
+    return null;
+}
+
+/* Bẫy hầm ngục: chông và phun lửa bật tắt theo nhịp, dẫm lúc bật thì mất máu (không chết vì bẫy) */
+function terrainTrapOn(trap, now) {
+    return ((now / 1000 + trap.phase) % TERRAIN_TRAP_CYCLE) < TERRAIN_TRAP_ON;
+}
+
+function terrainTick(F, p, now) {
+    const T = terrainActive();
+    if (!T || !T.dungeon || p.flying || p.state === 'dead') return;
+    if (now < (p.trapAt || 0) + 900 || now < (p.invulnUntil || 0) || now < (p.dodgeUntil || 0)) return;
+    const trap = T.dungeon.traps.find(t => terrainTrapOn(t, now) && Math.hypot(t.x - p.x, t.y - p.y) < TERRAIN_TRAP_R + (p.r || 16) * 0.5);
+    if (!trap) return;
+    const dmg = Math.max(1, Math.round((p.maxHp || 100) * TERRAIN_TRAP_DMG));
+    p.hp = Math.max(1, p.hp - dmg);
+    p.trapAt = now;
+    F.ctx?.fx?.number?.(p.x, p.y - (p.r || 16) - 14, `-${dmg}`, 'damage');
+    if (!F.trapSaid || now - F.trapSaid > 6000) { F.trapSaid = now; F.say?.(trap.kind === 'fire' ? 'Trúng lửa phun từ khe đá!' : 'Dẫm phải bẫy chông!'); }
+}
+
+/* ---------- vẽ ---------- */
+const TERRAIN_INK = 'rgba(26,22,18,.92)';
+
+function terrainPoly(g, m, ring, off, dy = 0) {
+    g.beginPath();
+    for (let i = 0; i <= 96; i++) {
+        const a = i / 96 * TERRAIN_TAU, r = terrainRingR(m, ring, a) + off;
+        const x = m.x + Math.cos(a) * r, y = m.y + Math.sin(a) * r + dy;
+        if (i) g.lineTo(x, y); else g.moveTo(x, y);
+    }
+    g.closePath();
+}
+
+function terrainInView(F, x, y, R) {
+    return x + R > F.cam.x && x - R < F.cam.x + F.viewWorldW && y + R > F.cam.y && y - R < F.cam.y + F.viewWorldH;
+}
+
+function terrainDrawMassif(F, g, m, now) {
+    const tops = ['#bcb196', '#cbc1a6', '#d9d0b8'];
+    m.rings.forEach((ring, k) => {
+        const top = tops[Math.min(k, tops.length - 1)];
+        terrainPoly(g, m, ring, -TERRAIN_BAND * 0.2, TERRAIN_FACE);
+        const fg = g.createLinearGradient(0, m.y, 0, m.y + m.R * ring.f + TERRAIN_FACE);
+        fg.addColorStop(0, '#5e5647'); fg.addColorStop(1, '#2c2822');
+        g.fillStyle = fg; g.fill();
+        g.strokeStyle = TERRAIN_INK; g.lineWidth = 2.6; g.stroke();
+        g.save();
+        terrainPoly(g, m, ring, -TERRAIN_BAND * 0.2, TERRAIN_FACE); g.clip();
+        const nCun = Math.round(m.R * ring.f / 6);
+        for (let i = 0; i < nCun; i++) {
+            const a = i / nCun * Math.PI, r = terrainRingR(m, ring, a) - TERRAIN_BAND * 0.2;
+            const x = m.x + Math.cos(a) * r, y = m.y + Math.sin(a) * r, h = TERRAIN_FACE * (0.45 + 0.5 * Math.abs(Math.sin(i * 3.3)));
+            g.strokeStyle = `rgba(16,12,10,${0.35 + 0.25 * Math.abs(Math.sin(i * 1.7))})`; g.lineWidth = 1.2 + Math.abs(Math.sin(i * 2.1)) * 1.4;
+            g.beginPath(); g.moveTo(x, y + 6); g.quadraticCurveTo(x + Math.sin(i * 7.1) * 5, y + h * 0.5, x + Math.sin(i * 5.3) * 8, y + h); g.stroke();
+            if (i % 5 === 0) { g.strokeStyle = 'rgba(220,210,186,.12)'; g.lineWidth = 3; g.beginPath(); g.moveTo(x + 4, y + 10); g.lineTo(x + 6, y + h * 0.7); g.stroke(); }
+        }
+        g.strokeStyle = 'rgba(16,12,10,.25)'; g.lineWidth = 1;
+        for (const k2 of [0.35, 0.7]) { terrainPoly(g, m, ring, -TERRAIN_BAND * 0.2, TERRAIN_FACE * k2); g.stroke(); }
+        g.restore();
+        terrainPoly(g, m, ring, -TERRAIN_BAND * 0.2, 0);
+        const grad = g.createRadialGradient(m.x - m.R * ring.f * 0.3, m.y - m.R * ring.f * 0.4, 10, m.x, m.y, m.R * ring.f * 1.1);
+        grad.addColorStop(0, top); grad.addColorStop(1, '#9a9076');
+        g.fillStyle = grad; g.fill();
+        g.save(); g.clip();
+        if (typeof fieldBlot === 'function') for (let i = 0; i < 7; i++) {
+            const a = i * 2.1 + m.s, r = m.R * ring.f * (0.3 + (i % 3) * 0.2);
+            fieldBlot(g, m.x + Math.cos(a) * r, m.y + Math.sin(a) * r, 120, 60, '78,104,70', 0.16);
+        }
+        g.strokeStyle = 'rgba(70,60,44,.28)'; g.lineWidth = 34; g.stroke();
+        g.strokeStyle = 'rgba(240,232,210,.18)'; g.lineWidth = 8; terrainPoly(g, m, ring, -TERRAIN_BAND * 0.2 - 14, -4); g.stroke();
+        g.restore();
+        terrainPoly(g, m, ring, -TERRAIN_BAND * 0.2, 0);
+        g.strokeStyle = TERRAIN_INK; g.lineWidth = 2.8; g.stroke();
+        g.strokeStyle = 'rgba(26,22,18,.3)'; g.lineWidth = 1.2;
+        for (let i = 0; i < 36; i++) {
+            const a = i * 2.39 + m.s, r = terrainRingR(m, ring, a) * (0.86 - (i % 4) * 0.04) - TERRAIN_BAND * 0.2;
+            if (k + 1 < m.rings.length && r < terrainRingR(m, m.rings[k + 1], a) + TERRAIN_BAND) continue;
+            const x = m.x + Math.cos(a) * r, y = m.y + Math.sin(a) * r;
+            g.beginPath(); g.moveTo(x, y); g.lineTo(x + 9, y + 6); g.moveTo(x + 4, y - 3); g.lineTo(x + 12, y + 3); g.stroke();
+        }
+        ring.gaps.forEach(gap => terrainDrawAccess(g, m, ring, gap));
+    });
+    if (m.kind === 'mountain') {
+        const inner = m.rings[m.rings.length - 1];
+        terrainPoly(g, m, { f: inner.f * 0.45 }, 0);
+        g.fillStyle = 'rgba(240,236,226,.85)'; g.fill();
+        g.strokeStyle = 'rgba(26,22,18,.55)'; g.lineWidth = 1.4; g.stroke();
+        terrainShrine(g, m.x, m.y + 12);
+        for (let k = 0; k + 1 < m.rings.length; k++) {
+            const a0 = m.rings[k].gaps[0].a, a1 = m.rings[k + 1].gaps[0].a;
+            const r0 = terrainRingR(m, m.rings[k], a0) - TERRAIN_BAND * 0.7, r1 = terrainRingR(m, m.rings[k + 1], a1) + TERRAIN_BAND * 0.7;
+            const mid = a0 + terrainAngleDiff(a1, a0) / 2, rm = (r0 + r1) / 2;
+            g.strokeStyle = 'rgba(232,220,192,.55)'; g.lineWidth = 16; g.lineCap = 'round';
+            g.beginPath(); g.moveTo(m.x + Math.cos(a0) * r0, m.y + Math.sin(a0) * r0);
+            g.quadraticCurveTo(m.x + Math.cos(mid) * rm * 1.08, m.y + Math.sin(mid) * rm * 1.08, m.x + Math.cos(a1) * r1, m.y + Math.sin(a1) * r1); g.stroke();
+            g.strokeStyle = 'rgba(26,22,18,.4)'; g.lineWidth = 1.2; g.setLineDash([6, 8]); g.stroke(); g.setLineDash([]);
+        }
+    }
+}
+
+function terrainDrawAccess(g, m, ring, gap) {
+    const rr = terrainRingR(m, ring, gap.a) - TERRAIN_BAND * 0.2;
+    const x = m.x + Math.cos(gap.a) * rr, y = m.y + Math.sin(gap.a) * rr;
+    const tx = -Math.sin(gap.a), ty = Math.cos(gap.a), hw = TERRAIN_GAP_W / 2 - 6;
+    g.save();
+    g.translate(x, y);
+    if (gap.kind === 'ladder') {
+        g.strokeStyle = '#6e4e30'; g.lineWidth = 4; g.lineCap = 'round';
+        for (const s of [-1, 1]) { g.beginPath(); g.moveTo(s * hw * 0.45, -TERRAIN_BAND * 0.5); g.lineTo(s * hw * 0.45, TERRAIN_FACE + 4); g.stroke(); }
+        g.lineWidth = 3;
+        for (let k = 0; k < 6; k++) { const yy = -TERRAIN_BAND * 0.4 + k * (TERRAIN_FACE + TERRAIN_BAND * 0.4) / 5.5; g.beginPath(); g.moveTo(-hw * 0.45, yy); g.lineTo(hw * 0.45, yy); g.stroke(); }
+        g.strokeStyle = TERRAIN_INK; g.lineWidth = 1;
+        for (const s of [-1, 1]) { g.beginPath(); g.moveTo(s * hw * 0.45 + 2.5, -TERRAIN_BAND * 0.5); g.lineTo(s * hw * 0.45 + 2.5, TERRAIN_FACE + 4); g.stroke(); }
+    } else {
+        const n = 7, span = TERRAIN_FACE + TERRAIN_BAND * 0.6, w = hw * (Math.abs(tx) * 0.6 + 0.6);
+        for (let k = 0; k < n; k++) {
+            const yy = -TERRAIN_BAND * 0.6 + k * span / n;
+            g.fillStyle = k % 2 ? '#c6bca2' : '#b6ac92';
+            g.fillRect(-w, yy, w * 2, span / n + 1);
+            g.strokeStyle = 'rgba(26,22,18,.6)'; g.lineWidth = 1.1;
+            g.beginPath(); g.moveTo(-w, yy); g.lineTo(w, yy); g.stroke();
+        }
+        g.strokeStyle = TERRAIN_INK; g.lineWidth = 1.8;
+        g.strokeRect(-w, -TERRAIN_BAND * 0.6, w * 2, span);
+    }
+    g.restore();
+    void ty;
+}
+
+function terrainShrine(g, x, y) {
+    g.save(); g.translate(x, y);
+    g.fillStyle = '#8f8a7c'; g.fillRect(-34, -4, 68, 8);
+    g.fillStyle = '#b8402e'; g.fillRect(-24, -30, 6, 26); g.fillRect(18, -30, 6, 26);
+    g.fillStyle = '#efe9dc'; g.fillRect(-18, -28, 36, 24);
+    g.beginPath(); g.moveTo(-44, -28); g.quadraticCurveTo(0, -60, 44, -28); g.quadraticCurveTo(0, -40, -44, -28);
+    g.fillStyle = '#2e2a2e'; g.fill(); g.strokeStyle = TERRAIN_INK; g.lineWidth = 1.6; g.stroke();
+    g.beginPath(); g.moveTo(-44, -28); g.quadraticCurveTo(-52, -30, -54, -38); g.moveTo(44, -28); g.quadraticCurveTo(52, -30, 54, -38); g.stroke();
+    g.restore();
+}
+
+function terrainStrokeLine(g, L, width, color) {
+    g.strokeStyle = color; g.lineWidth = width; g.lineCap = 'round'; g.lineJoin = 'round';
+    g.beginPath(); L.pts.forEach((p, i) => (i ? g.lineTo(p[0], p[1]) : g.moveTo(p[0], p[1]))); g.stroke();
+}
+
+function terrainAlong(L, s) {
+    for (let i = 1; i < L.pts.length; i++) if (L.cum[i] >= s) {
+        const t = (s - L.cum[i - 1]) / (L.cum[i] - L.cum[i - 1] || 1), [ax, ay] = L.pts[i - 1], [bx, by] = L.pts[i];
+        return { x: ax + (bx - ax) * t, y: ay + (by - ay) * t, a: Math.atan2(by - ay, bx - ax) };
+    }
+    const p = L.pts[L.pts.length - 1];
+    return { x: p[0], y: p[1], a: 0 };
+}
+
+function terrainDrawRavine(g, L, now) {
+    terrainStrokeLine(g, L, TERRAIN_RAVINE_W + 14, 'rgba(60,54,44,.9)');
+    terrainStrokeLine(g, L, TERRAIN_RAVINE_W, '#14110f');
+    terrainStrokeLine(g, L, TERRAIN_RAVINE_W * 0.5, `rgba(200,206,200,${0.1 + 0.04 * Math.sin(now / 900)})`);
+    g.strokeStyle = TERRAIN_INK; g.lineWidth = 1.2;
+    for (let s = 20; s < L.len; s += 34) {
+        const p = terrainAlong(L, s), nx = -Math.sin(p.a), ny = Math.cos(p.a);
+        for (const side of [-1, 1]) {
+            const ex = p.x + nx * side * (TERRAIN_RAVINE_W / 2 + 6), ey = p.y + ny * side * (TERRAIN_RAVINE_W / 2 + 6);
+            g.beginPath(); g.moveTo(ex, ey); g.lineTo(ex - nx * side * 10 + Math.cos(p.a) * 4, ey - ny * side * 10 + Math.sin(p.a) * 4); g.stroke();
+        }
+    }
+    L.bridges.forEach(s => {
+        const p = terrainAlong(L, s);
+        g.save(); g.translate(p.x, p.y); g.rotate(p.a);
+        const span = TERRAIN_RAVINE_W + 36, half = TERRAIN_BRIDGE_HALF - 10;
+        for (let k = -span / 2; k < span / 2; k += 9) {
+            g.fillStyle = k % 18 ? '#7a5a3a' : '#6a4c30';
+            g.fillRect(-half, k, half * 2, 7);
+        }
+        g.strokeStyle = '#3a3430'; g.lineWidth = 2; g.setLineDash([3, 3]);
+        for (const s2 of [-1, 1]) { g.beginPath(); g.moveTo(s2 * (half + 3), -span / 2 - 6); g.lineTo(s2 * (half + 3), span / 2 + 6); g.stroke(); }
+        g.setLineDash([]);
+        g.fillStyle = '#2a2622';
+        for (const s2 of [-1, 1]) for (const e of [-1, 1]) { g.beginPath(); g.arc(s2 * (half + 3), e * (span / 2 + 6), 4, 0, TERRAIN_TAU); g.fill(); }
+        g.restore();
+    });
+}
+
+function terrainDrawStream(g, L, now) {
+    terrainStrokeLine(g, L, TERRAIN_STREAM_W + 10, 'rgba(70,64,52,.35)');
+    terrainStrokeLine(g, L, TERRAIN_STREAM_W, 'rgba(150,176,170,.62)');
+    terrainStrokeLine(g, L, TERRAIN_STREAM_W * 0.4, 'rgba(206,222,214,.35)');
+    g.strokeStyle = 'rgba(70,98,94,.75)'; g.lineWidth = 1.2;
+    const flow = (now / 40) % 60;
+    for (let s = flow; s < L.len; s += 60) {
+        const p = terrainAlong(L, s), nx = -Math.sin(p.a), ny = Math.cos(p.a), off = Math.sin(s * 0.37) * TERRAIN_STREAM_W * 0.25;
+        const x = p.x + nx * off, y = p.y + ny * off;
+        g.beginPath(); g.moveTo(x - Math.cos(p.a) * 8, y - Math.sin(p.a) * 8);
+        g.quadraticCurveTo(x + nx * 4, y + ny * 4, x + Math.cos(p.a) * 8, y + Math.sin(p.a) * 8); g.stroke();
+    }
+    L.stones.forEach(s => {
+        const p = terrainAlong(L, s), nx = -Math.sin(p.a), ny = Math.cos(p.a);
+        for (const k of [-1, 0, 1]) {
+            const x = p.x + nx * k * 22 + Math.cos(p.a) * k * 6, y = p.y + ny * k * 22 + Math.sin(p.a) * k * 6;
+            g.beginPath(); g.ellipse(x, y, 15, 10, p.a, 0, TERRAIN_TAU);
+            g.fillStyle = '#bdb6a2'; g.fill(); g.strokeStyle = TERRAIN_INK; g.lineWidth = 1.4; g.stroke();
+            g.beginPath(); g.ellipse(x - 3, y - 3, 7, 4, p.a, 0, TERRAIN_TAU); g.fillStyle = 'rgba(240,234,220,.4)'; g.fill();
+        }
+    });
+}
+
+function terrainDrawScree(g, z) {
+    if (typeof fieldBlot === 'function') fieldBlot(g, z.x, z.y, z.R * 1.05, z.R * 0.62, '70,62,50', 0.32);
+    const rand = terrainRand(Math.floor(z.s) + 7);
+    for (let i = 0; i < 70; i++) {
+        const a = rand() * TERRAIN_TAU, r = Math.sqrt(rand());
+        const x = z.x + Math.cos(a) * r * z.R, y = z.y + Math.sin(a) * r * z.R * 0.6, s = 2 + rand() * 5;
+        g.beginPath(); g.ellipse(x, y, s, s * 0.7, rand() * 3, 0, TERRAIN_TAU);
+        g.fillStyle = rand() < 0.5 ? '#8e8776' : '#6e6858'; g.fill();
+        g.strokeStyle = 'rgba(26,22,18,.55)'; g.lineWidth = 0.8; g.stroke();
+    }
+}
+
+function terrainDrawCave(g, c) {
+    const rr = terrainRingR(c.host, c.host.rings[0], c.a) - TERRAIN_BAND * 0.2;
+    const x = c.host.x + Math.cos(c.a) * rr, y = c.host.y + Math.sin(c.a) * rr + TERRAIN_FACE * 0.55;
+    g.save(); g.translate(x, y);
+    g.beginPath(); g.moveTo(-30, 22); g.quadraticCurveTo(-32, -26, 0, -30); g.quadraticCurveTo(32, -26, 30, 22); g.closePath();
+    g.fillStyle = '#0c0a08'; g.fill();
+    g.strokeStyle = '#5f574a'; g.lineWidth = 7; g.stroke();
+    g.strokeStyle = TERRAIN_INK; g.lineWidth = 2; g.stroke();
+    g.fillStyle = 'rgba(232,140,60,.25)'; g.beginPath(); g.ellipse(0, 14, 16, 6, 0, 0, TERRAIN_TAU); g.fill();
+    g.restore();
+}
+
+function terrainDrawGround(F, g, now) {
+    const T = terrainActive();
+    if (!T) return;
+    if (T.dungeon) { terrainDrawDungeon(F, g, T.dungeon, now); return; }
+    T.scree.forEach(z => { if (terrainInView(F, z.x, z.y, z.R + 20)) terrainDrawScree(g, z); });
+    T.streams.forEach(L => { if (terrainInView(F, L.x, L.y, L.len)) terrainDrawStream(g, L, now); });
+    T.ravines.forEach(L => { if (terrainInView(F, L.x, L.y, L.len)) terrainDrawRavine(g, L, now); });
+    T.massifs.forEach(m => { if (terrainInView(F, m.x, m.y, m.R * 1.3 + TERRAIN_FACE)) terrainDrawMassif(F, g, m, now); });
+    T.caves.forEach(c => { if (terrainInView(F, c.x, c.y, 80)) terrainDrawCave(g, c); });
+}
+
+/* ---------- vẽ hầm ngục ---------- */
+const TERRAIN_DUNGEON_LOOK = {
+    cave: { rock: '#1c1916', floor: '#4a443a', line: 'rgba(20,16,12,.35)', accent: '#c9a24a' },
+    abyss: { rock: '#1a1110', floor: '#43332c', line: 'rgba(20,10,8,.4)', accent: '#e8603a' },
+    mine: { rock: '#191a1c', floor: '#45443e', line: 'rgba(16,16,18,.38)', accent: '#7fd4ff' },
+    tomb: { rock: '#151614', floor: '#3e403a', line: 'rgba(12,14,12,.4)', accent: '#9fd3a0' },
+    palace: { rock: '#1d1b20', floor: '#5a5650', line: 'rgba(30,26,34,.35)', accent: '#ffd479' }
+};
+
+function terrainDrawDungeon(F, g, D, now) {
+    const look = TERRAIN_DUNGEON_LOOK[D.theme] || TERRAIN_DUNGEON_LOOK.cave;
+    const vx = F.cam.x - 40, vy = F.cam.y - 40, vw = F.viewWorldW + 80, vh = F.viewWorldH + 80;
+    g.fillStyle = look.rock; g.fillRect(vx, vy, vw, vh);
+    const seed = Math.floor(vx / 200) * 31 + Math.floor(vy / 200) * 17;
+    g.strokeStyle = 'rgba(255,240,220,.04)'; g.lineWidth = 2;
+    for (let gx = Math.floor(vx / 200) * 200; gx < vx + vw; gx += 200) for (let gy = Math.floor(vy / 200) * 200; gy < vy + vh; gy += 200) {
+        const h = Math.sin(gx * 12.9898 + gy * 78.233) * 43758.5453 % 1;
+        g.beginPath(); g.moveTo(gx + h * 120, gy + 40); g.lineTo(gx + h * 120 + 40, gy + 70 + h * 30); g.lineTo(gx + h * 120 + 70, gy + 60); g.stroke();
+        if (D.theme === 'abyss' && Math.abs(h) > 0.6) {
+            g.strokeStyle = `rgba(232,96,58,${0.25 + 0.15 * Math.sin(now / 500 + gx)})`; g.lineWidth = 2.4;
+            g.beginPath(); g.moveTo(gx + 30, gy + 120); g.lineTo(gx + 70, gy + 100); g.lineTo(gx + 90, gy + 140); g.lineTo(gx + 140, gy + 130); g.stroke();
+            g.strokeStyle = 'rgba(255,240,220,.04)'; g.lineWidth = 2;
+        }
+    }
+    void seed;
+    const vis = r => r.x < vx + vw && r.x + r.w > vx && r.y < vy + vh && r.y + r.h > vy;
+    D.rects.forEach(r => { if (vis(r)) { g.fillStyle = look.floor; g.fillRect(r.x, r.y, r.w, r.h); } });
+    g.strokeStyle = look.line; g.lineWidth = 1.2;
+    D.rects.forEach(r => {
+        if (!vis(r)) return;
+        g.save(); g.beginPath(); g.rect(r.x, r.y, r.w, r.h); g.clip();
+        const x0 = Math.max(r.x, vx), x1 = Math.min(r.x + r.w, vx + vw), y0 = Math.max(r.y, vy), y1 = Math.min(r.y + r.h, vy + vh);
+        g.beginPath();
+        for (let y = Math.floor(y0 / 60) * 60; y < y1; y += 60) { g.moveTo(x0, y); g.lineTo(x1, y); }
+        for (let y = Math.floor(y0 / 60) * 60; y < y1; y += 60) for (let x = Math.floor(x0 / 90) * 90 + ((y / 60) % 2 ? 45 : 0); x < x1; x += 90) { g.moveTo(x, y); g.lineTo(x, y + 60); }
+        g.stroke();
+        g.restore();
+    });
+    D.faces.forEach(f => {
+        if (f.x > vx + vw || f.x + f.w < vx || f.y < vy - 60 || f.y > vy + vh) return;
+        g.fillStyle = '#2c2822'; g.fillRect(f.x, f.y, f.w, 34);
+        g.fillStyle = 'rgba(255,240,220,.06)'; g.fillRect(f.x, f.y + 28, f.w, 6);
+        g.strokeStyle = 'rgba(10,8,6,.6)'; g.lineWidth = 1; g.beginPath(); g.moveTo(f.x + f.w, f.y); g.lineTo(f.x + f.w, f.y + 34); g.stroke();
+    });
+    const br = D.bossRoom;
+    if (vis(br)) {
+        g.strokeStyle = 'rgba(184,64,46,.55)'; g.lineWidth = 3; g.setLineDash([14, 10]);
+        g.strokeRect(br.x + 30, br.y + 50, br.w - 60, br.h - 80); g.setLineDash([]);
+        const cx = br.x + br.w / 2, cy = br.y + br.h / 2;
+        g.strokeStyle = 'rgba(201,162,74,.35)'; g.lineWidth = 2;
+        for (const rr of [90, 140]) { g.beginPath(); g.ellipse(cx, cy, rr, rr * 0.6, 0, 0, TERRAIN_TAU); g.stroke(); }
+    }
+    D.props.forEach(p => { if (p.x > vx && p.x < vx + vw && p.y > vy && p.y < vy + vh) terrainDungeonProp(g, p, look, now); });
+    D.traps.forEach(t => { if (t.x > vx && t.x < vx + vw && t.y > vy && t.y < vy + vh) terrainDrawTrap(g, t, now); });
+    D.lanterns.forEach(l => { if (l.x > vx && l.x < vx + vw && l.y > vy && l.y < vy + vh) terrainLantern(g, l, look, now); });
+}
+
+function terrainDungeonProp(g, p, look, now) {
+    g.save(); g.translate(p.x, p.y);
+    g.strokeStyle = TERRAIN_INK; g.lineWidth = 1.6;
+    if (p.kind === 'tomb') {
+        g.fillStyle = '#3a2a22'; g.beginPath(); g.moveTo(-34, -14); g.lineTo(34, -18); g.lineTo(30, 14); g.lineTo(-30, 16); g.closePath(); g.fill(); g.stroke();
+        g.fillStyle = '#e8c24a'; g.fillRect(-6, -12, 10, 22);
+        g.strokeStyle = '#b8402e'; g.lineWidth = 1; g.beginPath(); g.moveTo(-3, -6); g.lineTo(3, -6); g.moveTo(0, -9); g.lineTo(0, 6); g.stroke();
+    } else if (p.kind === 'mine') {
+        for (let k = 0; k < 3; k++) {
+            g.save(); g.rotate(-0.5 + k * 0.45);
+            g.beginPath(); g.moveTo(0, 6); g.lineTo(-7, -14 - k * 4); g.lineTo(0, -26 - k * 6); g.lineTo(7, -14 - k * 4); g.closePath();
+            g.fillStyle = `rgba(127,212,255,${0.55 + 0.2 * Math.sin(now / 600 + k + p.s * 9)})`; g.fill(); g.stroke();
+            g.restore();
+        }
+    } else if (p.kind === 'palace') {
+        g.fillStyle = '#8f8a7c'; g.fillRect(-16, -6, 32, 10);
+        g.fillStyle = '#b8402e'; g.fillRect(-9, -70, 18, 66);
+        g.strokeRect(-9, -70, 18, 66);
+        g.fillStyle = '#c9a24a'; g.fillRect(-12, -74, 24, 6);
+    } else if (p.kind === 'abyss') {
+        g.fillStyle = '#2a1a16'; g.beginPath(); g.ellipse(0, 0, 26, 14, 0, 0, TERRAIN_TAU); g.fill(); g.stroke();
+        g.fillStyle = `rgba(232,96,58,${0.5 + 0.25 * Math.sin(now / 400 + p.s * 7)})`; g.beginPath(); g.ellipse(0, 0, 16, 7, 0, 0, TERRAIN_TAU); g.fill();
+    } else {
+        g.fillStyle = '#6a6252'; g.beginPath(); g.moveTo(-20, 8); g.lineTo(-12, -16); g.lineTo(6, -20); g.lineTo(20, 4); g.closePath(); g.fill(); g.stroke();
+        g.strokeStyle = 'rgba(201,162,74,.6)'; g.beginPath(); g.moveTo(-6, -8); g.lineTo(4, -2); g.stroke();
+    }
+    g.restore();
+}
+
+function terrainDrawTrap(g, t, now) {
+    const on = terrainTrapOn(t, now);
+    g.save(); g.translate(t.x, t.y);
+    if (t.kind === 'spikes') {
+        g.fillStyle = '#34302a'; g.fillRect(-26, -18, 52, 36);
+        g.strokeStyle = TERRAIN_INK; g.lineWidth = 1.6; g.strokeRect(-26, -18, 52, 36);
+        for (let i = -2; i <= 2; i++) for (let j = -1; j <= 1; j++) {
+            const x = i * 10, y = j * 11;
+            if (on) { g.fillStyle = '#c9c3b2'; g.beginPath(); g.moveTo(x - 3, y + 3); g.lineTo(x, y - 9); g.lineTo(x + 3, y + 3); g.closePath(); g.fill(); g.strokeStyle = 'rgba(184,64,46,.8)'; g.lineWidth = 0.8; g.stroke(); }
+            else { g.fillStyle = '#14110f'; g.beginPath(); g.arc(x, y, 2, 0, TERRAIN_TAU); g.fill(); }
+        }
+    } else {
+        g.fillStyle = '#2a2622'; g.beginPath(); g.ellipse(0, 0, 16, 9, 0, 0, TERRAIN_TAU); g.fill();
+        g.strokeStyle = TERRAIN_INK; g.lineWidth = 1.6; g.stroke();
+        const ph = ((now / 1000 + t.phase) % TERRAIN_TRAP_CYCLE) / TERRAIN_TRAP_ON;
+        if (on) {
+            const h = 50 + 30 * Math.sin(ph * Math.PI);
+            g.globalCompositeOperation = 'lighter';
+            for (let k = 0; k < 3; k++) {
+                g.fillStyle = ['rgba(232,96,58,.55)', 'rgba(255,170,80,.5)', 'rgba(255,236,170,.6)'][k];
+                const w = 18 - k * 5;
+                g.beginPath(); g.moveTo(-w, 0); g.quadraticCurveTo(-w * 0.6 + Math.sin(now / 60 + k) * 4, -h * 0.6, 0, -h * (1 - k * 0.2)); g.quadraticCurveTo(w * 0.6, -h * 0.5, w, 0); g.closePath(); g.fill();
+            }
+            g.globalCompositeOperation = 'source-over';
+        } else {
+            g.fillStyle = 'rgba(232,96,58,.35)'; g.beginPath(); g.ellipse(0, 0, 8, 4, 0, 0, TERRAIN_TAU); g.fill();
+        }
+    }
+    g.restore();
+}
+
+function terrainLantern(g, l, look, now) {
+    g.save(); g.translate(l.x, l.y);
+    g.strokeStyle = '#2a2622'; g.lineWidth = 3; g.beginPath(); g.moveTo(0, 0); g.lineTo(0, -34); g.stroke();
+    const flick = 0.85 + 0.15 * Math.sin(now / 130 + l.x);
+    g.globalCompositeOperation = 'lighter';
+    const grad = g.createRadialGradient(0, -40, 2, 0, -40, 60);
+    grad.addColorStop(0, `rgba(255,200,120,${0.35 * flick})`); grad.addColorStop(1, 'rgba(255,200,120,0)');
+    g.fillStyle = grad; g.beginPath(); g.arc(0, -40, 60, 0, TERRAIN_TAU); g.fill();
+    g.globalCompositeOperation = 'source-over';
+    g.fillStyle = '#b8402e'; g.beginPath(); g.ellipse(0, -42, 7, 9, 0, 0, TERRAIN_TAU); g.fill();
+    g.strokeStyle = TERRAIN_INK; g.lineWidth = 1.2; g.stroke();
+    g.fillStyle = `rgba(255,220,150,${flick})`; g.beginPath(); g.ellipse(0, -42, 3, 4.5, 0, 0, TERRAIN_TAU); g.fill();
+    g.restore();
+    void look;
+}
+
+/* Bóng tối hầm ngục: phủ màn tối, khoét sáng quanh người chơi và đèn lồng (tọa độ màn hình) */
+let terrainShade = null;
+function terrainDrawLight(F, g, dpr, s) {
+    const T = terrainActive();
+    if (!T || !T.dungeon) return;
+    const W = F.canvas.width, H = F.canvas.height;
+    if (!terrainShade || terrainShade.width !== W || terrainShade.height !== H) { terrainShade = document.createElement('canvas'); terrainShade.width = W; terrainShade.height = H; }
+    const sg = terrainShade.getContext('2d');
+    sg.globalCompositeOperation = 'source-over';
+    sg.clearRect(0, 0, W, H);
+    sg.fillStyle = 'rgba(6,5,4,.84)';
+    sg.fillRect(0, 0, W, H);
+    sg.globalCompositeOperation = 'destination-out';
+    const k = dpr * s;
+    const hole = (wx, wy, r, a) => {
+        const x = (wx - F.cam.x) * k, y = (wy - F.cam.y) * k, R = r * k;
+        if (x < -R || y < -R || x > W + R || y > H + R) return;
+        const grad = sg.createRadialGradient(x, y, R * 0.15, x, y, R);
+        grad.addColorStop(0, `rgba(0,0,0,${a})`); grad.addColorStop(1, 'rgba(0,0,0,0)');
+        sg.fillStyle = grad; sg.beginPath(); sg.arc(x, y, R, 0, TERRAIN_TAU); sg.fill();
+    };
+    const p = F.player;
+    hole(p.x, p.y - 20, 300, 1);
+    T.dungeon.lanterns.forEach(l => hole(l.x, l.y - 40, 230, 0.85));
+    T.dungeon.traps.forEach(t => { if (t.kind === 'fire' && terrainTrapOn(t, performance.now())) hole(t.x, t.y - 30, 150, 0.7); });
+    g.save();
+    g.setTransform(1, 0, 0, 1, 0, 0);
+    g.drawImage(terrainShade, 0, 0);
+    g.restore();
+}
+
+/* Cửa hang: đứng gần bấm E để vào hầm ngục nối với khu vực này */
+function terrainCandidates(out) {
+    const T = terrainActive();
+    if (!T) return;
+    T.caves.forEach(c => {
+        const loc = LOCATIONS[c.target];
+        if (loc) out.push({ x: c.x, y: c.y, label: `Vào ${loc.name}`, run: () => (typeof travelTo === 'function' ? travelTo(c.target) : null) });
+    });
+}
+
+function terrainEnter(loc, spots) {
+    const T = terrainBuild(loc, spots);
+    T.locId = loc?.id;
+    return T;
+}
+
+if (typeof window !== 'undefined') Object.assign(window, { terrainEnter, terrainSolid, terrainSpeed, terrainTick, terrainDrawGround, terrainDrawLight, terrainCandidates });

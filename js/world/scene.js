@@ -235,7 +235,10 @@ function sceneDecor(locId, spots) {
         const clear = spots.every(s => Math.hypot(s.x - d.x, s.y - d.y) > 100)
             && px * px + py * py > 1
             && Math.hypot(boss.x - d.x, boss.y - d.y) > SCENE_BOSS_CLEAR
-            && (d.y < plaza.cy || Math.abs(d.x - plaza.cx) > 90);
+            && (d.y < plaza.cy || Math.abs(d.x - plaza.cx) > 90)
+            && !(typeof terrainSolid === 'function' && terrainSolid(d.x, d.y, d.r + 24));
+        /* Trong hầm ngục chỉ có đá, thưa hơn ngoài trời */
+        if (clear && loc.type === 'dungeon') { if (rand() < 0.7) continue; d.k *= 0.5; }
         if (clear) out.push(d);
     }
     return out;
@@ -256,6 +259,7 @@ function sceneDecorIndex(decor) {
 }
 
 function sceneDecorHit(x, y, pad) {
+    if (typeof terrainSolid === 'function' && terrainSolid(x, y, pad)) return true;
     const grid = sceneState.decorGrid;
     if (!grid) return false;
     const cx0 = Math.floor((x - pad) / SCENE_DECOR_CELL), cx1 = Math.floor((x + pad) / SCENE_DECOR_CELL);
@@ -276,6 +280,7 @@ function enterScene() {
     sceneState.y = entry.y;
     sceneState.tx = sceneState.ty = null;
     refreshSceneSpots();
+    sceneState.terrain = typeof terrainEnter === 'function' ? terrainEnter(loc, sceneState.spots) : null;
     sceneState.decor = sceneDecor(loc.id, sceneState.spots);
     sceneState.decorGrid = sceneDecorIndex(sceneState.decor);
     const seat = meditateSpot();

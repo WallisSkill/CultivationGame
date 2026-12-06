@@ -824,6 +824,10 @@ const ActionField = Object.assign(Object.create(ActionArena), {
         /* Bế quan hay độ kiếp đều ngồi kiết già tại chỗ */
         const seated = state.autoTrain || (typeof trialActive === 'function' && !!trialActive());
         if (e === this.player && seated && e.state === 'idle') { e.state = 'cast'; e.castType = 'meditate'; }
+        /* Đang trên thang hoặc bậc đá: quay lưng leo lên (dùng dáng leo nếu bộ vẽ có) */
+        if (e === this.player && e.climb && (e.state === 'walk' || e.state === 'run')) {
+            if (typeof ActionPainter !== 'undefined' && ActionPainter.STATES.climb) e.state = 'climb';
+        }
     },
 
     checkEnd(now) {
@@ -1022,6 +1026,7 @@ const ActionField = Object.assign(Object.create(ActionArena), {
         });
         zoneState.bosses.forEach(b => { if (!b.fighting) out.push({ x: b.x, y: b.y, label: `Khiêu chiến ${b.name}`, run: () => this.touchBoss(b), boss: b }); });
         if (typeof FieldEvents !== 'undefined') FieldEvents.candidates(this, out);
+        if (typeof terrainCandidates === 'function') terrainCandidates(out);
         return out;
     },
 
@@ -1126,6 +1131,11 @@ const ActionField = Object.assign(Object.create(ActionArena), {
         let walk = calm ? Math.max(p.speed.move, SCENE_SPEED * (typeof renownWalkMult === 'function' ? renownWalkMult() : 1)) : p.speed.move;
         if (p.flying) walk *= (this.flightMode() || FIELD_FLY.sword).speed;
         walk *= this.holdMoveMul(p);
+        /* Địa hình: leo thang, bậc đá, lội suối, sườn đá vụn thì đi chậm */
+        const terr = !p.flying && typeof terrainSpeed === 'function' ? terrainSpeed(p.x, p.y) : null;
+        if (terr) walk *= terr.mul;
+        p.climb = terr?.climb || null;
+        if (typeof terrainTick === 'function') terrainTick(this, p, now);
         if (!p.dash) {
             actionApproach(p, canAct ? mx * walk : 0, canAct ? my * walk : 0, dt, walk);
             p.blockedFor = (mx || my) && this.blocked(p.x + mx * 6, p.y + my * 6, p.r) ? (p.blockedFor || 0) + dt : 0;
@@ -1758,6 +1768,7 @@ const ActionField = Object.assign(Object.create(ActionArena), {
         g.save();
         if (FX?.applyShake) FX.applyShake(g);
         this.drawGround(g, now);
+        if (typeof terrainDrawGround === 'function') terrainDrawGround(this, g, now);
         if (FX?.drawGround) FX.drawGround(g, now);
         if (typeof FieldEvents !== 'undefined') FieldEvents.drawGround(this, g, now);
         for (const a of this.areas) if (this.inView(a.x, a.y, (a.radius || 80) + (a.length || 0))) (FX?.drawArea ? FX.drawArea(g, a, now) : this.drawAreaFallback(g, a));
@@ -1767,6 +1778,7 @@ const ActionField = Object.assign(Object.create(ActionArena), {
         if (typeof ActionSkills !== 'undefined' && ActionSkills.draw) ActionSkills.draw(g, now);
         if (FX?.drawEffects) FX.drawEffects(g, now);
         g.restore();
+        if (typeof terrainDrawLight === 'function') terrainDrawLight(this, g, dpr, s);
         const hs = this.hudScale;
         g.setTransform(dpr * hs, 0, 0, dpr * hs, 0, 0);
         this.drawHud(g, now);

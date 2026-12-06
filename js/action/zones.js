@@ -75,6 +75,7 @@ function zoneGenerate(loc) {
         for (let t = 0; t < ZONE_PLACE_TRIES; t++) {
             const p = { x: ZONE_EDGE + rand() * (SCENE_W - ZONE_EDGE * 2), y: ZONE_EDGE + rand() * (SCENE_H - ZONE_EDGE * 2) };
             if (!zonePlazaClear(p, r, loc) || out.some(z => Math.hypot(z.x - p.x, z.y - p.y) < z.r + r + gap)) continue;
+            if (typeof terrainSolid === 'function' && terrainSolid(p.x, p.y, 40)) continue;
             out.push({ id: `${loc.id}_t${out.length}`, x: p.x, y: p.y, r, camp: out.length % ZONE_LANDMARK_EVERY === 0, size: 1 });
             break;
         }
