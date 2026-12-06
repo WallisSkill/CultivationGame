@@ -29,6 +29,7 @@ const ActionPainter = (() => {
         cast_raise: { n: 6, dur: 0.9, loop: true },
         cast_lunge: { n: 5, dur: 0.25 },
         meditate: { n: 8, dur: 3.2, loop: true },
+        climb: { n: 8, dur: 0.9, loop: true },
         charge: { n: 6, dur: 1 },
         channel: { n: 8, dur: 1.2, loop: true }
     };
@@ -561,6 +562,21 @@ const ActionPainter = (() => {
                 if (BACK_GRIP[wp]) { P.noWeapon = true; P.sheath = true; }
                 else if (SLASH[wp] && wp !== 'parasol') P.w = -0.6;
                 else { holdWeapon(P, L); P.open = false; if (wp === 'parasol') { P.armF = { u: -0.55 * s + 0.2, f: -0.55 * s + 1 }; P.w = -0.9; } }
+                break;
+            }
+            /* Leo thang, bậc đá: hai tay với lên luân phiên, chân bước, người hơi đổ về trước; binh khí cất đi */
+            case 'climb': {
+                const s = Math.sin(p * TAU);
+                P.legF = { t: 0.42 * Math.max(0, s) + 0.04, b: 1 * Math.max(0, s) + 0.08 };
+                P.legB = { t: 0.42 * Math.max(0, -s) + 0.04, b: 1 * Math.max(0, -s) + 0.08 };
+                P.hipY = -40 + Math.abs(s) * 2.6;
+                P.legF.t += 0.25 * s; P.legB.t -= 0.25 * s;
+                P.lean = 0.14;
+                P.armF = { u: 2.3 + 0.62 * s, f: 2.55 + 0.55 * s };
+                P.armB = { u: 2.3 - 0.62 * s, f: 2.55 - 0.55 * s };
+                P.sway = -1; P.hairT = 0.35; P.sleeveT = -0.3;
+                P.noWeapon = true;
+                if (BACK_GRIP[wp]) P.sheath = true;
                 break;
             }
             case 'fly_sword': {
@@ -2805,7 +2821,7 @@ const ActionPainter = (() => {
 
     /* Tám hướng: nghiêng, ¾ trước, chính diện, ¾ sau, sau lưng, lật gương cho bên trái.
        Dáng nghiêng tuyệt đối chỉ dùng khi đang chạy ngang; đứng, thi pháp, trúng đòn thì quay ¾ về phía camera */
-    const MOVING = { walk: 1, run: 1, dodge: 1, fly: 1, fly_sword: 1, cast_lunge: 1 };
+    const MOVING = { walk: 1, run: 1, dodge: 1, fly: 1, fly_sword: 1, cast_lunge: 1, climb: 1 };
     const VIEW_NAMES = { side: 1, qfront: 1, front: 1, qback: 1, back: 1 };
 
     function viewOf(facing, name) {
