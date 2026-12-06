@@ -556,26 +556,63 @@ const WORLD_TRIMS = { pham: '#e6c97a', tien: '#7fd4ff', thanh: '#ff9d4d', thien:
    sư tỷ tiên tử lụa mỏng, đệ tử võ phục, dân làng áo vải nón lá. Thần thánh có hào quang, hình dạng riêng giữ nguyên */
 const NPC_DRESS = [
     { re: /ma quân|ma tổ|ma vương|ma đầu|ma uyên|phản đồ|tâm ma|tà tu/i, outfit: 'ma' },
-    { re: /tăng|phật|hòa thượng|thiền sư|la hán|bồ tát|sư thầy|ni cô/i, outfit: 'phat', weapon: 'khakkhara', weaponColor: '#d9b45a' },
-    { re: /thợ/i, outfit: 'brawler', weapon: 'hammer', weaponColor: '#8a8f98' },
-    { re: /chưởng môn|trưởng lão|chân nhân|tinh quân|tông chủ|giáo chủ|đạo nhân|lão tổ|thái thượng|tiên đế|hoàng|thánh mẫu|quốc sư/i, elder: true },
-    { re: /thống lĩnh|nguyên soái|đại tướng|thiên vương|giám binh/i, outfit: 'armor' },
-    { re: /chưởng quỹ|thương hội|nhà cái|bán đồ|đại phu|ngỗ tác|thư sinh|các chủ/i, outfit: 'scholar' },
-    { re: /sư tỷ|sư muội|tiên tử|thánh nữ|nương|cô nương|tiểu thư|nữ/i, fem: true, outfit: 'dancer' },
-    { re: /đệ tử|sư huynh|sư đệ|thiên kiêu|kiếm|hộ pháp|tướng|thủ vệ|giữ cửa|binh|lính|hiệp/i, outfit: 'martial' },
-    { re: /dân|tiểu nhị|thôn|lý trưởng|cô bé|nông|tiều|lái đò|chủ quán|tiên nô|quét|giữ mộ|trồng|người|kẻ|lão|bà|thúc|khách/i, outfit: 'peasant' }
+    { re: /phật|bồ tát|la hán|tôn giả|hòa thượng|thiền sư|sư thầy|ni cô|tăng|linh sơn/i, name: true, outfit: 'phat', weapon: 'khakkhara', weaponColor: '#d9b45a' },
+    { re: /hồn|tàn ảnh|linh của/i, outfit: 'wraith' },
+    { re: /đại vu/i, outfit: 'tribal' },
+    { re: /thợ/i, outfit: 'brawler', weapon: 'hammer', weaponColor: '#8a8f98', smith: true },
+    { re: /thống lĩnh|nguyên soái|đại tướng|thiên vương|thiên tướng|giám binh|chân quân|đại thần|đấu nô/i, outfit: 'armor' },
+    { re: /chưởng môn|chưởng giáo|trưởng lão|chân nhân|tinh quân|tông chủ|giáo chủ|đạo nhân|lão tổ|thái thượng|tiên đế|yêu đế|hoàng|thánh mẫu|quốc sư|diêm la|bá hầu|môn chủ|sứ giả/i, elder: true },
+    { re: /chưởng quỹ|thương hội|nhà cái|bán đồ|đại phu|ngỗ tác|thư sinh|các chủ|chủ hắc thị|sách/i, outfit: 'scholar' },
+    { re: /tỷ|muội|tiên tử|thánh nữ|nương|cô nương|tiểu thư|hậu|tiên cô|nữ/i, fem: true, outfit: 'dancer' },
+    { re: /đệ tử|thân truyền|ngoại môn|sư huynh|sư đệ|thiên kiêu|kiếm|hộ pháp|tướng|thủ vệ|giữ cửa|binh|lính|hiệp/i, outfit: 'martial', vary: true },
+    { re: /dân|tiểu nhị|thôn|lý trưởng|cô bé|nông|tiều|lái đò|chủ quán|tiên nô|quét|giữ mộ|trồng|người|kẻ|lão|bà|thúc|khách|tị nạn|trông coi|giữ lò/i, outfit: 'peasant', vary: true }
 ];
+
+/* Người cùng chức danh ở các nơi khác nhau: băm theo tên để đổi binh khí, nón, đai, kiểu áo cho khỏi giống nhau */
+const NPC_SASHES = ['#8c3a3a', '#3f6f9e', '#3e7d5a', '#b5832e', '#55524a', '#6b4a8f', '#2b2b35', '#c9a24a'];
+const NPC_MARTIAL_GEAR = [['sword', '#c8d4e0'], ['spear', '#c8d4e0'], ['staff', '#9ad0b0'], [null], ['sword', '#9fc6e8'], ['halberd', '#c8d4e0'], ['fan', '#e8e4d8'], [null]];
+const NPC_FOLK_GEAR = [[null], ['rake', '#8a7a55'], ['staff', '#c9a86a'], ['lantern', '#ffb347'], [null], ['axe', '#9aa6b4']];
+const NPC_SMITH_HAIR = [5, 4, 0, 6, 2];
+const NPC_SMITH_HAIRCOL = ['#c9c9d6', '#1b1b22', '#5a3a22', '#8a8a8a'];
+const NPC_SMITH_ROBES = ['#55524a', '#6a4a30', '#3a3a40', '#7a3a2a', '#4a5a4a'];
+function npcHash(text) {
+    let h = 2166136261;
+    for (const ch of `${text}`) h = Math.imul(h ^ ch.charCodeAt(0), 16777619);
+    return h >>> 0;
+}
+
+function npcVariant(npc, rule, fem) {
+    const h = npcHash(npc.name);
+    const d = { outfit: rule.outfit, sash: NPC_SASHES[h % NPC_SASHES.length] };
+    if (rule.outfit === 'martial') {
+        if ((h >>> 3) % 5 < 2) d.outfit = fem ? 'dancer' : 'dao';
+        const [weapon, weaponColor] = NPC_MARTIAL_GEAR[(h >>> 6) % NPC_MARTIAL_GEAR.length];
+        Object.assign(d, { weapon, weaponColor });
+    } else {
+        d.straw = (h >>> 3) % 5 < 3;
+        const [weapon, weaponColor] = NPC_FOLK_GEAR[(h >>> 6) % NPC_FOLK_GEAR.length];
+        Object.assign(d, { weapon, weaponColor });
+    }
+    return d;
+}
 
 function npcDressFor(npc) {
     const look = npc && npc.look;
-    if (!look || look.outfit || look.special || look.race || look.huVoGear || (look.props || []).length) return null;
+    if (!look || look.outfit || look.special || look.race || look.huVoGear) return null;
+    if ((look.props || []).some(p => p === 'armor' || p === 'kasaya')) return null;
     const title = `${npc.title || ''}`;
     const fem = look.body === 'f';
     for (const rule of NPC_DRESS) {
-        if (!rule.re.test(title)) continue;
-        if (rule.outfit !== 'ma' && (look.crown === 'halo' || look.crown === 'wheel')) return null;
+        if (!rule.re.test(title) && !(rule.name && rule.re.test(npc.name || ''))) continue;
+        if (rule.outfit !== 'ma' && rule.outfit !== 'phat' && (look.crown === 'halo' || look.crown === 'wheel')) return null;
         if (rule.fem && !fem) continue;
         if (rule.elder) return { outfit: fem ? 'scholar' : look.crown || look.beard ? 'court' : 'scholar', crown: look.crown || (fem ? null : 'guan'), weapon: look.weapon ? null : fem ? null : 'whisk', weaponColor: '#efe8da' };
+        if (rule.smith && look.hairStyle === 5 && look.robe === '#55524a') {
+            const h = npcHash(npc.name);
+            return { outfit: 'brawler', weapon: look.weapon ? null : rule.weapon, weaponColor: rule.weaponColor, sash: NPC_SASHES[h % NPC_SASHES.length],
+                look: { hairStyle: NPC_SMITH_HAIR[(h >>> 3) % NPC_SMITH_HAIR.length], hair: NPC_SMITH_HAIRCOL[(h >>> 6) % NPC_SMITH_HAIRCOL.length], robe: NPC_SMITH_ROBES[(h >>> 9) % NPC_SMITH_ROBES.length], beard: (h >>> 12) % 3 !== 0 } };
+        }
+        if (rule.vary) { const v = npcVariant(npc, rule, fem); if (look.weapon) delete v.weapon; return v; }
         return { outfit: rule.outfit, weapon: look.weapon || !rule.weapon ? null : rule.weapon, weaponColor: rule.weaponColor };
     }
     return null;
@@ -589,6 +626,9 @@ function dressNpcs() {
         npc.look.outfit = d.outfit;
         if (d.crown && !npc.look.crown) npc.look.crown = d.crown;
         if (d.weapon) Object.assign(npc.look, { weapon: d.weapon, weaponColor: d.weaponColor });
+        if (d.look) Object.assign(npc.look, d.look);
+        if (d.sash && !npc.look.sash) npc.look.sash = d.sash;
+        if (d.straw === false) npc.look.straw = false;
     });
 }
 if (typeof window.addEventListener === 'function') window.addEventListener('load', dressNpcs);

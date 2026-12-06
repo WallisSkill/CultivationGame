@@ -211,7 +211,7 @@ const ActionPainter = (() => {
         r.outfit = outfit;
         r.out = OUTFITS[outfit];
         if (!r.weapon && fem && !l.boss && !r.special && l.parasol !== false && (l.parasol || ELEGANT[outfit])) r.weapon = 'parasol';
-        r.helm = HELMS[l.helmStyle] ? l.helmStyle : (l.crown === 'guan' || r.out.hood) ? (r.out.hood ? 'hood' : 'guan') : r.out.straw ? 'straw' : null;
+        r.helm = HELMS[l.helmStyle] ? l.helmStyle : (l.crown === 'guan' || r.out.hood) ? (r.out.hood ? 'hood' : 'guan') : r.out.straw && l.straw !== false ? 'straw' : null;
         r.bootStyle = BOOTS[l.bootStyle] ? l.bootStyle : r.out.boots;
         r.amulet = AMULETS[l.amuletStyle] ? l.amuletStyle : (l.sash && !r.out.belt ? 'jade' : null);
         r.sashQ = qualityOf(l.sash, -0.12);
