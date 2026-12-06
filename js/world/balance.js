@@ -162,17 +162,20 @@ function baseStatsFor(realm, stage = 0, rootRank = 0) {
     };
 }
 
-/* Linh lực & thể lực tối đa lớn dần theo tu vi: mỗi đại cảnh giới +6% linh lực, +4% thể lực, tiểu kỳ nhích theo */
+/* Linh lực tối đa +6% mỗi đại cảnh giới. Thể lực nhân RES_STAMINA_STEP lần mỗi đại cảnh giới (tiểu kỳ chỉ nhích nhẹ),
+   nên đột phá là thể lực tăng vọt và cảnh giới cao gần như đánh liên tục không cạn */
 const RES_BASE_QI = 100;
 const RES_BASE_STAMINA = 100;
 const RES_QI_PER_REALM = 0.06;
-const RES_STAMINA_PER_REALM = 0.04;
+const RES_STAMINA_STEP = 1.8;
+const RES_STAMINA_STAGE_SHARE = 0.1;
 const RES_REGEN_SHARE = 0.6;
 
 function actionResourceFor(realm = 0, stage = 0) {
-    const x = Math.max(0, realmProgress(Math.floor(realm) || 0, Math.floor(stage) || 0));
+    const r = Math.max(0, Math.floor(realm) || 0), s = Math.max(0, Math.floor(stage) || 0);
+    const x = realmProgress(r, s);
     const qiK = 1 + x * RES_QI_PER_REALM;
-    const stK = 1 + x * RES_STAMINA_PER_REALM;
+    const stK = Math.pow(RES_STAMINA_STEP, r + s * RES_STAMINA_STAGE_SHARE);
     return {
         qiMax: Math.round(RES_BASE_QI * qiK),
         staminaMax: Math.round(RES_BASE_STAMINA * stK),
