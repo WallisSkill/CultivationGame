@@ -686,7 +686,25 @@ function playerLook() {
     return look;
 }
 
+/* Chân dung anime vẽ sẵn (assets/portraits, liệt kê bởi scripts/buildPortraits.js): có ảnh thì dùng ảnh, không thì vẽ SVG như cũ */
+function portraitArt(keys, title) {
+    const art = typeof PORTRAIT_ART === 'object' ? PORTRAIT_ART : {};
+    const hit = keys.find(k => k && art[k]);
+    if (!hit) return null;
+    const alt = `${title || ''}`.replace(/[<>"&]/g, '');
+    return `<img class="portrait-art" src="assets/portraits/${encodeURIComponent(art[hit])}" alt="${alt}" draggable="false">`;
+}
+
+function genderPair(base, fem) {
+    return fem ? [`${base}_f`, `${base}_m`] : [`${base}_m`, `${base}_f`];
+}
+
 function playerAvatarSvg(bust = false) {
+    if (bust) {
+        const path = state.daoPath || state.startPath || 'kiem';
+        const art = portraitArt(genderPair(`player_${path}`, state.look?.body === 'f'), state.name);
+        if (art) return art;
+    }
     return humanoidSvg(playerLook(), { title: state.name || 'Tu sĩ', bust });
 }
 
@@ -700,6 +718,11 @@ function enemyAvatarSvg(enemy) {
 
 function npcAvatarSvg(npc) {
     if (npc.kind && MONSTER_DRAW[npc.kind]) return monsterSvg(npc.kind, npc.realm || 0, npc.name);
+    const key = typeof NPCS === 'object' ? Object.keys(NPCS).find(k => NPCS[k] === npc) : null;
+    const look = npc.look || {};
+    const outfit = look.outfit || (typeof ActionPainter === 'object' && npc.look ? ActionPainter.resolve(npc.look).outfit : null);
+    const art = portraitArt([key && `npc_${key}`, ...(outfit ? genderPair(`group_${outfit}`, look.body === 'f') : [])], npc.name);
+    if (art) return art;
     return humanoidSvg(npc.look || defaultLook(), { title: npc.name, bust: true });
 }
 
