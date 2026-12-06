@@ -198,7 +198,7 @@ const ActionPainter = (() => {
             crown: l.crown === 'guan' ? null : (l.crown || null), crownColor: col(l.crownColor, col(l.trim, '#e6c97a')), crownStage: Number(l.crownStage) || 0,
             wing: isHex(l.wing) ? l.wing : null, aura: isHex(l.aura) ? l.aura : null, race: l.race || null,
             motif: l.motif || null, ring: ringOf(l.ringRealm), huvo: !!(l.huVoGear && l.huVoGear.armor),
-            special: SPECIALS[l.special] ? l.special : null, props: {}, tail: col(l.tail, '#3e7d5a'), fire: col(l.fire, '#ff7a2a')
+            special: SPECIALS[l.special] ? l.special : null, dh: l.style === 'donghua', props: {}, tail: col(l.tail, '#3e7d5a'), fire: col(l.fire, '#ff7a2a')
         };
         (Array.isArray(l.props) ? l.props : []).forEach(p => { if (PROPS[p]) r.props[p] = 1; });
         r.size = (r.special && SPECIALS[r.special].size) || clamp(Number(l.size) || 1, 0.5, 1.6);
@@ -210,6 +210,8 @@ const ActionPainter = (() => {
         const outfit = OUTFITS[l.outfit] ? l.outfit : defaultOutfit(r, l);
         r.outfit = outfit;
         r.out = OUTFITS[outfit];
+        /* Quốc mạn: áo ngắn thành trường bào xẻ tà, vạt bay mạnh hơn */
+        if (r.dh && r.out.len < 0.9 && !r.out.bare && !r.out.plates) r.out = { ...r.out, len: 0.96, flow: Math.max(r.out.flow, 1.35) };
         if (!r.weapon && fem && !l.boss && !r.special && l.parasol !== false && (l.parasol || ELEGANT[outfit])) r.weapon = 'parasol';
         r.helm = HELMS[l.helmStyle] ? l.helmStyle : (l.crown === 'guan' || r.out.hood) ? (r.out.hood ? 'hood' : 'guan') : r.out.straw && l.straw !== false ? 'straw' : null;
         r.bootStyle = BOOTS[l.bootStyle] ? l.bootStyle : r.out.boots;
@@ -221,11 +223,12 @@ const ActionPainter = (() => {
         r.hoodColor = shade(robe, -0.35);
         r.gemColor = ['#9ad0b0', '#7be4a3', '#6db8ff', '#d59bff', '#ff6b5a', '#b388ff'][clamp(r.armorQ, 0, 5)];
         r.shawl = r.aura || (fem ? shade(robe, 0.55) : r.armorQ >= 3 ? r.trim : mix(r.sash, '#efe8da', 0.3));
+        r.dhRibbon = isHex(l.sash) ? l.sash : r.trim;
         r.inner = r.out.lining || mix('#efe8da', robe, 0.12);
         r.trousers = r.out.trousers ? shade(mix(robe, '#2a2622', 0.55), 0.05) : mix(robe, '#e8dcc4', 0.5);
         r.key = [fem ? 'f' : 'm', r.skin, r.hair, r.hairStyle, r.eyes, robe, r.trim, r.sash, r.boots, r.beard, r.weapon, r.weaponColor,
             r.crown, r.crownColor, r.crownStage, r.wing, r.aura, r.race, r.motif, r.ring ? r.ring.realm : '', r.huvo ? 1 : 0, r.armorQ, r.weaponQ,
-            r.special || '', Object.keys(r.props).sort().join('+'), r.size, r.tail, r.fire, outfit, r.helm, r.bootStyle, r.amulet].join(',');
+            r.special || '', Object.keys(r.props).sort().join('+'), r.size, r.tail, r.fire, outfit, r.helm, r.bootStyle, r.amulet, r.dh ? 'dh' : ''].join(',');
         if (look && typeof look === 'object') looks.set(look, r);
         return r;
     }
@@ -649,26 +652,31 @@ const ActionPainter = (() => {
         return P;
     }
 
-    function joints(P) {
-        const hip = [P.hipX, P.hipY];
+    /* Quốc mạn: chân và tay dài hơn, hông nâng lên cho chân vẫn chạm đất, đầu nhỏ lại: dáng cao bảy đầu */
+    const DH_LEG = 1.14, DH_ARM = 1.07, DH_HEAD = 0.84;
+    function joints(P, L) {
+        const dh = L && L.dh;
+        const lk = dh ? DH_LEG : 1, ak = dh ? DH_ARM : 1;
+        const hip = [P.hipX, P.hipY - (lk - 1) * 37.5];
         const s = Math.sin(P.lean), c = Math.cos(P.lean);
         const up = (d, f = 0) => [hip[0] + s * d + c * f, hip[1] - c * d + s * f];
         const leg = (o, G) => {
             const h = [hip[0] + o, hip[1]];
-            const k = [h[0] + Math.sin(G.t) * 19, h[1] + Math.cos(G.t) * 19];
+            const k = [h[0] + Math.sin(G.t) * 19 * lk, h[1] + Math.cos(G.t) * 19 * lk];
             const sa = G.t - G.b;
-            const a = [k[0] + Math.sin(sa) * 18.5, k[1] + Math.cos(sa) * 18.5];
+            const a = [k[0] + Math.sin(sa) * 18.5 * lk, k[1] + Math.cos(sa) * 18.5 * lk];
             return { h, k, a, sa };
         };
         const arm = (f, A) => {
             const s0 = up(16.5, f);
-            const e = [s0[0] + Math.sin(A.u) * 12.5, s0[1] + Math.cos(A.u) * 12.5];
-            const w = [e[0] + Math.sin(A.f) * 11.5, e[1] + Math.cos(A.f) * 11.5];
+            const e = [s0[0] + Math.sin(A.u) * 12.5 * ak, s0[1] + Math.cos(A.u) * 12.5 * ak];
+            const w = [e[0] + Math.sin(A.f) * 11.5 * ak, e[1] + Math.cos(A.f) * 11.5 * ak];
             return { s: s0, e, w, u: A.u, f: A.f };
         };
         const ht = P.lean + P.tilt;
         const neck = up(19.5);
-        const head = [neck[0] + Math.sin(ht) * 7.5, neck[1] - Math.cos(ht) * 7.5];
+        const hl = dh ? 6.6 : 7.5;
+        const head = [neck[0] + Math.sin(ht) * hl, neck[1] - Math.cos(ht) * hl];
         return { hip, sh: up(17), waist: up(4), neck, head, ht, legF: leg(0.6, P.legF), legB: leg(-0.6, P.legB), armF: arm(1.2, P.armF), armB: arm(-1.4, P.armB) };
     }
 
@@ -1720,9 +1728,20 @@ const ActionPainter = (() => {
         } else if (hs === 2) {
             const r = headPt(J, -3.4, -11.4);
             strand(g, r[0], r[1], 22, 8, -0.55 - lift, P.hairT * 0.7, 0.3, P.wave, 1.8, 0.4, L.hair);
+        } else if ((hs === 0 || hs === 3) && L.dh) {
+            const r = headPt(J, -3.4, -6.4);
+            strand(g, r[0], r[1], 27, 8, -0.1 - lift, P.hairT * 0.6, 0.22, P.wave, 2.4, 0.5, shade(L.hair, -0.1));
+            const r2 = headPt(J, -2.4, -7.6);
+            strand(g, r2[0], r2[1], 22, 7, -0.04 - lift, P.hairT * 0.65, 0.28, P.wave + 0.35, 1.3, 0.3, L.hair);
         } else if (hs === 0 || hs === 3) {
             const r = headPt(J, -3.4, -5.4);
             strand(g, r[0], r[1], 10, 4, -0.1 - lift, P.hairT * 0.5, 0.2, P.wave, 0.9, 0.2, L.hair);
+        }
+        if (L.dh && hs !== 5 && !L.helm) {
+            const r = headPt(J, -2.6, -12.6);
+            const rc = L.dhRibbon;
+            strand(g, r[0], r[1], 17, 7, -0.5 - lift, P.hairT * 0.6 + 0.1, 0.4, P.wave + 0.2, 1.3, 0.7, rc, { lw: 0.2 });
+            strand(g, r[0], r[1] + 0.6, 14, 6, -0.3 - lift, P.hairT * 0.55 + 0.08, 0.45, P.wave + 0.55, 1.1, 0.6, shade(rc, -0.2), { lw: 0.2 });
         }
         if (L.race === 'yeu' || L.special === 'monkey') {
             const t = hipPt(J, P, -4, -1);
@@ -2223,7 +2242,38 @@ const ActionPainter = (() => {
         g.restore();
     }
 
+    /* Mắt quốc mạn: to, tròng màu có quầng sáng, hai đốm sáng, mí trên đậm vuốt đuôi */
+    function eyeDh(g, L, x, y, s, k, w) {
+        const fem = L.fem;
+        const len = 1.45 * w, top = 1.35 * k, bot = 0.95 * k;
+        g.beginPath();
+        g.moveTo(x - s * len, y + 0.25);
+        g.bezierCurveTo(x - s * len * 0.5, y - top, x + s * len * 0.6, y - top * 1.05, x + s * len, y - (fem ? 0.55 : 0.35));
+        g.quadraticCurveTo(x + s * len * 0.2, y + bot, x - s * len, y + 0.25);
+        g.closePath();
+        g.fillStyle = '#fdfaf3'; g.fill();
+        g.save(); g.clip();
+        const ix = x + s * 0.15, iy = y - 0.05, ir = 0.95 * k;
+        g.beginPath(); g.ellipse(ix, iy, ir * 0.82, ir, 0, 0, TAU);
+        const gr = g.createLinearGradient(0, iy - ir, 0, iy + ir);
+        gr.addColorStop(0, shade(L.eyes, -0.55)); gr.addColorStop(0.55, L.eyes); gr.addColorStop(1, shade(L.eyes, 0.55));
+        g.fillStyle = gr; g.fill();
+        g.beginPath(); g.ellipse(ix, iy - 0.05, ir * 0.4, ir * 0.5, 0, 0, TAU); g.fillStyle = '#0b0a0d'; g.fill();
+        g.beginPath(); g.ellipse(x, y - top * 0.55, len, 0.5, 0, 0, TAU); g.fillStyle = 'rgba(20,10,10,.28)'; g.fill();
+        g.restore();
+        g.beginPath(); g.arc(ix + s * 0.32, iy - 0.42, 0.3, 0, TAU); g.fillStyle = '#ffffff'; g.fill();
+        g.beginPath(); g.arc(ix - s * 0.3, iy + 0.45, 0.14, 0, TAU); g.fillStyle = 'rgba(255,255,255,.85)'; g.fill();
+        g.beginPath();
+        g.moveTo(x - s * len * 1.02, y + 0.3);
+        g.bezierCurveTo(x - s * len * 0.5, y - top * 1.08, x + s * len * 0.6, y - top * 1.12, x + s * (len + (fem ? 0.75 : 0.4)), y - (fem ? 0.95 : 0.55));
+        g.strokeStyle = '#120c0c'; g.lineWidth = fem ? 0.5 : 0.42; g.stroke();
+        if (fem) line(g, [x + s * len, y - 0.6, x + s * (len + 0.55), y - 0.15], '#120c0c', 0.3);
+        g.beginPath(); g.moveTo(x - s * len * 0.4, y + bot * 0.78); g.quadraticCurveTo(x + s * len * 0.3, y + bot * 0.85, x + s * len * 0.8, y + 0.15);
+        g.strokeStyle = rgba(shade(L.skin, -0.5), 0.55); g.lineWidth = 0.2; g.stroke();
+    }
+
     function eye(g, L, x, y, s, k, w) {
+        if (L.dh) return eyeDh(g, L, x, y, s, k, w);
         const fem = L.fem;
         const len = 1.25 * w, lift = fem ? 0.35 : 0.2;
         g.beginPath();
@@ -2284,7 +2334,7 @@ const ActionPainter = (() => {
         const t = turn, at = Math.abs(t);
         g.save();
         g.translate(Hd[0], Hd[1]);
-        const hk = (L.special === 'child' ? 1.22 : 1) * 0.94;
+        const hk = (L.special === 'child' ? 1.22 : 1) * 0.94 * (L.dh ? DH_HEAD : 1);
         g.scale(hk, hk);
         g.beginPath(); g.moveTo(-1.25 + t * 0.4, 3.2); g.lineTo(1.25 + t * 0.4, 3.2); g.lineTo(1.6 + t * 0.2, 9.6); g.lineTo(-1.6 + t * 0.2, 9.6); g.closePath();
         g.fillStyle = wash(g, L.skin, 3, 9.6, -0.05, -0.22); g.fill();
@@ -2331,11 +2381,15 @@ const ActionPainter = (() => {
             paint(g, wash(g, L.hair, -8, 1, 0.3, -0.25), -5, 5, 0.5, 0.75, 0.6);
             hairLines(g, L, [[-1 + t, -6.4, -3.6 + o, -4.6, -4.2 + o, 0], [1.4 + t, -6.6, 3.8 + o, -4.6, 4.2 + o, 0], [t * 1.6, -7.2, -1.4 + t, -5.6, -2 + t, -4.2]]);
             hairSheen(g, L, o, -2.2, 4.6);
+            if (L.dh && hs !== 4) for (const [bx, bl, ba] of [[-2.6, 5.2, 0.28], [-0.6, 6, 0.08], [1.6, 5.4, -0.18], [3.2, 4.2, -0.34]]) {
+                g.beginPath(); g.moveTo(bx + o - 1.3, -5.6); g.quadraticCurveTo(bx + o - 0.4, -3, bx + o + Math.sin(ba) * bl * 0.5 + t, -5.6 + bl * 0.42);
+                g.quadraticCurveTo(bx + o + 0.4, -3.4, bx + o + 1.4, -5.8); g.closePath(); g.fillStyle = wash(g, L.hair, -6, 0, 0.25, -0.2); g.fill();
+            }
             if (hs === 4) {
                 g.beginPath(); g.moveTo(-4.4 + o, -3); g.lineTo(-5.6 + o, -5); g.lineTo(-3.4 + o, -5.6); g.lineTo(-2.6 + o, -7.8); g.lineTo(o, -6.6); g.lineTo(2.6 + o, -7.8); g.lineTo(3.4 + o, -5.6); g.lineTo(5.6 + o, -5); g.lineTo(4.4 + o, -3); g.closePath();
                 paint(g, L.hair, 0, 0, 0.45, 0.7);
             } else {
-                const len = hs === 1 ? 17 : hs === 6 ? 14 : L.fem ? 11 : 8;
+                const len = (hs === 1 ? 17 : hs === 6 ? 14 : L.fem ? 11 : 8) * (L.dh ? 1.45 : 1);
                 for (const s of [-1, 1]) {
                     const show = !(at > 0.5 && s === Math.sign(t));
                     strand(g, s * 4.1 + o, -1.4, len, 6, 0, 0, 0.16, P.wave + (s > 0 ? 0.4 : 0), 1.15, 0.2, L.hair, { lat: s * 0.25, alpha: show ? 1 : 0.85 });
@@ -2366,7 +2420,7 @@ const ActionPainter = (() => {
         const t = turn, at = Math.abs(t);
         g.save();
         g.translate(Hd[0], Hd[1]);
-        const hk = (L.special === 'child' ? 1.22 : 1) * 0.94;
+        const hk = (L.special === 'child' ? 1.22 : 1) * 0.94 * (L.dh ? DH_HEAD : 1);
         g.scale(hk, hk);
         g.beginPath(); g.moveTo(-1.4, 3); g.lineTo(1.4, 3); g.lineTo(1.7, 9.6); g.lineTo(-1.7, 9.6); g.closePath();
         g.fillStyle = wash(g, L.skin, 3, 9.6, -0.15, -0.3); g.fill();
@@ -2378,6 +2432,11 @@ const ActionPainter = (() => {
             g.beginPath(); g.ellipse(-t * 0.5, -0.6, 4.5, 5.7, 0, 0, TAU);
             paint(g, hs === 5 ? wash(g, L.skin, -6, 5, 0.18, -0.12) : wash(g, L.hair, -6, 5, 0.3, -0.25), -5, 5, 0.5, 0.75, 0.6);
             if (hs !== 5) { hairLines(g, L, [[0, -6, -2.6, -2, -2.4, 4], [1.6, -5.6, 2.8, -1, 2.2, 4.4], [-1.4, -6, -4, -2, -3.8, 2]]); hairSheen(g, L, -t * 0.5, -0.8, 4.4); }
+            if (L.dh && (hs === 0 || hs === 3)) {
+                strand(g, 0, 1, 28, 9, 0, 0, 0.16, P.wave, 3.8, 0.9, L.hair);
+                strand(g, -2.4, 1, 22, 7, 0, 0, 0.2, P.wave + 0.3, 1.4, 0.3, shade(L.hair, 0.08), { lat: -0.25 });
+                strand(g, 2.4, 1, 22, 7, 0, 0, 0.2, P.wave + 0.6, 1.4, 0.3, shade(L.hair, 0.08), { lat: 0.25 });
+            }
             if (hs === 1 || hs === 6) {
                 strand(g, 0, 1, hs === 1 ? 33 : 27, 9, 0, 0, 0.16, P.wave, hs === 1 ? 4.4 : 3.6, 1.1, L.hair);
                 strand(g, -2.6, 1, hs === 1 ? 27 : 21, 7, 0, 0, 0.2, P.wave + 0.3, 1.5, 0.3, shade(L.hair, 0.08), { lat: -0.25 });
@@ -2517,7 +2576,7 @@ const ActionPainter = (() => {
         g.save();
         g.translate(J.neck[0], J.neck[1]);
         g.rotate(J.ht);
-        const hk = (L.special === 'child' ? 1.22 : 1) * 0.94;
+        const hk = (L.special === 'child' ? 1.22 : 1) * 0.94 * (L.dh ? DH_HEAD : 1);
         g.scale(hk, hk);
         g.beginPath(); g.moveTo(-1.3, 2.2); g.lineTo(-1, -3.6); g.lineTo(1.4, -3.4); g.lineTo(1.8, 2.2); g.closePath();
         g.fillStyle = wash(g, L.skin, -3.6, 2.2, -0.05, -0.25); g.fill();
@@ -2538,11 +2597,24 @@ const ActionPainter = (() => {
             g.beginPath(); g.moveTo(5.5, -6.2); g.quadraticCurveTo(5, -3, 0.9, -1.9); g.quadraticCurveTo(-1, -2.4, -0.6, -5.4); g.lineTo(4.6, -6.6); g.closePath();
             paint(g, wash(g, shade(L.robe, -0.3), -7, -2, 0.1, -0.2), 0, 0, 0.35, 0.7);
         }
-        g.beginPath(); g.moveTo(2.6, -7.5); g.quadraticCurveTo(3.4, -8.1, 4.35, -7.85); g.quadraticCurveTo(3.5, -7, 2.6, -7.5); g.closePath(); g.fillStyle = '#fbf6ec'; g.fill();
-        g.beginPath(); g.arc(3.75, -7.6, 0.45, 0, TAU); g.fillStyle = L.eyes; g.fill();
-        g.beginPath(); g.arc(3.85, -7.75, 0.14, 0, TAU); g.fillStyle = '#ffffff'; g.fill();
-        g.beginPath(); g.moveTo(2.5, -7.55); g.quadraticCurveTo(3.4, -8.3, L.fem ? 4.7 : 4.45, L.fem ? -8.15 : -7.95);
-        g.strokeStyle = rgba(INK, 0.95); g.lineWidth = L.fem ? 0.42 : 0.38; g.stroke();
+        if (L.dh) {
+            g.beginPath(); g.moveTo(2.3, -7.2); g.quadraticCurveTo(3, -8.9, 4.5, -8.3); g.quadraticCurveTo(4.3, -6.6, 2.3, -7.2); g.closePath(); g.fillStyle = '#fdfaf3'; g.fill();
+            g.save(); g.clip();
+            g.beginPath(); g.ellipse(3.8, -7.55, 0.62, 0.95, 0, 0, TAU);
+            const gr = g.createLinearGradient(0, -8.5, 0, -6.6); gr.addColorStop(0, shade(L.eyes, -0.55)); gr.addColorStop(1, shade(L.eyes, 0.5));
+            g.fillStyle = gr; g.fill();
+            g.beginPath(); g.ellipse(3.9, -7.6, 0.3, 0.48, 0, 0, TAU); g.fillStyle = '#0b0a0d'; g.fill();
+            g.restore();
+            g.beginPath(); g.arc(4.05, -7.95, 0.22, 0, TAU); g.fillStyle = '#ffffff'; g.fill();
+            g.beginPath(); g.moveTo(2.2, -7.15); g.quadraticCurveTo(2.9, -9.1, L.fem ? 5 : 4.7, L.fem ? -8.7 : -8.4);
+            g.strokeStyle = '#120c0c'; g.lineWidth = L.fem ? 0.6 : 0.52; g.stroke();
+        } else {
+            g.beginPath(); g.moveTo(2.6, -7.5); g.quadraticCurveTo(3.4, -8.1, 4.35, -7.85); g.quadraticCurveTo(3.5, -7, 2.6, -7.5); g.closePath(); g.fillStyle = '#fbf6ec'; g.fill();
+            g.beginPath(); g.arc(3.75, -7.6, 0.45, 0, TAU); g.fillStyle = L.eyes; g.fill();
+            g.beginPath(); g.arc(3.85, -7.75, 0.14, 0, TAU); g.fillStyle = '#ffffff'; g.fill();
+            g.beginPath(); g.moveTo(2.5, -7.55); g.quadraticCurveTo(3.4, -8.3, L.fem ? 4.7 : 4.45, L.fem ? -8.15 : -7.95);
+            g.strokeStyle = rgba(INK, 0.95); g.lineWidth = L.fem ? 0.42 : 0.38; g.stroke();
+        }
         g.beginPath(); g.moveTo(2.3, -9.3); g.quadraticCurveTo(3.4, -9.95, 4.55, -9.45); g.strokeStyle = shade(L.hair, -0.25); g.lineWidth = L.fem ? 0.32 : 0.5; g.stroke();
         if (!L.out.mask) {
             const lip = L.fem ? '#c24a4a' : '#a86458';
@@ -2678,14 +2750,15 @@ const ActionPainter = (() => {
             if (L.wing) { wingShape(g, C.S[0] - 2, C.S[1] + 1, -1, flap, L.wing); wingShape(g, C.S[0] + 2, C.S[1] + 1, 1, flap, L.wing); }
             if (L.ring) haloDraw(g, L, [C.Hd[0], C.Hd[1] - 1], P);
             if (L.race === 'yeu' || L.special === 'monkey') yeuTail(g, L, P, C.H[0] - 2 - turn * 2, C.H[1], -2.2 + turn * 0.6, 0, -0.4);
-            if (L.hairStyle === 1 || L.hairStyle === 6) {
-                const len = L.hairStyle === 1 ? 29 : 23;
+            if (L.hairStyle === 1 || L.hairStyle === 6 || (L.dh && (L.hairStyle === 0 || L.hairStyle === 3))) {
+                const len = L.hairStyle === 1 ? 29 : L.hairStyle === 6 ? 23 : 24;
                 for (const s of [-1, 1]) {
                     const pts = strand(g, C.Hd[0] + s * 3.6 - turn * 1.6, C.Hd[1] - 1, len, 9, 0, 0, 0.22, P.wave + (s > 0 ? 0.5 : 0), 2.3, 0.3, wash(g, L.hair, C.Hd[1], C.Hd[1] + len, 0.05, -0.2), { lat: s * 0.45 - turn * 0.4, bulge: 0.6 });
                     g.strokeStyle = rgba(shade(L.hair, 0.45), 0.35); g.lineWidth = 0.3;
                     g.beginPath(); pts.forEach((q, i) => i ? g.lineTo(q[0] - s * 0.6, q[1]) : g.moveTo(q[0] - s * 0.6, q[1])); g.stroke();
                 }
             }
+            if (L.dh && L.hairStyle !== 5 && !L.helm) for (const k of [0, 1]) strand(g, C.Hd[0] + 2.4 - turn * 1.2, C.Hd[1] - 4.6, 20 - k * 4, 8, 0.45 + k * 0.25, 0.15 + P.hairT * 0.5, 0.42, P.wave + k * 0.35, 1.2, 0.6, k ? shade(L.dhRibbon, -0.2) : L.dhRibbon, { lw: 0.2, lat: 0.55 + k * 0.2 - turn * 0.5 });
             crownWorld(g, L, C.Hd, true);
         }
         if (L.shawl) shawlBack(g, L, P, J, V, aB, aF);
@@ -2794,7 +2867,7 @@ const ActionPainter = (() => {
     }
 
     function paintFigure(g, L, P, view) {
-        const J = joints(P);
+        const J = joints(P, L);
         g.save();
         specialBack(g, L, P, J, view);
         if (L.special === 'cocoon') { g.translate(0, -8); g.scale(0.68, 0.68); }
@@ -2954,8 +3027,9 @@ const ActionPainter = (() => {
         }
         if (L.special !== 'formless') {
             tint(INK);
-            og.globalAlpha = 0.92;
-            for (const [dx, dy] of RIM_OFFSETS) og.drawImage(tintC, dx * d * 0.95, dy * d * 0.95);
+            og.globalAlpha = L.dh ? 0.88 : 0.92;
+            const ow = L.dh ? 0.62 : 0.95;
+            for (const [dx, dy] of RIM_OFFSETS) og.drawImage(tintC, dx * d * ow, dy * d * ow);
         }
         if (L.special === 'formless') {
             for (const [c2, dx] of [['#7fe8ff', -1.6], ['#ff9ae8', 1.6]]) { tint(c2); og.globalAlpha = 0.35; og.drawImage(tintC, dx * d, 0); }
