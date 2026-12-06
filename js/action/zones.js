@@ -383,10 +383,19 @@ function zoneScatter() {
 
 /* ---------- cập nhật mỗi khung ---------- */
 /* Quái thụ động: chỉ đi lang thang trong lãnh địa, không đuổi theo người chơi */
+const ZONE_NAV_WORLD = {
+    navId: 'zone',
+    blocked: (x, y) => zoneBlocked(x, y),
+    get W() { return typeof SCENE_W !== 'undefined' ? SCENE_W : 0; },
+    get H() { return typeof SCENE_H !== 'undefined' ? SCENE_H : 0; }
+};
+
 function zoneMoveMonster(m, zone, dt) {
     m.wait -= dt;
     const arrived = Math.hypot(m.tx - m.x, m.ty - m.y) < 6;
-    if (arrived && m.wait <= 0) {
+    const stuck = (m.nav?.stuck || 0) > 3;
+    if (stuck) { m.wait = 0; m.nav.stuck = 0; }
+    if ((arrived || stuck) && m.wait <= 0) {
         const p = zoneSpawnPoint(zone);
         m.tx = p.x; m.ty = p.y; m.wait = 1 + Math.random() * 3;
     }
@@ -394,9 +403,12 @@ function zoneMoveMonster(m, zone, dt) {
     const tx = m.tx, ty = m.ty;
     const dx = tx - m.x, dy = ty - m.y, len = Math.hypot(dx, dy) || 1;
     const step = Math.min(len, ZONE_WANDER_SPEED * dt);
-    const nx = m.x + dx / len * step, ny = m.y + dy / len * step;
+    /* Vòng qua đá theo lưới A* thay vì húc thẳng vào */
+    const dir = typeof actionNavDir === 'function' ? actionNavDir(ZONE_NAV_WORLD, m, tx, ty, performance.now(), 0) : null;
+    const ux = dir ? dir.x : dx / len, uy = dir ? dir.y : dy / len;
+    const nx = m.x + ux * step, ny = m.y + uy * step;
     m.moving = step > 0.01;
-    if (Math.abs(dx) > 1) m.facing = dx < 0 ? -1 : 1;
+    if (Math.abs(ux) > 0.05) m.facing = ux < 0 ? -1 : 1;
     if (!zoneBlocked(nx, m.y)) m.x = nx;
     if (!zoneBlocked(m.x, ny)) m.y = ny;
     if (Math.hypot(m.x - zone.x, m.y - zone.y) > zone.r + ZONE_LEASH) { m.tx = zone.x; m.ty = zone.y; }

@@ -435,6 +435,210 @@ function actionSteer(e, angle, speedMul) {
 
 function actionHold(e) { e.vx = 0; e.vy = 0; }
 
+/* ---------- tìm đường: A* trên lưới va chạm, kẹt thì tính lại hoặc né ngang ---------- */
+const ACTION_NAV_CELL = 24;
+const ACTION_NAV_MAX_NODES = 9000;
+const ACTION_NAV_REPATH_MS = 700;
+const ACTION_NAV_FAIL_MS = 1200;
+const ACTION_NAV_LOS_MS = 160;
+const ACTION_NAV_STUCK_MS = 420;
+const ACTION_NAV_SIDE_MS = 380;
+const ACTION_NAV_REACH = 14;
+const ACTION_NAV_CACHE = { sig: null, grids: new Map() };
+
+/* Lưới ô trống/đặc cho một thế giới (world: { navId, blocked(x,y,r), W, H }) và một bán kính */
+function actionNavGrid(world, r) {
+    const scene = typeof sceneState !== 'undefined' ? sceneState : null;
+    const sig = scene ? scene.decorGrid : world;
+    const terr = scene ? scene.terrain : null;
+    const C = ACTION_NAV_CACHE;
+    if (C.sig !== sig || C.terr !== terr || C.W !== world.W || C.H !== world.H) {
+        Object.assign(C, { sig, terr, W: world.W, H: world.H });
+        C.grids.clear();
+    }
+    const key = `${world.navId || 'w'}:${Math.round(r / 4) * 4}`;
+    let g = C.grids.get(key);
+    if (!g) {
+        const cols = Math.ceil(world.W / ACTION_NAV_CELL), rows = Math.ceil(world.H / ACTION_NAV_CELL);
+        g = { cols, rows, r, world, cell: new Uint8Array(cols * rows) };
+        C.grids.set(key, g);
+    }
+    return g;
+}
+
+/* 0 = chưa xét, 1 = trống, 2 = đặc */
+function actionNavFree(g, cx, cy) {
+    if (cx < 0 || cy < 0 || cx >= g.cols || cy >= g.rows) return false;
+    const i = cy * g.cols + cx;
+    let v = g.cell[i];
+    if (!v) {
+        v = g.world.blocked((cx + 0.5) * ACTION_NAV_CELL, (cy + 0.5) * ACTION_NAV_CELL, g.r) ? 2 : 1;
+        g.cell[i] = v;
+    }
+    return v === 1;
+}
+
+function actionNavCellOf(v) { return Math.floor(v / ACTION_NAV_CELL); }
+
+/* Ô trống gần nhất quanh (cx, cy) trong vài vòng */
+function actionNavNearestFree(g, cx, cy, rings = 4) {
+    if (actionNavFree(g, cx, cy)) return [cx, cy];
+    for (let k = 1; k <= rings; k++) {
+        let best = null, bestD = Infinity;
+        for (let dx = -k; dx <= k; dx++) for (let dy = -k; dy <= k; dy++) {
+            if (Math.max(Math.abs(dx), Math.abs(dy)) !== k || !actionNavFree(g, cx + dx, cy + dy)) continue;
+            const d = dx * dx + dy * dy;
+            if (d < bestD) { bestD = d; best = [cx + dx, cy + dy]; }
+        }
+        if (best) return best;
+    }
+    return null;
+}
+
+/* Đường thẳng giữa hai điểm có đi được không (dò theo ô, bỏ qua ô xuất phát) */
+function actionNavLine(g, x0, y0, x1, y1) {
+    const d = Math.hypot(x1 - x0, y1 - y0);
+    const steps = Math.ceil(d / (ACTION_NAV_CELL * 0.5));
+    const sx = actionNavCellOf(x0), sy = actionNavCellOf(y0);
+    for (let i = 1; i <= steps; i++) {
+        const t = i / steps;
+        const cx = actionNavCellOf(x0 + (x1 - x0) * t), cy = actionNavCellOf(y0 + (y1 - y0) * t);
+        if (cx === sx && cy === sy) continue;
+        if (!actionNavFree(g, cx, cy)) return false;
+    }
+    return true;
+}
+
+/* A* 8 hướng (không cắt góc), trả về danh sách điểm đã rút gọn, hoặc null */
+function actionNavFind(g, x0, y0, x1, y1) {
+    const s = actionNavNearestFree(g, actionNavCellOf(x0), actionNavCellOf(y0), 3);
+    const t = actionNavNearestFree(g, actionNavCellOf(x1), actionNavCellOf(y1), 5);
+    if (!s || !t) return null;
+    const cols = g.cols, start = s[1] * cols + s[0], goal = t[1] * cols + t[0];
+    if (start === goal) return [{ x: x1, y: y1 }];
+    const gScore = new Map([[start, 0]]), from = new Map(), closed = new Set();
+    const heap = [];
+    const h = i => { const dx = Math.abs(i % cols - t[0]), dy = Math.abs(Math.floor(i / cols) - t[1]); return Math.max(dx, dy) + 0.414 * Math.min(dx, dy); };
+    const push = (i, f) => {
+        heap.push([f, i]);
+        let k = heap.length - 1;
+        while (k > 0) { const p = (k - 1) >> 1; if (heap[p][0] <= heap[k][0]) break; [heap[p], heap[k]] = [heap[k], heap[p]]; k = p; }
+    };
+    const pop = () => {
+        const top = heap[0], last = heap.pop();
+        if (heap.length) {
+            heap[0] = last;
+            let k = 0;
+            for (;;) {
+                const l = k * 2 + 1, r = l + 1;
+                let m = k;
+                if (l < heap.length && heap[l][0] < heap[m][0]) m = l;
+                if (r < heap.length && heap[r][0] < heap[m][0]) m = r;
+                if (m === k) break;
+                [heap[m], heap[k]] = [heap[k], heap[m]]; k = m;
+            }
+        }
+        return top[1];
+    };
+    push(start, h(start));
+    let found = false, expanded = 0;
+    while (heap.length && expanded < ACTION_NAV_MAX_NODES) {
+        const cur = pop();
+        if (closed.has(cur)) continue;
+        if (cur === goal) { found = true; break; }
+        closed.add(cur);
+        expanded++;
+        const cx = cur % cols, cy = Math.floor(cur / cols), base = gScore.get(cur);
+        for (let dx = -1; dx <= 1; dx++) for (let dy = -1; dy <= 1; dy++) {
+            if (!dx && !dy) continue;
+            const nx = cx + dx, ny = cy + dy;
+            if (!actionNavFree(g, nx, ny)) continue;
+            if (dx && dy && (!actionNavFree(g, cx + dx, cy) || !actionNavFree(g, cx, cy + dy))) continue;
+            const ni = ny * cols + nx;
+            if (closed.has(ni)) continue;
+            const cost = base + (dx && dy ? 1.414 : 1);
+            if (cost >= (gScore.get(ni) ?? Infinity)) continue;
+            gScore.set(ni, cost);
+            from.set(ni, cur);
+            push(ni, cost + h(ni));
+        }
+    }
+    if (!found) return null;
+    const cells = [];
+    for (let i = goal; i !== undefined && i !== start; i = from.get(i)) cells.push(i);
+    cells.reverse();
+    const pts = cells.map(i => ({ x: (i % cols + 0.5) * ACTION_NAV_CELL, y: (Math.floor(i / cols) + 0.5) * ACTION_NAV_CELL }));
+    const last = pts[pts.length - 1];
+    if (actionNavLine(g, last.x, last.y, x1, y1)) pts.push({ x: x1, y: y1 });
+    /* Rút gọn: bỏ các điểm giữa khi có thể đi thẳng */
+    const out = [];
+    let ax = x0, ay = y0, i = 0;
+    while (i < pts.length) {
+        let j = i;
+        while (j + 1 < pts.length && actionNavLine(g, ax, ay, pts[j + 1].x, pts[j + 1].y)) j++;
+        out.push(pts[j]);
+        ax = pts[j].x; ay = pts[j].y;
+        i = j + 1;
+    }
+    return out;
+}
+
+/* Hướng đi (vector đơn vị) để tới (tx, ty) vòng qua vật cản; null khi đã tới nơi.
+   e.nav giữ đường đi, thời điểm tính lại và trạng thái kẹt. */
+function actionNavDir(world, e, tx, ty, now, arrive = 8) {
+    const dx0 = tx - e.x, dy0 = ty - e.y, dist = Math.hypot(dx0, dy0);
+    if (dist <= arrive) { if (e.nav) e.nav.path = null; return null; }
+    if (!world || typeof world.blocked !== 'function' || !world.W) return { x: dx0 / dist, y: dy0 / dist };
+    const n = e.nav || (e.nav = { path: null, gx: 0, gy: 0, repathAt: 0, losAt: 0, los: false, ax: e.x, ay: e.y, bestAt: now, lastAt: now, sideUntil: 0, side: 1 });
+    const g = actionNavGrid(world, e.r || 20);
+    /* Mục tiêu đổi chỗ nhiều thì bỏ đường cũ */
+    const moved = Math.hypot(tx - n.gx, ty - n.gy);
+    if (moved > Math.max(32, dist * 0.2)) { n.path = null; n.repathAt = 0; n.stuck = 0; }
+    n.gx = tx; n.gy = ty;
+    if (now >= n.losAt) { n.los = actionNavLine(g, e.x, e.y, tx, ty); n.losAt = now + ACTION_NAV_LOS_MS; }
+    /* Kẹt: bản thân gần như không dịch chuyển dù đang muốn đi thì tính lại đường, rồi né ngang một chút */
+    if (now - (n.lastAt || 0) > 250 || Math.hypot(e.x - n.ax, e.y - n.ay) > 8) { n.ax = e.x; n.ay = e.y; n.bestAt = now; }
+    n.lastAt = now;
+    if (dist > 24 && now - n.bestAt > ACTION_NAV_STUCK_MS) {
+        n.bestAt = now;
+        n.path = null;
+        n.repathAt = 0;
+        n.los = false;
+        n.losAt = now + ACTION_NAV_STUCK_MS;
+        n.side = -n.side;
+        n.sideUntil = now + ACTION_NAV_SIDE_MS;
+        n.stuck = (n.stuck || 0) + 1;
+    }
+    if (now < n.sideUntil) {
+        const ux = dx0 / dist, uy = dy0 / dist;
+        const sx = -uy * n.side, sy = ux * n.side;
+        /* Ưu tiên bên còn trống */
+        const r = e.r || 20;
+        if (world.blocked(e.x + sx * r, e.y + sy * r, r)) n.side = -n.side;
+        return { x: -uy * n.side * 0.9 + ux * 0.25, y: ux * n.side * 0.9 + uy * 0.25 };
+    }
+    if (n.los) { n.path = null; return { x: dx0 / dist, y: dy0 / dist }; }
+    if (!n.path || now >= n.repathAt) {
+        n.path = actionNavFind(g, e.x, e.y, tx, ty);
+        n.repathAt = now + (n.path ? ACTION_NAV_REPATH_MS : ACTION_NAV_FAIL_MS) * (0.8 + Math.random() * 0.4);
+    }
+    const path = n.path;
+    if (!path || !path.length) return { x: dx0 / dist, y: dy0 / dist };
+    while (path.length > 1 && Math.hypot(path[0].x - e.x, path[0].y - e.y) < ACTION_NAV_REACH) path.shift();
+    const wp = path[0];
+    const wx = wp.x - e.x, wy = wp.y - e.y, wd = Math.hypot(wx, wy);
+    if (wd < 1) return { x: dx0 / dist, y: dy0 / dist };
+    return { x: wx / wd, y: wy / wd };
+}
+
+/* Đi về phía một điểm/đối tượng bằng tốc độ của e, vòng qua vật cản nếu thế giới có va chạm */
+function actionSteerTo(ctx, e, goal, speedMul) {
+    const world = ctx && (ctx.arena || ctx);
+    const dir = actionNavDir(world && world.blocked ? world : null, e, goal.x, goal.y, ctx?.now ?? world?.now ?? 0, 2);
+    if (!dir) return actionHold(e);
+    actionSteer(e, Math.atan2(dir.y, dir.x), speedMul);
+}
+
 function actionSchedule(e, delayMs, fn, now) {
     e.brain.queue.push({ at: now + delayMs, fn });
 }
@@ -511,11 +715,11 @@ function actionFoeBlast(ctx, e, target, arch, now) {
     e.brain.until = now + arch.recover / e.speed.rate + 300;
 }
 
-function actionFoeKeepDistance(e, target, keep, dt) {
+function actionFoeKeepDistance(e, target, keep, dt, ctx = null) {
     const d = actionDist(e, target);
     const a = actionAngle(e, target);
     if (d < keep * 0.72) actionSteer(e, a + Math.PI, e.moveMul);
-    else if (d > keep * 1.3) actionSteer(e, a, e.moveMul);
+    else if (d > keep * 1.3) { if (ctx) actionSteerTo(ctx, e, target, e.moveMul); else actionSteer(e, a, e.moveMul); }
     else {
         if (Math.random() < dt * 0.4) e.brain.strafe *= -1;
         actionSteer(e, a + e.brain.strafe * Math.PI / 2, e.moveMul * 0.6);
@@ -673,7 +877,7 @@ function actionFoeThink(ctx, e, dt, now) {
     if (d < 520 && actionFoeTrySkill(ctx, e, target, now)) return;
     if (!e.brain.nextAttack) e.brain.nextAttack = now + (400 + Math.random() * 900) / e.speed.rate;
     if (e.ai === 'ranged' || e.ai === 'caster') {
-        actionFoeKeepDistance(e, target, arch.keep, dt);
+        actionFoeKeepDistance(e, target, arch.keep, dt, ctx);
         if (now >= e.brain.nextAttack && d < 640) {
             e.brain.nextAttack = now + arch.every / e.speed.rate;
             actionHold(e);
@@ -683,7 +887,7 @@ function actionFoeThink(ctx, e, dt, now) {
         return;
     }
     const reach = e.r + actionHitR(target) + arch.reach;
-    if (d > reach * 0.9) actionSteer(e, actionAngle(e, target), e.moveMul);
+    if (d > reach * 0.9) actionSteerTo(ctx, e, target, e.moveMul);
     else {
         actionHold(e);
         if (now >= e.brain.nextAttack) {
@@ -698,7 +902,7 @@ function actionAllyThink(ctx, e, dt, now) {
     const foes = ctx.opponentsOf(e);
     const player = ctx.player;
     if (!foes.length) {
-        if (player && actionDist(e, player) > 110) actionSteer(e, actionAngle(e, player), 0.9);
+        if (player && actionDist(e, player) > 110) actionSteerTo(ctx, e, player, 0.9);
         else actionHold(e);
         return;
     }
@@ -709,7 +913,7 @@ function actionAllyThink(ctx, e, dt, now) {
     e.facing = a;
     const every = 1100 / e.speed.rate;
     if (e.ranged) {
-        if (d > 360) actionSteer(e, a, 0.85);
+        if (d > 360) actionSteerTo(ctx, e, target, 0.85);
         else if (d < 180) actionSteer(e, a + Math.PI, 0.7);
         else actionHold(e);
         if (now >= (e.cooldowns.basic || 0) && d < 560) {
@@ -720,7 +924,7 @@ function actionAllyThink(ctx, e, dt, now) {
         return;
     }
     const reach = e.r + actionHitR(target) + 40;
-    if (d > reach * 0.9) actionSteer(e, a, 0.9);
+    if (d > reach * 0.9) actionSteerTo(ctx, e, target, 0.9);
     else {
         actionHold(e);
         if (now >= (e.cooldowns.basic || 0)) {

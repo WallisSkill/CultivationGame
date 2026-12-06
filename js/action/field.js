@@ -1131,10 +1131,13 @@ const ActionField = Object.assign(Object.create(ActionArena), {
         inp.keys.forEach(code => { const v = ACTION_MOVE_KEYS[code]; if (v) { mx += v[0]; my += v[1]; } });
         if (inp.stickId != null) { mx += inp.stick.x; my += inp.stick.y; }
         const s = sceneState;
-        if (mx || my) s.tx = s.ty = null;
+        if (mx || my) { s.tx = s.ty = null; if (p.nav) p.nav.stuck = 0; }
         else if (s.tx != null) {
+            /* Bấm chỗ để tới: đi theo đường A* vòng qua đá, kẹt lâu quá thì thôi */
+            const dir = p.flying ? null : actionNavDir(this, p, s.tx, s.ty, now, 8);
             const dx = s.tx - p.x, dy = s.ty - p.y, d = Math.hypot(dx, dy);
-            if (d < 8 || p.blockedFor > 0.6) { s.tx = s.ty = null; p.blockedFor = 0; }
+            if (d < 8 || p.blockedFor > 0.6 && (p.flying || (p.nav?.stuck || 0) > 6)) { s.tx = s.ty = null; p.blockedFor = 0; if (p.nav) p.nav.stuck = 0; }
+            else if (dir) { mx = dir.x; my = dir.y; }
             else { mx = dx / d; my = dy / d; }
         }
         const len = Math.hypot(mx, my);

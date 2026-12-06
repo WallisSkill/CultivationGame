@@ -331,7 +331,7 @@ function feSoldierThink(base, ctx, e, dt, now) {
         return base(shim, e, dt, now);
     }
     const goal = e.follow ? ctx.player : e.rally;
-    if (goal && actionDist(e, goal) > (e.follow ? 130 : 50)) actionSteer(e, actionAngle(e, goal), 0.85);
+    if (goal && actionDist(e, goal) > (e.follow ? 130 : 50)) actionSteerTo(ctx, e, goal, 0.85);
     else actionHold(e);
 }
 
@@ -790,10 +790,12 @@ function feBandTick(F, band, area, dt) {
     const dx = band.tx - band.cx, dy = band.ty - band.cy, len = Math.hypot(dx, dy);
     if (len > 1) { const s = Math.min(len, FE_ROAM.speed * dt); band.cx += dx / len * s; band.cy += dy / len * s; }
     alive.forEach((m, i) => {
-        const ox = band.cx + Math.cos(i * 2.1) * 50 - m.x, oy = band.cy + Math.sin(i * 2.1) * 35 - m.y;
-        const d = Math.hypot(ox, oy);
-        m.vx = d > 4 ? ox / d * Math.min(FE_ROAM.speed * 1.4, d * 3) : 0;
-        m.vy = d > 4 ? oy / d * Math.min(FE_ROAM.speed * 1.4, d * 3) : 0;
+        const gx = band.cx + Math.cos(i * 2.1) * 50, gy = band.cy + Math.sin(i * 2.1) * 35;
+        const d = Math.hypot(gx - m.x, gy - m.y);
+        const dir = actionNavDir(F, m, gx, gy, F.now, 4);
+        const v = Math.min(FE_ROAM.speed * 1.4, d * 3);
+        m.vx = dir ? dir.x * v : 0;
+        m.vy = dir ? dir.y * v : 0;
         if (Math.abs(m.vx) > 1) m.facing = m.vx < 0 ? Math.PI : 0;
     });
 }
@@ -1414,13 +1416,19 @@ function feAmbientTick(F, A, dt) {
         if (!e.idleWander && (Math.hypot(e.x - p.x, e.y - p.y) > FE_ROAM.leave || !F.canFight())) Object.assign(e, { idleWander: true, hp: e.maxHp, statuses: [], brain: actionNewBrain(), dash: null });
         if (!e.idleWander) return;
         r.wait = (r.wait || 0) - dt;
-        if (Math.hypot(r.tx - e.x, r.ty - e.y) < 8 && r.wait <= 0) {
-            const a = Math.random() * Math.PI * 2, d = Math.random() * r.r;
-            r.tx = r.cx + Math.cos(a) * d; r.ty = r.cy + Math.sin(a) * d * 0.62; r.wait = 1.5 + Math.random() * 3;
+        const stuck = (e.nav?.stuck || 0) > 3;
+        if (stuck || Math.hypot(r.tx - e.x, r.ty - e.y) < 8 && r.wait <= 0) {
+            for (let i = 0; i < 8; i++) {
+                const a = Math.random() * Math.PI * 2, d = Math.random() * r.r;
+                r.tx = r.cx + Math.cos(a) * d; r.ty = r.cy + Math.sin(a) * d * 0.62;
+                if (!F.blocked(r.tx, r.ty, e.r)) break;
+            }
+            r.wait = 1.5 + Math.random() * 3;
+            if (e.nav) e.nav.stuck = 0;
         }
-        const dx = r.tx - e.x, dy = r.ty - e.y, len = Math.hypot(dx, dy);
-        e.vx = len > 4 ? dx / len * FE_ROAM.speed : 0;
-        e.vy = len > 4 ? dy / len * FE_ROAM.speed : 0;
+        const dir = actionNavDir(F, e, r.tx, r.ty, F.now, 4);
+        e.vx = dir ? dir.x * FE_ROAM.speed : 0;
+        e.vy = dir ? dir.y * FE_ROAM.speed : 0;
         if (Math.abs(e.vx) > 1) e.facing = e.vx < 0 ? Math.PI : 0;
     });
     if (!loc || !(loc.enemies || []).length || NO_MONSTER_WORLDS.includes(loc.world) || loc.seatOnly) return;
