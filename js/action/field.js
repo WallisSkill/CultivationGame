@@ -399,9 +399,11 @@ function fieldDecorSprite(d) {
     const kind = fieldDecorKind(d.k);
     const r = Math.round(d.r / 4) * 4;
     const v = Math.floor(d.k * 40) % 4;
-    const key = `${kind}${r}:${v}`;
+    const art = typeof MapArt !== 'undefined' ? MapArt.sprite(kind, v) : null;
+    const key = `${kind}${r}:${v}:${art ? 1 : 0}`;
     let c = fieldSpriteCache.get(key);
     if (c) return c;
+    if (art) return fieldArtSprite(key, kind, r, art);
     const dims = { taihu: [2.6, 3.4], stones: [3, 2.2], pine: [3.6, 4.6], bamboo: [3.4, 4.6], plum: [3.6, 3.6] }[kind];
     const R = r * { taihu: 1.25, stones: 1.1, pine: 1.4, bamboo: 1.3, plum: 1.35 }[kind];
     const w = Math.ceil(R * dims[0]), h = Math.ceil(R * dims[1]);
@@ -415,6 +417,27 @@ function fieldDecorSprite(d) {
     const cx = w / 2, by = h - r * 0.45;
     fieldBlot(g, cx + R * 0.25, by, R * 1.25, R * 0.38, '14,10,6', 0.42);
     ({ taihu: fieldTaihu, stones: fieldStones, pine: fieldPine, bamboo: fieldBamboo, plum: fieldPlum })[kind](g, cx, by, R, rand);
+    if (fieldSpriteCache.size > 160) fieldSpriteCache.clear();
+    fieldSpriteCache.set(key, c);
+    return c;
+}
+
+/* Sprite tranh thủy mặc vẽ sẵn: cùng gốc đặt chân và cỡ như bản thủ tục, có vệt bóng mực dưới gốc */
+const FIELD_ART_H = { taihu: 3.5, stones: 1.95, pine: 5.8, bamboo: 5.4, plum: 4.6 };
+const FIELD_ART_R = { taihu: 1.25, stones: 1.1, pine: 1.4, bamboo: 1.3, plum: 1.35 };
+function fieldArtSprite(key, kind, r, art) {
+    const R = r * FIELD_ART_R[kind];
+    const ih = Math.ceil(R * FIELD_ART_H[kind]), iw = Math.ceil(ih * art.naturalWidth / art.naturalHeight);
+    const w = Math.max(iw, Math.ceil(R * 2.6)), h = ih + Math.ceil(r * 0.6);
+    const c = document.createElement('canvas');
+    c.width = w * FIELD_DECOR_SS; c.height = h * FIELD_DECOR_SS;
+    c.dw = w; c.dh = h; c.sway = kind === 'pine' || kind === 'bamboo' || kind === 'plum';
+    const g = c.getContext('2d');
+    g.scale(FIELD_DECOR_SS, FIELD_DECOR_SS);
+    const by = h - r * 0.45;
+    fieldBlot(g, w / 2 + R * 0.2, by, Math.min(w / 2, R * 1.3), R * 0.34, '14,10,6', 0.4);
+    g.imageSmoothingQuality = 'high';
+    g.drawImage(art, (w - iw) / 2, by + R * 0.12 - ih, iw, ih);
     if (fieldSpriteCache.size > 160) fieldSpriteCache.clear();
     fieldSpriteCache.set(key, c);
     return c;
@@ -1451,6 +1474,17 @@ const ActionField = Object.assign(Object.create(ActionArena), {
         const pal = this.palette();
         const plaza = scenePlaza();
         const field = sceneIsField();
+        /* Nền lụa vẽ sẵn lặp theo tọa độ thế giới (overlay giữ sắc riêng của từng giới), thêm lớp loang cỏ nhạt */
+        const silk = field && !terrainActive()?.dungeon && typeof MapArt !== 'undefined' ? MapArt.pattern(g, 'ground') : null;
+        if (silk) {
+            const vx = this.cam.x - 8, vy = this.cam.y - 8, vw = this.viewWorldW + 16, vh = this.viewWorldH + 16;
+            g.save();
+            g.globalCompositeOperation = 'overlay'; g.globalAlpha = 0.9;
+            g.fillStyle = silk; g.fillRect(vx, vy, vw, vh);
+            const grass = MapArt.pattern(g, 'grass', null, 1, 2.2);
+            if (grass) { g.globalCompositeOperation = 'soft-light'; g.globalAlpha = 0.35; g.fillStyle = grass; g.fillRect(vx, vy, vw, vh); }
+            g.restore();
+        }
         if (field) {
             g.fillStyle = 'rgba(232,220,196,.06)';
             g.beginPath();

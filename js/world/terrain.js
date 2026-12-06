@@ -25,6 +25,51 @@ const TERRAIN_TRAP_DMG = 0.05;
 const TERRAIN_CORRIDOR_W = 150;
 const TERRAIN_TAU = Math.PI * 2;
 
+/* ---------- Tranh thủy mặc vẽ sẵn (base SDXL, assets/map): texture lặp liền mạch và sprite cảnh vật.
+   Tải lười lần đầu cần; ảnh chưa về thì các hàm vẽ quay về nét vẽ thủ tục ---------- */
+const MAP_ART_DIR = 'assets/map/';
+const MAP_ART_TILES = ['ground', 'grass', 'cliff', 'water', 'dungeon'];
+const MAP_ART_SPRITES = { pine: 3, bamboo: 2, plum: 2, stones: 2, taihu: 2 };
+const MapArt = {
+    img: {},
+    pats: new Map(),
+    started: false,
+    load() {
+        if (this.started || typeof Image === 'undefined') return;
+        this.started = true;
+        const add = n => { const im = new Image(); im.decoding = 'async'; im.src = `${MAP_ART_DIR}${n}.webp`; this.img[n] = im; };
+        MAP_ART_TILES.forEach(add);
+        add('backdrop');
+        Object.entries(MAP_ART_SPRITES).forEach(([k, n]) => { for (let i = 1; i <= n; i++) add(`${k}${i}`); });
+    },
+    get(n) {
+        this.load();
+        const im = this.img[n];
+        return im && im.complete && im.naturalWidth > 0 ? im : null;
+    },
+    sprite(kind, v) {
+        const n = MAP_ART_SPRITES[kind];
+        return n ? this.get(`${kind}${(v % n) + 1}`) : null;
+    },
+    /* Mẫu lặp đã nhuộm (multiply) theo màu; scale = cỡ ô so với ảnh gốc 512 */
+    pattern(g, n, tint = null, amount = 1, scale = 1) {
+        const key = `${n}|${tint}|${amount}|${scale}`;
+        let p = this.pats.get(key);
+        if (p) return p;
+        const im = this.get(n);
+        if (!im) return null;
+        const c = document.createElement('canvas');
+        c.width = Math.round(im.naturalWidth * scale); c.height = Math.round(im.naturalHeight * scale);
+        const cg = c.getContext('2d');
+        cg.drawImage(im, 0, 0, c.width, c.height);
+        if (tint) { cg.globalCompositeOperation = 'multiply'; cg.globalAlpha = amount; cg.fillStyle = tint; cg.fillRect(0, 0, c.width, c.height); }
+        p = g.createPattern(c, 'repeat');
+        if (this.pats.size > 40) this.pats.clear();
+        this.pats.set(key, p);
+        return p;
+    }
+};
+
 function terrainRand(seed) {
     let v = (seed >>> 0) % 2147483647 || 1;
     return () => (v = (v * 16807) % 2147483647) / 2147483647;
@@ -297,6 +342,14 @@ function terrainDrawMassif(F, g, m, now) {
         const fg = g.createLinearGradient(0, m.y, 0, m.y + m.R * ring.f + TERRAIN_FACE);
         fg.addColorStop(0, '#5e5647'); fg.addColorStop(1, '#2c2822');
         g.fillStyle = fg; g.fill();
+        const cliff = MapArt.pattern(g, 'cliff', '#a89c88', 0.45, 0.42);
+        if (cliff) {
+            /* Vách đá vẽ sẵn nét cun rìu bổ, phủ bóng tối dần xuống chân vách */
+            g.fillStyle = cliff; g.fill();
+            const sh = g.createLinearGradient(0, m.y, 0, m.y + m.R * ring.f + TERRAIN_FACE);
+            sh.addColorStop(0, 'rgba(40,34,28,0)'); sh.addColorStop(1, 'rgba(18,14,10,.4)');
+            g.fillStyle = sh; g.fill();
+        }
         g.strokeStyle = TERRAIN_INK; g.lineWidth = 2.6; g.stroke();
         g.save();
         terrainPoly(g, m, ring, -TERRAIN_BAND * 0.2, TERRAIN_FACE); g.clip();
@@ -316,6 +369,8 @@ function terrainDrawMassif(F, g, m, now) {
         grad.addColorStop(0, top); grad.addColorStop(1, '#9a9076');
         g.fillStyle = grad; g.fill();
         g.save(); g.clip();
+        const moss = MapArt.pattern(g, 'grass', '#b8ab88', 0.55, 0.75);
+        if (moss) { g.globalAlpha = 0.7; g.fillStyle = moss; g.fill(); g.globalAlpha = 1; }
         if (typeof fieldBlot === 'function') for (let i = 0; i < 7; i++) {
             const a = i * 2.1 + m.s, r = m.R * ring.f * (0.3 + (i % 3) * 0.2);
             fieldBlot(g, m.x + Math.cos(a) * r, m.y + Math.sin(a) * r, 120, 60, '78,104,70', 0.16);
@@ -408,6 +463,8 @@ function terrainAlong(L, s) {
 
 function terrainDrawRavine(g, L, now) {
     terrainStrokeLine(g, L, TERRAIN_RAVINE_W + 14, 'rgba(60,54,44,.9)');
+    const lip = MapArt.pattern(g, 'cliff', '#6a6052', 0.85, 0.4);
+    if (lip) terrainStrokeLine(g, L, TERRAIN_RAVINE_W + 12, lip);
     terrainStrokeLine(g, L, TERRAIN_RAVINE_W, '#14110f');
     terrainStrokeLine(g, L, TERRAIN_RAVINE_W * 0.5, `rgba(200,206,200,${0.1 + 0.04 * Math.sin(now / 900)})`);
     g.strokeStyle = TERRAIN_INK; g.lineWidth = 1.2;
@@ -438,6 +495,8 @@ function terrainDrawRavine(g, L, now) {
 function terrainDrawStream(g, L, now) {
     terrainStrokeLine(g, L, TERRAIN_STREAM_W + 10, 'rgba(70,64,52,.35)');
     terrainStrokeLine(g, L, TERRAIN_STREAM_W, 'rgba(150,176,170,.62)');
+    const water = MapArt.pattern(g, 'water', null, 1, 0.5);
+    if (water) { g.globalAlpha = 0.85; terrainStrokeLine(g, L, TERRAIN_STREAM_W - 6, water); g.globalAlpha = 1; }
     terrainStrokeLine(g, L, TERRAIN_STREAM_W * 0.4, 'rgba(206,222,214,.35)');
     g.strokeStyle = 'rgba(70,98,94,.75)'; g.lineWidth = 1.2;
     const flow = (now / 40) % 60;
@@ -505,7 +564,7 @@ const TERRAIN_DUNGEON_LOOK = {
 function terrainDrawDungeon(F, g, D, now) {
     const look = TERRAIN_DUNGEON_LOOK[D.theme] || TERRAIN_DUNGEON_LOOK.cave;
     const vx = F.cam.x - 40, vy = F.cam.y - 40, vw = F.viewWorldW + 80, vh = F.viewWorldH + 80;
-    g.fillStyle = look.rock; g.fillRect(vx, vy, vw, vh);
+    g.fillStyle = MapArt.pattern(g, 'cliff', look.rock, 0.92, 0.5) || look.rock; g.fillRect(vx, vy, vw, vh);
     const seed = Math.floor(vx / 200) * 31 + Math.floor(vy / 200) * 17;
     g.strokeStyle = 'rgba(255,240,220,.04)'; g.lineWidth = 2;
     for (let gx = Math.floor(vx / 200) * 200; gx < vx + vw; gx += 200) for (let gy = Math.floor(vy / 200) * 200; gy < vy + vh; gy += 200) {
@@ -519,8 +578,9 @@ function terrainDrawDungeon(F, g, D, now) {
     }
     void seed;
     const vis = r => r.x < vx + vw && r.x + r.w > vx && r.y < vy + vh && r.y + r.h > vy;
-    D.rects.forEach(r => { if (vis(r)) { g.fillStyle = look.floor; g.fillRect(r.x, r.y, r.w, r.h); } });
-    g.strokeStyle = look.line; g.lineWidth = 1.2;
+    const floor = MapArt.pattern(g, 'dungeon', look.floor, 0.3, 0.75);
+    D.rects.forEach(r => { if (vis(r)) { g.fillStyle = floor || look.floor; g.fillRect(r.x, r.y, r.w, r.h); } });
+    g.strokeStyle = floor ? look.line.replace(/[\d.]+\)$/, '.16)') : look.line; g.lineWidth = 1.2;
     D.rects.forEach(r => {
         if (!vis(r)) return;
         g.save(); g.beginPath(); g.rect(r.x, r.y, r.w, r.h); g.clip();

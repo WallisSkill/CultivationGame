@@ -3139,7 +3139,7 @@ const ActionFx = (() => {
         g.fillRect(0, top * 0.55, W, top * 0.7);
     }
 
-    function buildBackground(W, H, t, field = false) {
+    function buildBackground(W, H, t, field = false, back = null) {
         const c = document.createElement('canvas');
         c.width = W;
         c.height = H;
@@ -3152,6 +3152,12 @@ const ActionFx = (() => {
         grad.addColorStop(1, t.deep);
         g.fillStyle = grad;
         g.fillRect(0, 0, W, H);
+        /* Phông sơn thủy vẽ sẵn (đấu trường không camera): phủ kín, hòa bằng multiply cho ra tông của giới */
+        if (back) {
+            const k = Math.max(W / back.naturalWidth, H / back.naturalHeight), bw = back.naturalWidth * k, bh = back.naturalHeight * k;
+            g.save(); g.globalCompositeOperation = 'multiply'; g.globalAlpha = 0.55;
+            g.drawImage(back, (W - bw) / 2, (H - bh) / 2, bw, bh); g.restore();
+        }
         /* Bản đồ có camera: nền chỉ là lụa trơn, mọi vết mực, cỏ, đá vẽ theo tọa độ thế giới nên đứng yên khi người chơi đi */
         if (!field) for (let i = 0; i < 46; i++) blot(g, rnd() * W, rnd() * H, 90 + rnd() * 220, 40 + rnd() * 100, t.deep, 0.07 + rnd() * 0.12);
         if (!field) for (let i = 0; i < 26; i++) blot(g, rnd() * W, rnd() * H, 80 + rnd() * 200, 30 + rnd() * 80, t.mist, 0.04 + rnd() * 0.06);
@@ -3292,12 +3298,13 @@ const ActionFx = (() => {
     }
 
     function drawBackground(g, W, H, locId, now, opts = {}) {
-        const key = `${locId}|${W}|${H}|${opts.field ? 1 : 0}`;
+        const back = !opts.field && typeof MapArt !== 'undefined' ? MapArt.get('backdrop') : null;
+        const key = `${locId}|${W}|${H}|${opts.field ? 1 : 0}|${back ? 1 : 0}`;
         let entry = bgCache.get(key);
         if (!entry) {
             if (bgCache.size > 6) bgCache.clear();
             const theme = locationTheme(locId);
-            entry = { theme, canvas: buildBackground(W, H, theme, !!opts.field) };
+            entry = { theme, canvas: buildBackground(W, H, theme, !!opts.field, back) };
             bgCache.set(key, entry);
         }
         g.drawImage(entry.canvas, 0, 0);
