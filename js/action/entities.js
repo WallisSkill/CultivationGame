@@ -158,13 +158,19 @@ function actionPlayerCombatant() {
     };
 }
 
+/* Linh lực / thể lực tối đa + hệ số hồi theo tu vi (balance.js); tính lại mỗi lần dựng entity nên save cũ tự nhận */
+function actionResourceStats(realm, stage) {
+    const r = typeof actionResourceFor === 'function' ? actionResourceFor(realm, stage)
+        : { qiMax: ACTION_QI_MAX, staminaMax: ACTION_STAMINA_MAX, qiRegenScale: 1, staminaRegenScale: 1 };
+    return { qi: r.qiMax, qiMax: r.qiMax, stamina: r.staminaMax, staminaMax: r.staminaMax, qiRegenScale: r.qiRegenScale, staminaRegenScale: r.staminaRegenScale };
+}
+
 function actionPlayerEntity(c = actionPlayerCombatant()) {
     const boots = typeof equippedInSlot === 'function' ? equippedInSlot('boots') : null;
     return actionFromCombatant(c, 'player', {
         name: c.name || state.name || 'Ngươi', r: 20, speedBonus: boots?.speed || 0, isPlayer: true,
         ranged: ACTION_RANGED_PATHS.includes(c.path), ai: null,
-        stamina: ACTION_STAMINA_MAX, staminaMax: ACTION_STAMINA_MAX, staminaAt: 0,
-        qi: ACTION_QI_MAX, qiMax: ACTION_QI_MAX
+        staminaAt: 0, ...actionResourceStats(c.realmIndex, c.realmStage)
     });
 }
 
@@ -248,7 +254,8 @@ function actionFoeEntity(enemy, combatant = null, opts = {}) {
         dmgScale: remote ? 1 : actionFoeDmgScale(enemy), ranged: remote ? ACTION_RANGED_PATHS.includes(base.path) : ai === 'ranged' || ai === 'caster',
         svg: base.svg || (typeof enemyAvatarSvg === 'function' ? enemyAvatarSvg(enemy) : null),
         skills, patterns: boss ? actionBossPatterns(enemy) : [], brain: remote ? null : actionNewBrain(),
-        remote, netBuf: remote ? [] : null, qi: ACTION_QI_MAX, qiMax: ACTION_QI_MAX, stamina: ACTION_STAMINA_MAX, staminaMax: ACTION_STAMINA_MAX
+        remote, netBuf: remote ? [] : null,
+        ...(remote ? actionResourceStats(base.realmIndex, base.realmStage) : { qi: ACTION_QI_MAX, qiMax: ACTION_QI_MAX, stamina: ACTION_STAMINA_MAX, staminaMax: ACTION_STAMINA_MAX })
     });
     if (!c) Object.assign(base, actionDefSplit(base), { dmgType: actionRoleDmg(base) });
     base.speed = actionSpeedOf(base);

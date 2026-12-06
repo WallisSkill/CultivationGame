@@ -162,6 +162,25 @@ function baseStatsFor(realm, stage = 0, rootRank = 0) {
     };
 }
 
+/* Linh lực & thể lực tối đa lớn dần theo tu vi: mỗi đại cảnh giới +6% linh lực, +4% thể lực, tiểu kỳ nhích theo */
+const RES_BASE_QI = 100;
+const RES_BASE_STAMINA = 100;
+const RES_QI_PER_REALM = 0.06;
+const RES_STAMINA_PER_REALM = 0.04;
+const RES_REGEN_SHARE = 0.6;
+
+function actionResourceFor(realm = 0, stage = 0) {
+    const x = Math.max(0, realmProgress(Math.floor(realm) || 0, Math.floor(stage) || 0));
+    const qiK = 1 + x * RES_QI_PER_REALM;
+    const stK = 1 + x * RES_STAMINA_PER_REALM;
+    return {
+        qiMax: Math.round(RES_BASE_QI * qiK),
+        staminaMax: Math.round(RES_BASE_STAMINA * stK),
+        qiRegenScale: 1 + (qiK - 1) * RES_REGEN_SHARE,
+        staminaRegenScale: 1 + (stK - 1) * RES_REGEN_SHARE
+    };
+}
+
 /* --------- trang bị --------- */
 const GEAR_SLOTS = {
     weapon: { label: 'Vũ khí', icon: '🗡️', itemType: 'weapon', atk: 0.60, def: 0.00, hp: 0.00 },

@@ -794,7 +794,7 @@ const ActionField = Object.assign(Object.create(ActionArena), {
         if (p.state !== 'dead' && !this.deadAt) {
             if (calm) {
                 p.hp = Math.min(p.maxHp, p.hp + p.maxHp * FIELD_REGEN * dt);
-                p.qi = Math.min(p.qiMax, p.qi + FIELD_QI_CALM * dt);
+                p.qi = Math.min(p.qiMax, p.qi + FIELD_QI_CALM * (p.qiRegenScale || 1) * dt);
             }
             if (now - this.hpAt > FIELD_HP_SYNC_MS) {
                 this.hpAt = now;

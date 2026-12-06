@@ -922,8 +922,8 @@ const ActionArena = {
     regenResources(now, dt) {
         const p = this.player;
         if (p.state === 'dead') return;
-        if (now - p.staminaAt > ACTION_STAMINA_DELAY_MS) p.stamina = Math.min(p.staminaMax, p.stamina + ACTION_STAMINA_REGEN * (1 + (p.staminaRegen || 0)) * dt);
-        p.qi = Math.min(p.qiMax, p.qi + ACTION_QI_REGEN * (1 + (p.qiRegen || 0)) * dt);
+        if (now - p.staminaAt > ACTION_STAMINA_DELAY_MS) p.stamina = Math.min(p.staminaMax, p.stamina + ACTION_STAMINA_REGEN * (p.staminaRegenScale || 1) * (1 + (p.staminaRegen || 0)) * dt);
+        p.qi = Math.min(p.qiMax, p.qi + ACTION_QI_REGEN * (p.qiRegenScale || 1) * (1 + (p.qiRegen || 0)) * dt);
     },
 
     checkEnd(now) {
