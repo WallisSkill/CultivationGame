@@ -1833,7 +1833,7 @@ const ActionArena = {
         dot(this.player, ACTION_PALETTE.player, 3.5);
     },
 
-    drawBar(g, x, y, w, h, value, max, color, back, label, shown = value, trail = null) {
+    drawBar(g, x, y, w, h, value, max, color, back, label, shown = value, trail = null, shield = 0) {
         const P = ACTION_PALETTE;
         const frac = v => Math.max(0, Math.min(1, v / Math.max(1, max)));
         g.fillStyle = back;
@@ -1844,6 +1844,7 @@ const ActionArena = {
         }
         g.fillStyle = color;
         g.fillRect(x, y, w * frac(shown), h);
+        if (shield > 0) this.drawShieldOverlay(g, x, y, w, h, shown, shield, max);
         g.strokeStyle = 'rgba(0,0,0,.6)';
         g.strokeRect(x + 0.5, y + 0.5, w - 1, h - 1);
         g.font = '11px serif';
@@ -1852,6 +1853,20 @@ const ActionArena = {
         g.fillText(label, x + 6, y + h / 2 + 0.5);
         g.textAlign = 'right';
         g.fillText(`${actionFmt(Math.ceil(value))}/${actionFmt(max)}`, x + w - 6, y + h / 2 + 0.5);
+    },
+
+    /* Giáp (hộ thuẫn) vẽ nối tiếp sau phần máu còn lại; tràn quá thanh thì lùi từ mép phải vào, phủ lên máu */
+    drawShieldOverlay(g, x, y, w, h, hp, shield, max) {
+        const m = Math.max(1, max);
+        const sw = w * Math.min(1, shield / m);
+        const sx = Math.max(x, Math.min(x + w - sw, x + w * Math.max(0, Math.min(1, hp / m))));
+        g.save();
+        g.fillStyle = 'rgba(236,214,140,.55)';
+        g.fillRect(sx, y, sw, h);
+        g.strokeStyle = 'rgba(255,240,190,.95)';
+        g.lineWidth = 1;
+        g.strokeRect(sx + 0.5, y + 0.5, Math.max(0, sw - 1), h - 1);
+        g.restore();
     },
 
     /* Thanh trượt dần tới giá trị mới; máu mất để lại vệt trắng một lúc rồi mới rút */
@@ -1907,11 +1922,8 @@ const ActionArena = {
         });
         const bx = x + 20, bw = w - 120;
         const ease = this.easeBars(p);
-        this.drawBar(g, bx, y + 16, bw, 14, p.hp, p.maxHp, P.hp, P.hpBack, 'Sinh lực', ease.hp, ease.trail);
-        if (p.shield > 0) {
-            g.fillStyle = 'rgba(184,176,143,.45)';
-            g.fillRect(bx, y + 16, bw * Math.min(1, p.shield / p.maxHp), 3);
-        }
+        const shield = Math.max(0, p.shield || 0);
+        this.drawBar(g, bx, y + 16, bw, 14, p.hp, p.maxHp, P.hp, P.hpBack, shield > 0 ? `Sinh lực  🛡 ${actionFmt(Math.ceil(shield))}` : 'Sinh lực', ease.hp, ease.trail, shield);
         this.drawBar(g, bx, y + 34, bw, 12, p.qi, p.qiMax, P.qi, P.qiBack, 'Linh lực', ease.qi);
         this.drawBar(g, bx, y + 50, bw, 12, p.stamina, p.staminaMax, P.stamina, P.staminaBack, 'Thể lực', ease.st);
 
