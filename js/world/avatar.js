@@ -678,6 +678,9 @@ function playerLook() {
     if (!armor && typeof pathOutfit === 'function') look.outfit = pathOutfit();
     if (!amulet && typeof pathAccent === 'function') look.sash = pathAccent() || look.sash;
     look.parasol = false;
+    /* Hình quốc phong vẽ sẵn của hệ tu (assets/chars) chỉ dùng khi còn mặc đồ khởi đầu; giáp khác đổi về hình vẽ tay theo kiểu y phục */
+    const path = state.daoPath || state.startPath;
+    if (path && (!armor || armor.starter)) look.sprite = path + '_' + (look.body === 'f' ? 'f' : 'm');
     if (armor?.huVo) look.outfit = 'huvo';
     const ring = (typeof equippedInSlot === 'function') ? equippedInSlot('ring') : null;
     if ([armor, weapon, helm, boots, amulet, ring].some(it => it?.huVo)) {

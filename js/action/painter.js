@@ -198,7 +198,8 @@ const ActionPainter = (() => {
             crown: l.crown === 'guan' ? null : (l.crown || null), crownColor: col(l.crownColor, col(l.trim, '#e6c97a')), crownStage: Number(l.crownStage) || 0,
             wing: isHex(l.wing) ? l.wing : null, aura: isHex(l.aura) ? l.aura : null, race: l.race || null,
             motif: l.motif || null, ring: ringOf(l.ringRealm), huvo: !!(l.huVoGear && l.huVoGear.armor),
-            special: SPECIALS[l.special] ? l.special : null, dh: l.style === 'donghua', props: {}, tail: col(l.tail, '#3e7d5a'), fire: col(l.fire, '#ff7a2a')
+            special: SPECIALS[l.special] ? l.special : null, dh: l.style === 'donghua', props: {}, tail: col(l.tail, '#3e7d5a'), fire: col(l.fire, '#ff7a2a'),
+            sprite: typeof l.sprite === 'string' ? l.sprite : null
         };
         (Array.isArray(l.props) ? l.props : []).forEach(p => { if (PROPS[p]) r.props[p] = 1; });
         r.size = (r.special && SPECIALS[r.special].size) || clamp(Number(l.size) || 1, 0.5, 1.6);
@@ -3045,11 +3046,123 @@ const ActionPainter = (() => {
         return out;
     }
 
+    /* ---------- Sprite atlas: nhân vật quốc phong vẽ bằng AI (assets/chars), thiếu thì quay về hình vẽ tay ----------
+       manifest.json: { id: { img, cw, ch, cols, ax, ay, fh, cells: { 'pose_view': index } } }
+       Mỗi trạng thái game ghép từ vài tư thế chính + nhún, nghiêng, xoay để chuyển động. */
+    const ATLAS_DIR = 'assets/chars/';
+    const SPRITE_H = 94;
+    const atlas = { defs: null, imgs: new Map(), asked: false };
+    function loadAtlas() {
+        if (atlas.asked || typeof fetch !== 'function' || typeof document === 'undefined') return;
+        atlas.asked = true;
+        fetch(ATLAS_DIR + 'manifest.json', { cache: 'no-cache' }).then(r => r.ok ? r.json() : null).then(d => {
+            if (!d) return;
+            atlas.defs = d;
+            for (const id in d) {
+                const im = new Image();
+                im.onload = () => { atlas.imgs.set(id, im); };
+                im.src = ATLAS_DIR + d[id].img + (d[id].v ? '?v=' + d[id].v : '');
+            }
+        }).catch(() => { });
+    }
+    loadAtlas();
+    const ATLAS_VIEW = { front: 'front', qfront: 'qfront', side: 'side', qback: 'back', back: 'back' };
+    const WALK_CYCLE = ['walk_a', 'idle', 'walk_b', 'idle'];
+    function atlasPose(name, p, view) {
+        const S = { pose: 'idle', view: ATLAS_VIEW[view] || 'front', dx: 0, dy: 0, rot: 0, sy: 1, sword: 0 };
+        const side = S.view === 'side' || S.view === 'qfront';
+        if (name === 'walk' || name === 'run') {
+            const run = name === 'run';
+            S.pose = WALK_CYCLE[Math.floor(p * 4) % 4];
+            S.dy = -Math.abs(Math.sin(p * TAU)) * (run ? 4 : 2.2);
+            if (run && side) S.rot = 0.07;
+        } else if (name === 'attack' || name === 'parry' || name === 'cast_lunge' || name === 'cast_thrust' || (name.startsWith('cast_') && BLADE_POSES[name.slice(5)])) {
+            const strikeAt = name === 'parry' ? 2 : name === 'cast_lunge' || name === 'cast_thrust' ? 0.15 : 0.35;
+            S.pose = p < strikeAt ? 'wind' : 'strike';
+            if (S.pose === 'strike' && side) S.dx = 5 * Math.sin(Math.min(1, (p - strikeAt) / (1 - strikeAt)) * Math.PI);
+        } else if (name === 'hit') {
+            S.pose = 'hit';
+            if (side) S.dx = -2 * Math.sin(p * Math.PI);
+        } else if (name === 'death') {
+            S.pose = 'hit';
+            const k = Math.min(1, p * 1.25);
+            S.rot = -k * k * 1.45;
+            S.dy = k * 2;
+        } else if (name === 'dodge') {
+            S.pose = 'walk_b';
+            S.rot = -0.14 * Math.sin(p * Math.PI);
+            S.dx = -7 * Math.sin(p * Math.PI);
+        } else if (name === 'meditate') {
+            S.pose = 'meditate'; S.view = 'front';
+            S.sy = 1 + 0.01 * Math.sin(p * TAU);
+        } else if (name === 'fly_sword' || name === 'fly') {
+            S.dy = -5 - 2 * Math.sin(p * TAU);
+            S.sword = name === 'fly_sword' ? 1 : 0;
+        } else if (name === 'climb') {
+            S.view = 'back';
+            S.dy = -Math.abs(Math.sin(p * TAU)) * 3;
+        } else if (name.startsWith('cast') || name === 'charge' || name === 'channel') {
+            S.pose = 'cast';
+            S.sy = 1 + 0.008 * Math.sin(p * TAU);
+        } else {
+            S.sy = 1 + 0.009 * Math.sin(p * TAU);
+            S.dy = 0;
+        }
+        return S;
+    }
+
+    function atlasFrame(L, name, v, o) {
+        const D = atlas.defs && atlas.defs[L.sprite];
+        const im = D && atlas.imgs.get(L.sprite);
+        if (!im) return null;
+        const S0 = STATES[name];
+        const i = frameIndex(name, o.t || 0);
+        const p = phaseOf(name, i);
+        const S = atlasPose(name, p, v.view);
+        let cell = D.cells[S.pose + '_' + S.view];
+        if (cell == null) cell = D.cells['idle_' + S.view] ?? D.cells.idle_front;
+        if (cell == null) return null;
+        const k = SPRITE_H / D.fh;                  // logical px per atlas px
+        const key = 'A:' + L.sprite + '#' + S.pose + S.view + name + i;
+        let c = frames.get(key);
+        const PW = Math.ceil(D.fh * 2.2), PH = Math.ceil(D.ch + D.fh * 0.12);
+        const pax = PW / 2, pay = D.ay + D.fh * 0.06;
+        if (!c) {
+            c = canvasOf(PW, PH);
+            const g = c.getContext('2d');
+            const sx = (cell % D.cols) * D.cw, sy = Math.floor(cell / D.cols) * D.ch;
+            g.translate(pax + S.dx / k, pay + S.dy / k);
+            if (S.sword) {
+                g.save();
+                g.lineCap = 'round';
+                g.shadowColor = '#bfe8ff'; g.shadowBlur = 18;
+                g.strokeStyle = '#e8f4ff'; g.lineWidth = D.fh * 0.022;
+                g.beginPath(); g.moveTo(-D.fh * 0.3, D.fh * 0.015); g.lineTo(D.fh * 0.32, -D.fh * 0.005); g.stroke();
+                g.strokeStyle = '#3a3226'; g.lineWidth = D.fh * 0.03;
+                g.beginPath(); g.moveTo(-D.fh * 0.3, D.fh * 0.015); g.lineTo(-D.fh * 0.2, D.fh * 0.012); g.stroke();
+                g.restore();
+            }
+            g.rotate(S.rot);
+            g.scale(1, S.sy);
+            g.drawImage(im, sx, sy, D.cw, D.ch, -D.ax, -D.ay, D.cw, D.ch);
+            frames.set(key, c);
+            if (frames.size > ACTION_PAINT_CAP) frames.delete(frames.keys().next().value);
+        } else {
+            frames.delete(key); frames.set(key, c);
+        }
+        const z = L.size;
+        return { canvas: c, key, flip: v.flip, view: v.view, state: name, index: i, fw: PW * k * z, fh: PH * k * z, ax: pax * k * z, ay: pay * k * z, height: SPRITE_H * z, aura: L.aura, atlas: true, n: S0.n };
+    }
+
     /* Khung của một look: lấy từ bộ nhớ, thiếu thì vẽ; quá ngân sách mỗi khung hình thì tạm dùng khung gần nhất */
     function frame(look, o = {}) {
         const L = resolve(look);
         const name = stateOf(o.state, o.castType, o, L);
         const v = viewOf(o.facing, name);
+        if (L.sprite) {
+            const A = atlasFrame(L, name, v, o);
+            if (A) return A;
+        }
         const i = frameIndex(name, name === 'charge' ? clamp(o.chargeK ?? o.t ?? 0, 0, 1) * 0.999 : (o.t || 0));
         const rim = o.rim === undefined ? '#e6f1f4' : (o.rim || '');
         const key = L.key + '#' + v.view + name + i + rim;
