@@ -1311,11 +1311,15 @@ function inventoryFacetGroups() {
         ] }
     ];
     if (inventoryFilter === 'linhbao') return [
-        { key: 'effect', label: 'Hiệu ứng', options: INV_LB_EFFECTS.map(([id, label, actions]) => ({ id, label, test: item => lbEffectList(item).some(e => actions.includes(e.action)) })) },
+        typeof ActionSkills !== 'undefined'
+            ? { key: 'cat', label: 'Ô chiêu', options: invLbCatOptions() }
+            : { key: 'effect', label: 'Hiệu ứng', options: INV_LB_EFFECTS.map(([id, label, actions]) => ({ id, label, test: item => lbEffectList(item).some(e => actions.includes(e.action)) })) },
         { key: 'grade', label: 'Giai', options: LB_GRADE_NAMES.map((name, i) => ({ id: String(i), label: name, test: item => lbGradeOf(item) === i })) },
         { key: 'board', label: 'Vị trí', options: [
-            { id: 'on', label: 'Trên trận', test: item => state.board.includes(item.uid) },
-            { id: 'off', label: 'Trong kho', test: item => !state.board.includes(item.uid) }
+            { id: 'on', label: 'Trên trận', test: item => invLbEquipped(item) },
+            { id: 'off', label: 'Trong kho', test: item => !invLbEquipped(item) },
+            { id: 'ready', label: 'Dùng được', test: item => !invLbEquipped(item) && invLbField(item)?.ok !== false },
+            { id: 'locked', label: 'Chưa dùng được', test: item => invLbField(item)?.ok === false }
         ] }
     ];
     if (inventoryFilter === 'gem') return [
@@ -1499,10 +1503,12 @@ function showItemDetailModal(itemIndex) {
         const effectSummary = window.lbEffectSummary ? window.lbEffectSummary(item) : (item.desc || '');
 
         statsHtml = `<div style="margin:8px 0;">${gradeLabel}</div>`;
-        statsHtml += `<div style="color:#ffd43b;margin:4px 0;font-size:0.9em;">${elementIcon} ${element} · ⏱️ CD ${cooldown}</div>`;
-        if (effectSummary) statsHtml += `<div style="color:#74c0fc;margin:4px 0;font-size:0.85em;">${effectSummary}</div>`;
-        if (damageInfo) statsHtml += `<div style="color:#ff9f43;margin:4px 0;font-size:0.85em;">📊 ${damageInfo}</div>`;
-        if (effectEvolution) statsHtml += `<div style="color:#c77dff;margin:4px 0;font-size:0.8em;">🔄 ${effectEvolution.replace(/\n/g, '<br>')}</div>`;
+        const field = invLbField(item);
+        if (field) statsHtml += `<div style="margin:6px 0;line-height:1.6;">${invLbFieldHTML(field)}</div><div style="color:#ffd43b;margin:4px 0;font-size:0.9em;">${elementIcon} ${element}</div>`;
+        else statsHtml += `<div style="color:#ffd43b;margin:4px 0;font-size:0.9em;">${elementIcon} ${element} · ⏱️ CD ${cooldown}</div>`;
+        if (effectSummary && !field) statsHtml += `<div style="color:#74c0fc;margin:4px 0;font-size:0.85em;">${effectSummary}</div>`;
+        if (damageInfo && !field) statsHtml += `<div style="color:#ff9f43;margin:4px 0;font-size:0.85em;">📊 ${damageInfo}</div>`;
+        if (effectEvolution && !field) statsHtml += `<div style="color:#c77dff;margin:4px 0;font-size:0.8em;">🔄 ${effectEvolution.replace(/\n/g, '<br>')}</div>`;
         const dmgType = typeof lbDmgTypeOf === 'function' ? lbDmgTypeOf(item) : null;
         statsHtml += `<div style="color:#e6c97a;margin:4px 0;font-size:0.85em;">Loại sát thương: ${dmgType ? DMG_TYPES[dmgType].label : `theo hệ tu (${DMG_TYPES[pathRole(state.daoPath).dmg].label})`}</div>`;
         const affixHtml = typeof lbAffixHTML === 'function' ? lbAffixHTML(item) : '';
@@ -1519,7 +1525,7 @@ function showItemDetailModal(itemIndex) {
                 <div style="color:${typeColor};font-weight:700;font-size:1.3em;">${item.name || 'Vật phẩm'}</div>
                 <button onclick="closeItemDetailModal()" style="border:0;background:rgba(255,255,255,0.1);color:#fff;font-size:18px;cursor:pointer;padding:4px 10px;border-radius:6px;">✕</button>
             </div>
-            <div style="color:#888;font-size:0.9em;margin-bottom:12px;">Loại: ${item.type === 'linhbao' ? 'Linh Bảo' : item.type === 'weapon' ? 'Vũ khí' : item.type === 'armor' ? 'Giáp' : item.type}</div>
+            <div style="color:#888;font-size:0.9em;margin-bottom:12px;">Loại: ${item.type === 'linhbao' ? 'Công pháp' : item.type === 'weapon' ? 'Vũ khí' : item.type === 'armor' ? 'Giáp' : item.type}</div>
             ${statsHtml}
             <div style="color:#aaa;margin-top:12px;font-size:0.9em;line-height:1.5;">${item.desc || 'Không có mô tả'}</div>
             ${item.equipped ? '<div style="color:#4ade80;margin-top:12px;font-weight:600;">✓ Đang trang bị</div>' : ''}
@@ -1597,6 +1603,62 @@ function invSkillIcon(item) {
     try { return ActionIcons.img(item, 64, 'inv-ic'); } catch (err) { return ''; }
 }
 
+/* Công pháp trong túi chính là chiêu trên chiến trường: ô 1-5 theo loại, ô R Tuyệt kỹ, ô ◇ Tâm pháp (ActionSkills) */
+function invLbEquipped(item) {
+    if (!item || !item.uid) return false;
+    if (Array.isArray(state.board) && state.board.includes(item.uid)) return true;
+    return !!(state.actionSkills && state.actionSkills.ult === `lb:${item.uid}`);
+}
+
+function invLbCatOptions() {
+    const cats = [...ACTION_CATEGORIES, ACTION_ULT_CAT, ACTION_TAM_CAT];
+    return cats.map(c => ({ id: c.id, label: `${c.icon} ${c.name}`, test: item => ActionSkills.lbInfo(item)?.cat === c.id || (c.id !== 'tam' && ActionSkills.isFlex(item)) }));
+}
+
+function invLbField(item) {
+    if (typeof ActionSkills === 'undefined' || !item || item.type !== 'linhbao') return null;
+    const info = ActionSkills.lbInfo(item);
+    if (!info) return null;
+    const ult = info.cat === 'U';
+    const kind = info.tam ? 'passive' : ult ? 'ult' : 'active';
+    const def = ActionSkills.lbSkill(item, kind);
+    const catIdx = ACTION_CAT_INDEX[info.cat];
+    const slotIdx = ult ? -1 : info.tam ? ACTION_ACTIVE_SLOTS + info.band : catIdx;
+    const slot = info.flex ? '✦ mọi ô chiêu'
+        : ult ? `${ACTION_ULT_CAT.icon} Ô R · Tuyệt kỹ`
+        : info.tam ? `${ACTION_TAM_CAT.icon} Ô ◇${info.tamTier} · Tâm pháp ${info.tamTierName}`
+        : `${ACTION_CATEGORIES[catIdx].icon} Ô ${catIdx + 1} · ${ACTION_CATEGORIES[catIdx].name}`;
+    const check = ActionSkills.canEquip(slotIdx, item);
+    const s = state.actionSkills || {};
+    const boardAt = Array.isArray(state.board) && item.uid ? state.board.indexOf(item.uid) : -1;
+    const onUlt = !!item.uid && s.ult === `lb:${item.uid}`;
+    let where = '';
+    if (onUlt) where = 'Ô R · Tuyệt kỹ';
+    else if (boardAt >= 0) where = boardAt < ACTION_ACTIVE_SLOTS ? `Ô ${boardAt + 1} · ${ACTION_CATEGORIES[boardAt].name}` : `Ô ◇${boardAt - ACTION_ACTIVE_SLOTS + 1}`;
+    let use = '';
+    if (def) {
+        const name = `${def.templateName} (${ActionSkills.typeName(def.type || def.kind) || ''})`;
+        if (kind === 'passive') use = `${def.templateName} · tự phát mỗi ${(def.interval || 0).toFixed(1)}s`;
+        else if (ult) use = `${name} · phím R · hồi ${(def.cooldown || 0).toFixed(0)}s`;
+        else use = `${name} · hồi ${(def.cooldown || 0).toFixed(1)}s · ${def.qi || 0} linh lực`;
+    }
+    return { info, def, slot, use, where, onUlt, boardAt, ok: check.ok, msg: check.msg || '' };
+}
+
+function invLbFieldHTML(f) {
+    if (!f) return '';
+    const head = f.where ? `<b style="color:#4ade80">⚔️ Đang dùng trên trận: ${f.where}</b>` : `🎯 Vào ${f.slot}`;
+    const lock = f.ok ? '' : `<div class="small" style="color:#ff8787">🔒 ${f.msg}</div>`;
+    return `<div class="small" style="color:${f.info.color}">${head} · ${f.info.rarityName}</div>
+            ${f.use ? `<div class="small" style="color:#ffd43b">🗡️ Chiêu: ${f.use}</div>` : ''}${lock}`;
+}
+
+function invLbUnequip(uid) {
+    if (state.actionSkills && state.actionSkills.ult === `lb:${uid}` && typeof actionEquipUlt === 'function') { actionEquipUlt(null); return; }
+    const at = Array.isArray(state.board) ? state.board.indexOf(uid) : -1;
+    if (at >= 0) removeFromBoard(at);
+}
+
 function renderInventory() {
     const el = $('inventory');
     if (!el) return;
@@ -1640,7 +1702,8 @@ function renderInventory() {
         else if (item.type === 'luck') desc = `Tăng cường vận khí — +${item.value * 100}% vận may)`;
 
         if (item.type === 'linhbao') {
-            const onBoard = Array.isArray(state.board) && item.uid && state.board.includes(item.uid);
+            const field = invLbField(item);
+            const onBoard = field ? !!field.where : Array.isArray(state.board) && item.uid && state.board.includes(item.uid);
             const icons = invSkillIcon(item) || ((typeof lbEffectIcons === 'function') ? lbEffectIcons(item) : '⚜️');
             const summary = (typeof lbEffectSummary === 'function') ? lbEffectSummary(item) : (item.action || '');
             const col = (typeof LB_ELEMENT_COLORS !== 'undefined' && LB_ELEMENT_COLORS[item.element]) || '#a6ffd1';
@@ -1656,19 +1719,22 @@ function renderInventory() {
             const gemCount = Array.isArray(item.gems) ? item.gems.length : 0;
             const gemIcons = (typeof lbGemIcons === 'function') ? lbGemIcons(item) : '';
             // Get tooltip for true values (damage/heal/shield)
-            const tooltipText = typeof getLinhBaoTooltipText === 'function' ? getLinhBaoTooltipText(item) : '';
+            const tooltipText = !field && typeof getLinhBaoTooltipText === 'function' ? getLinhBaoTooltipText(item) : '';
             // Get gem effect info for tooltip
             const gemEffectInfo = window.getLinhBaoGemEffectInfo ? window.getLinhBaoGemEffectInfo(item) : '';
             d.innerHTML = `
                 <div class="linhbao-container">
                     <div class="linhbao-header"><b style="color:${col}">${icons} ${item.name}</b> <span class="small">(${gradeLabel})</span></div>
-                    <div class="small">${summary} · CD ${cd}s · ${colorizeElement(item.element)}</div>
-                    <div class="small">💎 Ổ ngọc: ${gemIcons || '—'} (${gemCount}/${sockets})</div>
+                    ${field ? invLbFieldHTML(field) : `<div class="small">${summary} · CD ${cd}s</div>`}
+                    <div class="small">${colorizeElement(item.element)} · 💎 Ổ ngọc: ${gemIcons || '—'} (${gemCount}/${sockets})</div>
                     <div class="small">${item.desc || ''}</div>
                     <div class="inv-buttons">
                         ${onBoard
-                        ? `<button class="equip-btn" onclick="removeFromBoard(${Array.isArray(state.board) ? state.board.indexOf(item.uid) : -1})">🧤 Đang bày trận</button>`
-                        : `<button class="equip-btn" onclick="placeOnBoard(${realIndex})">⚜️ Đặt lên trận</button>`}
+                        ? `<button class="equip-btn" onclick="invLbUnequip('${item.uid}')" title="Gỡ khỏi ô chiêu">🧤 Gỡ khỏi trận</button>`
+                        : field && !field.ok
+                            ? `<button class="equip-btn" disabled title="${field.msg.replace(/"/g, '&quot;')}">🔒 Chưa dùng được</button>`
+                            : `<button class="equip-btn" onclick="placeOnBoard(${realIndex})" title="${field ? `Vào ${field.slot}` : ''}">⚜️ Đặt lên trận</button>`}
+                        ${field && typeof openActionSkills === 'function' ? `<button class="use-btn" onclick="openActionSkills()">📜 Bảng chiêu</button>` : ''}
                         ${canFuseGrade
                         ? (lbFuseReady(item)
                             ? `<button class="equip-btn" onclick="fuseLinhBao(${realIndex})">🔥 Hợp nhất</button>`
