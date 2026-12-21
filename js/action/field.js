@@ -1620,7 +1620,7 @@ const ActionField = Object.assign(Object.create(ActionArena), {
                 /* Mảng nắng và bóng mát loang trên cỏ */
                 c.washes.forEach(b => fieldBlot(g, b.x, b.y, b.r * 1.3, b.r * 0.7, b.light ? '255,236,160' : '24,60,24', b.light ? 0.2 : 0.24));
                 c.blots.forEach(b => fieldBlot(g, b.x, b.y, b.r, b.r * 0.55, '40,70,24', 0.12));
-                return;
+                continue;
             }
             c.washes.forEach(b => fieldBlot(g, b.x, b.y, b.r, b.r * 0.45, b.light ? '236,226,200' : '30,26,20', b.light ? 0.07 : 0.09));
             c.blots.forEach(b => fieldBlot(g, b.x, b.y, b.r, b.r * 0.5, '20,16,12', 0.1));
