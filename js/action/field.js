@@ -224,7 +224,7 @@ function fieldDecorKind(k, wild = false) {
 }
 /* Loại mới không có bản vẽ thủ tục: khi ảnh chưa tải thì vẽ bằng loại gần nhất */
 const FIELD_DECOR_FALLBACK = { house: 'taihu', pot: 'stones', lantern: 'stones', herb: 'stones', fence: 'stones',
-    conifer: 'pine', willow: 'pine', log: 'stones', reeds: 'bamboo', bones: 'stones', sign: 'stones', pond: 'stones' };
+    conifer: 'pine', willow: 'pine', log: 'stones', reeds: 'bamboo', bones: 'stones', sign: 'stones', pond: 'stones', lotus: 'stones' };
 
 function fieldInkStroke(g, pts, w0, w1, color) {
     for (let i = 1; i < pts.length; i++) {
@@ -432,8 +432,8 @@ function fieldDecorSprite(d) {
 
 /* Sprite vẽ tay sẵn: cùng gốc đặt chân như bản thủ tục, có bóng đổ mềm dưới gốc. H = chiều cao ảnh theo R, R = bán kính vẽ theo r va chạm */
 const FIELD_ART_H = { taihu: 2.6, stones: 1.7, pine: 6.4, bamboo: 6, plum: 5.6, house: 4.6, pot: 1.9, lantern: 2.9, herb: 1.5, fence: 1.5, lily: 0.9, flowers: 1.5,
-    conifer: 6.6, willow: 6, log: 1.4, reeds: 2.6, bones: 1.1, sign: 2.8, pond: 1.6 };
-const FIELD_ART_R = { taihu: 1.3, stones: 1.15, pine: 1.4, bamboo: 1.25, plum: 1.35, house: 1.1, pot: 1, lantern: 1, herb: 1.25, fence: 1.2, lily: 1, flowers: 1, conifer: 1.35, willow: 1.45, log: 1.5, reeds: 1, bones: 1.3, sign: 1, pond: 1.45 };
+    conifer: 6.6, willow: 6, log: 1.4, reeds: 2.6, bones: 1.1, sign: 2.8, pond: 1.6, lotus: 1.6 };
+const FIELD_ART_R = { taihu: 1.3, stones: 1.15, pine: 1.4, bamboo: 1.25, plum: 1.35, house: 1.1, pot: 1, lantern: 1, herb: 1.25, fence: 1.2, lily: 1, flowers: 1, conifer: 1.35, willow: 1.45, log: 1.5, reeds: 1, bones: 1.3, sign: 1, pond: 1.45, lotus: 1.45 };
 function fieldArtSprite(key, kind, r, art) {
     const R = r * FIELD_ART_R[kind];
     const ih = Math.ceil(R * FIELD_ART_H[kind]), iw = Math.ceil(ih * art.naturalWidth / art.naturalHeight);
@@ -444,7 +444,7 @@ function fieldArtSprite(key, kind, r, art) {
     const g = c.getContext('2d');
     g.scale(FIELD_DECOR_SS, FIELD_DECOR_SS);
     const by = h - r * 0.45;
-    if (kind !== 'pond') fieldBlot(g, w / 2 + R * 0.2, by, Math.min(w / 2, R * 1.3), R * 0.34, '14,10,6', 0.4);
+    if (kind !== 'pond' && kind !== 'lotus') fieldBlot(g, w / 2 + R * 0.2, by, Math.min(w / 2, R * 1.3), R * 0.34, '14,10,6', 0.4);
     g.imageSmoothingQuality = 'high';
     g.drawImage(art, (w - iw) / 2, by + R * 0.12 - ih, iw, ih);
     if (fieldSpriteCache.size > 160) fieldSpriteCache.clear();
@@ -1833,9 +1833,22 @@ const ActionField = Object.assign(Object.create(ActionArena), {
         (sceneState.decor || []).forEach(d => {
             if (!this.inView(d.x, d.y, 160)) return;
             /* Ao nước nằm phẳng trên mặt đất: vẽ trước mọi đơn vị */
-            units.push({ y: d.kind === 'pond' ? -1e9 : d.y, draw: g => {
-                const pond = d.kind === 'pond' && typeof MapArt !== 'undefined' ? MapArt.sprite('pond', Math.floor(d.k * 40)) : null;
-                if (pond) { const pw = d.r * 3, ph = pw * pond.naturalHeight / pond.naturalWidth; g.drawImage(pond, d.x - pw / 2, d.y - ph / 2, pw, ph); return; }
+            const flat = d.kind === 'pond' || d.kind === 'lotus';
+            units.push({ y: flat ? -1e9 : d.y, draw: g => {
+                const pond = flat && typeof MapArt !== 'undefined' ? MapArt.sprite(d.kind, Math.floor(d.k * 40)) : null;
+                if (pond) {
+                    const pw = d.r * 3, ph = pw * pond.naturalHeight / pond.naturalWidth;
+                    g.drawImage(pond, d.x - pw / 2, d.y - ph / 2, pw, ph);
+                    /* Ao sen sân phái: viền đá phiến quanh mặt nước */
+                    const slab = d.kind === 'lotus' ? MapArt.pattern(g, 'dungeon', null, 1, 0.2) : null;
+                    if (slab) {
+                        g.beginPath(); g.ellipse(d.x, d.y, pw / 2, ph / 2, 0, 0, Math.PI * 2);
+                        g.strokeStyle = slab; g.lineWidth = 16; g.stroke();
+                        g.strokeStyle = 'rgba(60,44,28,.5)'; g.lineWidth = 2;
+                        for (const k of [-8, 8]) { g.beginPath(); g.ellipse(d.x, d.y, pw / 2 + k, ph / 2 + k, 0, 0, Math.PI * 2); g.stroke(); }
+                    }
+                    return;
+                }
                 const s = fieldDecorSprite(d), w = s.dw || s.width, h = s.dh || s.height, baseY = d.y + d.r * 0.45;
                 if (!s.sway) { g.drawImage(s, d.x - w / 2, baseY - h, w, h); return; }
                 /* Cây đung đưa nhẹ theo gió: lệch đỉnh, gốc đứng yên */

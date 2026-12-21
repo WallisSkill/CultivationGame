@@ -245,7 +245,9 @@ function sceneDecor(locId, spots) {
        Cả hai va chạm theo bán kính lớn; cảnh vật lẫn vào chỗ đó bị bỏ */
     const wild = sceneIsWild(loc);
     if (wild) out.forEach(d => { d.wild = true; });
-    const big = wild ? [0.35, 2.2, 4.1].map(a => [a, 'pond', 84, 520, 380]) : [-2.55, -0.6, 2.75].map(a => [a, 'house', 64, 250, 230]);
+    /* Sân phái, thành: đình, ao sen và luống thuốc quanh sân lát đá */
+    const big = wild ? [0.35, 2.2, 4.1].map(a => [a, 'pond', 84, 520, 380])
+        : [...[-2.55, -0.6, 2.75].map(a => [a, 'house', 64, 250, 230]), [0.5, 'lotus', 76, 300, 250], [-1.25, 'herb', 30, 130, 110], [-1.95, 'herb', 30, 130, 110], [2.0, 'herb', 30, 150, 120]];
     if (sceneIsField(loc) && loc.type !== 'dungeon') big.forEach(([a, kind, r, ox, oy]) => {
         const h = { x: plaza.cx + Math.cos(a) * (plaza.rx + ox), y: plaza.cy + Math.sin(a) * (plaza.ry + oy), r, k: rand(), kind, wild };
         const ok = h.x > 120 && h.x < SCENE_W - 120 && h.y > 160 && h.y < SCENE_H - 120

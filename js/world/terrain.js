@@ -33,7 +33,8 @@ const MAP_ART_TILES = ['grass', 'cobble', 'dirt', 'cliff', 'water', 'dungeon'];
 const MAP_ART_SPRITES = {
     pine: ['tree', 3], bamboo: ['bamboo', 2], plum: ['blossom', 2], stones: ['rocks', 2], taihu: ['boulder', 2],
     house: ['house', 3], pot: ['pot', 2], lantern: ['lantern', 2], herb: ['herb', 2], fence: ['fence', 1], lily: ['lily', 2], flowers: ['flowers', 2],
-    conifer: ['conifer', 1], willow: ['willow', 2], log: ['log', 2], reeds: ['reeds', 2], bones: ['bones', 2], sign: ['sign', 1], pond: ['pond', 2]
+    conifer: ['conifer', 1], willow: ['willow', 2], log: ['log', 2], reeds: ['reeds', 2], bones: ['bones', 2], sign: ['sign', 1], pond: ['pond', 2],
+    lotus: ['lotus', 2], waterfall: ['waterfall', 2], cave: ['cave', 2]
 };
 const MapArt = {
     img: {},
@@ -393,6 +394,7 @@ function terrainDrawMassif(F, g, m, now) {
             g.beginPath(); g.moveTo(x, y); g.lineTo(x + 9, y + 6); g.moveTo(x + 4, y - 3); g.lineTo(x + 12, y + 3); g.stroke();
         }
         ring.gaps.forEach(gap => terrainDrawAccess(g, m, ring, gap));
+        if (k === 0) terrainDrawWaterfall(g, m, ring);
     });
     if (m.kind === 'mountain') {
         const inner = m.rings[m.rings.length - 1];
@@ -410,6 +412,19 @@ function terrainDrawMassif(F, g, m, now) {
             g.strokeStyle = 'rgba(26,22,18,.4)'; g.lineWidth = 1.2; g.setLineDash([6, 8]); g.stroke(); g.setLineDash([]);
         }
     }
+}
+
+/* Thác nước vẽ sẵn đổ xuống mặt vách phía nam, tránh các lối lên; không có ảnh thì bỏ qua */
+function terrainDrawWaterfall(g, m, ring) {
+    const art = MapArt.sprite('waterfall', Math.floor(m.s * 3));
+    if (!art) return;
+    let a = Math.PI / 2 + (m.s % 1 - 0.5) * 1.2;
+    for (let i = 0; i < 6 && ring.gaps.some(gp => Math.abs(terrainAngleDiff(gp.a, a)) < 0.55); i++) a += 0.35;
+    if (ring.gaps.some(gp => Math.abs(terrainAngleDiff(gp.a, a)) < 0.55)) return;
+    const rr = terrainRingR(m, ring, a) - TERRAIN_BAND * 0.2;
+    const x = m.x + Math.cos(a) * rr, y = m.y + Math.sin(a) * rr;
+    const w = 120, h = Math.max(TERRAIN_FACE + 40, w * art.naturalHeight / art.naturalWidth);
+    g.drawImage(art, x - w / 2, y + TERRAIN_FACE + 18 - h, w, h);
 }
 
 function terrainDrawAccess(g, m, ring, gap) {
@@ -484,6 +499,22 @@ function terrainDrawRavine(g, L, now) {
         const p = terrainAlong(L, s);
         g.save(); g.translate(p.x, p.y); g.rotate(p.a);
         const span = TERRAIN_RAVINE_W + 36, half = TERRAIN_BRIDGE_HALF - 10;
+        /* Cầu đá vòm: mặt lát đá phiến vẽ sẵn, lan can đá hai bên, mố cầu tròn; ảnh chưa tải thì vẽ cầu ván */
+        const slab = MapArt.pattern(g, 'dungeon', null, 1, 0.18);
+        if (slab) {
+            g.fillStyle = 'rgba(30,24,18,.35)'; g.fillRect(-half - 10, -span / 2 + 8, half * 2 + 20, span);
+            g.fillStyle = slab; g.fillRect(-half, -span / 2 - 4, half * 2, span + 8);
+            g.fillStyle = 'rgba(255,240,210,.12)'; g.fillRect(-half, -span / 2 - 4, half * 2, span * 0.35);
+            for (const s2 of [-1, 1]) {
+                g.fillStyle = '#a9a294'; g.fillRect(s2 * (half + 4) - 5, -span / 2 - 8, 10, span + 16);
+                g.strokeStyle = 'rgba(60,48,36,.7)'; g.lineWidth = 1.5; g.strokeRect(s2 * (half + 4) - 5, -span / 2 - 8, 10, span + 16);
+                for (const e of [-1, 1]) {
+                    g.beginPath(); g.arc(s2 * (half + 4), e * (span / 2 + 8), 8, 0, TERRAIN_TAU);
+                    g.fillStyle = '#bdb6a6'; g.fill(); g.stroke();
+                }
+            }
+            g.restore(); return;
+        }
         for (let k = -span / 2; k < span / 2; k += 9) {
             g.fillStyle = k % 18 ? '#7a5a3a' : '#6a4c30';
             g.fillRect(-half, k, half * 2, 7);
@@ -542,6 +573,9 @@ function terrainDrawScree(g, z) {
 function terrainDrawCave(g, c) {
     const rr = terrainRingR(c.host, c.host.rings[0], c.a) - TERRAIN_BAND * 0.2;
     const x = c.host.x + Math.cos(c.a) * rr, y = c.host.y + Math.sin(c.a) * rr + TERRAIN_FACE * 0.55;
+    /* Cửa hang vẽ sẵn: chân ảnh đặt ở chân vách */
+    const art = MapArt.sprite('cave', Math.floor(c.host.s * 7));
+    if (art) { const w = 150, h = w * art.naturalHeight / art.naturalWidth; g.drawImage(art, x - w / 2, y + 30 - h, w, h); return; }
     g.save(); g.translate(x, y);
     g.beginPath(); g.moveTo(-30, 22); g.quadraticCurveTo(-32, -26, 0, -30); g.quadraticCurveTo(32, -26, 30, 22); g.closePath();
     g.fillStyle = '#0c0a08'; g.fill();
