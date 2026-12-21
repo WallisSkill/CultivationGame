@@ -216,12 +216,15 @@ const FIELD_DECOR_SS = 2;
 const FIELD_INK = '26,22,18';
 
 /* Ngưỡng k < 0.5 chỉ ra đá (hầm ngục nhân k với 0.5); ngoài trời thêm cây, trúc, hoa và đồ vật nhỏ: chum, đèn đá, luống thuốc, hàng rào */
-function fieldDecorKind(k) {
+function fieldDecorKind(k, wild = false) {
+    if (wild) return k < 0.28 ? 'taihu' : k < 0.5 ? 'stones' : k < 0.62 ? 'pine' : k < 0.72 ? 'conifer' : k < 0.8 ? 'willow'
+        : k < 0.86 ? 'log' : k < 0.91 ? 'reeds' : k < 0.95 ? 'bones' : k < 0.98 ? 'fence' : 'sign';
     return k < 0.28 ? 'taihu' : k < 0.5 ? 'stones' : k < 0.69 ? 'pine' : k < 0.79 ? 'bamboo' : k < 0.86 ? 'plum'
         : k < 0.9 ? 'pot' : k < 0.94 ? 'lantern' : k < 0.97 ? 'herb' : 'fence';
 }
 /* Loại mới không có bản vẽ thủ tục: khi ảnh chưa tải thì vẽ bằng loại gần nhất */
-const FIELD_DECOR_FALLBACK = { house: 'taihu', pot: 'stones', lantern: 'stones', herb: 'stones', fence: 'stones' };
+const FIELD_DECOR_FALLBACK = { house: 'taihu', pot: 'stones', lantern: 'stones', herb: 'stones', fence: 'stones',
+    conifer: 'pine', willow: 'pine', log: 'stones', reeds: 'bamboo', bones: 'stones', sign: 'stones', pond: 'stones' };
 
 function fieldInkStroke(g, pts, w0, w1, color) {
     for (let i = 1; i < pts.length; i++) {
@@ -400,7 +403,7 @@ function fieldPlum(g, cx, by, r, rand) {
 }
 
 function fieldDecorSprite(d) {
-    let kind = d.kind || fieldDecorKind(d.k);
+    let kind = d.kind || fieldDecorKind(d.k, d.wild);
     const r = Math.round(d.r / 4) * 4;
     const v = Math.floor(d.k * 40) % 6;
     const art = typeof MapArt !== 'undefined' ? MapArt.sprite(kind, v) : null;
@@ -428,24 +431,44 @@ function fieldDecorSprite(d) {
 }
 
 /* Sprite vẽ tay sẵn: cùng gốc đặt chân như bản thủ tục, có bóng đổ mềm dưới gốc. H = chiều cao ảnh theo R, R = bán kính vẽ theo r va chạm */
-const FIELD_ART_H = { taihu: 2.6, stones: 1.7, pine: 6.4, bamboo: 6, plum: 5.6, house: 4.6, pot: 1.9, lantern: 2.9, herb: 1.5, fence: 1.5, lily: 0.9, flowers: 1.5 };
-const FIELD_ART_R = { taihu: 1.3, stones: 1.15, pine: 1.4, bamboo: 1.25, plum: 1.35, house: 1.1, pot: 1, lantern: 1, herb: 1.25, fence: 1.2, lily: 1, flowers: 1 };
+const FIELD_ART_H = { taihu: 2.6, stones: 1.7, pine: 6.4, bamboo: 6, plum: 5.6, house: 4.6, pot: 1.9, lantern: 2.9, herb: 1.5, fence: 1.5, lily: 0.9, flowers: 1.5,
+    conifer: 6.6, willow: 6, log: 1.4, reeds: 2.6, bones: 1.1, sign: 2.8, pond: 1.6 };
+const FIELD_ART_R = { taihu: 1.3, stones: 1.15, pine: 1.4, bamboo: 1.25, plum: 1.35, house: 1.1, pot: 1, lantern: 1, herb: 1.25, fence: 1.2, lily: 1, flowers: 1, conifer: 1.35, willow: 1.45, log: 1.5, reeds: 1, bones: 1.3, sign: 1, pond: 1.45 };
 function fieldArtSprite(key, kind, r, art) {
     const R = r * FIELD_ART_R[kind];
     const ih = Math.ceil(R * FIELD_ART_H[kind]), iw = Math.ceil(ih * art.naturalWidth / art.naturalHeight);
     const w = Math.max(iw, Math.ceil(R * 2.6)), h = ih + Math.ceil(r * 0.6);
     const c = document.createElement('canvas');
     c.width = w * FIELD_DECOR_SS; c.height = h * FIELD_DECOR_SS;
-    c.dw = w; c.dh = h; c.sway = kind === 'pine' || kind === 'bamboo' || kind === 'plum';
+    c.dw = w; c.dh = h; c.sway = kind === 'pine' || kind === 'bamboo' || kind === 'plum' || kind === 'conifer' || kind === 'willow' || kind === 'reeds';
     const g = c.getContext('2d');
     g.scale(FIELD_DECOR_SS, FIELD_DECOR_SS);
     const by = h - r * 0.45;
-    fieldBlot(g, w / 2 + R * 0.2, by, Math.min(w / 2, R * 1.3), R * 0.34, '14,10,6', 0.4);
+    if (kind !== 'pond') fieldBlot(g, w / 2 + R * 0.2, by, Math.min(w / 2, R * 1.3), R * 0.34, '14,10,6', 0.4);
     g.imageSmoothingQuality = 'high';
     g.drawImage(art, (w - iw) / 2, by + R * 0.12 - ih, iw, ih);
     if (fieldSpriteCache.size > 160) fieldSpriteCache.clear();
     fieldSpriteCache.set(key, c);
     return c;
+}
+
+/* Đường đất vùng hoang: đường cong bậc hai lệch ngang theo sóng sin (hai đầu giữ nguyên), điểm cách nhau ~16 */
+function fieldWildPath(path) {
+    if (path.wpts) return path.wpts;
+    const at = t => {
+        const u = 1 - t;
+        return { x: u * u * path.x0 + 2 * u * t * path.bx + t * t * path.x1, y: u * u * path.y0 + 2 * u * t * path.by + t * t * path.y1 };
+    };
+    const len = Math.hypot(path.x1 - path.x0, path.y1 - path.y0) + 1, n = Math.max(8, Math.round(len / 16)), seed = (path.x1 * 7 + path.y1 * 3) % 6.28;
+    const out = [];
+    for (let i = 0; i <= n; i++) {
+        const t = i / n, a = at(Math.max(0, t - 0.01)), b = at(Math.min(1, t + 0.01)), p = at(t);
+        const d = Math.hypot(b.x - a.x, b.y - a.y) || 1, nx = -(b.y - a.y) / d, ny = (b.x - a.x) / d;
+        const off = Math.sin(t * Math.PI * (len / 380) + seed) * Math.min(70, len * 0.08) * Math.sin(Math.PI * t);
+        out.push({ x: p.x + nx * off, y: p.y + ny * off, nx, ny });
+    }
+    path.wpts = out;
+    return out;
 }
 
 function fieldPseudo(map, key, props) {
@@ -1485,7 +1508,9 @@ const ActionField = Object.assign(Object.create(ActionArena), {
         const field = sceneIsField();
         /* Thảm cỏ vẽ tay lặp theo tọa độ thế giới; giới khác Phàm Giới nhuộm nhẹ theo sắc của giới */
         const grass = field && !terrainActive()?.dungeon && typeof MapArt !== 'undefined' ? MapArt.pattern(g, 'grass', null, 1, 0.5) : null;
-        const cobble = grass ? MapArt.pattern(g, 'cobble', null, 1, 0.22) : null;
+        /* Vùng hoang dùng đường đất thay đá cuội */
+        const wild = typeof sceneIsWild === 'function' && sceneIsWild(LOCATIONS[this.locId]);
+        const cobble = grass ? (wild ? MapArt.pattern(g, 'dirt', null, 1, 0.4) : MapArt.pattern(g, 'cobble', null, 1, 0.22)) : null;
         const vx = this.cam.x - 8, vy = this.cam.y - 8, vw = this.viewWorldW + 16, vh = this.viewWorldH + 16;
         if (grass) {
             g.fillStyle = grass; g.fillRect(vx, vy, vw, vh);
@@ -1524,6 +1549,29 @@ const ActionField = Object.assign(Object.create(ActionArena), {
                 g.strokeStyle = color; g.lineWidth = w; g.setLineDash(dash || []);
                 g.beginPath(); g.moveTo(path.x0 + off, path.y0 + off * 0.4); g.quadraticCurveTo(path.bx + off, path.by + off * 0.4, path.x1 + off, path.y1 + off * 0.4); g.stroke();
             };
+            if (cobble && wild) {
+                /* Đường đất uốn lượn, mép cỏ lởm chởm */
+                const pts = fieldWildPath(path);
+                const line = (color, w, off = 0) => {
+                    g.strokeStyle = color; g.lineWidth = w; g.lineJoin = 'round';
+                    g.beginPath(); pts.forEach((q, i) => (i ? g.lineTo(q.x + q.nx * off, q.y + q.ny * off) : g.moveTo(q.x + q.nx * off, q.y + q.ny * off))); g.stroke();
+                };
+                line('rgba(110,84,48,.3)', 122);
+                line(cobble, 106);
+                line('rgba(90,66,38,.15)', 7, -20); line('rgba(90,66,38,.13)', 6, 22);
+                g.strokeStyle = 'rgba(64,112,38,.95)'; g.lineWidth = 2.2;
+                pts.forEach((q, i) => {
+                    for (const side of [-1, 1]) {
+                        const j = Math.sin(i * 12.9898 + side * 78.233) * 43758.5453, f = j - Math.floor(j);
+                        const ex = q.x + q.nx * side * (50 - f * 10), ey = q.y + q.ny * side * (50 - f * 10);
+                        for (let k = -1; k <= 1; k++) {
+                            g.beginPath(); g.moveTo(ex + k * 4, ey + 3);
+                            g.quadraticCurveTo(ex + k * 5 - q.nx * side * 4, ey - 6, ex + k * 7 - q.nx * side * (6 + f * 6), ey - 10 - f * 6); g.stroke();
+                        }
+                    }
+                });
+                return;
+            }
             if (cobble) {
                 /* Đường lát đá cuội có viền đất */
                 stroke(0, 'rgba(86,64,40,.5)', 80);
@@ -1539,7 +1587,19 @@ const ActionField = Object.assign(Object.create(ActionArena), {
             stroke(14, 'rgba(236,224,196,.08)', 4, [24, 36]);
         });
         g.setLineDash([]);
-        if (field && cobble) {
+        if (field && cobble && wild) {
+            /* Bãi đất trống giữa vùng hoang */
+            g.beginPath(); g.ellipse(plaza.cx, plaza.cy, plaza.rx * 0.46 + 8, plaza.ry * 0.46 + 8, 0, 0, Math.PI * 2);
+            g.fillStyle = 'rgba(120,92,52,.35)'; g.fill();
+            g.beginPath(); g.ellipse(plaza.cx, plaza.cy, plaza.rx * 0.46, plaza.ry * 0.46, 0, 0, Math.PI * 2);
+            g.fillStyle = cobble; g.fill();
+            g.strokeStyle = 'rgba(64,112,38,.95)'; g.lineWidth = 2.2;
+            for (let i = 0; i < 110; i++) {
+                const t = i / 110 * Math.PI * 2, f = (Math.sin(i * 91.7) + 1) / 2;
+                const ex = plaza.cx + Math.cos(t) * (plaza.rx * 0.46 - f * 10), ey = plaza.cy + Math.sin(t) * (plaza.ry * 0.46 - f * 10);
+                for (let k = -1; k <= 1; k++) { g.beginPath(); g.moveTo(ex + k * 4, ey + 3); g.quadraticCurveTo(ex + k * 5, ey - 6, ex + k * 7 - Math.cos(t) * 5, ey - 10 - f * 6); g.stroke(); }
+            }
+        } else if (field && cobble) {
             const rx = plaza.rx * 0.5, ry = plaza.ry * 0.5, slab = MapArt.pattern(g, 'dungeon', null, 1, 0.2);
             g.beginPath(); g.ellipse(plaza.cx, plaza.cy, rx + 12, ry + 12, 0, 0, Math.PI * 2);
             g.fillStyle = 'rgba(70,54,36,.55)'; g.fill();
@@ -1772,7 +1832,10 @@ const ActionField = Object.assign(Object.create(ActionArena), {
         units.push({ y: p.y, draw: g => this.drawSelf(g, now) });
         (sceneState.decor || []).forEach(d => {
             if (!this.inView(d.x, d.y, 160)) return;
-            units.push({ y: d.y, draw: g => {
+            /* Ao nước nằm phẳng trên mặt đất: vẽ trước mọi đơn vị */
+            units.push({ y: d.kind === 'pond' ? -1e9 : d.y, draw: g => {
+                const pond = d.kind === 'pond' && typeof MapArt !== 'undefined' ? MapArt.sprite('pond', Math.floor(d.k * 40)) : null;
+                if (pond) { const pw = d.r * 3, ph = pw * pond.naturalHeight / pond.naturalWidth; g.drawImage(pond, d.x - pw / 2, d.y - ph / 2, pw, ph); return; }
                 const s = fieldDecorSprite(d), w = s.dw || s.width, h = s.dh || s.height, baseY = d.y + d.r * 0.45;
                 if (!s.sway) { g.drawImage(s, d.x - w / 2, baseY - h, w, h); return; }
                 /* Cây đung đưa nhẹ theo gió: lệch đỉnh, gốc đứng yên */

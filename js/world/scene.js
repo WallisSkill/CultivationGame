@@ -241,9 +241,13 @@ function sceneDecor(locId, spots) {
         if (clear && loc.type === 'dungeon') { if (rand() < 0.7) continue; d.k *= 0.5; }
         if (clear) out.push(d);
     }
-    /* Bãi ngoài trời: vài gian đình mái ngói quanh rìa sân, va chạm theo bán kính lớn; cảnh vật lẫn vào chỗ đó bị bỏ */
-    if (sceneIsField(loc) && loc.type !== 'dungeon') [-2.55, -0.6, 2.75].forEach((a, i) => {
-        const h = { x: plaza.cx + Math.cos(a) * (plaza.rx + 250), y: plaza.cy + Math.sin(a) * (plaza.ry + 230), r: 64, k: rand(), kind: 'house' };
+    /* Vùng hoang (wild, gate): cảnh vật kiểu hoang dã và vài ao nước; các bãi khác: vài gian đình mái ngói quanh rìa sân.
+       Cả hai va chạm theo bán kính lớn; cảnh vật lẫn vào chỗ đó bị bỏ */
+    const wild = sceneIsWild(loc);
+    if (wild) out.forEach(d => { d.wild = true; });
+    const big = wild ? [0.35, 2.2, 4.1].map(a => [a, 'pond', 84, 520, 380]) : [-2.55, -0.6, 2.75].map(a => [a, 'house', 64, 250, 230]);
+    if (sceneIsField(loc) && loc.type !== 'dungeon') big.forEach(([a, kind, r, ox, oy]) => {
+        const h = { x: plaza.cx + Math.cos(a) * (plaza.rx + ox), y: plaza.cy + Math.sin(a) * (plaza.ry + oy), r, k: rand(), kind, wild };
         const ok = h.x > 120 && h.x < SCENE_W - 120 && h.y > 160 && h.y < SCENE_H - 120
             && spots.every(s => Math.hypot(s.x - h.x, s.y - h.y) > 170)
             && Math.hypot(boss.x - h.x, boss.y - h.y) > SCENE_BOSS_CLEAR
@@ -253,6 +257,10 @@ function sceneDecor(locId, spots) {
         out.push(h);
     });
     return out;
+}
+
+function sceneIsWild(loc = currentLocation()) {
+    return !!loc && (loc.type === 'wild' || loc.type === 'gate');
 }
 
 function sceneDecorIndex(decor) {

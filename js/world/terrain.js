@@ -28,11 +28,12 @@ const TERRAIN_TAU = Math.PI * 2;
 /* ---------- Tranh vẽ tay 2.5D nhìn chéo từ trên (base SDXL, assets/map): texture lặp liền mạch và sprite cảnh vật nền trong.
    Tải lười lần đầu cần; ảnh chưa về thì các hàm vẽ quay về nét vẽ thủ tục ---------- */
 const MAP_ART_DIR = 'assets/map/';
-const MAP_ART_TILES = ['grass', 'cobble', 'cliff', 'water', 'dungeon'];
+const MAP_ART_TILES = ['grass', 'cobble', 'dirt', 'cliff', 'water', 'dungeon'];
 /* Loại cảnh vật -> tên ảnh và số biến thể. Tên loại cũ (pine, taihu...) giữ nguyên vì là khóa của bản vẽ thủ tục dự phòng */
 const MAP_ART_SPRITES = {
     pine: ['tree', 3], bamboo: ['bamboo', 2], plum: ['blossom', 2], stones: ['rocks', 2], taihu: ['boulder', 2],
-    house: ['house', 3], pot: ['pot', 2], lantern: ['lantern', 2], herb: ['herb', 2], fence: ['fence', 1], lily: ['lily', 2], flowers: ['flowers', 2]
+    house: ['house', 3], pot: ['pot', 2], lantern: ['lantern', 2], herb: ['herb', 2], fence: ['fence', 1], lily: ['lily', 2], flowers: ['flowers', 2],
+    conifer: ['conifer', 1], willow: ['willow', 2], log: ['log', 2], reeds: ['reeds', 2], bones: ['bones', 2], sign: ['sign', 1], pond: ['pond', 2]
 };
 const MapArt = {
     img: {},
