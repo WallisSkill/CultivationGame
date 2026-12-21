@@ -1659,6 +1659,10 @@ function invLbUnequip(uid) {
     if (at >= 0) removeFromBoard(at);
 }
 
+function invItemIcon(item, size = 42) {
+    return typeof ItemIcons !== 'undefined' ? ItemIcons.html(item, size) : '';
+}
+
 function renderInventory() {
     const el = $('inventory');
     if (!el) return;
@@ -1695,7 +1699,7 @@ function renderInventory() {
         if (item.type === 'xp') desc = `(${item.minutes || XP_ITEM_MINUTES} phút bế quan)`;
         else if (item.type === 'power') desc = `(+${item.value} Sức mạnh)`;
         else if (item.type === 'life') desc = `(+${item.value} Thọ nguyên)`;
-        else if (item.type === 'weapon' || item.type === 'armor') desc = `${GEAR_SLOTS[item.slot]?.icon || ''}${gearGateTier(item)?.icon || ''} (${gearStatText(item)})`;
+        else if (item.type === 'weapon' || item.type === 'armor') desc = `${typeof ItemIcons !== 'undefined' ? '' : GEAR_SLOTS[item.slot]?.icon || ''}${gearGateTier(item)?.icon || ''} (${gearStatText(item)})`;
         else if (item.type === 'defense') desc = `(maxDEF +${item.value})`;
         else if (item.type === 'relic') desc = `💠 Linh Bảo — ${item.effect} (${item.uses} lần)`;
         else if (item.type === 'consumable') desc = `(Hồi ${Math.round((item.healPct || 0) * 100)}% HP)`;
@@ -1753,7 +1757,7 @@ function renderInventory() {
             const isSelected = rootCombineSelection.includes(realIndex);
             const rankName = ROOT_RANKS?.[item.rank] || 'Phổ thông';
             d.innerHTML = `
-                        <div><b>${item.name}</b> <span class="small">(${rankName})</span></div>
+                        <div>${invItemIcon(item)}<b>${item.name}</b> <span class="small">(${rankName})</span></div>
                         <div class="small">${item.desc || ''}</div>
                         <div class="inv-buttons">
                             <button class="use-btn" onclick="useItem(${realIndex})">🌈 Sử dụng</button>
@@ -1774,7 +1778,7 @@ function renderInventory() {
             const tierName = GEM_FUSION_NAMES[item.tier || 0] || 'Thô';
             const canFuse = (item.tier || 0) < gemMaxTier();
             d.innerHTML = `
-                <div><b style="color:${gemColor}">${gemIcon} ${item.name}</b> <span class="small">(${tierName})</span></div>
+                <div>${invItemIcon(item) || gemIcon}<b style="color:${gemColor}"> ${item.name}</b> <span class="small">(${tierName})</span></div>
                 <div class="small" style="color:${gemColor}">+${((item.magnitude || 0.1) * 100).toFixed(0)}% ${gemDef?.desc || 'Tăng sức'}</div>
                 <div class="small">${item.desc || ''}</div>
                 <div class="inv-buttons">
@@ -1785,7 +1789,7 @@ function renderInventory() {
         }
         else {
             d.innerHTML = `
-                        <div style="cursor:pointer" onclick="showItemDetailModal(${realIndex})">${item.type === 'relic' ? invSkillIcon(item) : ''}<b style="color:#e6c97a">${item.name}${item.count > 1 ? ` ×${item.count}` : ''}</b> ${desc}</div>
+                        <div style="cursor:pointer" onclick="showItemDetailModal(${realIndex})">${item.type === 'relic' ? invSkillIcon(item) : invItemIcon(item)}<b style="color:#e6c97a">${item.name}${item.count > 1 ? ` ×${item.count}` : ''}</b> ${desc}</div>
                         <div class="inv-buttons">
                             ${item.type === 'weapon' || item.type === 'armor'
                     ? `<button class="equip-btn" onclick="useItem(${realIndex})">

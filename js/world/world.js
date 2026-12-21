@@ -2249,7 +2249,7 @@ function renderAppearancePanel() {
         const stale = it && Math.max(it.reqRealm || 0, gearSeriesRealm(it)) < state.realmIndex;
         const tier = it ? gearGateTier(it) : null;
         return `<div class="gear-slot ${tier ? `gear-motif gear-motif-${tier.motif}` : ''}" style="border-color:${color}${tier ? `;--motif:${tier.color}` : ''}" data-slot="${slot}">
-            <span>${GEAR_SLOTS[slot].icon}</span>
+            <span>${it && typeof invItemIcon === 'function' ? invItemIcon(it, 30) : GEAR_SLOTS[slot].icon}</span>
             <div><div class="small">${GEAR_SLOTS[slot].label}${tier ? ` · ${tier.icon} ${tier.label}` : ''}${stale ? ' · lỗi thời' : ''}</div><b style="color:${color}">${it ? it.name.replace(` ${GEAR_SLOTS[slot].label}`, '') : '—'}</b></div>
         </div>`;
     }).join('');

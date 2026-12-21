@@ -419,7 +419,7 @@ function renderShop() {
         row.style.cssText = 'display:flex;justify-content:space-between;align-items:center;padding:10px 12px;margin-bottom:10px;border-radius:8px;background:rgba(255,255,255,0.05);';
         row.innerHTML = `
             <div style="flex:1;">
-                <div style="font-weight:600;color:${color};">${si.name}</div>
+                <div style="font-weight:600;color:${color};">${typeof invItemIcon === 'function' ? invItemIcon(si) : ''}${si.name}</div>
                 <div class="small" style="margin-top:4px;line-height:1.4;">${shopItemDesc(si)}</div>
             </div>
             <div style="text-align:right;margin-left:12px;">
