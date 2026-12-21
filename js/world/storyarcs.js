@@ -594,7 +594,7 @@ const ARC_QUESTS_TIEN = [
         id: 'ar_bt_2', loc: 'phi_thang_tri', npc: 'lao_buu', title: 'Thư Gửi Người Đã Đổi Tên', needs: [10, 0], after: 'ar_bt_1', reward: { hours: 14, goldRefs: 24 },
         intro: [['lao_buu', 'Lên tới đây, người ta đổi tên hết. Tiên nô thì mang số, tiên quan thì mang hiệu. Thư gửi "thằng Tí con bà Hai" thì lão biết tìm ai?']],
         steps: [
-            { talk: 'tien_lai', loc: 'tien_khoang', say: [['tien_lai', 'Thư... của ta? Năm mươi năm rồi. Chữ của con gái ta, nó viết chữ "cha" ngược nét. Giờ chắc nó đã làm bà nội.']] },
+            { talk: 'tien_lai', loc: 'tien_khoang', say: [['tien_lai', 'Thư... của ta? Chữ của đồ đệ ta, nó viết chữ "sư" ngược nét. Thư lạc trên trời ba ngàn năm, vậy mà vẫn tới.']] },
             { talk: 'dau_no', loc: 'bat_hoang', say: [['dau_no', 'Ta không biết chữ. Ngươi đọc đi. ... Mẹ ta vẫn chừa chỗ ta trên mâm cơm? Ba trăm năm? Thôi, đừng đọc nữa. Đánh với ta một trận, ta cần đánh.']] },
             { talk: 'lao_buu', loc: 'phi_thang_tri', say: [['lao_buu', 'Hai lá đưa rồi. Còn mười chín bao chín mươi chín. Đừng nhìn lão thế, lão sống lâu lắm, đủ để đưa hết.']], sayIf: [{ flag: 'ar_ly_part', say: [['lao_buu', 'Còn lá này, gấp hình con cá, gửi "Lân, đáy biển". Lão không đưa xuống biển được. Ngươi giữ hộ nhé? Thư nào cũng có chỗ đến, chỉ là chưa phải bây giờ.']] }] }
         ]

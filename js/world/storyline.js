@@ -339,7 +339,7 @@ const MAIN_QUESTS = [
     {
         id: 'm24', act: 4, title: 'Xác Vạn Giới', unlock: 24, needs: [23, 0],
         steps: [
-            { go: 'van_gioi', say: [['narr', 'Những lục địa khô trôi trong hư không. Trên mỗi xác thế giới đều có một cái mỏ.'], ['ly_khach', 'Mới tới Thiên Ma Ngoại Vực à? Đây là ngoài mép thế giới, nơi Lục Thánh chưa từng nhìn thấy. Mọi vũ trụ đều bị trồng rồi gặt. Ngoại Vực Thiên Ma đi trước, che mắt Thánh của vụ đó rồi đào cho cạn. Vũ trụ của ngươi là vụ thứ ba ngàn.']] },
+            { go: 'van_gioi', say: [['narr', 'Những lục địa khô trôi trong hư không. Trên mỗi xác thế giới đều có một cái mỏ.'], ['ly_khach', 'Nhìn kỹ đi. Đây là ngoài mép thế giới, nơi Lục Thánh chưa từng nhìn thấy. Mọi vũ trụ đều bị trồng rồi gặt. Ngoại Vực Thiên Ma đi trước, che mắt Thánh của vụ đó rồi đào cho cạn. Vũ trụ của ngươi là vụ thứ ba ngàn.']] },
             { hunt: { loc: 'van_gioi', name: 'Thiên Đạo Khôi Lỗi', n: 5 } },
             { boss: 'khoi_loi' }
         ],

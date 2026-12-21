@@ -411,8 +411,8 @@ function travelAutoGoal() {
     if (!T.auto || !T.route) return null;
     const path = T.route.path;
     const i = path.indexOf(state.location);
-    const standing = travelStandingNode() === state.location;
-    const nextId = standing || i < 0 ? path[i + 1] : state.location;
+    /* Đã rời nút đang đứng thì đi tiếp tới nút sau, không quay về (trước đây ra khỏi bán kính nút là bị kéo ngược lại, đứng rung tại chỗ) */
+    const nextId = path[i + 1];
     const next = nextId && LOCATIONS[nextId];
     if (!next || next.world !== T.world || !travelNodeOpen(nextId)) { T.auto = false; return null; }
     return { x: next.x, y: next.y };

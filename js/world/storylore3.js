@@ -237,47 +237,12 @@ const STORY_LORE_MORE = {
         ['van_nguyet', 'Vậy nó không chỉ hút Tiên Giới. Nó hút từ tận dưới cùng, qua cả phàm giới, qua cả người như ngươi.'],
         ['narr', 'Dấu ấn đen trên cổ tay ngươi nóng lên, như vừa nghe thấy tên mình.']
     ],
-    '11-2': [
-        ['me', 'Lão muốn xuống đó sao?'],
-        ['tien_lai', 'Lão muốn được chết đàng hoàng. Có cầu, có canh, có người gọi tên lần cuối.'],
-        ['me', 'Lão còn sống lâu mà.'],
-        ['tien_lai', 'Ừ. Nhưng người già hay lo xa. Đây, sơ đồ các hầm. Hầm số chín thì đừng xuống một mình.'],
-        ['narr', 'Trên sơ đồ, khe nứt ở hầm số chín được tô đen, kèm một dòng chữ run rẩy: "Lối đi của người chết."']
-    ],
-    '12-0': [
-        ['me', 'Bảy ngày thì làm được gì?'],
-        ['van_nguyet', 'Đủ để tới Dao Trì, đánh qua hộ vệ, nói chuyện với một người ba trăm năm không nói chuyện với ai.'],
-        ['van_nguyet', 'Bà ấy chịu rút kiếm khí thì ngươi sống. Không chịu thì ngươi chết, và ta lại đi ăn mày thêm trăm năm.'],
-        ['me', 'Nghe như tỷ sẽ nhớ ta.'],
-        ['van_nguyet', 'Ta nhớ mọi khoản đầu tư lỗ. Đừng để mình thành một khoản như thế.']
-    ],
     '12-1': [
         ['me', 'Bà từng thấy tử khí?'],
         ['dao_tri_mau', 'Một lần, rất lâu rồi. Ngươi sống qua lần rút kiếm khí thì ta kể.'],
         ['dao_tri_mau', 'Ngồi xuống. Kiếm khí này kén người, nó sẽ cắn ngươi trước khi chịu ra.'],
         ['me', 'Đau không?'],
         ['dao_tri_mau', 'Đau như bị nhắc lại mọi lần ngươi đã cúi đầu. Ai cúi đầu nhiều thì đau nhiều.']
-    ],
-    '12-2': [
-        ['me', 'Bà còn yêu ông ấy không?'],
-        ['dao_tri_mau', 'Ta yêu người đã thề đóng mỏ. Người ngồi trên ngai bây giờ, ta không biết là ai.'],
-        ['dao_tri_mau', 'Có đêm ta nghe hắn nói mớ: "Bảy mươi ba, bảy mươi ba." Đó là số của hắn hồi còn ở mỏ.'],
-        ['me', 'Ông ấy chưa bao giờ thật sự ra khỏi mỏ.'],
-        ['dao_tri_mau', 'Phải. Hắn chỉ đổi chỗ đứng, từ dưới hầm lên trên ngai.']
-    ],
-    '13-0': [
-        ['me', 'Đóng được Vô Quang thì đầu ống bên kia sẽ ra sao?'],
-        ['van_nguyet', 'Đói. Mà thứ đói thì sẽ đi kiếm ăn. Ngươi phải sẵn sàng cho ngày nó quay lại nhìn chúng ta.'],
-        ['me', 'Để nó nhìn. Ta cũng muốn thấy mặt nó.'],
-        ['van_nguyet', 'Ngươi nói như kẻ chưa từng sợ gì. Ta thì sợ đủ cho cả hai.'],
-        ['narr', 'Ngoài cửa sổ, Thiên Hà chảy chậm hơn mọi đêm, như đang chờ.']
-    ],
-    '13-1': [
-        ['me', 'Hai người đó là ai?'],
-        ['tien_lai', 'Không ai biết. Có người đồn số một là Tiên Đế đời đầu, số hai là kẻ không có mặt.'],
-        ['tien_lai', 'Hồ này là nơi người ta đổ xác tiên nô. Linh khí trong xác tan vào hồ, hồ lại sáng.'],
-        ['me', 'Vậy cả mỏ là một cái mồ.'],
-        ['tien_lai', 'Phải. Ba ngàn năm, lão đào trên mồ của bạn mình mà không biết.']
     ],
     '13-2': [
         ['me', 'Ta nên nhận loại nào?'],
@@ -314,82 +279,12 @@ const STORY_LORE_MORE = {
         ['me', 'Nên bệ hạ không thử nữa.'],
         ['tien_de', 'Nên ta thu thuế. Mỗi ngày một người chết vẫn ít hơn một đêm ba ngàn người. Ta tự nhủ thế suốt mấy vạn năm.']
     ],
-    '15-1': [
-        ['me', 'Họ có biết mình từng là tiên nô không?'],
-        ['van_nguyet', 'Biết. Vì thế họ đánh dữ nhất. Kẻ sợ bị đẩy về hầm sẽ làm mọi thứ để không phải quay lại.'],
-        ['me', 'Vậy ta cho họ một chỗ khác để đi.'],
-        ['van_nguyet', 'Ngươi định nuôi cả quân của kẻ thù?'],
-        ['me', 'Ta định để không ai phải làm quân của kẻ thù nữa.']
-    ],
-    '15-2': [
-        ['me', 'Con sẽ không quên.'],
-        ['dao_tri_mau', 'Ai cũng hứa vậy. Hắn cũng hứa với ta. Lời hứa không giữ được người, chỉ có người giữ được lời hứa.'],
-        ['dao_tri_mau', 'Ngày ngươi lên Lăng Tiêu, nếu hắn hỏi ta có nói gì không, hãy nói ta vẫn pha trà mỗi sáng.'],
-        ['me', 'Chỉ vậy thôi?'],
-        ['dao_tri_mau', 'Chỉ vậy. Hắn sẽ hiểu. Chúng ta từng sống ba ngàn năm bằng những câu ngắn như thế.']
-    ],
-    '16-0': [
-        ['me', 'Sứ giả đó tới xem ai là chủ mới.'],
-        ['thai_bach', 'Lão cũng nghĩ thế. Ngài không ngồi ngai, nên nó không biết ghi tên ai.'],
-        ['thai_bach', 'Ba vạn năm nay, đây là lần đầu sổ thuế Lăng Tiêu bỏ trống một dòng. Lão run tay khi phê.'],
-        ['me', 'Bỏ trống thì sao?'],
-        ['thai_bach', 'Thì thứ ở đầu kia phải tự đến lấy. Ngài nên lớn nhanh trước khi nó tới.']
-    ],
-    '16-1': [
-        ['me', 'Còn bao nhiêu mắt?'],
-        ['narr', '"Bảy," lão đáp. "Bảy ngàn năm nữa."'],
-        ['narr', 'Ngươi rút kiếm chém một nhát. Sợi xích dưới giáp lão đứt làm đôi, rơi xuống nền đá.'],
-        ['narr', 'Lão nhìn sợi xích rất lâu, rồi nhặt giáo đứng dậy, đi về phía Vạn Tiên Thành mà không ngoái lại.'],
-        ['me', 'Ngai trống thì không ai trả lương. Nhưng cũng không ai phải đeo xích.']
-    ],
     '16-2': [
         ['me', 'Nếu xác Bàn Cổ không ở đây thì ở đâu?'],
         ['dao_tri_mau', 'Có người nói ở rất xa, ngoài cả trời. Có người nói người chưa chết, chỉ đang ngủ ở nơi khai thiên.'],
         ['dao_tri_mau', 'Ngươi thử cảm nhận đi. Sáu nguồn trong thân ngươi, nguồn nào cũng có một nhịp đập rất chậm.'],
         ['me', 'Nhịp đó... không phải của ta.'],
         ['dao_tri_mau', 'Đó là nhịp mạch máu của Tiên Giới. Ai tới được Lục Nguyên cũng nghe thấy. Ta gọi nó là tim của người khai thiên.']
-    ],
-    '17-0': [
-        ['me', 'Tỷ không lên tiếp sao?'],
-        ['van_nguyet', 'Ta tới Đại La rồi đứng lại. Phải có người ở Tiên Giới cầm sổ, không thì ba năm sau lại có mỏ mới.'],
-        ['van_nguyet', 'Ngươi thì cứ lên. Mỗi lần lên một tầng, viết cho ta một câu. Không cần dài.'],
-        ['me', 'Viết gì?'],
-        ['van_nguyet', 'Viết: "Ở đây không có mỏ." Ngày nào ngươi không viết được câu đó nữa, ta sẽ biết phải làm gì.']
-    ],
-    '17-1': [
-        ['me', 'Thông Thiên muốn ta tới đó?'],
-        ['trieu_minh', 'Sư phụ muốn có người uống rượu cùng. Năm vị kia không uống. Người bảo kẻ đánh được mà không giết ai là kẻ biết dừng tay.'],
-        ['trieu_minh', 'Kẻ biết dừng tay thì uống không say quá. Sư phụ ghét uống với kẻ say quá.'],
-        ['me', 'Ta chưa uống rượu bao giờ.'],
-        ['trieu_minh', 'Ha! Càng tốt. Tới Bích Du đi, sư phụ sẽ dạy ngươi, bằng kiếm hoặc bằng chén.']
-    ],
-    '17-2': [
-        ['me', 'Ngươi chép tên ta vào sổ thiên mệnh được không?'],
-        ['quang_thanh', 'Ta thử rồi. Mực không bám. Tên ngươi viết xong thì tan như sương.'],
-        ['quang_thanh', 'Sư phụ nhìn trang giấy đó rất lâu, rồi bảo ta cất đi, đừng để ai thấy.'],
-        ['me', 'Vì sao?'],
-        ['quang_thanh', 'Vì thứ duy nhất thiên mệnh không ghi được là thứ không bị trời đếm. Sư phụ sợ. Ta chưa từng thấy người sợ.']
-    ],
-    '18-0': [
-        ['me', 'Ngươi từng tới đó?'],
-        ['da_bao', 'Không. Ta chỉ tới được rìa Thánh Giới, đứng nhìn ra ngoài. Ngoài đó có một quán ăn, ta ngửi thấy mùi cơm.'],
-        ['da_bao', 'Ta không bước ra. Ta là kẻ buôn, kẻ buôn không đi tới chỗ không ai trả tiền.'],
-        ['me', 'Vậy sao ngươi bán cho ta?'],
-        ['da_bao', 'Vì ngươi trông như kẻ sẽ bước ra. Ta muốn sau này có người kể cho ta nghe quán đó nấu món gì.']
-    ],
-    '18-1': [
-        ['me', 'Trong bọn đạo tặc có ai sắp thành Thánh không?'],
-        ['da_bao', 'Không. Kẻ cướp tử khí thì tử khí không chịu ở lại. Nó tan khỏi tay chúng như nước qua kẽ ngón.'],
-        ['da_bao', 'Tử khí kén chủ, như đất kén hạt. Đó là thứ duy nhất ta không mua bán được.'],
-        ['me', 'Nó chọn ta?'],
-        ['da_bao', 'Nó chưa chọn. Nhưng nó không bỏ đi. Thế là đủ để ta lấy tiền.']
-    ],
-    '18-2': [
-        ['me', 'Pháp sư nghĩ có người gác?'],
-        ['huyen_do', 'Chỗ nào có thứ quý thì có người gác. Ta đứng ở Chuẩn Thánh tám vạn năm, chỉ dám nghĩ tới đó.'],
-        ['huyen_do', 'Ngươi khác ta. Ngươi không có sư phụ ở trên để đổ lỗi, nên ngươi phải tự đi.'],
-        ['me', 'Ta có sư phụ, người đã mất.'],
-        ['huyen_do', 'Vậy người đó đã cho ngươi thứ quý nhất: không còn ai để ngươi cúi đầu. Đi đi, Chuẩn Thánh.']
     ],
 
     /* ----- Hồi III ----- */
@@ -685,13 +580,6 @@ const STORY_LORE_MORE = {
         ['me', '(Khẽ) Tỷ, đệ thấy rồi. Trên này có xích.'],
         ['narr', 'Không ai nghe. Ánh sáng nuốt câu nói ấy, như đã nuốt mọi câu nói của ba ngàn người đi trước.'],
         ['narr', 'Rồi mọi thứ tối sầm.']
-    ],
-    m11: [
-        ['me', 'Lão đi cùng con.'],
-        ['tien_lai', 'Lão đi thì ai chỉ đường cho đứa tiếp theo? Năm nào cũng có kẻ mới xuống.'],
-        ['tien_lai', 'Con đi đi. Ra được thì quay về. Không cần cứu lão, chỉ cần cho lão biết bên ngoài vẫn có trời.'],
-        ['me', 'Con sẽ quay về đóng cửa mỏ.'],
-        ['tien_lai', 'Ba ngàn năm, lão nghe câu đó mười hai lần. Nhưng lần này lão muốn tin thêm một lần nữa.']
     ],
     m12: [
         ['me', 'Tỷ không giống người hay sợ.'],

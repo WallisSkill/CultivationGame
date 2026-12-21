@@ -165,8 +165,8 @@ const STORY_LORE_STEPS = {
     /* ----- Hồi II ----- */
     m11: {
         'go:tien_khoang': [
-            ['me', 'Lão là ai? Đây là đâu?'],
-            ['tien_lai', 'Lão là số bốn trăm mười hai. Đây là Vô Quang Tiên Khoáng, mỏ lớn nhất của Thiên Đình.'],
+            ['me', 'Lão từng dặn con đừng ngẩng đầu.'],
+            ['tien_lai', 'Lão dặn ai cũng thế. Đây là Vô Quang Tiên Khoáng, mỏ lớn nhất của Thiên Đình. Chưa ai đánh đốc công mà sống.'],
             ['tien_lai', 'Con còn trẻ, còn sức. Đừng ngẩng đầu, đừng nói to, đừng đánh lại đốc công. Ba điều ấy giữ con sống thêm vài trăm năm.'],
             ['me', 'Còn nếu con đánh lại?'],
             ['tien_lai', 'Thì lão phải học lại cách hy vọng. Lão già rồi, học cái đó mệt lắm.']
@@ -176,7 +176,13 @@ const STORY_LORE_STEPS = {
         ],
         'boss:doc_cong': [
             ['me', '(Khẽ) Hắn nói đúng. Hắn chỉ không nói hết.'],
-            ['tien_lai', 'Đi nhanh. Cuối hầm có lối ra Vạn Tiên Thành. Tìm người ăn mày đứng dưới cột cờ đổ.']
+            ['tien_lai', 'Đi nhanh. Cuối hầm có lối ra Vạn Tiên Thành. Tìm người ăn mày đứng dưới cột cờ đổ.'],
+            ['me', 'Lão đi cùng con.'],
+            ['tien_lai', 'Lão đi thì ai chỉ đường cho đứa tiếp theo? Năm nào cũng có kẻ mới xuống.'],
+            ['tien_lai', 'Con đi đi. Ra được thì quay về. Không cần cứu lão, chỉ cần cho lão biết bên ngoài vẫn có trời.'],
+            ['me', 'Con sẽ quay về đóng cửa mỏ.'],
+            ['tien_lai', 'Ba ngàn năm, lão nghe câu đó mười hai lần. Nhưng lần này lão muốn tin thêm một lần nữa.'],
+            ['tien_lai', 'Giám binh sắp tới. Ra cửa hầm thì nhảy xuống Yêu Hà, yêu tộc ở đó không giao người cho Thiên Đình.']
         ]
     },
     m12: {
@@ -210,8 +216,8 @@ const STORY_LORE_STEPS = {
     },
     m14: {
         'go:dao_tri': [
-            ['me', 'Con bà?'],
-            ['dao_tri_mau', 'Con gái út của ta. Nó dám nói với cha nó rằng mỏ là tội. Hôm sau nó bị giao cho Cự Linh canh giữ.'],
+            ['me', 'Con gái bà vẫn ở dưới U Minh?'],
+            ['dao_tri_mau', 'Phải, con gái út của ta. Nó dám nói với cha nó rằng mỏ là tội. Hôm sau nó bị giao cho Cự Linh canh giữ.'],
             ['dao_tri_mau', 'Ta rút kiếm khí cho ngươi, ngươi trả ta con gái. Ở Tiên Giới đó là cuộc mua bán sạch sẽ nhất ngươi sẽ gặp.']
         ],
         'gather:dao_tri': [
@@ -534,10 +540,16 @@ const STORY_LORE_STEPS = {
             ['van_nguyet', 'Chừng hai vạn, phần lớn là thiên binh già sắp tới tuổi được bỏ xích. Họ đánh không vì trung thành, mà vì sợ mất phần lương cuối.']
         ]
     },
-    '16-1': {
-        'hunt:bac_thien_mon': [
-            ['me', 'Lương của ông là bao nhiêu?'],
-            ['narr', 'Lão chìa cổ tay ra. Dưới giáp là dấu nô lệ số ba vạn hai ngàn. "Lương là được bỏ xích," lão nói. "Mỗi ngàn năm bỏ một mắt."']
+    '13-2': {
+        'hunt:tien_khoang': [
+            ['me', 'Bao nhiêu cái cuốc?'],
+            ['narr', 'Ngươi không đếm hết. Cán cuốc nào cũng khắc một con số. Số nhỏ nhất là ba.'],
+            ['tien_lai', 'Số một và số hai không có cuốc. Người ta nói đó là hai người đầu tiên ký vào mỏ này, không phải đào.'],
+            ['me', 'Hai người đó là ai?'],
+            ['tien_lai', 'Không ai biết. Có người đồn số một là Tiên Đế đời đầu, số hai là kẻ không có mặt.'],
+            ['tien_lai', 'Hồ này là nơi người ta đổ xác tiên nô. Linh khí trong xác tan vào hồ, hồ lại sáng.'],
+            ['me', 'Vậy cả mỏ là một cái mồ.'],
+            ['tien_lai', 'Phải. Ba ngàn năm, lão đào trên mồ của bạn mình mà không biết.']
         ]
     },
     '22-1': {

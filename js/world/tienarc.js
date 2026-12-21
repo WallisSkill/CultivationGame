@@ -5,7 +5,7 @@
    - Nạp sau storychapters.js, trước storyscenes.js: chỉ thay intro/steps/branches, giữ nguyên id, needs, thưởng và boss.
 =========================================================== */
 Object.assign(NPCS, {
-    yeu_ha_chu: { name: 'Thanh Lân', title: 'Yêu tiên giữ bến Yêu Hà', look: NPC_LOOK('f', 2, '#2f7f8f', '#1f4f5f', { weapon: 'staff', weaponColor: '#7fe0d0' }) },
+    yeu_ha_chu: { name: 'Bích Lân', title: 'Yêu tiên giữ bến Yêu Hà', look: NPC_LOOK('f', 2, '#2f7f8f', '#1f4f5f', { weapon: 'staff', weaponColor: '#7fe0d0' }) },
     dau_no: { name: 'Thiết Ngưu', title: 'Thủ lĩnh đấu nô Bát Hoang', look: NPC_LOOK('m', 5, '#1b1b22', '#6b3a2a', { beard: true, weapon: 'axe', weaponColor: '#c9c9d6' }) },
     hac_chu: { name: 'Mạc Tam Nương', title: 'Chủ Hắc Thị', look: NPC_LOOK('f', 1, '#1b1b22', '#2b2b35', { weapon: 'fan', weaponColor: '#c58bff' }) },
     hang_nga: { name: 'Hằng Nga', title: 'Chủ Quảng Hàn Cung', look: NPC_LOOK('f', 1, '#e8e8f0', '#dfe8ff', { aura: '#dfe8ff' }) },
@@ -355,7 +355,7 @@ reviseQuest('m14', {
     steps: [
         { go: 'dao_tri', say: [['dao_tri_mau', 'Kiếm khí Thông Thiên còn nằm trong kinh mạch ngươi. Ngồi xuống, ta rút cho. Rồi đi giết Cự Linh, hắn đang canh con ta.']] },
         { gather: { loc: 'dao_tri', hours: 6, label: 'Rút kiếm khí' } },
-        { go: 'u_minh', say: [['dao_tri_mau', 'Hắn ở U Minh Ngục. Đừng nhìn vào mắt đứa nhỏ nếu nó đã đỏ. Mang nó về, đỏ hay không cũng mang về.']] },
+        { go: 'u_minh', say: [['dao_tri_mau', 'Lần này ta đi cùng ngươi. Cự Linh canh ở tầng dưới cùng. Đừng nhìn vào mắt đứa nhỏ nếu nó đã đỏ. Mang nó về, đỏ hay không cũng mang về.']] },
         { boss: 'cu_linh', say: [['dao_tri_mau', 'Hạo Thiên đã ký một khế ước, với kẻ không ở Tiên Giới. Ta từng là vợ hắn mà chưa bao giờ thấy mặt kẻ đó.']] }
     ]
 });
@@ -625,7 +625,7 @@ extendQuest('mc17_2', {
 /* ---------- Chuẩn Thánh: chợ tử khí, những lời từ biệt ---------- */
 extendQuest('mc18_0', {
     after: [
-        { go: 'lang_tieu', say: [['van_nguyet', 'Ngươi đi Đa Bảo Thị thì nhớ: ở đó cái gì cũng có giá, kể cả lời khuyên của ta.'], ['me', 'Lời khuyên của ngươi giá bao nhiêu?'], ['van_nguyet', 'Một lần quay về. Đừng quên trả.']] }
+        { go: 'lang_tieu', say: [['van_nguyet', 'Ngươi vừa ghé Đa Bảo Thị à? Nhớ: ở đó cái gì cũng có giá, kể cả lời khuyên của ta.'], ['me', 'Lời khuyên của ngươi giá bao nhiêu?'], ['van_nguyet', 'Một lần quay về. Đừng quên trả.']] }
     ],
     branches: {
         kim: {
