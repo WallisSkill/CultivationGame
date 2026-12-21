@@ -737,10 +737,10 @@ const STORY_LORE_MORE = {
     ],
     m31: [
         ['me', 'Bàn Cổ cũng từng đứng ở Hỗn Độn này?'],
-        ['vong_ky', 'Hắn đi qua đây, vác rìu, không ngồi xuống am nào. Hắn bảo phải đi tìm chỗ tử khí mọc để chém ra một trời.'],
-        ['vong_ky', 'Hắn tới được gần Hải Tâm, chém một nhát, xẻ ra vũ trụ của ngươi. Rồi hắn quay lại chém nữa, chém mãi, tới khi rìu gãy.'],
+        ['vo_danh', 'Hắn đi qua đây, vác rìu, không ngồi xuống am nào. Hắn bảo phải đi tìm chỗ tử khí mọc để chém ra một trời.'],
+        ['vo_danh', 'Hắn tới được gần Hải Tâm, chém một nhát, xẻ ra vũ trụ của ngươi. Rồi hắn quay lại chém nữa, chém mãi, tới khi rìu gãy.'],
         ['me', 'Sao hắn không dừng?'],
-        ['vong_ky', 'Vì kẻ khai thiên quên mất mình khai thiên để làm gì. Ngươi thì đừng quên.']
+        ['vo_danh', 'Vì kẻ khai thiên quên mất mình khai thiên để làm gì. Ngươi thì đừng quên.']
     ],
     m32: [
         ['me', 'Ngươi có muốn đi cùng ta?'],

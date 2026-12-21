@@ -149,7 +149,7 @@ const NPC_VOICES = {
         up: ['{me}.', 'Thiên Đạo nghe thấy ngươi rồi. Đi tiếp.'],
         even: ['Cùng chỗ đứng. Hiếm.', 'Ngươi đến đây, Thiên Đạo phải viết lại một dòng.'],
         down: ['Ngươi qua rồi. Thiên Đạo không giữ ngươi nữa.', 'Ta giữ Thiên Đạo. Ngươi không cần nó.'],
-        area: 'Thần Đỉnh. Trên này không có gió, vì gió cũng phải xin phép.'
+        area: 'Thần Đình. Trên này không có gió, vì gió cũng phải xin phép.'
     },
     ly_khach: {
         up: ['{me} hả? Quán ta tiếp đủ hạng khách, nhưng khách như ngươi thì ít khi ở lâu.', 'Gọi bình rượu đi. Uống xong ta kể chuyện kẻ ở {me} năm xưa đi qua đây rồi không về.'],
@@ -167,7 +167,7 @@ const NPC_VOICES = {
         up: ['Thả lỏng đi. {me} hay gì thì ở Hỗn Độn Hải cũng chẳng ai đếm.', 'Ngồi đi, đừng đứng cứng như cột thế. Ở đây không có trời để mà sợ.'],
         even: ['Cùng năm vòng tím à? Vậy là bạn nhậu rồi.', 'Ngang nhau thì kể chuyện vui đi. Chuyện buồn ta nghe đủ chín đời rồi.'],
         down: ['Ngươi đi trước bọn ta rồi. Thoải mái chứ? Lên cao rồi càng phải thoải mái.', 'Vượt cả Cửu Duệ rồi à? Thôi, lần sau rượu ngươi trả.'],
-        area: 'Đạo Giả Âm à? Chỉ là chỗ bọn ta tụ lại kể chuyện cũ. Hỗn Độn mênh mông quá, không tụ thì buồn.'
+        area: 'Đạo Giả Am à? Chỉ là chỗ bọn ta tụ lại kể chuyện cũ. Hỗn Độn mênh mông quá, không tụ thì buồn.'
     },
     huyen_do: {
         up: ['{me}. Lửa đan của ngươi còn chưa đều, đứng gần lò thì cẩn thận.', 'Nhân Giáo dạy chậm. Ngươi muốn nhanh thì sang Xiển Giáo.'],
@@ -233,7 +233,7 @@ const NPC_VOICES = {
         up: ['{me}? Ta diệt cả trời rồi, ngươi là cái gì?', 'Tránh ra. Ta không muốn diệt thứ quá nhỏ.'],
         even: ['Ngang ta. Đánh đi, nói nhiều làm gì.', 'Cùng chỗ đứng thì đánh cho biết ai đứng lâu hơn.'],
         down: ['Ngươi vượt ta... Được. Diệt ta đi, nếu ngươi dám.', 'Ta diệt được mọi thứ, trừ ngươi. Lạ thật.'],
-        area: 'Hồn Thế à? Chỗ này ta đã diệt một lần, nó lại mọc lên. Lần sau ta diệt kỹ hơn.'
+        area: 'Chỗ nào ở đây ta cũng đã diệt một lần, nó lại mọc lên. Lần sau ta diệt kỹ hơn.'
     },
     thai_bach: {
         up: ['Ấy, {me} là một khởi đầu tốt đẹp. Lão phu xin chúc mừng trước.', 'Có việc gì cần Lăng Tiêu, lão phu chuyển lời giúp. Lời thì mất phí, tình thì không.'],

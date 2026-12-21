@@ -401,7 +401,7 @@ const MAIN_QUESTS = [
     {
         id: 'm31', act: 5, title: 'Am Cỏ', needs: [29, 1],
         steps: [
-            { go: 'dao_gia_am', say: [['vong_ky', 'Hỗn Độn Đạo Giả không có môn phái. Mỗi người tự thành một con đường. Đạo Giả không dùng đồ, vì chính họ là đồ. Trang bị của ngươi từ đây chỉ còn là phụ.']] },
+            { go: 'dao_gia_am', say: [['narr', 'Am cỏ chỉ có một phiến đá, một bình trà nguội và một người không hề quan tâm vũ trụ ngươi vừa cứu.'], ['vong_ky', 'Hỗn Độn Đạo Giả không có môn phái. Mỗi người tự thành một con đường. Đạo Giả không dùng đồ, vì chính họ là đồ. Trang bị của ngươi từ đây chỉ còn là phụ.']] },
             { gather: { loc: 'dao_gia_am', hours: 12, label: 'Nghe đạo' } },
             { go: 'ma_than_mo', say: [['vo_danh', 'Lũ Ma Thần lại thức. Chúng sinh ra trước mọi Đạo, chúng ghét mọi thứ có trật tự.']] },
             { boss: 'ma_than' }

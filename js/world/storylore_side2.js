@@ -383,7 +383,7 @@ const SIDE_LORE_B = {
             ['nhu_lai', 'Mảnh vụn của nó. Nguồn thật ở rất xa, qua Hỗn Độn Hải Tâm, giữa con mắt của một biển xám. Ta chưa từng đi tới.'],
             ['me', 'Phật Tổ mà vẫn buôn?'],
             ['nhu_lai', 'Phần Đa Bảo của ta chưa thôi buôn. Phần Như Lai thì ngồi đây. Ta chưa biết phần nào mới là ta.'],
-            ['thong_thien', 'Phần nào cũng là đồ đệ ta. Về uống chén rượu, hai phần ngồi chung một bàn cho ta xem.'],
+            ['me', 'Thông Thiên mà nghe, chắc sẽ bảo phần nào cũng là đồ đệ. Về uống chén rượu đi.'],
             ['narr', 'Như Lai không trả lời. Tay ông vô thức vuốt mép áo cà sa, động tác của người quen đếm tiền.']
         ]
     },

@@ -655,7 +655,7 @@ const MYTHIC_TUTIEU_QUESTS = [
                 { text: 'Đứng dậy nhường ghế', flag: 'ttc_nhuong', rep: { huyen_mon: 4 }, say: [['tiep_dan', 'Ân này Tây Phương nhớ đời đời. Bần đạo sẽ khóc cho đạo hữu mỗi ngày.'], ['narr', 'Côn Bằng ngồi cạnh ngáp một hơi dài, trượt khỏi bồ đoàn lúc nào không hay. Chuẩn Đề ngồi vào chỗ ấy, mắt còn ướt.']] },
                 { text: 'Nhắm mắt ngồi yên nghe giảng', flag: 'ttc_giu', say: [['narr', 'Ngươi ngồi yên. Nhưng tay áo đỏ của Hồng Vân tự đứng dậy, như thân thể nhớ một việc mà người mượn nó không đổi được.'], ['tiep_dan', 'Đạo hữu không muốn mà vẫn nhường. Món nợ này bần đạo phải trả gấp đôi.']] }
             ] } },
-            { boss: 'ttc_truy_sat', say: [['narr', 'Những kẻ tưởng tay áo đỏ giấu tử khí đuổi theo ngươi ra tận ngoài cung. Ngươi đánh lui chúng, lần này thì còn sống.'], ['nu_oa', 'Trong mộng thì con thắng. Ngoài đời, hắn không có ai đứng bên cạnh như con.']] }
+            { boss: 'ttc_truy_sat', say: [['narr', 'Những kẻ tưởng tay áo đỏ giấu tử khí đuổi theo ngươi ra tận ngoài cung. Ngươi đánh lui chúng, lần này thì còn sống.'], ['narr', 'Ngươi mở mắt. Áo đỏ đã biến mất, Nữ Oa ngồi bên cạnh từ lúc nào.'], ['nu_oa', 'Trong mộng thì con thắng. Ngoài đời, hắn không có ai đứng bên cạnh như con.']] }
         ],
         reward: { hours: 8, goldRefs: 45 }
     },
@@ -664,7 +664,7 @@ const MYTHIC_TUTIEU_QUESTS = [
         intro: [['thong_thien', 'Luồng tử khí của ta giờ vẫn nằm sau xương ức. Có hôm nó lạnh, có hôm nóng, chưa hôm nào nó im.'], ['me', 'Ngài có hối hận vì nhận nó không?'], ['thong_thien', 'Ta hối hận vì ngày hôm đó không quay lại nhìn tay áo đỏ. Đi xem đi, ta chỉ chỗ cho.']],
         steps: [
             { gather: { loc: 'tu_tieu', hours: 3, label: 'Ngồi trên bồ đoàn bụi phủ nghe dư âm lời giảng' }, say: [['narr', 'Bụi trên bồ đoàn dày một tấc. Ngồi lâu, ngươi nghe được tiếng ai đó đang đếm: một, hai, ba, bốn, năm, sáu... rồi ngừng.']] },
-            { scene: 'ttc_tu_khi', loc: 'tu_tieu' },
+            { scene: 'ttc_tu_khi', loc: 'tu_tieu', say: [['narr', 'Ra khỏi cung, bóng áo đỏ vẫn đứng ở bậc đá. Hắn chỉ về phía Ngũ Trang Quán, chỗ bạn cũ còn chờ.']] },
             { escort: { loc: 'ngu_trang', npc: 'hong_van', label: 'Đưa bóng Hồng Vân qua núi tới chỗ bạn cũ', foes: [{ name: 'Kẻ Đòi Tử Khí', kind: 'spirit' }, { name: 'Bóng Tham Lam', kind: 'spirit' }] }, alt: { boss: 'ttc_truy_sat' }, say: [['tran_nguyen', 'Ngươi đưa được hắn tới đây, dù chỉ là cái bóng. Năm xưa hắn ngã cách gốc cây này ba bước.'], ['narr', 'Bóng áo đỏ ngồi xuống dưới cây Nhân Sâm, mỉm cười, rồi nhạt dần như mây cuối chiều.']] }
         ],
         reward: { hours: 9, goldRefs: 50 }

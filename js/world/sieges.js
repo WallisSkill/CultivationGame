@@ -49,7 +49,7 @@ const FIELD_EVENT_QUESTS = [
     {
         id: 'sg_huyet_chien', loc: 'thiet_cot', npc: 'thiet_su', title: 'Tông Chiến Huyết Sát', needs: [2, 0], reward: { hours: 5, goldRefs: 12 },
         intro: [['thiet_su', 'Huyết Sát Giáo bắt đệ tử ta luyện huyết nô. Ba trạm gác ngoài sơn môn của chúng là mắt và tai. Chiếm cả ba, chúng sẽ phải ngồi vào bàn.']],
-        steps: [{ capture: { loc: 'huyet_sat', points: 3, label: 'Chiếm ba trạm gác Huyết Sát' }, say: [['thiet_su', 'Huyết Sát gửi thư xin thả người. Thiết Cốt Môn không thích viết thư, nhưng lần này ta đọc.']] }]
+        steps: [{ capture: { loc: 'huyet_sat', points: 3, label: 'Chiếm ba trạm gác Huyết Sát' }, say: [['narr', 'Trạm gác cuối vừa đổi cờ thì Thiết Sư dẫn đệ tử Thiết Cốt lên tới.'], ['thiet_su', 'Huyết Sát gửi thư xin thả người. Thiết Cốt Môn không thích viết thư, nhưng lần này ta đọc.']] }]
     },
     {
         id: 'sg_kiem_trung', loc: 'kiem_trung', npc: 'kiem_lao', title: 'Năm Tấm Bia Kiếm', needs: [1, 2], reward: { hours: 4, goldRefs: 8, lb: 1 },
@@ -156,7 +156,7 @@ const FIELD_EVENT_QUESTS = [
     {
         id: 'sg_hon_tre', loc: 'manh_ba', npc: 'manh_ba', title: 'Hồn Trẻ Bị Bắt', needs: [12, 2], reward: { hours: 6, goldRefs: 20 },
         intro: [['manh_ba', 'Có đứa hồn nhỏ đang xếp hàng uống canh thì bị quỷ sai lôi đi. Chúng bán hồn trẻ cho kẻ luyện quỷ. Cầu Nại Hà còn in dấu chân.']],
-        steps: [{ rescue: { loc: 'nai_ha', npc: 'hon_tre', label: 'Lần dấu chân cứu Tiểu Hồn Đăng', foes: [{ name: 'Quỷ Sai Nại Hà', kind: 'human' }, { name: 'Âm Hồn Lạc Lối', kind: 'spirit' }] }, say: [['manh_ba', 'Về rồi à. Con uống canh đi, uống xong sẽ không nhớ đêm nay nữa. Có những thứ nên quên.']] }]
+        steps: [{ rescue: { loc: 'nai_ha', npc: 'hon_tre', label: 'Lần dấu chân cứu Tiểu Hồn Đăng', foes: [{ name: 'Quỷ Sai Nại Hà', kind: 'human' }, { name: 'Âm Hồn Lạc Lối', kind: 'spirit' }] }, say: [['narr', 'Ngươi bế Tiểu Hồn Đăng về quán canh của Mạnh Bà.'], ['manh_ba', 'Về rồi à. Con uống canh đi, uống xong sẽ không nhớ đêm nay nữa. Có những thứ nên quên.']] }]
     },
     {
         id: 'sg_tu_la', loc: 'tu_la', npc: 'narr', title: 'Huyết Chiến A Tu La Thành', needs: [17, 0], reward: { hours: 10, goldRefs: 40, gear: ['weapon', 3] },
@@ -188,7 +188,7 @@ const FIELD_EVENT_QUESTS = [
     {
         id: 'sg_ma_vuc', loc: 'vo_cuong', npc: 'ly_khach', title: 'Ma Pháo Đài Vô Thiên', needs: [24, 0], reward: { hours: 12, goldRefs: 60, gear: ['armor', 3] },
         intro: [['ly_khach', 'Vô Thiên Ma dựng một pháo đài ở mép vực, chặn đường duy nhất khách ta đi qua. Quán ta sắp hết khách rồi. Ta góp mấy tay tán tu, ngươi dẫn họ đi.']],
-        steps: [{ siege: { loc: 'ma_vuc', label: 'Công phá pháo đài Vô Thiên Ma', towers: 4, points: 3 }, say: [['ly_khach', 'Đường thông rồi. Tối nay quán có khách, mà khách đầu tiên ăn miễn phí là ngươi.']] }]
+        steps: [{ siege: { loc: 'ma_vuc', label: 'Công phá pháo đài Vô Thiên Ma', towers: 4, points: 3 }, say: [['narr', 'Lữ Khách xách đèn đi theo đám tán tu, tới chân pháo đài vừa sập.'], ['ly_khach', 'Đường thông rồi. Tối nay quán có khách, mà khách đầu tiên ăn miễn phí là ngươi.']] }]
     },
     {
         id: 'sg_hu_khong_trieu', loc: 'khai_thien', npc: 'hoang_cong', title: 'Hư Không Tràn Bờ', needs: [26, 0], reward: { hours: 12, goldRefs: 60 },

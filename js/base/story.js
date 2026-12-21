@@ -2321,7 +2321,7 @@ function buildRootStoryScript() {
     script.push("");
 
     // Add origin and fate
-    script.push("📜 【Thân Thế Nhân Vật】📜");
+    script.push("📜 【Mộng Tiền Kiếp】📜");
     script.push(`   ${origin}`);
     script.push("");
     script.push("☯️ 【Thiên Mệnh Chi Đạo】☯️");
@@ -2465,7 +2465,7 @@ function getBreakthroughStory(prevRealm, newRealm, stats) {
                 "🌟 Thân thể thoát xác phàm thai, linh hồn thăng hoa, đạo cơ thông suốt!",
                 `💫 Từ ${REALMS[prevRealm]} tiến vào ${REALMS[newRealm]} - con đường tu tiên chính thức mở ra!`,
                 "🎆 Thiên kiếp giáng xuống như lời chúc phúc, mỗi tia sét thiên lôi đều tôi luyện tiên thể!",
-                "🌈 Từ nay, thọ mạng kéo dài vạn năm, du hành giữa các tinh hà!",
+                "🌈 Thọ mạng kéo dài vạn năm, nhưng đường trên trời không ai trải sẵn hoa.",
                 `⏳ Tuổi thọ tăng thêm ${stats.ageInc.toLocaleString()} năm - gần như trường sinh!`,
                 `⚔️ Tiên lực dâng trào: Công lực +${stats.powInc.toLocaleString()}`,
                 `💖 Tiên thể thành hình: Sinh lực +${stats.hpInc.toLocaleString()}`,
@@ -2492,7 +2492,7 @@ function getBreakthroughStory(prevRealm, newRealm, stats) {
                 `   💖 Thánh thể: +${stats.hpInc.toLocaleString()} (bất tử bất diệt)`,
                 `   🛡️ Thánh vực: +${stats.defInc.toLocaleString()} (vạn pháp bất xâm)`,
                 "━━━━━━━━━━━━━━━━━━━━━━",
-                "🌟 Từ đây, ngươi là thực thể siêu việt, không còn ràng buộc bởi luật trời!",
+                "🌟 Từ đây, luật trời trói ngươi lỏng hơn, nhưng vẫn còn trói.",
                 "💫 Vũ trụ rộng lớn, ngươi có thể đi đến mọi nơi!",
             ]
         },
@@ -2503,7 +2503,7 @@ function getBreakthroughStory(prevRealm, newRealm, stats) {
             story: [
                 "🌌🌌🌌🌌🌌 ĐA VŨ TRỤ CHẤN ĐỘNG 🌌🌌🌌🌌🌌",
                 "💥💥💥 VÔ SỐ VŨ TRỤ SONG SONG ĐỀU CẢM NHẬN ĐƯỢC SỰ RA ĐỜI CỦA MỘT VỊ THIÊN TÔN!",
-                "⚡⚡⚡ THIÊN ĐẠO RÚT LUI, ĐẠO TỔ KINH HOÀNG, CHÂN THẦN QUỲ BÁI!",
+                "⚡⚡⚡ THIÊN ĐẠO GHI TÊN NGƯƠI, ĐẠO TỔ NGẨNG ĐẦU NHÌN, CHÂN THẦN QUỲ BÁI!",
                 `🔥🔥🔥 ${state.name || 'NGƯƠI'} TỪ ${REALMS[prevRealm].toUpperCase()} PHÁ VỠ THIÊN LUẬT, THĂNG LÊN ${REALMS[newRealm].toUpperCase()}!`,
                 "━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━",
                 "🎆 CẢNH TƯỢNG THIÊN TÔN GIÁNG SINH:",
@@ -2525,8 +2525,8 @@ function getBreakthroughStory(prevRealm, newRealm, stats) {
                 `   💖 Thiên thể: +${stats.hpInc.toLocaleString()} (bất diệt vĩnh hằng)`,
                 `   🛡️ Thiên vực: +${stats.defInc.toLocaleString()} (tuyệt đối bất khả xâm phạm)`,
                 "━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━",
-                "🎯 Từ nay, ngươi chính là đỉnh cao của mọi tu luyện!",
-                "🌈 Đa vũ trụ rộng lớn vô hạn, nhưng không có gì có thể cản bước ngươi!",
+                "🎯 Trong vũ trụ này, hiếm ai còn đứng cao hơn ngươi!",
+                "🌈 Nhưng bầu trời nào cũng có mép, và ngoài mép vẫn còn gió.",
             ]
         },
 
@@ -2536,14 +2536,14 @@ function getBreakthroughStory(prevRealm, newRealm, stats) {
             story: [
                 "🌌🌌🌌🌌🌌🌌🌌 HỖN ĐỘN KHAI TÍCH 🌌🌌🌌🌌🌌🌌🌌",
                 "💥💥💥💥💥 TẤT CẢ THỰC TẠI ĐỀU NGƯNG TRỆ - KHÁI NIỆM 'TỒN TẠI' BỊ VIẾT LẠI!",
-                "⚡⚡⚡⚡⚡ KHÔNG CÒN THIÊN ĐẠO, KHÔNG CÒN VŨ TRỤ, CHỈ CÒN NGƯƠI!",
+                "⚡⚡⚡⚡⚡ THIÊN ĐẠO Ở LẠI SAU LƯNG, TRƯỚC MẶT LÀ BIỂN HỖN ĐỘN!",
                 `🔥🔥🔥🔥🔥 ${state.name || 'NGƯƠI'} TỪ ${REALMS[prevRealm].toUpperCase()} VƯỢT QUA MỌI KHÁI NIỆM, TRỞ THÀNH ${REALMS[newRealm].toUpperCase()}!`,
                 "━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━",
-                "🎆 NGƯƠI CHÍNH LÀ:",
-                "   🌟 Nguồn gốc của mọi vũ trụ",
-                "   🌟 Người sáng tạo ra khái niệm 'tồn tại'",
+                "🎆 NGƯƠI GIỜ LÀ:",
+                "   🌟 Một Đạo Giả chưa có tên",
+                "   🌟 Kẻ đứng ngoài vũ trụ của chính mình",
                 "   🌟 Thực thể vượt qua mọi chiều không gian và thời gian",
-                "   🌟 Đấng Chí Tôn tối cao - không có gì có thể so sánh",
+                "   🌟 Một giọt nước biết đi giữa biển Hỗn Độn",
                 "━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━",
                 "✨ QUYỀN NĂNG TUYỆT ĐỐI:",
                 "   💫 Sáng tạo vô số vũ trụ chỉ bằng suy nghĩ",
@@ -2558,20 +2558,20 @@ function getBreakthroughStory(prevRealm, newRealm, stats) {
                 `   💖 Hỗn độn thể: +${stats.hpInc.toLocaleString()} (BẤT DIỆT VĨNH CỬU)`,
                 `   🛡️ Hỗn độn vực: +${stats.defInc.toLocaleString()} (KHÔNG THỂ PHÁ VỠ)`,
                 "━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━",
-                "🎯 Ngươi đã đạt đến đỉnh cao tuyệt đối!",
-                "🌈 Không còn gì cao hơn, mạnh hơn, vĩ đại hơn ngươi!",
-                "⭐ Ngươi chính là... TẤT CẢ!",
+                "🎯 Đỉnh cao cũ của ngươi chỉ là một bờ biển mới.",
+                "🌈 Sáu Đạo Giả đã ngồi ở Hỗn Độn từ trước khi có trời. Họ không quỳ.",
+                "⭐ Muốn đi tiếp, phải qua Hải Tâm.",
             ]
         },
         30: {
             title: "🌠 HỒNG MÔNG CHÚA TỂ - THỐNG TRỊ VẠN ĐẠO 🌠",
             story: [
                 "🌠🌠🌠🌠🌠🌠🌠 HỒNG MÔNG KHAI MÔNG 🌠🌠🌠🌠🌠🌠🌠",
-                "💥💥💥💥💥💥 VŨ TRỤ BẢN NGUYÊN RẤT RỜ - TẤT CẢ QUI TẮC ĐỀU TỪ NGƯƠI MÀ RA!",
+                "💥💥💥💥💥💥 VŨ TRỤ BẢN NGUYÊN RUNG CHUYỂN - TẤT CẢ QUI TẮC ĐỀU TỪ NGƯƠI MÀ RA!",
                 "⚡⚡⚡⚡⚡⚡ CÁC VŨ TRỤ SONG SONG HỘI TỤ - NGƯƠI LÀ TRUNG TÂM CỦA MỌI THỰC TẠI!",
                 `🔥🔥🔥🔥🔥🔥 ${state.name || 'NGƯƠI'} TỪ ${REALMS[prevRealm].toUpperCase()} SIÊU VIỆT LÊN ${REALMS[newRealm].toUpperCase()}!`,
                 "━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━",
-                "🎆 CẢNH GIỚI HỒNG MÔNG - NƠI VẠNG MÔNG KHAI THỈ:",
+                "🎆 CẢNH GIỚI HỒNG MÔNG - NƠI VẠN VẬT KHAI THỦY:",
                 "   ✨ Hỗn độn chỉ là khởi đầu, Hồng Mông mới là chân lý",
                 "   ✨ Ngươi nắm giữ luật pháp của VÔ SỐ đa vũ trụ",
                 "   ✨ Mỗi hơi thở tạo ra một chiều không gian mới",

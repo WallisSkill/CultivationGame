@@ -477,7 +477,8 @@ const STORY_LORE_STEPS = {
         'gather:dao_gia_am': [
             ['vong_ky', 'Đạo Giả không tu bằng linh khí. Ở đây không có linh khí, chỉ có ý. Ngươi nghĩ mình là gì thì ngươi thành cái đó.'],
             ['me', 'Nếu ta nghĩ sai?'],
-            ['vong_ky', 'Thì ngươi thành Ma Thần. Lũ trong mộ kia đều từng nghĩ sai một lần.']
+            ['vong_ky', 'Thì ngươi thành Ma Thần. Lũ trong mộ kia đều từng nghĩ sai một lần.'],
+            ['vong_ky', 'Nghe không? Ma Thần Mộ đang rung. Vô Danh qua đó rồi, ngươi theo đi.']
         ],
         'boss:ma_than': [
             ['narr', 'Ma Thần ngã xuống, thân tan thành sương xám. Trong sương còn một chiếc rìu gãy, lưỡi mòn vì chém quá nhiều lần vào thứ không thể chém.'],

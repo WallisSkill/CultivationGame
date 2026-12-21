@@ -94,11 +94,37 @@ function beatStep(b) {
     return base;
 }
 
+/* Lời kể thêm (storylore*.js) đã gắn vào các bước cũ trước khi nhịp thay bước: gắn lại vào bước mới */
+function beatReapplyLore(q) {
+    const add = (step, lines) => { if (step && lines?.length) step.say = [...(step.say || []), ...lines]; };
+    const lastSay = () => [...q.steps].reverse().find(st => st.say);
+    const bySelector = table => {
+        const entry = typeof table !== 'undefined' ? table[q.id] : null;
+        if (!entry) return;
+        Object.entries(entry).forEach(([selector, lines]) => {
+            /* 'go:X' ưu tiên bước đi tới X (lúc về), rồi mới tới bước nói chuyện tại X */
+            const [kind, target] = selector.split(':');
+            const goStep = kind === 'go' ? q.steps.find(st => st.go === target) : null;
+            try { add(goStep || storyLoreStep(q, selector), lines); } catch (err) { add(lastSay(), lines); }
+        });
+    };
+    const lore = typeof STORY_LORE !== 'undefined' ? STORY_LORE[q.id] : null;
+    if (lore) {
+        const { step: at, lines } = Array.isArray(lore) ? { lines: lore } : lore;
+        add(at != null && q.steps[at] ? q.steps[at] : lastSay(), lines);
+    }
+    if (typeof STORY_LORE_STEPS !== 'undefined') bySelector(STORY_LORE_STEPS);
+    if (typeof SIDE_LORE_A !== 'undefined') bySelector(SIDE_LORE_A);
+    if (typeof SIDE_LORE_B !== 'undefined') bySelector(SIDE_LORE_B);
+    if (typeof STORY_LORE_MORE !== 'undefined' && STORY_LORE_MORE[q.id]) add(lastSay(), STORY_LORE_MORE[q.id]);
+}
+
 function compileBeatQuest(q) {
     if (!q.beats || q.beatsCompiled) return;
     q.beatsCompiled = true;
     q.steps = q.beats.map(beatStep);
     delete q.branches;
+    if (!q.loreFree) beatReapplyLore(q);
     const plain = q.outro;
     Object.defineProperty(q, 'outro', {
         configurable: true,
