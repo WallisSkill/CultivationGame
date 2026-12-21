@@ -176,7 +176,8 @@ function calculateMajorGain({ prevRealm = 0, newRealm = prevRealm + 1, rootRank 
 
 function getMajorBreakthroughChance() {
     const rootRank = state.root?.rank || 0;
-    const chance = 0.85 - (state.realmIndex || 0) * 0.01 + rootRank * 0.01 + totalLuck() + (state.breakBonus || 0);
+    const chance = 0.85 - (state.realmIndex || 0) * 0.01 + rootRank * 0.01 + totalLuck() + (state.breakBonus || 0)
+        + (typeof physiqueBreakMod === 'function' ? physiqueBreakMod(state.realmIndex || 0) : 0);
     return Math.min(0.98, Math.max(0.5, chance));
 }
 
@@ -204,6 +205,7 @@ function attemptMajorBreakthrough(isForce = false) {
     const gain = calculateMajorGain({ prevRealm, newRealm: state.realmIndex, rootRank: state.root?.rank || 0 });
     applyBaseGain(gain);
     state.maxAge += gain.ageInc;
+    if (typeof physiqueOnMajorBreakthrough === 'function') physiqueOnMajorBreakthrough(prevRealm, state.realmIndex);
 
     const story = (typeof getBreakthroughStory === 'function') ? getBreakthroughStory(prevRealm, state.realmIndex, gain) : null;
     if (story) {

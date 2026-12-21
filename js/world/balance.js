@@ -105,7 +105,8 @@ function rootSpeedMult(root) {
 }
 
 function cultivationRate(realm, root, qi = 1) {
-    return baseXpRate(realm) * rootSpeedMult(root) * qi;
+    const phys = typeof physiqueXpFactor === 'function' ? physiqueXpFactor(realm) : 1;
+    return baseXpRate(realm) * rootSpeedMult(root) * phys * qi;
 }
 
 /* --------- chỉ số chuẩn --------- */
@@ -152,13 +153,17 @@ function rootStatFactor(rootRank = 0) {
     return 1 + rootRank * 0.06;
 }
 
-function baseStatsFor(realm, stage = 0, rootRank = 0) {
+/* phys mặc định là thể chất của người chơi; undefined (không có physique.js) thì hệ số 1 */
+function baseStatsFor(realm, stage = 0, rootRank = 0, phys) {
     const ref = refStats(realm, stage);
     const k = realmShare(realmProgress(realm, stage)) * rootStatFactor(rootRank);
+    const f = typeof physiqueStatFactor === 'function'
+        ? physiqueStatFactor(phys === undefined ? currentPhysique() : phys, realm, stage)
+        : { power: 1, defense: 1, hp: 1 };
     return {
-        power: Math.floor(ref.atk * k),
-        defense: Math.floor(ref.def * k),
-        hp: Math.floor(ref.hp * k)
+        power: Math.floor(ref.atk * k * f.power),
+        defense: Math.floor(ref.def * k * f.defense),
+        hp: Math.floor(ref.hp * k * f.hp)
     };
 }
 

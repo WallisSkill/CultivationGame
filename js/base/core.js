@@ -313,13 +313,14 @@ window.addEventListener("load", () => {
         startRootElement = randomElements();
         state.root.elements = startRootElement;
         state.root.rank = startRootRank;
+        state.physique = rollPhysique();
         state.gold = goldRef(0) * 30;
         if (state.name && ADMIN_NAMES.includes(state.name)) {
             state.name = ADMIN_DISPLAY_NAME;
             state.isAdmin = true;
             state.gold = 9999999999999;
         }
-        const script = buildRootStoryScript();
+        const script = buildRootStoryScript().concat(physiqueStoryLines());
 
         initStarter();
         renderAllImmediate();
@@ -465,6 +466,7 @@ function showRebirthButton(deathReason = 'không rõ nguyên nhân', killInfo = 
                 <div><b style="color: #e6c97a;">Đạo danh:</b> ${state.name || 'Vô Danh Tu Sĩ'}</div>
                 <div><b style="color: #e6c97a;">Cảnh giới đạt được:</b> ${colorizeWithMap(realmName)} ${colorizeWithMap(stageName)}</div>
                 <div><b style="color: #e6c97a;">Linh căn:</b> ${elements} (${colorizeWithMap(rootRankName)})</div>
+                <div><b style="color: #e6c97a;">Thể chất:</b> ${physiqueHtml()}</div>
                 <div><b style="color: #e6c97a;">Tuổi thọ:</b> ${Math.floor(state.age)} / ${maxAgeText()}</div>
                 <div><b style="color: #e6c97a;">Linh thạch tích lũy:</b> ${state.gold}</div>
                 <div><b style="color: #e6c97a;">Sức mạnh tối đa:</b> ${state.totalPower || state.power}</div>
@@ -1031,6 +1033,10 @@ function renderTopStats() {
 
         <div class="stat"><b>Linh căn</b>
             <div id="rootTxt">${state.root.elements.map(colorizeElement).join(' ')} (${rootRankDisplay})${state.flaw ? ` · Căn cơ ${100 - state.flaw}%` : ''}</div>${rootCanAdvance() ? `<button class="mini-btn" onclick="advanceRoot()" title="Ngũ hành quy về hệ gốc ${rootBase()}, lên ${ROOT_RANKS[state.root.rank + 1]}">🌟 Tiến giai ${rootBase()} ${ROOT_RANKS[state.root.rank + 1]}</button>` : ''}
+        </div>
+
+        <div class="stat"><b>Thể chất</b>
+            <div id="physiqueTxt">${physiqueHtml()}</div>
         </div>
 
         <div class="stat"><b>Tuổi thọ</b>
@@ -1978,6 +1984,7 @@ function announceRootStory(force = false) {
     if (!force && state.__rootStoryShown) return;
     state.__rootStoryShown = true;
     recalculateStats();
+    announcePhysique();
 }
 
 function playIntroNarration(script = buildRootStoryScript()) {
@@ -2067,6 +2074,7 @@ function loadProgress(isBoot = false) {
     else if (typeof buildPublicProfile === 'function') buildPublicProfile();
 
     initWorldState();
+    ensurePhysique();
     if (isBoot) applyOfflineProgress();
     log('Tải tiến trình thành công.');
     renderAll();
