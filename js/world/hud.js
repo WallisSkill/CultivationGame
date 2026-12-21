@@ -2,6 +2,7 @@
     HUD LUÔN HIỆN: trạng thái góc trái, theo dõi nhiệm vụ bên phải, ô chat và dòng nhật ký mờ dần, phím tắt
 =========================== */
 const HUD_TICK_MS = 500;
+const HUD_BAR_MS = 120;
 const HUD_FEED_MAX = 5;
 const HUD_QUEST_MAX = 4;
 const HUD_FIELD_RETRY_MS = 2000;
@@ -40,16 +41,101 @@ function hudNumber(n) {
     return typeof formatNumber === 'function' ? formatNumber(n || 0) : Math.floor(n || 0).toLocaleString();
 }
 
-/* ---------- trạng thái góc trái ---------- */
+/* ---------- trạng thái góc trái: khung gỗ chạm, chân dung, cấp, ba thanh Tu vi / Sinh lực (kèm hộ thuẫn) / Linh lực ---------- */
+function hudPortrait() {
+    if (typeof playerAvatarSvg !== 'function') return '<b>像</b>';
+    const key = typeof playerLook === 'function' ? JSON.stringify(playerLook()) : '';
+    if (HUD.portraitKey !== key) {
+        HUD.portraitKey = key;
+        try { HUD.portrait = playerAvatarSvg(true); } catch (e) { HUD.portrait = '<b>像</b>'; }
+    }
+    return HUD.portrait;
+}
+
+function hudLevel() {
+    const per = typeof STAGES !== 'undefined' ? STAGES.length : 10;
+    return (state.realmIndex || 0) * per + (state.realmStage || 0) + 1;
+}
+
 function hudStatusHTML() {
     const realm = typeof REALMS !== 'undefined' ? REALMS[state.realmIndex] : '';
     const stage = typeof STAGES !== 'undefined' ? STAGES[state.realmStage] : '';
+    return `<div class="hs-portrait">${hudPortrait()}</div>
+        <div class="hs-main">
+            <div class="hs-top"><span class="hs-name">${hudEscape(state.name || 'Vô Danh Tu Sĩ')}</span><span class="hs-lv">Cấp ${hudLevel()}</span></div>
+            <div class="hs-realm">${hudEscape(realm)} <span>${hudEscape(stage)}</span><i class="hs-gold"><b>靈</b> ${hudNumber(state.gold)}</i></div>
+            <div class="hs-bar hs-xp"><i class="hs-fill"></i><em></em></div>
+            <div class="hs-bar hs-hp"><i class="hs-trail"></i><i class="hs-fill"></i><s class="hs-shield"></s><em></em></div>
+            <div class="hs-bar hs-qi"><i class="hs-fill"></i><em></em></div>
+        </div>`;
+}
+
+/* Số sinh lực / linh lực lấy từ nhân vật trên cánh đồng (hoặc sàn đấu); không có thì dùng trạng thái đã lưu */
+function hudVitals() {
+    const live = (typeof ActionArena !== 'undefined' && ActionArena.running && ActionArena.player)
+        || (typeof ActionField !== 'undefined' && typeof actionFieldActive === 'function' && actionFieldActive() && ActionField.player) || null;
+    if (live) return { hp: live.hp, maxHp: live.maxHp, qi: live.qi, qiMax: live.qiMax, shield: Math.max(0, live.shield || 0) };
+    const maxHp = state.totalMaxHp || state.maxHp || state.hp || 1;
+    return { hp: state.hp ?? maxHp, maxHp, qi: null, qiMax: null, shield: 0 };
+}
+
+function hudBarSet(bar, frac, text, title) {
+    if (!bar) return;
+    const fill = bar.querySelector('.hs-fill');
+    const pct = `${(Math.max(0, Math.min(1, frac)) * 100).toFixed(1)}%`;
+    if (fill && fill.style.width !== pct) fill.style.width = pct;
+    const em = bar.querySelector('em');
+    if (em && em.textContent !== text) em.textContent = text;
+    if (title && bar.title !== title) bar.title = title;
+}
+
+/* Cập nhật nhanh độ dài thanh (không dựng lại HTML); giáp vẽ nối sau phần máu, tràn thì lùi từ mép phải vào */
+function hudBars() {
+    const root = document.getElementById('hudStatus');
+    if (!root || typeof state === 'undefined' || !state) return;
     const need = typeof getNeed === 'function' ? getNeed() : 0;
-    const pct = need > 0 ? Math.max(0, Math.min(100, Math.round((state.xp || 0) / need * 100))) : 0;
-    return `<div class="hs-name">${hudEscape(state.name || 'Vô Danh Tu Sĩ')}</div>
-        <div class="hs-realm">${hudEscape(realm)} <span>${hudEscape(stage)}</span></div>
-        <div class="hs-bar brush-bar" title="Tu vi ${hudNumber(state.xp)} / ${hudNumber(need)}"><i style="width:${pct}%"></i><em>Tu vi ${pct}%</em></div>
-        <div class="hs-gold"><b>靈</b> ${hudNumber(state.gold)} linh thạch</div>`;
+    const xpFrac = need > 0 ? (state.xp || 0) / need : 0;
+    hudBarSet(root.querySelector('.hs-xp'), xpFrac, `Tu vi ${Math.floor(Math.max(0, Math.min(1, xpFrac)) * 100)}%`, `Tu vi ${hudNumber(state.xp)} / ${hudNumber(need)}`);
+    const v = hudVitals();
+    const m = Math.max(1, v.maxHp);
+    const hpFrac = Math.max(0, Math.min(1, v.hp / m));
+    const hpBar = root.querySelector('.hs-hp');
+    hudBarSet(hpBar, hpFrac, `${hudNumber(Math.ceil(v.hp))} / ${hudNumber(m)}${v.shield > 0 ? `  🛡 ${hudNumber(Math.ceil(v.shield))}` : ''}`, 'Sinh lực');
+    if (hpBar) {
+        const trail = hpBar.querySelector('.hs-trail');
+        if (trail) {
+            HUD.trail = HUD.trail == null || hpFrac > HUD.trail ? hpFrac : HUD.trail + (hpFrac - HUD.trail) * 0.12;
+            trail.style.width = `${(HUD.trail * 100).toFixed(1)}%`;
+        }
+        const sh = hpBar.querySelector('.hs-shield');
+        if (sh) {
+            const sw = Math.min(1, v.shield / m);
+            const sx = Math.max(0, Math.min(1 - sw, hpFrac));
+            sh.style.display = sw > 0 ? 'block' : 'none';
+            sh.style.left = `${(sx * 100).toFixed(1)}%`;
+            sh.style.width = `${(sw * 100).toFixed(1)}%`;
+        }
+    }
+    const qiFrac = v.qiMax ? v.qi / v.qiMax : 1;
+    hudBarSet(root.querySelector('.hs-qi'), qiFrac, v.qiMax ? `${hudNumber(Math.floor(v.qi))} / ${hudNumber(v.qiMax)}` : 'Linh lực', 'Linh lực');
+}
+
+/* Nút menu: nếu có ảnh biểu tượng vẽ tay trong assets/ui thì dùng, không thì giữ chữ Hán làm dự phòng */
+function hudMenuIcons() {
+    document.querySelectorAll('#sideTabs button[data-win]').forEach(btn => {
+        if (!btn.querySelector('.hm-label')) {
+            const label = document.createElement('b');
+            label.className = 'hm-label';
+            label.textContent = (btn.title || '').replace(/\s*\(.*\)\s*$/, '');
+            btn.appendChild(label);
+        }
+        const img = new Image();
+        img.onload = () => {
+            btn.style.setProperty('--hud-icon', `url("${img.src}")`);
+            btn.classList.add('has-icon');
+        };
+        img.src = `assets/ui/icon_${btn.dataset.win}.webp`;
+    });
 }
 
 /* ---------- theo dõi nhiệm vụ ---------- */
@@ -141,6 +227,7 @@ function hudRender() {
     if (typeof state === 'undefined' || !state) return;
     hudSetHtml(document.getElementById('hudStatus'), hudStatusHTML());
     hudSetHtml(document.getElementById('hudQuest'), hudQuestHTML());
+    hudBars();
 }
 
 function hudTick() {
@@ -186,8 +273,10 @@ function hudKeydown(event) {
     document.getElementById('hudInteract')?.addEventListener('click', () => { if (typeof sceneInteract === 'function') sceneInteract(); });
     window.addEventListener('keydown', hudKeydown, true);
     hudWatchLog();
+    hudMenuIcons();
     hudTick();
     setInterval(hudTick, HUD_TICK_MS);
+    setInterval(() => { if (!document.hidden) hudBars(); }, HUD_BAR_MS);
 })();
 
 if (typeof window !== 'undefined') Object.assign(window, { hudRender, hudKeydown });

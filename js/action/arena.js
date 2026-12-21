@@ -64,11 +64,53 @@ const ACTION_TELE_LINE = ['bolt', 'beam', 'chain', 'dash'];
 const ACTION_TELE_CIRCLE = ['blast', 'rain', 'vortex', 'trap', 'summon'];
 const ACTION_TELE_RING = ['nova', 'orbit'];
 const ACTION_PALETTE = {
-    ink: '#0d0f12', frame: '#2a221b', frameEdge: '#6b5a44', frameInner: '#16130f', text: '#d8ccb4', dim: '#8a7f6c',
-    hp: '#8e3b34', hpBack: '#2b1714', qi: '#3d5f82', qiBack: '#141e2a', stamina: '#4f7350', staminaBack: '#18241a',
+    ink: '#0d0f12', frame: '#3a2414', frameEdge: '#d9b25a', frameInner: '#24160b', text: '#f3e6c8', dim: '#b9a682',
+    hp: '#c0392b', hpBack: '#2b1510', qi: '#2f7fc1', qiBack: '#10202e', stamina: '#5f9e4a', staminaBack: '#16240f',
     shield: '#b8b08f', foe: '#9a4a40', ally: '#5b7a96', player: '#9fb59a', boss: '#a2433a', telegraph: 'rgba(150,40,32,',
-    cooldown: 'rgba(8,8,10,.72)', gold: '#b59a63'
+    cooldown: 'rgba(8,8,10,.72)', gold: '#e0bb62'
 };
+/* Khung gỗ chạm tối viền vàng dùng chung cho HUD vẽ trên canvas */
+function actionRoundRect(g, x, y, w, h, r) {
+    const rr = Math.max(0, Math.min(r, w / 2, h / 2));
+    g.beginPath();
+    g.moveTo(x + rr, y);
+    g.arcTo(x + w, y, x + w, y + h, rr);
+    g.arcTo(x + w, y + h, x, y + h, rr);
+    g.arcTo(x, y + h, x, y, rr);
+    g.arcTo(x, y, x + w, y, rr);
+    g.closePath();
+}
+function actionWoodFrame(g, x, y, w, h, r = 10) {
+    g.save();
+    const grad = g.createLinearGradient(0, y, 0, y + h);
+    grad.addColorStop(0, 'rgba(92,59,32,.94)');
+    grad.addColorStop(0.45, 'rgba(58,36,20,.94)');
+    grad.addColorStop(1, 'rgba(36,22,11,.94)');
+    g.shadowColor = 'rgba(0,0,0,.5)';
+    g.shadowBlur = 10;
+    g.shadowOffsetY = 3;
+    actionRoundRect(g, x, y, w, h, r);
+    g.fillStyle = grad;
+    g.fill();
+    g.shadowColor = 'transparent';
+    g.clip();
+    g.strokeStyle = 'rgba(255,220,160,.05)';
+    g.lineWidth = 2;
+    for (let i = 0; i < h; i += 6) { g.beginPath(); g.moveTo(x, y + i); g.bezierCurveTo(x + w * 0.3, y + i + 3, x + w * 0.7, y + i - 3, x + w, y + i + 1); g.stroke(); }
+    g.restore();
+    g.save();
+    actionRoundRect(g, x + 1, y + 1, w - 2, h - 2, r);
+    g.strokeStyle = '#d9b25a';
+    g.lineWidth = 2;
+    g.stroke();
+    actionRoundRect(g, x + 5.5, y + 5.5, w - 11, h - 11, Math.max(2, r - 4));
+    g.strokeStyle = 'rgba(217,178,90,.28)';
+    g.lineWidth = 1;
+    g.stroke();
+    g.fillStyle = '#f3d27a';
+    [[x + 7, y + 7], [x + w - 7, y + 7], [x + 7, y + h - 7], [x + w - 7, y + h - 7]].forEach(([cx, cy]) => { g.beginPath(); g.arc(cx, cy, 2.2, 0, Math.PI * 2); g.fill(); });
+    g.restore();
+}
 const ACTION_FALLBACK_SKILL = { id: '_qi_slash', name: 'Kiếm Khí Trảm', icon: '🗡️', cooldown: 4, qi: 20, power: 1.1 };
 const ACTION_MOVE_KEYS = {
     KeyW: [0, -1], ArrowUp: [0, -1], KeyS: [0, 1], ArrowDown: [0, 1], KeyA: [-1, 0], ArrowLeft: [-1, 0], KeyD: [1, 0], ArrowRight: [1, 0]
@@ -1836,17 +1878,24 @@ const ActionArena = {
     drawBar(g, x, y, w, h, value, max, color, back, label, shown = value, trail = null, shield = 0) {
         const P = ACTION_PALETTE;
         const frac = v => Math.max(0, Math.min(1, v / Math.max(1, max)));
+        g.save();
+        actionRoundRect(g, x, y, w, h, h / 2);
         g.fillStyle = back;
-        g.fillRect(x, y, w, h);
+        g.fill();
+        g.clip();
         if (trail != null && trail > shown) {
             g.fillStyle = 'rgba(240,232,214,.75)';
             g.fillRect(x, y, w * frac(trail), h);
         }
         g.fillStyle = color;
         g.fillRect(x, y, w * frac(shown), h);
+        g.fillStyle = 'rgba(255,255,255,.18)';
+        g.fillRect(x, y, w * frac(shown), h * 0.4);
         if (shield > 0) this.drawShieldOverlay(g, x, y, w, h, shown, shield, max);
-        g.strokeStyle = 'rgba(0,0,0,.6)';
-        g.strokeRect(x + 0.5, y + 0.5, w - 1, h - 1);
+        g.restore();
+        actionRoundRect(g, x + 0.5, y + 0.5, w - 1, h - 1, h / 2);
+        g.strokeStyle = 'rgba(217,178,90,.85)';
+        g.stroke();
         g.font = '11px serif';
         g.textAlign = 'left';
         g.fillStyle = P.text;
@@ -1902,58 +1951,53 @@ const ActionArena = {
 
     drawPanel(g, now, p) {
         const P = ACTION_PALETTE;
-        const w = 560, h = 156, x = (this.viewW - w) / 2, y = this.viewH - h - 8;
+        /* Trên cánh đồng, sinh lực và linh lực đã nằm ở khung chân dung góc trái nên khung dưới chỉ còn thể lực */
+        const lean = !!this.hudBarsElsewhere;
+        const dy = lean ? 34 : 0;
+        const w = 560, h = 156 - dy, x = (this.viewW - w) / 2, y = this.viewH - h - 8;
         this.panelRect = { x, y, w, h };
-        g.fillStyle = P.frame;
-        g.fillRect(x, y, w, h);
-        g.strokeStyle = P.frameEdge;
-        g.lineWidth = 2;
-        g.strokeRect(x + 1, y + 1, w - 2, h - 2);
-        g.strokeStyle = 'rgba(0,0,0,.5)';
-        g.lineWidth = 1;
-        g.strokeRect(x + 6.5, y + 6.5, w - 13, h - 13);
-        g.fillStyle = P.frameInner;
-        g.fillRect(x + 8, y + 8, w - 16, h - 16);
-        [[x + 4, y + 4], [x + w - 4, y + 4], [x + 4, y + h - 4], [x + w - 4, y + h - 4]].forEach(([cx, cy]) => {
-            g.fillStyle = P.frameEdge;
-            g.beginPath();
-            g.arc(cx, cy, 3, 0, Math.PI * 2);
-            g.fill();
-        });
+        actionWoodFrame(g, x, y, w, h, 12);
         const bx = x + 20, bw = w - 120;
         const ease = this.easeBars(p);
-        const shield = Math.max(0, p.shield || 0);
-        this.drawBar(g, bx, y + 16, bw, 14, p.hp, p.maxHp, P.hp, P.hpBack, shield > 0 ? `Sinh lực  🛡 ${actionFmt(Math.ceil(shield))}` : 'Sinh lực', ease.hp, ease.trail, shield);
-        this.drawBar(g, bx, y + 34, bw, 12, p.qi, p.qiMax, P.qi, P.qiBack, 'Linh lực', ease.qi);
-        this.drawBar(g, bx, y + 50, bw, 12, p.stamina, p.staminaMax, P.stamina, P.staminaBack, 'Thể lực', ease.st);
+        if (!lean) {
+            const shield = Math.max(0, p.shield || 0);
+            this.drawBar(g, bx, y + 16, bw, 14, p.hp, p.maxHp, P.hp, P.hpBack, shield > 0 ? `Sinh lực  🛡 ${actionFmt(Math.ceil(shield))}` : 'Sinh lực', ease.hp, ease.trail, shield);
+            this.drawBar(g, bx, y + 34, bw, 12, p.qi, p.qiMax, P.qi, P.qiBack, 'Linh lực', ease.qi);
+        }
+        this.drawBar(g, bx, y + 50 - dy, bw, 12, p.stamina, p.staminaMax, P.stamina, P.staminaBack, 'Thể lực', ease.st);
 
         const pip = (cx, cy, label, cdKey, total) => {
-            g.fillStyle = '#1d1915';
+            g.fillStyle = '#4a2e17';
             g.beginPath();
             g.arc(cx, cy, 15, 0, Math.PI * 2);
             g.fill();
             g.strokeStyle = P.frameEdge;
+            g.lineWidth = 2;
             g.stroke();
+            g.lineWidth = 1;
             this.drawCooldown(g, cx, cy, 15, ((p.cooldowns[cdKey] || 0) - now) / total);
             g.font = '10px serif';
             g.textAlign = 'center';
             g.fillStyle = P.text;
             g.fillText(label, cx, cy + 0.5);
         };
-        pip(x + w - 74, y + 39, 'Né', 'dodge', ACTION_DODGE_CD);
-        pip(x + w - 36, y + 39, 'Đỡ', 'parry', ACTION_PARRY_CD);
+        const pipY = lean ? y + 26 : y + 39;
+        pip(x + w - 74, pipY, 'Né', 'dodge', ACTION_DODGE_CD);
+        pip(x + w - 36, pipY, 'Đỡ', 'parry', ACTION_PARRY_CD);
 
         const hud = this.hudData();
         this.hudSlots = [];
         const size = 46, gap = 8;
         let sx = x + 20;
-        const sy = y + 76;
+        const sy = y + 76 - dy;
         hud.active.forEach((s, i) => {
             const qi = s.qi ?? (typeof ActionSkills !== 'undefined' && typeof ActionSkills.qiCost === 'function' ? ActionSkills.qiCost(i) : 0) ?? 0;
-            g.fillStyle = s.locked ? '#141210' : '#1f1b16';
+            g.fillStyle = s.locked ? '#1c130b' : '#2e1d0f';
             g.fillRect(sx, sy, size, size);
-            g.strokeStyle = s.locked ? '#3a3229' : P.frameEdge;
+            g.strokeStyle = s.locked ? '#5a4326' : P.frameEdge;
+            g.lineWidth = s.locked ? 1 : 1.5;
             g.strokeRect(sx + 0.5, sy + 0.5, size - 1, size - 1);
+            g.lineWidth = 1;
             g.textAlign = 'center';
             if (!s.locked) {
                 const ic = s.def && typeof ActionIcons !== 'undefined' ? ActionIcons.forSkill(s.def, 64) : null;

@@ -464,6 +464,7 @@ function fieldPseudo(map, key, props) {
 =========================================================== */
 const ActionField = Object.assign(Object.create(ActionArena), {
     instance: false,
+    hudBarsElsewhere: true,
     running: false,
     stub: null,
     onEnd: null,
@@ -1669,10 +1670,23 @@ const ActionField = Object.assign(Object.create(ActionArena), {
         if (item.chest && this.guardsLeft(item) > 0) this.label(g, `Bị canh giữ · ${this.guardsLeft(item)}`, item.x, item.y + 18, '#e0a070', 11);
     },
 
+    /* Nhãn tên: thẻ tối bo tròn; ký hiệu một chữ (như dấu !) giữ kiểu viền chữ */
     label(g, text, x, y, color = '#e8dcc4', size = 12, bold = false) {
         g.font = `${bold ? 'bold ' : ''}${size}px ${FIELD_FONT}`;
         g.textAlign = 'center';
         g.textBaseline = 'alphabetic';
+        if (String(text).length > 1) {
+            const w = g.measureText(text).width + 14, h = size + 7, top = y - size * 0.86 - 3.5;
+            actionRoundRect(g, x - w / 2, top, w, h, h / 2);
+            g.fillStyle = 'rgba(22,16,11,.74)';
+            g.fill();
+            g.strokeStyle = 'rgba(217,178,90,.32)';
+            g.lineWidth = 1;
+            g.stroke();
+            g.fillStyle = color;
+            g.fillText(text, x, y);
+            return;
+        }
         g.lineWidth = 3;
         g.strokeStyle = 'rgba(12,11,10,.85)';
         g.strokeText(text, x, y);
@@ -1940,6 +1954,7 @@ const ActionField = Object.assign(Object.create(ActionArena), {
         this.minimapRect = { x, y, w, h };
         g.save();
         g.setTransform(this.dpr, 0, 0, this.dpr, 0, 0);
+        actionWoodFrame(g, x - 8, y - 8, w + 16, h + 26, 10);
         if (!this.minimapBg || this.minimapBg.width !== Math.round(w * this.dpr)) this.minimapBg = this.buildMinimap(w, h);
         g.drawImage(this.minimapBg, x, y, w, h);
         const sx = w / this.W, sy = h / this.H;
@@ -1971,11 +1986,28 @@ const ActionField = Object.assign(Object.create(ActionArena), {
         g.fill();
         g.restore();
         g.strokeStyle = ACTION_PALETTE.gold;
-        g.lineWidth = 1;
+        g.lineWidth = 1.5;
         g.strokeRect(x + 0.5, y + 0.5, w - 1, h - 1);
-        g.strokeStyle = 'rgba(201,163,90,.35)';
-        g.strokeRect(x - 2.5, y - 2.5, w + 5, h + 5);
+        this.drawZonePlate(g, x + w / 2, y + h + 9);
         g.restore();
+    },
+
+    /* Bảng tên khu vực dưới bản đồ nhỏ */
+    drawZonePlate(g, cx, cy) {
+        const name = (typeof LOCATIONS !== 'undefined' && LOCATIONS[this.locId]?.name) || '';
+        if (!name) return;
+        g.font = `bold 12px ${FIELD_FONT}`;
+        const w = g.measureText(name).width + 26, h = 20;
+        actionRoundRect(g, cx - w / 2, cy - h / 2, w, h, h / 2);
+        g.fillStyle = '#24160b';
+        g.fill();
+        g.strokeStyle = '#d9b25a';
+        g.lineWidth = 1.5;
+        g.stroke();
+        g.textAlign = 'center';
+        g.textBaseline = 'middle';
+        g.fillStyle = '#f6d98c';
+        g.fillText(name, cx, cy + 0.5);
     },
 
     buildMinimap(w, h) {
