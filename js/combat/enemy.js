@@ -18,6 +18,8 @@ function randomHumanPath() {
 }
 
 function buildEnemy({ name, realmIndex, realmStage = 0, tier = 'Thường', scale = 1, elements, rootRank, kind = 'human', look = null, boardSize = 3, path = null }) {
+    const arc = typeof physArcFoe === 'function' ? physArcFoe(name) : null;
+    if (arc) { kind = arc.kind || kind; path = path || arc.path; if (!elements?.length) elements = arc.elements; }
     const stats = enemyStatsFor(realmIndex, realmStage, tier, scale);
     const foePath = path || KIND_PATHS[kind] || randomHumanPath();
     return {
@@ -32,7 +34,8 @@ function buildEnemy({ name, realmIndex, realmStage = 0, tier = 'Thường', scal
         elements: elements && elements.length ? elements : randomHybridElements(realmIndex, false),
         rootRank: rootRank != null ? rootRank : rollEnemyRootRank(realmIndex),
         ...stats,
-        ...foeDefenseSplit(stats.def, kind, foePath)
+        ...foeDefenseSplit(stats.def, kind, foePath),
+        ...(arc?.skills ? { pvpSkills: arc.skills.slice() } : {})
     };
 }
 
