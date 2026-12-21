@@ -2306,33 +2306,33 @@ const ActionBestiary = (() => {
        của cùng một bản gốc nên không lệch dáng. Chưa tải xong, lỗi tải, hay chạy trong Node
        thì vẫn vẽ tay như cũ. Tắt hẳn: window.ACTION_BEAST_ATLAS = false. ---------- */
     const ATLAS_DIR = 'assets/monsters/';
-    const ATLAS_VER = '2';
+    const ATLAS_VER = '4';
     /* ATLAS-META:BEGIN */
     const ATLAS = {
-        ape: {"cw":215,"ch":220,"ax":106.3,"ay":212,"k":2.0,"hh":86.4,"cols":8,"start":{"idle":0,"walk":6,"attack":16,"hit":22,"death":25},"n":{"idle":6,"walk":10,"attack":6,"hit":3,"death":6}},
-        bird: {"cw":260,"ch":220,"ax":118.6,"ay":212,"k":2.0,"hh":86.4,"cols":8,"start":{"idle":0,"walk":6,"attack":16,"hit":22,"death":25},"n":{"idle":6,"walk":10,"attack":6,"hit":3,"death":6}},
-        bull: {"cw":224,"ch":196,"ax":114.8,"ay":188,"k":2.0,"hh":76.8,"cols":8,"start":{"idle":0,"walk":6,"attack":16,"hit":22,"death":25},"n":{"idle":6,"walk":10,"attack":6,"hit":3,"death":6}},
-        chaos: {"cw":232,"ch":213,"ax":108.6,"ay":205,"k":2.0,"hh":84.0,"cols":8,"start":{"idle":0,"walk":6,"attack":16,"hit":22,"death":25},"n":{"idle":6,"walk":10,"attack":6,"hit":3,"death":6}},
-        demon: {"cw":289,"ch":237,"ax":130.2,"ay":229,"k":2.0,"hh":93.6,"cols":8,"start":{"idle":0,"walk":6,"attack":16,"hit":22,"death":25},"n":{"idle":6,"walk":10,"attack":6,"hit":3,"death":6}},
-        dijiang: {"cw":255,"ch":234,"ax":120.8,"ay":225.2,"k":2.0,"hh":94.1,"cols":8,"start":{"idle":0,"walk":6,"attack":16,"hit":22,"death":25},"n":{"idle":6,"walk":10,"attack":6,"hit":3,"death":6}},
-        dragon: {"cw":343,"ch":289,"ax":165.6,"ay":281,"k":2.0,"hh":115.2,"cols":8,"start":{"idle":0,"walk":6,"attack":16,"hit":22,"death":25},"n":{"idle":6,"walk":10,"attack":6,"hit":3,"death":6}},
-        fox: {"cw":168,"ch":155,"ax":77.7,"ay":147,"k":2.0,"hh":60.0,"cols":8,"start":{"idle":0,"walk":6,"attack":16,"hit":22,"death":25},"n":{"idle":6,"walk":10,"attack":6,"hit":3,"death":6}},
-        foxlady: {"cw":339,"ch":316,"ax":154.7,"ay":307.5,"k":2.0,"hh":128.1,"cols":8,"start":{"idle":0,"walk":6,"attack":16,"hit":22,"death":25},"n":{"idle":6,"walk":10,"attack":6,"hit":3,"death":6}},
-        generic: {"cw":185,"ch":184,"ax":93.0,"ay":176,"k":2.0,"hh":72.0,"cols":8,"start":{"idle":0,"walk":6,"attack":16,"hit":22,"death":25},"n":{"idle":6,"walk":10,"attack":6,"hit":3,"death":6}},
-        ghost: {"cw":326,"ch":280,"ax":147.6,"ay":271.2,"k":2.0,"hh":112.9,"cols":8,"start":{"idle":0,"walk":6,"attack":16,"hit":22,"death":25},"n":{"idle":6,"walk":10,"attack":6,"hit":3,"death":6}},
-        golem: {"cw":362,"ch":278,"ax":172.3,"ay":270,"k":2.0,"hh":110.4,"cols":8,"start":{"idle":0,"walk":6,"attack":16,"hit":22,"death":25},"n":{"idle":6,"walk":10,"attack":6,"hit":3,"death":6}},
-        jiangshi: {"cw":133,"ch":218,"ax":53.7,"ay":210,"k":2.0,"hh":86.1,"cols":8,"start":{"idle":0,"walk":6,"attack":16,"hit":22,"death":25},"n":{"idle":6,"walk":10,"attack":6,"hit":3,"death":6}},
-        oxhead: {"cw":294,"ch":243,"ax":139.5,"ay":235,"k":2.0,"hh":96.0,"cols":8,"start":{"idle":0,"walk":6,"attack":16,"hit":22,"death":25},"n":{"idle":6,"walk":10,"attack":6,"hit":3,"death":6}},
-        scorpion: {"cw":166,"ch":143,"ax":75.3,"ay":135,"k":2.0,"hh":55.0,"cols":8,"start":{"idle":0,"walk":6,"attack":16,"hit":22,"death":25},"n":{"idle":6,"walk":10,"attack":6,"hit":3,"death":6}},
-        serpent: {"cw":208,"ch":184,"ax":93.2,"ay":176,"k":2.0,"hh":72.0,"cols":8,"start":{"idle":0,"walk":6,"attack":16,"hit":22,"death":25},"n":{"idle":6,"walk":10,"attack":6,"hit":3,"death":6}},
-        spirit: {"cw":269,"ch":280,"ax":130.9,"ay":271.2,"k":2.0,"hh":112.9,"cols":8,"start":{"idle":0,"walk":6,"attack":16,"hit":22,"death":25},"n":{"idle":6,"walk":10,"attack":6,"hit":3,"death":6}},
-        statue: {"cw":324,"ch":278,"ax":145.5,"ay":270,"k":2.0,"hh":110.4,"cols":8,"start":{"idle":0,"walk":6,"attack":16,"hit":22,"death":25},"n":{"idle":6,"walk":10,"attack":6,"hit":3,"death":6}},
-        sword: {"cw":323,"ch":280,"ax":141.6,"ay":271.2,"k":2.0,"hh":112.9,"cols":8,"start":{"idle":0,"walk":6,"attack":16,"hit":22,"death":25},"n":{"idle":6,"walk":10,"attack":6,"hit":3,"death":6}},
-        tianwu: {"cw":273,"ch":220,"ax":129.5,"ay":212,"k":2.0,"hh":86.4,"cols":8,"start":{"idle":0,"walk":6,"attack":16,"hit":22,"death":25},"n":{"idle":6,"walk":10,"attack":6,"hit":3,"death":6}},
-        tiger: {"cw":215,"ch":178,"ax":91.8,"ay":170,"k":2.0,"hh":69.6,"cols":8,"start":{"idle":0,"walk":6,"attack":16,"hit":22,"death":25},"n":{"idle":6,"walk":10,"attack":6,"hit":3,"death":6}},
-        turban: {"cw":284,"ch":260,"ax":121.2,"ay":252,"k":2.0,"hh":103.2,"cols":8,"start":{"idle":0,"walk":6,"attack":16,"hit":22,"death":25},"n":{"idle":6,"walk":10,"attack":6,"hit":3,"death":6}},
-        turtle: {"cw":156,"ch":130,"ax":71.4,"ay":122,"k":2.0,"hh":50.0,"cols":8,"start":{"idle":0,"walk":6,"attack":16,"hit":22,"death":25},"n":{"idle":6,"walk":10,"attack":6,"hit":3,"death":6}},
-        wolf: {"cw":210,"ch":172,"ax":95.1,"ay":164,"k":2.0,"hh":67.2,"cols":8,"start":{"idle":0,"walk":6,"attack":16,"hit":22,"death":25},"n":{"idle":6,"walk":10,"attack":6,"hit":3,"death":6}}
+        ape: {"cw":187,"ch":205,"ax":90.3,"ay":185,"k":2.0,"hh":75.6,"cols":8,"start":{"idle":0,"walk":6,"attack":16,"hit":22,"death":25},"n":{"idle":6,"walk":10,"attack":6,"hit":3,"death":6}},
+        bird: {"cw":228,"ch":209,"ax":104.2,"ay":185,"k":2.0,"hh":75.6,"cols":8,"start":{"idle":0,"walk":6,"attack":16,"hit":22,"death":25},"n":{"idle":6,"walk":10,"attack":6,"hit":3,"death":6}},
+        bull: {"cw":197,"ch":185,"ax":101.0,"ay":164,"k":2.0,"hh":67.2,"cols":8,"start":{"idle":0,"walk":6,"attack":16,"hit":22,"death":25},"n":{"idle":6,"walk":10,"attack":6,"hit":3,"death":6}},
+        chaos: {"cw":194,"ch":192,"ax":91.5,"ay":171,"k":2.0,"hh":70.0,"cols":8,"start":{"idle":0,"walk":6,"attack":16,"hit":22,"death":25},"n":{"idle":6,"walk":10,"attack":6,"hit":3,"death":6}},
+        demon: {"cw":242,"ch":216,"ax":109.4,"ay":191,"k":2.0,"hh":78.0,"cols":8,"start":{"idle":0,"walk":6,"attack":16,"hit":22,"death":25},"n":{"idle":6,"walk":10,"attack":6,"hit":3,"death":6}},
+        dijiang: {"cw":212,"ch":210,"ax":99.7,"ay":187.8,"k":2.0,"hh":78.4,"cols":8,"start":{"idle":0,"walk":6,"attack":16,"hit":22,"death":25},"n":{"idle":6,"walk":10,"attack":6,"hit":3,"death":6}},
+        dragon: {"cw":278,"ch":263,"ax":133.5,"ay":235,"k":2.0,"hh":96.0,"cols":8,"start":{"idle":0,"walk":6,"attack":16,"hit":22,"death":25},"n":{"idle":6,"walk":10,"attack":6,"hit":3,"death":6}},
+        fox: {"cw":161,"ch":160,"ax":76.5,"ay":141,"k":2.0,"hh":57.5,"cols":8,"start":{"idle":0,"walk":6,"attack":16,"hit":22,"death":25},"n":{"idle":6,"walk":10,"attack":6,"hit":3,"death":6}},
+        foxlady: {"cw":327,"ch":311,"ax":150.0,"ay":279.0,"k":2.0,"hh":116.5,"cols":8,"start":{"idle":0,"walk":6,"attack":16,"hit":22,"death":25},"n":{"idle":6,"walk":10,"attack":6,"hit":3,"death":6}},
+        generic: {"cw":164,"ch":173,"ax":79.7,"ay":154,"k":2.0,"hh":63.0,"cols":8,"start":{"idle":0,"walk":6,"attack":16,"hit":22,"death":25},"n":{"idle":6,"walk":10,"attack":6,"hit":3,"death":6}},
+        ghost: {"cw":272,"ch":253,"ax":123.2,"ay":225.2,"k":2.0,"hh":94.1,"cols":8,"start":{"idle":0,"walk":6,"attack":16,"hit":22,"death":25},"n":{"idle":6,"walk":10,"attack":6,"hit":3,"death":6}},
+        golem: {"cw":289,"ch":243,"ax":137.8,"ay":214,"k":2.0,"hh":87.4,"cols":8,"start":{"idle":0,"walk":6,"attack":16,"hit":22,"death":25},"n":{"idle":6,"walk":10,"attack":6,"hit":3,"death":6}},
+        jiangshi: {"cw":121,"ch":206,"ax":48.9,"ay":191,"k":2.0,"hh":77.9,"cols":8,"start":{"idle":0,"walk":6,"attack":16,"hit":22,"death":25},"n":{"idle":6,"walk":10,"attack":6,"hit":3,"death":6}},
+        oxhead: {"cw":260,"ch":231,"ax":123.3,"ay":205,"k":2.0,"hh":84.0,"cols":8,"start":{"idle":0,"walk":6,"attack":16,"hit":22,"death":25},"n":{"idle":6,"walk":10,"attack":6,"hit":3,"death":6}},
+        scorpion: {"cw":152,"ch":142,"ax":69.0,"ay":124,"k":2.0,"hh":50.6,"cols":8,"start":{"idle":0,"walk":6,"attack":16,"hit":22,"death":25},"n":{"idle":6,"walk":10,"attack":6,"hit":3,"death":6}},
+        serpent: {"cw":165,"ch":160,"ax":73.2,"ay":141,"k":2.0,"hh":57.6,"cols":8,"start":{"idle":0,"walk":6,"attack":16,"hit":22,"death":25},"n":{"idle":6,"walk":10,"attack":6,"hit":3,"death":6}},
+        spirit: {"cw":236,"ch":250,"ax":115.4,"ay":225.2,"k":2.0,"hh":94.1,"cols":8,"start":{"idle":0,"walk":6,"attack":16,"hit":22,"death":25},"n":{"idle":6,"walk":10,"attack":6,"hit":3,"death":6}},
+        statue: {"cw":254,"ch":240,"ax":114.0,"ay":214,"k":2.0,"hh":87.4,"cols":8,"start":{"idle":0,"walk":6,"attack":16,"hit":22,"death":25},"n":{"idle":6,"walk":10,"attack":6,"hit":3,"death":6}},
+        sword: {"cw":266,"ch":252,"ax":116.5,"ay":225.2,"k":2.0,"hh":94.1,"cols":8,"start":{"idle":0,"walk":6,"attack":16,"hit":22,"death":25},"n":{"idle":6,"walk":10,"attack":6,"hit":3,"death":6}},
+        tianwu: {"cw":237,"ch":210,"ax":113.5,"ay":185,"k":2.0,"hh":75.6,"cols":8,"start":{"idle":0,"walk":6,"attack":16,"hit":22,"death":25},"n":{"idle":6,"walk":10,"attack":6,"hit":3,"death":6}},
+        tiger: {"cw":183,"ch":169,"ax":79.8,"ay":149,"k":2.0,"hh":60.9,"cols":8,"start":{"idle":0,"walk":6,"attack":16,"hit":22,"death":25},"n":{"idle":6,"walk":10,"attack":6,"hit":3,"death":6}},
+        turban: {"cw":226,"ch":223,"ax":96.6,"ay":199,"k":2.0,"hh":81.7,"cols":8,"start":{"idle":0,"walk":6,"attack":16,"hit":22,"death":25},"n":{"idle":6,"walk":10,"attack":6,"hit":3,"death":6}},
+        turtle: {"cw":156,"ch":140,"ax":71.9,"ay":122,"k":2.0,"hh":50.0,"cols":8,"start":{"idle":0,"walk":6,"attack":16,"hit":22,"death":25},"n":{"idle":6,"walk":10,"attack":6,"hit":3,"death":6}},
+        wolf: {"cw":184,"ch":165,"ax":83.1,"ay":144,"k":2.0,"hh":58.8,"cols":8,"start":{"idle":0,"walk":6,"attack":16,"hit":22,"death":25},"n":{"idle":6,"walk":10,"attack":6,"hit":3,"death":6}}
     };
     /* ATLAS-META:END */
     const ATLAS_ALIAS = { beast: 'generic' };
@@ -2390,7 +2390,7 @@ const ActionBestiary = (() => {
         if (at) {
             const m = at.m;
             const ai = B.boss && name === 'idle' ? Math.floor(i * m.n.idle / BOSS_IDLE.n) : i;
-            const grow = B.boss ? BOSS_SCALE : 1 + 0.07 * B.elite;
+            const grow = B.boss ? BOSS_SCALE : 1;
             const s = grow / m.k;
             return { canvas: atlasCell(at, name, ai), key: 'atlas:' + at.id + '#' + name + ai, flip, state: name, index: i, fw: m.cw * s, fh: m.ch * s, ax: m.ax * s, ay: m.ay * s, height: m.hh * grow, aura: B.boss ? C.acc : null, tails: v.tails > 1, shape: v.shape, atlas: at.id };
         }
