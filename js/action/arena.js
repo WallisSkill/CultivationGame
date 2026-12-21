@@ -518,6 +518,10 @@ const ActionArena = {
         if (pure > 0) dmg = dmg * (1 - pure) + mitigated(0) * pure;
         dmg *= 1 + actionStatusValue(target, 'vulnerable', now);
         dmg *= 1 - Math.min(0.9, target.dmgReduce || 0);
+        if (target.guardProc > 0 && Math.random() < target.guardProc) {
+            dmg *= 0.5;
+            fx.number?.(target.x, target.y - target.r - 24, 'Kim Cương', 'parry');
+        }
         if (target.remote) {
             fx.number?.(target.x + (Math.random() - 0.5) * 16, target.y - target.r - 14, Math.max(0, Math.floor(dmg)), crit ? 'crit' : 'dmg');
             fx.spawn?.('hit', target.x, target.y - target.r * 0.6, { element: opts.element || source.elements?.[0], crit, power: capped });

@@ -153,7 +153,7 @@ function openTianjiaoBoard() {
         <span>${i + 1}. ${sectEscape(entry.name)}</span><b>${formatNumber(entry.score)}</b></div>`).join('');
     const worldRank = thienHaRank(world.id);
     const worldNote = `<div class="small" style="margin-top:10px"><b>Thiên Hạ Bảng — ${world.name}</b> (tổng điểm mọi nơi trong Giới${worldRank ? `, ngươi hạng ${worldRank}` : ''}).${(state.realmIndex || 0) < OVERSEER_REALM ? ' Hạng 1 mới được xuống Giới thấp hơn.' : ''}</div>`;
-    openWorldModal('tianjiaoModal', `🏆 Thiên Kiêu Bảng — ${LOCATIONS[locId].name}`, `${hint}${rows}${worldNote}${worldRows}`);
+    openWorldModal('tianjiaoModal', `🏆 Thiên Kiêu Bảng — ${LOCATIONS[locId].name}`, `${hint}${typeof physiqueTianjiaoNote === 'function' ? physiqueTianjiaoNote() : ''}${rows}${worldNote}${worldRows}`);
 }
 
 function sectHomeLocation() {

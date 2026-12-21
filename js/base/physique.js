@@ -153,7 +153,8 @@ function physiqueName(phys = currentPhysique(), withStage = true) {
 function physiqueHtml(phys = currentPhysique()) {
     const def = physiqueDef(phys);
     const tier = PHYSIQUE_TIERS[def.tier];
-    let html = `<span style="color:${tier.color}" title="${def.desc}${def.flaw ? ' — Nhược điểm: ' + def.flaw : ''}">${physiqueName(phys)}</span>`;
+    const fight = PHYSIQUE_COMBAT[phys?.id]?.text;
+    let html = `<span style="color:${tier.color}" title="${def.desc}${fight ? ' Trong trận: ' + fight + '.' : ''}${def.flaw ? ' — Nhược điểm: ' + def.flaw : ''}">${physiqueName(phys)}</span>`;
     if (def.tier) html += ` <small style="opacity:.75">(${tier.name})</small>`;
     if (!def.tier && phys?.hidden && phys.sensed) html += ' <small style="opacity:.75" title="Đá Thử Thể từng rung động — trong thân có gì đó đang ngủ yên">(?)</small>';
     return html;
@@ -255,13 +256,180 @@ function grantChaosPhysique() {
     if (typeof renderAll === 'function') renderAll();
 }
 
-/* NPC và thiên kiêu nhận ra thể chất người chơi (Linh thể trở lên) */
-function physiqueRecognizeLine() {
+/* ---------- Thử thách trưởng thành: đánh một Thể Khôi ở nơi luyện thể (path: 'the') ---------- */
+const PHYSIQUE_TRIAL_FOES = [null,
+    { name: 'Thiết Cốt Thể Khôi', scale: 1, board: 4, text: 'Một khôi lỗi luyện thể bằng sắt đen đứng dậy, muốn thử xem thân thể ngươi có xứng Tiểu Thành.' },
+    { name: 'Đồng Thân Thể Khôi', scale: 1.1, board: 5, text: 'Khôi lỗi đồng thân nện chân xuống đất: muốn Đại Thành, phải đỡ được nó.' },
+    { name: 'Thánh Cốt Thể Khôi', scale: 1.2, board: 6, text: 'Tàn cốt của bậc tiền nhân ngưng thành hình người. Viên Mãn hay không, xem trận này.' }];
+
+function physiqueTrialPlaces() {
+    if (typeof LOCATIONS === 'undefined') return [];
+    return Object.entries(LOCATIONS).filter(([, l]) => l.path === 'the').map(([id, l]) => ({ id, ...l }));
+}
+
+function physiqueTrialState() {
+    const phys = state.physique, def = physiqueDef();
+    if (!def.tier || !phys || (phys.stage || 0) >= 3) return null;
+    const next = (phys.stage || 0) + 1, need = PHYSIQUE_STAGE_REALM[next];
+    return { next, need, realmOk: (state.realmIndex || 0) >= need, trialDone: (phys.trial || 0) >= next };
+}
+
+function startPhysiqueTrial() {
+    const t = physiqueTrialState();
+    if (!t || !t.realmOk || t.trialDone) return;
+    const here = typeof currentLocation === 'function' ? currentLocation() : null;
+    if (here?.path !== 'the') {
+        const world = here?.world;
+        const places = physiqueTrialPlaces().sort((a, b) => (b.world === world) - (a.world === world)).slice(0, 3).map(l => l.name).join(', ');
+        if (typeof showToast === 'function') showToast(`Thử thách thể chất phải làm ở nơi luyện thể 💪 (${places}…).`, 'warn');
+        return;
+    }
+    if (typeof requireFree === 'function' && !requireFree()) return;
+    const foe = PHYSIQUE_TRIAL_FOES[t.next];
+    BOSSES.phys_trial = { name: foe.name, kind: 'golem', realm: state.realmIndex || 0, stage: state.realmStage || 0, scale: foe.scale, board: foe.board, scriptedLoss: true };
+    log(`🧬 ${foe.text}`);
+    if (typeof visibleModals === 'function' && typeof closeModal === 'function') visibleModals().forEach(closeModal);
+    spawnBoss('phys_trial');
+}
+
+function onPhysiqueTrialWon(enemy) {
+    if (enemy?.bossId !== 'phys_trial' || !state.physique) return;
+    const t = physiqueTrialState();
+    if (!t) return;
+    state.physique.trial = Math.max(state.physique.trial || 0, t.next);
+    log(`🧬 Vượt thử thách! ${physiqueDef().name} đã có thể lên ${PHYSIQUE_STAGES[t.next]} (bảng nhân vật).`);
+    if (typeof showToast === 'function') showToast(`🧬 Thể chất sẵn sàng lên ${PHYSIQUE_STAGES[t.next]}`, 'success');
+}
+
+/* Nút trong bảng nhân vật: thử thách hoặc lên mốc */
+function physiqueActionHTML() {
+    const t = physiqueTrialState();
+    if (!t) return '';
+    if (t.trialDone && t.realmOk) return `<button class="mini-btn" onclick="advancePhysiqueStage()" title="Thể chất lên ${PHYSIQUE_STAGES[t.next]}">🧬 Lên ${PHYSIQUE_STAGES[t.next]}</button>`;
+    if (!t.realmOk) return `<div class="small" style="opacity:.7">${PHYSIQUE_STAGES[t.next]}: cần ${typeof REALMS !== 'undefined' ? REALMS[t.need] : 'cảnh ' + t.need}</div>`;
+    return `<button class="mini-btn" onclick="startPhysiqueTrial()" title="Tới nơi luyện thể 💪 và đánh bại Thể Khôi">⚔️ Thử thách ${PHYSIQUE_STAGES[t.next]}</button>`;
+}
+
+/* ---------- NPC, thiên kiêu và đối thủ nhận ra thể chất ---------- */
+const PHYSIQUE_NPC_REMARKS = [
+    null,
+    ['Thân thể ngươi có gì đó khác thường… {name}?', 'Khí huyết lạ thật. Là {name} phải không?'],
+    ['Khí tức này… {name}? Trăm năm chưa chắc gặp một người.', 'Ngươi mang {name}? Tông môn nào giữ được ngươi đây.'],
+    ['Ngươi… là Thánh thể? {name}!', 'Trời ạ… {name}. Lão phu sống đến từng này mới thấy một lần.'],
+    ['Hỗn độn khí… Ngươi là {name}?! Thiên Đạo cũng phải dè chừng ngươi.']
+];
+
+function physiqueRecognizeLine(seed = 0) {
     const def = physiqueDef();
-    if (def.tier < 2) return null;
-    return def.tier >= 3 ? `Ngươi… là ${PHYSIQUE_TIERS[def.tier].name}? ${def.name}!` : `Khí tức này… ${def.name}? Hiếm thấy.`;
+    const pool = PHYSIQUE_NPC_REMARKS[def.tier];
+    if (!pool) return null;
+    return pool[Math.abs(seed) % pool.length].replace('{name}', def.name);
+}
+
+function physiqueSeed(text = '') {
+    let h = 0;
+    for (const ch of String(text)) h = (h * 31 + ch.charCodeAt(0)) | 0;
+    return h;
+}
+
+/* Dòng NPC nói khi mở hội thoại; Dị thể chỉ người tu vi cao mới để ý */
+function physiqueNpcRemarkHTML(key) {
+    const def = physiqueDef();
+    if (!def.tier || typeof NPCS === 'undefined' || !NPCS[key]) return '';
+    if (def.tier === 1 && physiqueSeed(key) % 3) return '';
+    const line = physiqueRecognizeLine(physiqueSeed(key));
+    return line ? `<div class="small" style="color:${PHYSIQUE_TIERS[def.tier].color};margin:4px 0">🧬 "${line}"</div>` : '';
+}
+
+/* Gặp đối thủ, thiên kiêu hay boss có tên: Linh thể trở lên bị nhận ra (mỗi người một lần mỗi phiên) */
+const PHYSIQUE_MET = new Set();
+function physiqueRecognize(name) {
+    const def = physiqueDef();
+    if (def.tier < 2 || !name || PHYSIQUE_MET.has(name)) return null;
+    PHYSIQUE_MET.add(name);
+    const line = physiqueRecognizeLine(physiqueSeed(name));
+    if (line && typeof log === 'function') log(`🧬 ${name}: "${line}"`);
+    return line;
+}
+
+/* Thiên Kiêu Bảng: các thiên kiêu bàn tán */
+function physiqueTianjiaoNote() {
+    const def = physiqueDef();
+    if (def.tier < 2) return '';
+    return `<div class="small" style="color:${PHYSIQUE_TIERS[def.tier].color}">🧬 Thiên kiêu nơi đây xì xào: kẻ mang ${def.name} đã tới.</div>`;
+}
+
+/* Hook cho file cốt truyện: tên NPC → câu nhận ra (null nếu phàm thể hoặc Dị thể) */
+function physiqueStoryRemark(npcName) {
+    return physiqueDef().tier >= 2 ? physiqueRecognizeLine(physiqueSeed(npcName)) : null;
+}
+
+/* ---------- Vật phẩm: chỉ khám phá hoặc đánh thức, không tạo thể chất ---------- */
+const PHYSIQUE_ITEMS = {
+    phys_stone: { name: 'Đá Thử Thể', type: 'phys_stone', desc: 'Áp tay lên đá để soi thể chất, kể cả thể chất đang ngủ yên. Không thay đổi gì.' },
+    phys_pill: { name: 'Đan Tẩy Tủy', type: 'phys_pill', desc: 'Tẩy rửa cốt tủy, đánh thức thể chất đang ngủ yên nếu có. Không tạo ra thể chất mới.' }
+};
+const PHYSIQUE_PILL_REALM = 3;
+
+function physiqueItem(type) {
+    return { ...PHYSIQUE_ITEMS[type] };
+}
+
+/* Chỉ tông môn bán, giá rất đắt */
+function physiqueShopItems(loc, g) {
+    if (loc?.type !== 'sect') return [];
+    const out = [{ id: 'phys_stone', ...physiqueItem('phys_stone'), price: g * 500 }];
+    if ((state.realmIndex || 0) >= PHYSIQUE_PILL_REALM) out.push({ id: 'phys_pill', ...physiqueItem('phys_pill'), price: g * 6000 });
+    return out;
+}
+
+/* Trả false nếu không dùng (không tốn vật phẩm) */
+function usePhysiqueItem(it) {
+    if (it.type === 'phys_stone') { physiqueTestStone(); return true; }
+    if (it.type !== 'phys_pill') return false;
+    if (physiqueDef().tier && !state.physique?.hidden) { log('💊 Thể chất đã hiển lộ, Đan Tẩy Tủy không còn tác dụng.'); return false; }
+    physiqueAwakenByItem();
+    return true;
+}
+
+const PHYSIQUE_DROP = { Boss: [0.03, 0.004], 'Thống lĩnh': [0.006, 0.0008], 'Tinh anh': [0.003, 0.0004] };
+function physiqueRollDrop(enemy) {
+    const [stone, pill] = PHYSIQUE_DROP[enemy?.tier] || [0.0008, 0];
+    if (enemy?.bossId === 'phys_trial' || typeof addItemToInventory !== 'function') return;
+    const r = Math.random();
+    const type = r < pill ? 'phys_pill' : r < pill + stone ? 'phys_stone' : null;
+    if (!type) return;
+    addItemToInventory(physiqueItem(type));
+    log(`✨ Kỳ ngộ hiếm: nhặt được ${PHYSIQUE_ITEMS[type].name}!`);
+}
+
+/* ---------- Nội tại trong trận (nhẹ, an toàn cho cân bằng); mỗi mốc trưởng thành +25% ---------- */
+const PHYSIQUE_COMBAT = {
+    kim_cuong: { guardProc: 0.12, text: '12% đòn nhận vào chỉ còn một nửa' },
+    liet_diem: { crit: 0.04, text: '+4% chí mạng' },
+    bang_tam: { regen: 0.002, text: 'hồi 0,2% HP mỗi giây' },
+    phong_linh: { dodge: 0.04, text: '+4% né tránh' },
+    moc_linh: { regen: 0.003, text: 'hồi 0,3% HP mỗi giây' },
+    hau_tho: { dmgReduce: 0.04, text: 'giảm 4% sát thương nhận vào' },
+    thuan_duong: { crit: 0.05, critMult: 0.1, text: '+5% chí mạng, +10% sát thương chí mạng' },
+    thai_am: { trueDmg: 0.06, text: '6% sát thương xuyên giáp (hàn khí)' },
+    loi_linh: { chainHit: 0.15, text: '15% đòn trúng phóng lôi sang kẻ gần nhất' },
+    kiem_cot: { crit: 0.04, critMult: 0.2, text: '+4% chí mạng, +20% sát thương chí mạng' },
+    bat_diet: { lifesteal: 0.05, text: 'hút 5% máu' },
+    hoang_co: { dmgReduce: 0.05, regen: 0.002, text: 'giảm 5% sát thương nhận vào, hồi 0,2% HP mỗi giây' },
+    tien_thien_dao: { cdr: 0.06, text: 'giảm 6% hồi chiêu' },
+    cuu_u_ma: { lifesteal: 0.03, crit: 0.03, text: 'hút 3% máu, +3% chí mạng' },
+    hon_don: { dmgReduce: 0.06, chainHit: 0.1, lifesteal: 0.03, text: 'giảm 6% sát thương nhận, 10% phóng lôi, hút 3% máu' }
+};
+
+function physiqueApplyCombat(e, phys = currentPhysique()) {
+    const mods = PHYSIQUE_COMBAT[phys?.id];
+    if (!e || !mods) return e;
+    const scale = 1 + 0.25 * (phys.stage || 0);
+    Object.entries(mods).forEach(([k, v]) => { if (k !== 'text') e[k] = (e[k] || 0) + v * scale; });
+    return e;
 }
 
 if (typeof window !== 'undefined') {
-    Object.assign(window, { rollPhysique, awakenPhysique, physiqueTestStone, physiqueAwakenByItem, advancePhysiqueStage, grantChaosPhysique, physiqueRecognizeLine });
+    Object.assign(window, { rollPhysique, awakenPhysique, physiqueTestStone, physiqueAwakenByItem, advancePhysiqueStage, grantChaosPhysique, physiqueRecognizeLine, startPhysiqueTrial, physiqueStoryRemark });
 }

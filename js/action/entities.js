@@ -167,11 +167,12 @@ function actionResourceStats(realm, stage) {
 
 function actionPlayerEntity(c = actionPlayerCombatant()) {
     const boots = typeof equippedInSlot === 'function' ? equippedInSlot('boots') : null;
-    return actionFromCombatant(c, 'player', {
+    const e = actionFromCombatant(c, 'player', {
         name: c.name || state.name || 'Ngươi', r: 20, speedBonus: boots?.speed || 0, isPlayer: true,
         ranged: ACTION_RANGED_PATHS.includes(c.path), ai: null,
         staminaAt: 0, ...actionResourceStats(c.realmIndex, c.realmStage)
     });
+    return typeof physiqueApplyCombat === 'function' ? physiqueApplyCombat(e) : e;
 }
 
 function actionAllyCombatants(player) {

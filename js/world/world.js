@@ -1802,6 +1802,7 @@ function spawnBoss(id, quest) {
         });
     }
     enemy.scriptedLoss = !!b.scriptedLoss;
+    if (npc?.name && typeof physiqueRecognize === 'function') physiqueRecognize(npc.name);
     startEncounter(enemy);
 }
 
@@ -1837,6 +1838,8 @@ function onEnemyDefeated(enemy) {
     if (enemy.huVoFoe) beatHuVoDisciple(enemy.huVoFoe);
     onSaintDuelWon(enemy);
     onLuanDaoWon(enemy);
+    if (typeof onPhysiqueTrialWon === 'function') onPhysiqueTrialWon(enemy);
+    if (typeof physiqueRollDrop === 'function') physiqueRollDrop(enemy);
     const killed = [enemy, ...(enemy.escorts || [])];
     if (enemy.hunted) {
         const earned = enemyRenownPoints(enemy);
@@ -2108,7 +2111,7 @@ function openNpcTalk(key) {
     }
     const offers = npcOffers(key).map(q => `<button class="mini-btn" onclick="acceptFromNpc('${q.id}')">${q.hidden ? '🌑' : '❓'} ${q.title}${questRewardHTML(q)}</button>`).join('');
     const reports = npcReports(key).map(rt => `<button class="mini-btn" onclick="reportToNpc('${rt.id}')">📜 Báo lại: ${QUEST_INDEX[rt.id].title}</button>`).join('');
-    openWorldModal('npcModal', `💬 ${NPCS[key].name}`, `<div class="small">${NPCS[key].title || ''}</div>${npcRealmRemarkHTML(key)}
+    openWorldModal('npcModal', `💬 ${NPCS[key].name}`, `<div class="small">${NPCS[key].title || ''}</div>${npcRealmRemarkHTML(key)}${typeof physiqueNpcRemarkHTML === 'function' ? physiqueNpcRemarkHTML(key) : ''}
         <div class="npc-options">${reports}${offers}${npcStoryButton(key)}${saintDuelButton(key)}${luanDaoButton(key)}<button class="mini-btn" onclick="talkAboutArea('${key}')">🗨️ Hỏi về nơi này</button></div>`);
 }
 

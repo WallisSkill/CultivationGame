@@ -27,6 +27,7 @@ function buildShopStock(loc = currentLocation()) {
     if (state.realmIndex >= SAINT_REALM) SAINT_XP_PILLS.forEach(pill => {
         stock.push({ ...pill, type: 'xp', realm: state.realmIndex, price: goldRef(state.realmIndex) * pill.minutes * XP_PILL_PRICE_PER_MINUTE });
     });
+    if (typeof physiqueShopItems === 'function') stock.push(...physiqueShopItems(loc, g));
     const discount = renownShopMult();
     stock.forEach(item => {
         item.price = Math.floor(item.price * discount);
@@ -133,6 +134,11 @@ function useItem(index) {
     else if (it.type === 'defense') {
         state.defense += it.value;
         log(`🛡️ Dùng ${it.name}, phòng thủ vĩnh viễn +${it.value}.`);
+        needsFullRender = true;
+    }
+
+    else if (it.type === 'phys_stone' || it.type === 'phys_pill') {
+        if (typeof usePhysiqueItem !== 'function' || !usePhysiqueItem(it)) return;
         needsFullRender = true;
     }
 

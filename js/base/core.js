@@ -1036,7 +1036,7 @@ function renderTopStats() {
         </div>
 
         <div class="stat"><b>Thể chất</b>
-            <div id="physiqueTxt">${physiqueHtml()}</div>
+            <div id="physiqueTxt">${physiqueHtml()}</div>${physiqueActionHTML()}
         </div>
 
         <div class="stat"><b>Tuổi thọ</b>
@@ -1286,7 +1286,7 @@ let inventoryPerPage = 4;
 
 const INV_USE_TYPES = {
     consumable: '🧪 Hồi phục', xp: '📘 Tu vi', power: '💪 Sức mạnh', defense: '🛡️ Phòng thủ',
-    life: '🩸 Thọ nguyên', luck: '🍀 Vận may', relic: '💠 Linh bảo'
+    life: '🩸 Thọ nguyên', luck: '🍀 Vận may', relic: '💠 Linh bảo', phys_stone: '🧬 Thể chất', phys_pill: '🧬 Tẩy tủy'
 };
 const INV_CATEGORIES = [
     { id: 'all', label: '📦 Tất cả', test: () => true },
