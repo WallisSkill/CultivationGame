@@ -1643,7 +1643,7 @@ const ActionField = Object.assign(Object.create(ActionArena), {
         g.textBaseline = 'middle';
         g.fillStyle = '#fff';
         if (spot.icon) g.fillText(spot.icon, spot.x, spot.y + 1);
-        this.label(g, spot.label, spot.x, spot.y + 48, near ? '#f2e2b0' : '#e8dcc4', 13);
+        this.label(g, spot.icon ? `${spot.icon} ${spot.label}` : spot.label, spot.x, spot.y + 48, near ? '#f2e2b0' : '#e8dcc4', 13);
     },
 
     drawLoot(g, item, now) {

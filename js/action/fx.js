@@ -2873,20 +2873,20 @@ const ActionFx = (() => {
         if (numbers.length >= ACTION_FX_MAX_NUMBERS) numbers.shift();
         let text = typeof value === 'number' ? (typeof formatNumber === 'function' ? formatNumber(Math.round(value)) : String(Math.round(value))) : String(value);
         if (kind === 'heal' && typeof value === 'number') text = '+' + text;
-        numbers.push({ x: x + (Math.random() - 0.5) * 16, y, text, kind, t0: lastNow || performance.now(), dur: kind === 'crit' ? 1.0 : 0.85, vx: (Math.random() - 0.5) * 30 });
+        numbers.push({ x: x + (Math.random() - 0.5) * 16, y, text, kind, t0: lastNow || performance.now(), dur: NUMBER_LOOK[kind]?.dur || (kind === 'crit' ? 1.0 : 0.85), vx: NUMBER_LOOK[kind]?.still ? 0 : (Math.random() - 0.5) * 30 });
     }
 
     const NUMBER_LOOK = {
-        damage: { size: 15, color: '#f4f0e6' },
-        crit: { size: 22, color: '#fff2c0' },
-        heal: { size: 15, color: '#c8f0b0' },
-        hurt: { size: 15, color: '#f0a8a0' },
-        player: { size: 15, color: '#f0a8a0' },
-        shield: { size: 14, color: '#bfe3f7' },
-        miss: { size: 13, color: '#c8c4bc' },
-        parry: { size: 16, color: '#fff4d8' },
-        dodge: { size: 13, color: '#c8c4bc' },
-        exp: { size: 13, color: '#e8d58a' }
+        damage: { size: 17, color: '#fff6e0' },
+        crit: { size: 24, color: '#ffd84a' },
+        heal: { size: 16, color: '#9ef07a' },
+        hurt: { size: 17, color: '#ff6a55' },
+        player: { size: 17, color: '#ff6a55' },
+        shield: { size: 15, color: '#9fd8ff' },
+        miss: { size: 14, color: '#e0dcd2' },
+        parry: { size: 17, color: '#fff4d8' },
+        dodge: { size: 14, color: '#e0dcd2' },
+        exp: { size: 18, color: '#ffd760', rise: 56, dur: 1.3, still: true }
     };
 
     function drawNumbers(g, now) {
@@ -2900,12 +2900,12 @@ const ActionFx = (() => {
             if (k < 0) continue;
             const look = NUMBER_LOOK[n.kind] || NUMBER_LOOK.damage;
             const pop = n.kind === 'crit' ? 1 + Math.max(0, 0.6 - k * 4) : 1 + Math.max(0, 0.25 - k * 2);
-            const y = n.y - 34 * (1 - Math.pow(1 - k, 2));
+            const y = n.y - (look.rise || 34) * (1 - Math.pow(1 - k, 2));
             const x = n.x + n.vx * k;
             g.globalAlpha = k > 0.7 ? (1 - k) / 0.3 : 1;
-            g.font = `${n.kind === 'crit' ? 'bold ' : ''}${Math.round(look.size * pop)}px ${/^[\d\s+\-.,%]*$/.test(String(n.text)) ? ACTION_FX_FONT : ACTION_TEXT_FONT}`;
-            g.lineWidth = 3;
-            g.strokeStyle = 'rgba(10,12,14,.75)';
+            g.font = `bold ${Math.round(look.size * pop)}px ${/^[\d\s+\-.,%]*$/.test(String(n.text)) ? ACTION_FX_FONT : ACTION_TEXT_FONT}`;
+            g.lineWidth = 4;
+            g.strokeStyle = n.kind === 'exp' ? 'rgba(70,36,6,.92)' : 'rgba(34,18,8,.88)';
             g.strokeText(n.text, x, y);
             g.fillStyle = look.color;
             g.fillText(n.text, x, y);

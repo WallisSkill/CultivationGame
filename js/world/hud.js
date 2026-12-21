@@ -3,6 +3,7 @@
 =========================== */
 const HUD_TICK_MS = 500;
 const HUD_BAR_MS = 120;
+const HUD_XP_GAP_MS = 450;
 const HUD_FEED_MAX = 5;
 const HUD_QUEST_MAX = 4;
 const HUD_FIELD_RETRY_MS = 2000;
@@ -230,11 +231,92 @@ function hudRender() {
     hudBars();
 }
 
+/* ---------- nút tròn cánh đồng, thẻ FPS, thẻ khu vực, số +XP bay lên ---------- */
+function hudField() {
+    return typeof ActionField !== 'undefined' && typeof actionFieldActive === 'function' && actionFieldActive() ? ActionField : null;
+}
+
+function hudFpsLoop(now) {
+    HUD.frames = (HUD.frames || 0) + 1;
+    requestAnimationFrame(hudFpsLoop);
+}
+
+function hudFieldWidgets() {
+    const F = hudField();
+    const now = performance.now();
+    const fpsEl = document.getElementById('hudFps');
+    if (fpsEl && now - (HUD.fpsAt || 0) >= 1000) {
+        const fps = Math.round((HUD.frames || 0) * 1000 / Math.max(1, now - (HUD.fpsAt || now - 1000)));
+        HUD.frames = 0;
+        HUD.fpsAt = now;
+        const dpr = F?.dpr || 1;
+        fpsEl.textContent = `${fps} FPS · ${dpr >= 1.75 ? 'Cao' : dpr >= 1.25 ? 'Vừa' : 'Thấp'}`;
+    }
+    if (fpsEl) fpsEl.classList.toggle('hidden', !!(F && typeof F.focusFoe === 'function' && F.focusFoe()));
+
+    const zone = document.getElementById('hudZone');
+    if (zone && F) {
+        const name = (typeof LOCATIONS !== 'undefined' && LOCATIONS[state.location]?.name) || '';
+        const here = typeof playersHere === 'function' ? playersHere().length + 1 : 1;
+        hudSetHtml(zone, `<b>🏯 ${hudEscape(name)}</b><span>👤 ${here} người đang ở đây</span>`);
+        const safe = typeof F.hudSafe === 'function' ? F.hudSafe() : null;
+        const canvas = typeof actionFieldCanvas === 'function' ? actionFieldCanvas() : null;
+        if (safe && canvas) zone.style.bottom = `${Math.max(8, Math.round(canvas.clientHeight - safe.y + 8))}px`;
+    }
+
+    const fly = document.getElementById('hudFly');
+    if (fly && F) {
+        const mode = typeof F.flightMode === 'function' ? F.flightMode() : null;
+        const flying = !!F.player?.flying;
+        fly.hidden = !mode;
+        fly.classList.toggle('active', flying);
+        const label = fly.querySelector('.hm-label');
+        const text = flying ? 'Đang bay' : 'Bay';
+        if (label && label.textContent !== text) label.textContent = text;
+    }
+    document.getElementById('hudAuto')?.classList.toggle('active', !!state.autoHunt);
+    document.getElementById('hudBag')?.classList.toggle('active', typeof gameWindowOpen === 'function' && gameWindowOpen('bag'));
+}
+
+/* Tu vi tăng khi đang trên cánh đồng thì nổi chữ "+N XP" trên đầu nhân vật (gộp các lần tăng sát nhau) */
+function hudXpFloat() {
+    const xp = state.xp || 0;
+    const last = HUD.lastXp;
+    HUD.lastXp = xp;
+    const F = hudField();
+    if (last == null || !F || !F.player || xp <= last) { if (xp < (last ?? 0)) HUD.xpPending = 0; return; }
+    HUD.xpPending = (HUD.xpPending || 0) + (xp - last);
+    const now = performance.now();
+    if (now - (HUD.xpAt || 0) < HUD_XP_GAP_MS) return;
+    HUD.xpAt = now;
+    const gain = HUD.xpPending;
+    HUD.xpPending = 0;
+    if (typeof ActionFx !== 'undefined' && typeof ActionFx.number === 'function') ActionFx.number(F.player.x, F.player.y - 96, `+${hudNumber(Math.round(gain))} XP`, 'exp');
+}
+
+function hudFieldClick(event) {
+    const F = hudField();
+    const id = event.currentTarget.id;
+    if (id === 'hudBag') { toggleGameWindow('bag'); return; }
+    if (!F) return;
+    if (id === 'hudFly' && typeof F.toggleFlight === 'function') F.toggleFlight();
+    else if (id === 'hudAuto') {
+        state.autoHunt = !state.autoHunt;
+        if (typeof F.say === 'function') F.say(state.autoHunt ? 'Tự đánh: BẬT — tự ra đòn với quái trong tầm' : 'Tự đánh: TẮT');
+    } else if (id === 'hudFight' && typeof F.autoAttack === 'function') {
+        const before = F.player?.cooldowns?.basic;
+        F.autoAttack(F.now);
+        if (F.player?.cooldowns?.basic === before && typeof F.say === 'function') F.say('Không có mục tiêu trong tầm đánh');
+    }
+    hudFieldWidgets();
+}
+
 function hudTick() {
     if (document.hidden) return;
     hudRender();
     hudEnsureField();
     hudPlaceField();
+    hudFieldWidgets();
     syncMapWindow();
     syncWindowButtons();
 }
@@ -274,9 +356,11 @@ function hudKeydown(event) {
     window.addEventListener('keydown', hudKeydown, true);
     hudWatchLog();
     hudMenuIcons();
+    ['hudFly', 'hudBag', 'hudAuto', 'hudFight'].forEach(id => document.getElementById(id)?.addEventListener('click', hudFieldClick));
+    requestAnimationFrame(hudFpsLoop);
     hudTick();
     setInterval(hudTick, HUD_TICK_MS);
-    setInterval(() => { if (!document.hidden) hudBars(); }, HUD_BAR_MS);
+    setInterval(() => { if (!document.hidden) { hudBars(); hudXpFloat(); } }, HUD_BAR_MS);
 })();
 
 if (typeof window !== 'undefined') Object.assign(window, { hudRender, hudKeydown });
