@@ -241,6 +241,17 @@ function sceneDecor(locId, spots) {
         if (clear && loc.type === 'dungeon') { if (rand() < 0.7) continue; d.k *= 0.5; }
         if (clear) out.push(d);
     }
+    /* Bãi ngoài trời: vài gian đình mái ngói quanh rìa sân, va chạm theo bán kính lớn; cảnh vật lẫn vào chỗ đó bị bỏ */
+    if (sceneIsField(loc) && loc.type !== 'dungeon') [-2.55, -0.6, 2.75].forEach((a, i) => {
+        const h = { x: plaza.cx + Math.cos(a) * (plaza.rx + 250), y: plaza.cy + Math.sin(a) * (plaza.ry + 230), r: 64, k: rand(), kind: 'house' };
+        const ok = h.x > 120 && h.x < SCENE_W - 120 && h.y > 160 && h.y < SCENE_H - 120
+            && spots.every(s => Math.hypot(s.x - h.x, s.y - h.y) > 170)
+            && Math.hypot(boss.x - h.x, boss.y - h.y) > SCENE_BOSS_CLEAR
+            && !(typeof terrainSolid === 'function' && terrainSolid(h.x, h.y, h.r + 40));
+        if (!ok) return;
+        for (let j = out.length - 1; j >= 0; j--) if (Math.hypot(out[j].x - h.x, out[j].y - h.y) < out[j].r + h.r + 60) out.splice(j, 1);
+        out.push(h);
+    });
     return out;
 }
 

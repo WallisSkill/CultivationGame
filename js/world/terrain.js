@@ -25,11 +25,15 @@ const TERRAIN_TRAP_DMG = 0.05;
 const TERRAIN_CORRIDOR_W = 150;
 const TERRAIN_TAU = Math.PI * 2;
 
-/* ---------- Tranh thủy mặc vẽ sẵn (base SDXL, assets/map): texture lặp liền mạch và sprite cảnh vật.
+/* ---------- Tranh vẽ tay 2.5D nhìn chéo từ trên (base SDXL, assets/map): texture lặp liền mạch và sprite cảnh vật nền trong.
    Tải lười lần đầu cần; ảnh chưa về thì các hàm vẽ quay về nét vẽ thủ tục ---------- */
 const MAP_ART_DIR = 'assets/map/';
-const MAP_ART_TILES = ['ground', 'grass', 'cliff', 'water', 'dungeon'];
-const MAP_ART_SPRITES = { pine: 3, bamboo: 2, plum: 2, stones: 2, taihu: 2 };
+const MAP_ART_TILES = ['grass', 'cobble', 'cliff', 'water', 'dungeon'];
+/* Loại cảnh vật -> tên ảnh và số biến thể. Tên loại cũ (pine, taihu...) giữ nguyên vì là khóa của bản vẽ thủ tục dự phòng */
+const MAP_ART_SPRITES = {
+    pine: ['tree', 3], bamboo: ['bamboo', 2], plum: ['blossom', 2], stones: ['rocks', 2], taihu: ['boulder', 2],
+    house: ['house', 3], pot: ['pot', 2], lantern: ['lantern', 2], herb: ['herb', 2], fence: ['fence', 1], lily: ['lily', 2], flowers: ['flowers', 2]
+};
 const MapArt = {
     img: {},
     pats: new Map(),
@@ -40,7 +44,7 @@ const MapArt = {
         const add = n => { const im = new Image(); im.decoding = 'async'; im.src = `${MAP_ART_DIR}${n}.webp`; this.img[n] = im; };
         MAP_ART_TILES.forEach(add);
         add('backdrop');
-        Object.entries(MAP_ART_SPRITES).forEach(([k, n]) => { for (let i = 1; i <= n; i++) add(`${k}${i}`); });
+        Object.values(MAP_ART_SPRITES).forEach(([n, c]) => { for (let i = 1; i <= c; i++) add(`${n}${i}`); });
     },
     get(n) {
         this.load();
@@ -48,8 +52,8 @@ const MapArt = {
         return im && im.complete && im.naturalWidth > 0 ? im : null;
     },
     sprite(kind, v) {
-        const n = MAP_ART_SPRITES[kind];
-        return n ? this.get(`${kind}${(v % n) + 1}`) : null;
+        const e = MAP_ART_SPRITES[kind];
+        return e ? this.get(`${e[0]}${(v % e[1]) + 1}`) : null;
     },
     /* Mẫu lặp đã nhuộm (multiply) theo màu; scale = cỡ ô so với ảnh gốc 512 */
     pattern(g, n, tint = null, amount = 1, scale = 1) {
@@ -318,7 +322,7 @@ function terrainTick(F, p, now) {
 }
 
 /* ---------- vẽ ---------- */
-const TERRAIN_INK = 'rgba(26,22,18,.92)';
+const TERRAIN_INK = 'rgba(58,40,26,.9)';
 
 function terrainPoly(g, m, ring, off, dy = 0) {
     g.beginPath();
@@ -342,7 +346,7 @@ function terrainDrawMassif(F, g, m, now) {
         const fg = g.createLinearGradient(0, m.y, 0, m.y + m.R * ring.f + TERRAIN_FACE);
         fg.addColorStop(0, '#5e5647'); fg.addColorStop(1, '#2c2822');
         g.fillStyle = fg; g.fill();
-        const cliff = MapArt.pattern(g, 'cliff', '#a89c88', 0.45, 0.42);
+        const cliff = MapArt.pattern(g, 'cliff', null, 1, 0.42);
         if (cliff) {
             /* Vách đá vẽ sẵn nét cun rìu bổ, phủ bóng tối dần xuống chân vách */
             g.fillStyle = cliff; g.fill();
@@ -369,8 +373,8 @@ function terrainDrawMassif(F, g, m, now) {
         grad.addColorStop(0, top); grad.addColorStop(1, '#9a9076');
         g.fillStyle = grad; g.fill();
         g.save(); g.clip();
-        const moss = MapArt.pattern(g, 'grass', '#b8ab88', 0.55, 0.75);
-        if (moss) { g.globalAlpha = 0.7; g.fillStyle = moss; g.fill(); g.globalAlpha = 1; }
+        const moss = MapArt.pattern(g, 'grass', null, 1, 0.5);
+        if (moss) { g.fillStyle = moss; g.fill(); }
         if (typeof fieldBlot === 'function') for (let i = 0; i < 7; i++) {
             const a = i * 2.1 + m.s, r = m.R * ring.f * (0.3 + (i % 3) * 0.2);
             fieldBlot(g, m.x + Math.cos(a) * r, m.y + Math.sin(a) * r, 120, 60, '78,104,70', 0.16);
@@ -498,6 +502,11 @@ function terrainDrawStream(g, L, now) {
     const water = MapArt.pattern(g, 'water', null, 1, 0.5);
     if (water) { g.globalAlpha = 0.85; terrainStrokeLine(g, L, TERRAIN_STREAM_W - 6, water); g.globalAlpha = 1; }
     terrainStrokeLine(g, L, TERRAIN_STREAM_W * 0.4, 'rgba(206,222,214,.35)');
+    /* Lá sen nổi giữa các bậc đá */
+    for (const f of [0.38, 0.7]) {
+        const lily = MapArt.sprite('lily', Math.floor(L.len * f)), p = terrainAlong(L, L.len * f);
+        if (lily) { const w = 46, h = w * lily.naturalHeight / lily.naturalWidth; g.drawImage(lily, p.x - w / 2 + Math.sin(f * 9) * 12, p.y - h / 2, w, h); }
+    }
     g.strokeStyle = 'rgba(70,98,94,.75)'; g.lineWidth = 1.2;
     const flow = (now / 40) % 60;
     for (let s = flow; s < L.len; s += 60) {

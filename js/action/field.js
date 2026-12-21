@@ -215,9 +215,13 @@ function fieldBlot(g, x, y, rx, ry, color, alpha) {
 const FIELD_DECOR_SS = 2;
 const FIELD_INK = '26,22,18';
 
+/* Ngưỡng k < 0.5 chỉ ra đá (hầm ngục nhân k với 0.5); ngoài trời thêm cây, trúc, hoa và đồ vật nhỏ: chum, đèn đá, luống thuốc, hàng rào */
 function fieldDecorKind(k) {
-    return k < 0.28 ? 'taihu' : k < 0.5 ? 'stones' : k < 0.72 ? 'pine' : k < 0.86 ? 'bamboo' : 'plum';
+    return k < 0.28 ? 'taihu' : k < 0.5 ? 'stones' : k < 0.69 ? 'pine' : k < 0.79 ? 'bamboo' : k < 0.86 ? 'plum'
+        : k < 0.9 ? 'pot' : k < 0.94 ? 'lantern' : k < 0.97 ? 'herb' : 'fence';
 }
+/* Loại mới không có bản vẽ thủ tục: khi ảnh chưa tải thì vẽ bằng loại gần nhất */
+const FIELD_DECOR_FALLBACK = { house: 'taihu', pot: 'stones', lantern: 'stones', herb: 'stones', fence: 'stones' };
 
 function fieldInkStroke(g, pts, w0, w1, color) {
     for (let i = 1; i < pts.length; i++) {
@@ -396,10 +400,11 @@ function fieldPlum(g, cx, by, r, rand) {
 }
 
 function fieldDecorSprite(d) {
-    const kind = fieldDecorKind(d.k);
+    let kind = d.kind || fieldDecorKind(d.k);
     const r = Math.round(d.r / 4) * 4;
-    const v = Math.floor(d.k * 40) % 4;
+    const v = Math.floor(d.k * 40) % 6;
     const art = typeof MapArt !== 'undefined' ? MapArt.sprite(kind, v) : null;
+    if (!art && FIELD_DECOR_FALLBACK[kind]) kind = FIELD_DECOR_FALLBACK[kind];
     const key = `${kind}${r}:${v}:${art ? 1 : 0}`;
     let c = fieldSpriteCache.get(key);
     if (c) return c;
@@ -422,9 +427,9 @@ function fieldDecorSprite(d) {
     return c;
 }
 
-/* Sprite tranh thủy mặc vẽ sẵn: cùng gốc đặt chân và cỡ như bản thủ tục, có vệt bóng mực dưới gốc */
-const FIELD_ART_H = { taihu: 3.5, stones: 1.95, pine: 5.8, bamboo: 5.4, plum: 4.6 };
-const FIELD_ART_R = { taihu: 1.25, stones: 1.1, pine: 1.4, bamboo: 1.3, plum: 1.35 };
+/* Sprite vẽ tay sẵn: cùng gốc đặt chân như bản thủ tục, có bóng đổ mềm dưới gốc. H = chiều cao ảnh theo R, R = bán kính vẽ theo r va chạm */
+const FIELD_ART_H = { taihu: 2.6, stones: 1.7, pine: 6.4, bamboo: 6, plum: 5.6, house: 4.6, pot: 1.9, lantern: 2.9, herb: 1.5, fence: 1.5, lily: 0.9, flowers: 1.5 };
+const FIELD_ART_R = { taihu: 1.3, stones: 1.15, pine: 1.4, bamboo: 1.25, plum: 1.35, house: 1.1, pot: 1, lantern: 1, herb: 1.25, fence: 1.2, lily: 1, flowers: 1 };
 function fieldArtSprite(key, kind, r, art) {
     const R = r * FIELD_ART_R[kind];
     const ih = Math.ceil(R * FIELD_ART_H[kind]), iw = Math.ceil(ih * art.naturalWidth / art.naturalHeight);
@@ -1477,18 +1482,20 @@ const ActionField = Object.assign(Object.create(ActionArena), {
         const pal = this.palette();
         const plaza = scenePlaza();
         const field = sceneIsField();
-        /* Nền lụa vẽ sẵn lặp theo tọa độ thế giới (overlay giữ sắc riêng của từng giới), thêm lớp loang cỏ nhạt */
-        const silk = field && !terrainActive()?.dungeon && typeof MapArt !== 'undefined' ? MapArt.pattern(g, 'ground') : null;
-        if (silk) {
-            const vx = this.cam.x - 8, vy = this.cam.y - 8, vw = this.viewWorldW + 16, vh = this.viewWorldH + 16;
-            g.save();
-            g.globalCompositeOperation = 'overlay'; g.globalAlpha = 0.9;
-            g.fillStyle = silk; g.fillRect(vx, vy, vw, vh);
-            const grass = MapArt.pattern(g, 'grass', null, 1, 2.2);
-            if (grass) { g.globalCompositeOperation = 'soft-light'; g.globalAlpha = 0.35; g.fillStyle = grass; g.fillRect(vx, vy, vw, vh); }
-            g.restore();
+        /* Thảm cỏ vẽ tay lặp theo tọa độ thế giới; giới khác Phàm Giới nhuộm nhẹ theo sắc của giới */
+        const grass = field && !terrainActive()?.dungeon && typeof MapArt !== 'undefined' ? MapArt.pattern(g, 'grass', null, 1, 0.5) : null;
+        const cobble = grass ? MapArt.pattern(g, 'cobble', null, 1, 0.22) : null;
+        const vx = this.cam.x - 8, vy = this.cam.y - 8, vw = this.viewWorldW + 16, vh = this.viewWorldH + 16;
+        if (grass) {
+            g.fillStyle = grass; g.fillRect(vx, vy, vw, vh);
+            const tier = typeof worldTierOfRealm === 'function' ? worldTierOfRealm(LOCATIONS[this.locId]?.minR || 0) : null;
+            if (tier && tier.id !== 'pham') {
+                g.save(); g.globalCompositeOperation = 'color'; g.globalAlpha = 0.3; g.fillStyle = pal[1]; g.fillRect(vx, vy, vw, vh); g.restore();
+            }
         }
-        if (field) {
+        if (field && cobble) {
+            /* Sân lát đá cuội giữa bãi (vẽ sau các đường để mép đường không cắt ngang sân) */
+        } else if (field) {
             g.fillStyle = 'rgba(232,220,196,.06)';
             g.beginPath();
             g.ellipse(plaza.cx, plaza.cy, plaza.rx + 90, plaza.ry + 90, 0, 0, Math.PI * 2);
@@ -1516,6 +1523,13 @@ const ActionField = Object.assign(Object.create(ActionArena), {
                 g.strokeStyle = color; g.lineWidth = w; g.setLineDash(dash || []);
                 g.beginPath(); g.moveTo(path.x0 + off, path.y0 + off * 0.4); g.quadraticCurveTo(path.bx + off, path.by + off * 0.4, path.x1 + off, path.y1 + off * 0.4); g.stroke();
             };
+            if (cobble) {
+                /* Đường lát đá cuội có viền đất */
+                stroke(0, 'rgba(86,64,40,.5)', 80);
+                stroke(0, cobble, 66);
+                stroke(-8, 'rgba(255,240,206,.08)', 26);
+                return;
+            }
             stroke(0, 'rgba(176,150,106,.16)', 74);
             stroke(0, 'rgba(206,184,140,.10)', 46);
             stroke(-34, 'rgba(26,22,18,.22)', 2.4, [26, 9, 6, 14]);
@@ -1524,16 +1538,33 @@ const ActionField = Object.assign(Object.create(ActionArena), {
             stroke(14, 'rgba(236,224,196,.08)', 4, [24, 36]);
         });
         g.setLineDash([]);
+        if (field && cobble) {
+            const rx = plaza.rx * 0.5, ry = plaza.ry * 0.5, slab = MapArt.pattern(g, 'dungeon', null, 1, 0.2);
+            g.beginPath(); g.ellipse(plaza.cx, plaza.cy, rx + 12, ry + 12, 0, 0, Math.PI * 2);
+            g.fillStyle = 'rgba(70,54,36,.55)'; g.fill();
+            g.beginPath(); g.ellipse(plaza.cx, plaza.cy, rx, ry, 0, 0, Math.PI * 2);
+            g.fillStyle = cobble; g.fill();
+            if (slab) { g.strokeStyle = slab; g.lineWidth = 22; g.stroke(); }
+            g.strokeStyle = 'rgba(60,44,28,.45)'; g.lineWidth = 2;
+            for (const k of [-11, 11]) { g.beginPath(); g.ellipse(plaza.cx, plaza.cy, rx + k, ry + k, 0, 0, Math.PI * 2); g.stroke(); }
+            fieldBlot(g, plaza.cx - rx * 0.25, plaza.cy - ry * 0.3, rx * 0.8, ry * 0.6, '255,240,200', 0.14);
+        }
         const cx0 = Math.floor(this.cam.x / FIELD_CHUNK), cx1 = Math.floor((this.cam.x + this.viewWorldW) / FIELD_CHUNK);
         const cy0 = Math.floor(this.cam.y / FIELD_CHUNK), cy1 = Math.floor((this.cam.y + this.viewWorldH) / FIELD_CHUNK);
         /* Cỏ mực: khóm nét cọ cong, đầu nhọn; vũng mực loang; hoa mai rụng năm cánh */
         const sway = Math.sin(now / 900) * 1.2;
         for (let cx = cx0; cx <= cx1; cx++) for (let cy = cy0; cy <= cy1; cy++) {
             const c = this.chunk(cx, cy);
+            if (grass) {
+                /* Mảng nắng và bóng mát loang trên cỏ */
+                c.washes.forEach(b => fieldBlot(g, b.x, b.y, b.r * 1.3, b.r * 0.7, b.light ? '255,236,160' : '24,60,24', b.light ? 0.2 : 0.24));
+                c.blots.forEach(b => fieldBlot(g, b.x, b.y, b.r, b.r * 0.55, '40,70,24', 0.12));
+                return;
+            }
             c.washes.forEach(b => fieldBlot(g, b.x, b.y, b.r, b.r * 0.45, b.light ? '236,226,200' : '30,26,20', b.light ? 0.07 : 0.09));
             c.blots.forEach(b => fieldBlot(g, b.x, b.y, b.r, b.r * 0.5, '20,16,12', 0.1));
         }
-        g.strokeStyle = 'rgba(30,27,22,.42)';
+        g.strokeStyle = grass ? 'rgba(52,96,34,.6)' : 'rgba(30,27,22,.42)';
         for (let cx = cx0; cx <= cx1; cx++) for (let cy = cy0; cy <= cy1; cy++) {
             const c = this.chunk(cx, cy);
             c.tufts.forEach(t => {
@@ -1550,6 +1581,9 @@ const ActionField = Object.assign(Object.create(ActionArena), {
         for (let cx = cx0; cx <= cx1; cx++) for (let cy = cy0; cy <= cy1; cy++) {
             const c = this.chunk(cx, cy);
             c.blooms.forEach(b => {
+                /* Bụi hoa vẽ tay (không va chạm) */
+                const fl = grass ? MapArt.sprite('flowers', Math.floor(b.x)) : null;
+                if (fl) { const h = 34, w = h * fl.naturalWidth / fl.naturalHeight; g.drawImage(fl, b.x - w / 2, b.y - h, w, h); return; }
                 for (const [ox, oy, sc] of [[0, 0, 1], [7, 3, 0.75], [-5, 5, 0.6]]) {
                     g.fillStyle = 'rgba(196,74,62,.62)';
                     for (let i = 0; i < 5; i++) {
