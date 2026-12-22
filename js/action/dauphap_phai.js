@@ -403,6 +403,135 @@ const DAU_PHAP_SECTS = (() => {
         how: t => `Người: đánh xa, hồi linh lực. Hổ: vồ liên tục. Chạm ${key(t)} để đổi`
     };
 
+    /* ---------- Xà tu: Độc cổ. Mỗi đòn cấy thêm cổ trùng, chạm nút khiên để kích nổ tất cả cùng lúc ---------- */
+    const CO = { max: 12, ms: 7000, tick: 500, dot: 0.03, boom: 0.24, ward: 2.4, r: 170, spread: 0.5, qi: 0.06, cd: 900, min: 3 };
+    S.doc = {
+        name: 'Xà tu', element: 'Mộc', art: { shape: 'needle', color: '#9be05a', size: 0.9 }, pose: ['fan_flick', 'dragon_claw', 'talisman_toss'],
+        tapName: 'Kích nổ cổ độc',
+        about: 'Độc cổ: mỗi đòn trúng cấy cổ trùng lên địch, tối đa 12, độc ngấm dần theo số cổ. Chạm nút khiên để kích nổ hết, lây sang quái đứng gần. Nổ lúc địch lộ sơ hở là đau nhất.',
+        basic: { power: 0.95, melee: 0.95, range: 480, every: 6 },
+        kit: { slots: ['xa_nha', 'phe_tam', 'dia_thu_phu', 'loi_dinh', 'cuu_u'], ult: 'van_doc' },
+        add(t, n, now) { const c = t.dp; c.co = Math.min(CO.max, (now < (c.coUntil || 0) ? c.co : 0) + n); c.coUntil = now + CO.ms; c.coNext = c.coNext > now ? c.coNext : now + CO.tick; },
+        /* Hai kim độc một lượt, bay vòng hai phía */
+        shot(F, p, d, t, power, k, range) { [1, -1].forEach(side => A().throwArt(F, t, power * 0.5, { side, curve: 0.7, range, big: k === 2, delay: side > 0 ? 0 : 60 })); return true; },
+        hit(F, p, d, t, dealt, o) { if (A().alive(t) && t.dp && !(o.basic && !o.melee && F.now - (t.dp.coAt || 0) < 40)) { t.dp.coAt = F.now; this.add(t, o.basic ? 1 : 0.5, F.now); } },
+        step(F, p, d, now) {
+            for (const t of F.livingFoes()) {
+                const c = t.dp;
+                if (!c?.co) continue;
+                if (now > c.coUntil) { c.co = 0; continue; }
+                if (now < c.coNext) continue;
+                c.coNext = now + CO.tick;
+                A().blow(F, t, CO.dot * c.co, { dot: true, noCrit: true, noDodge: true });
+            }
+        },
+        tap(F, p, d, now) {
+            const list = F.livingFoes().filter(t => (t.dp?.co || 0) >= CO.min && actionDist(p, t) < 700);
+            if (!list.length) return false;
+            if (!A().pay(F, CO.qi, 'Kích nổ')) return true;
+            cool(F, CO.cd);
+            F.setAction(p, 'cast', 300);
+            p.castPose = p.anim.pose = 'finger';
+            for (const t of list) {
+                const n = Math.floor(t.dp.co);
+                t.dp.co = 0;
+                F.ctx.fx.spawn?.('explosion', t.x, t.y - t.r, { element: 'Mộc', radius: 44 + n * 6, shake: 2 + n * 0.5 });
+                A().note(F, t, n >= CO.max ? `Vạn cổ phệ tâm ×${n}` : `Nổ cổ ×${n}`, 'crit', 50);
+                F.livingFoes().forEach(q => { if (q !== t && Math.hypot(q.x - t.x, q.y - t.y) < CO.r) this.add(q, n * CO.spread, now); });
+                A().blow(F, t, CO.boom * n, { dpWard: CO.ward });
+            }
+            return true;
+        },
+        foeTag: (e, d, now) => (d.co >= 1 && now < d.coUntil ? { text: `Cổ độc ×${Math.floor(d.co)}`, color: d.co >= CO.max ? '#d6ff5a' : '#9be05a', frac: d.co / CO.max } : null),
+        tip(F, p, d, foe, now, t) {
+            const n = Math.floor(foe?.dp?.co || 0);
+            if (n >= CO.min && now < (foe.dp.openUntil || 0)) return `Địch lộ sơ hở: chạm ${key(t)} kích nổ ${n} cổ ngay`;
+            return n >= CO.max ? `Cổ độc đã đầy: chạm ${key(t)} kích nổ` : '';
+        },
+        how: t => `Đánh trúng để cấy cổ, đủ nhiều thì chạm ${key(t)} kích nổ`
+    };
+
+    /* ---------- Long tu: Long uy. Chiêu để lại vũng nước, địch đứng trong nước thì đòn cuối chuỗi gọi sét ---------- */
+    const LONG = { max: 4, r: 112, ms: 9500, bolt: 0.95, boltWard: 2.4, uses: 4, gapMs: 700, guard: 0.8, qi: 0.03, out: 1.12, roarQi: 0.1, roarCd: 3000, roarR: 330, pull: 210, pullBoss: 90 };
+    S.long = {
+        name: 'Long tu', element: 'Thủy', art: { shape: 'orb', color: '#5fd0ff', size: 1.15 }, pose: ['dragon_claw', 'twin_palm', 'dragon_claw'],
+        tapName: 'Long ngâm',
+        about: 'Long uy: mỗi chiêu để lại một vũng nước có mưa. Địch đứng trong nước mà trúng đòn cuối chuỗi thì bị sét đánh, sét lan khắp vũng. Đứng trong nước mình hồi linh lực và đỡ đau. Chạm nút khiên gầm lên kéo địch vào vũng.',
+        basic: { power: 1, melee: 1.2, range: 420, every: 3 },
+        kit: { slots: ['cuong_phong', 'huyet_sat', 'dia_thu_phu', 'phuc_ma', 'long_trao'], ult: 'thien_loi' },
+        init(d) { d.pools = []; d.boltAt = 0; },
+        inPool: (d, e) => d.pools.find(q => Math.hypot(e.x - q.x, (e.y - q.y) / 0.8) < q.r + e.r * 0.5),
+        pour(F, d, x, y, r = LONG.r) {
+            const old = d.pools.find(q => Math.hypot(q.x - x, q.y - y) < 70);
+            if (old) { old.until = F.now + LONG.ms; old.uses = LONG.uses; return; }
+            d.pools.push({ x, y, r, at: F.now, until: F.now + LONG.ms, uses: LONG.uses });
+            if (d.pools.length > LONG.max) d.pools.shift();
+        },
+        cast(F, p, d, def, t) { this.pour(F, d, t ? t.x : p.x, t ? t.y : p.y, def.slotKind === 'ult' ? LONG.r * 1.5 : LONG.r); },
+        step(F, p, d, now) { d.pools = d.pools.filter(q => now < q.until && q.uses > 0); },
+        hit(F, p, d, t, dealt, o) {
+            if (!o.finisher || !o.basic || F.now - d.boltAt < LONG.gapMs) return;
+            const q = this.inPool(d, t);
+            if (!q) return;
+            d.boltAt = F.now;
+            q.uses--;
+            A().note(F, t, 'Long lôi!', 'crit', 54);
+            near(F, q.x, q.y, q.r).forEach(e => {
+                F.ctx.fx.spawn?.('chain', e.x, e.y - 330, { x2: e.x, y2: e.y - A().liftOf(e), element: 'Thủy', duration: 0.3 });
+                A().blow(F, e, LONG.bolt, { element: 'Thủy', dpWard: LONG.boltWard, aoe: true });
+            });
+            F.ctx.fx.shake?.(6);
+        },
+        tap(F, p, d, now) {
+            if (!d.pools.length) return false;
+            if (!A().pay(F, LONG.roarQi, 'Long ngâm')) return true;
+            cool(F, LONG.roarCd);
+            A().ward(F, 0.35);
+            d.guardUntil = now + 500;
+            F.setAction(p, 'cast', 380);
+            p.castPose = p.anim.pose = 'med_burst';
+            d.roarAt = now;
+            A().note(F, p, 'Long ngâm', 'crit', 56);
+            F.ctx.fx.shake?.(8);
+            for (const e of near(F, p.x, p.y, LONG.roarR)) {
+                const q = d.pools.reduce((b, z) => (!b || Math.hypot(z.x - e.x, z.y - e.y) < Math.hypot(b.x - e.x, b.y - e.y) ? z : b), null), far = Math.hypot(q.x - e.x, q.y - e.y);
+                A().push(e, Math.atan2(q.y - e.y, q.x - e.x), Math.min(far, e.boss ? LONG.pullBoss : LONG.pull), 0.22);
+                if (!e.boss) F.stagger(e, 500);
+            }
+            return true;
+        },
+        guard(F, p, d) { return this.inPool(d, p) ? LONG.guard : 1; },
+        out(F, p, d, t) { return this.inPool(d, t) ? LONG.out : 1; },
+        qi(F, p, d) { return this.inPool(d, p) ? LONG.qi : 0; },
+        gauge(p, d) { return { text: d.pools.length ? `Vũng nước ${d.pools.length}/${LONG.max}` : 'Chưa có nước', frac: d.pools.length / LONG.max, color: this.inPool(d, p) ? '#8fe6ff' : '#4fa8d8' }; },
+        ground(g, F, p, d, now) {
+            for (const q of d.pools) {
+                const k = Math.min(1, (now - q.at) / 250, (q.until - now) / 700);
+                g.save(); g.translate(q.x, q.y); g.scale(1, 0.8);
+                g.globalAlpha = 0.42 * k; g.fillStyle = '#2f86c8'; g.beginPath(); g.arc(0, 0, q.r * k, 0, Math.PI * 2); g.fill();
+                g.globalAlpha = 0.85 * k; g.strokeStyle = '#a8e4ff'; g.lineWidth = 2.5; g.stroke();
+                for (let i = 0; i < 3; i++) { const w = ((now / 1500 + i / 3) % 1); g.globalAlpha = (1 - w) * 0.55 * k; g.lineWidth = 2; g.beginPath(); g.arc(Math.sin(i * 7 + q.x) * q.r * 0.4, Math.cos(i * 5 + q.y) * q.r * 0.4, 8 + w * 40, 0, Math.PI * 2); g.stroke(); }
+                g.restore();
+            }
+        },
+        over(g, F, p, d, now) {
+            g.save(); g.strokeStyle = '#bfeaff'; g.lineWidth = 1.6;
+            for (const q of d.pools) for (let i = 0; i < 14; i++) {
+                const t = (now / 420 + i * 0.37) % 1, x = q.x + Math.sin(i * 12.9 + q.x) * q.r * 0.9, y = q.y + Math.cos(i * 7.3 + q.y) * q.r * 0.62;
+                g.globalAlpha = 0.5 * t; g.beginPath(); g.moveTo(x, y - 170 * (1 - t) - 18); g.lineTo(x - 2, y - 170 * (1 - t)); g.stroke();
+            }
+            const k = (now - (d.roarAt || -1e9)) / 450;
+            if (k < 1) { g.globalAlpha = 1 - k; g.lineWidth = 7 * (1 - k) + 1; for (const m of [1, 0.65, 0.35]) { g.beginPath(); g.ellipse(p.x, p.y - 20, LONG.roarR * k * m, LONG.roarR * k * m * 0.8, 0, 0, Math.PI * 2); g.stroke(); } }
+            g.restore();
+        },
+        tip(F, p, d, foe, now, t) {
+            if (!d.pools.length) return 'Ra một chiêu bất kỳ để tạo vũng nước dưới chân địch';
+            if (foe && !this.inPool(d, foe)) return `Địch ở ngoài nước: chạm ${key(t)} gầm kéo nó vào vũng`;
+            return foe ? 'Địch đang đứng trong nước: đánh đủ chuỗi ba đòn để gọi sét' : '';
+        },
+        how: () => 'Ra chiêu tạo vũng nước, rồi đánh địch đang đứng trong nước'
+    };
+
     return S;
 })();
 
