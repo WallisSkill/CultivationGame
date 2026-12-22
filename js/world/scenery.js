@@ -175,7 +175,7 @@ function sceneryBiome(id) {
 }
 
 /* Bộ lọc màu của một loại vật trong quần xã */
-const SCENERY_FILTER_SLOT = { hall: 'buildF', house: 'buildF', gate: 'buildF', pine: 'plantF', willow: 'plantF', bamboo: 'plantF', plum: 'plantF', fern: 'plantF', spirittree: 'plantF', log: 'plantF', deadtree: 'treeF', icetree: 'treeF', shrub: 'bushF', crag: 'rockF', basalt: 'rockF', sandrock: 'rockF', dais: 'rockF', table: 'rockF', crystal: 'crystalF', sword: 'rockF', stele: 'rockF', grave: 'rockF', pillar: 'rockF' };
+const SCENERY_FILTER_SLOT = { hall: 'buildF', house: 'buildF', gate: 'buildF', pavilion: 'buildF', citygate: 'buildF', turret: 'buildF', pine: 'plantF', willow: 'plantF', bamboo: 'plantF', plum: 'plantF', fern: 'plantF', spirittree: 'plantF', log: 'plantF', deadtree: 'treeF', icetree: 'treeF', shrub: 'bushF', crag: 'rockF', basalt: 'rockF', sandrock: 'rockF', dais: 'rockF', table: 'rockF', crystal: 'crystalF', sword: 'rockF', stele: 'rockF', grave: 'rockF', pillar: 'rockF' };
 function sceneryFilter(kind, B) { return B[SCENERY_FILTER_SLOT[kind]] || ''; }
 
 /* Ô nền của quần xã theo vai trò: ground, road, water, flag */
@@ -347,7 +347,7 @@ function sceneryInFront(f, x, y, w) { return y > f.y - 20 && y < f.y + 60 + w * 
 /* ---------- bố cục ---------- */
 function sceneryCompose(loc, plaza, spots, boss) {
     const B = sceneryBiome(loc.id), wild = sceneIsWild(loc), rand = sceneryRand(hashText(loc.id) + 77);
-    const { cx, cy, rx, ry } = plaza, solids = [], flats = [], roads = [], town = loc.type === 'town';
+    const { cx, cy, rx, ry } = plaza, solids = [], flats = [], roads = [];
     let site = null;
     /* Mỗi nơi lật trái phải theo tên để cùng một khuôn không giống hệt nhau */
     const sx = hashText(loc.id) % 2 ? -1 : 1;
@@ -357,13 +357,6 @@ function sceneryCompose(loc, plaza, spots, boss) {
         roads.push({ pts, w, stone: !wild });
     };
     const line = (x0, y0, x1, y1, w, stone = !wild, bend = 0) => (x0 *= sx, x1 *= sx, bend *= sx) !== null && roads.push({ pts: sceneryCurve({ x0: cx + x0, y0: cy + y0, x1: cx + x1, y1: cy + y1, bx: cx + (x0 + x1) / 2 + bend, by: cy + (y0 + y1) / 2 }, 0), w, stone });
-    if (!wild) {
-        arc(1, 192, 348, 112); arc(0.68, 200, 340, 84);
-        line(0, 560, 0, 60, 148); line(0, -120, 0, boss.y - cy + 70, 120);
-        for (const s of [-1, 1]) line(s * 60, -560, s * 262, -560, 72);
-        flats.push({ t: 'clear', x: boss.x, y: boss.y + 10, rx: 230, ry: 130, s: 5.3 });
-        line(-60, -60, -rx * 0.62, -ry * 0.32, 84); line(60, -60, rx * 0.62, -ry * 0.32, 84);
-    }
     /* Lãnh địa quái sinh cố định theo vùng: vật lớn không được đè lên tâm */
     const lairs = typeof zoneGenerate === 'function' && (loc.enemies || []).length ? zoneGenerate(loc) : [];
     const nearRoad = (x, y, r) => roads.some(R => R.pts.some(p => Math.hypot(p[0] - x, p[1] - y) < r + R.w / 2));
@@ -396,46 +389,11 @@ function sceneryCompose(loc, plaza, spots, boss) {
         flats.push({ t: 'pond', x, y, rx: prx, ry: pry, s: rand() * 9 });
     };
     const flat = (t, dx, dy, o = {}) => flats.push({ t, x: cx + dx * sx, y: cy + dy, s: rand() * 9, ...o, ...(o.dx ? { dx: o.dx * sx } : {}) });
-    if (!wild) {
-        /* Đại điện hai bên trục chính, nhà phụ hai cánh, cổng ở lối vào */
-        const hall = [[-92, 18, 46], [92, 18, 46], [-60, -34, 50], [60, -34, 50]];
-        /* Tâm điểm: đỉnh đồng giữa sân tròn */
-        put('dais', 0, -22, 44, 176, { v: 0, foot: 30, force: true });
-        const own = SCENERY_FOCAL[loc.id];
-        if (own) solids.push({ x: cx, y: cy + 22, r: 0, k: 0, kind: own.kind, w: Math.min(own.w, 190) * (own.kind === 'sword' ? 0.62 : 0.9), v: 0, foot: -48, f: own.f ?? null, layout: true });
-        else solids.push({ x: cx, y: cy + 22, r: 0, k: 0, kind: 'ding', w: 112, v: 0, foot: -58, layout: true });
-        if (town) {
-            /* Thành, trấn: hai dãy phố nhà nhỏ thay cho đại điện */
-            for (const [x, y, v, w] of [[-330, -610, 0, 235], [330, -610, 0, 235], [-600, -600, 2, 230], [610, -610, 1, 215], [-870, -520, 1, 215], [890, -500, 2, 230]]) put('house', x, y, 72, w, { v, foot: 34, flip: x < 0 });
-        } else {
-            put('hall', -430, -640, 72, 400, { v: 1, blocks: hall, foot: 40 });
-            put('hall', 430, -640, 72, 400, { v: 1, blocks: hall, foot: 40 });
-        }
-        put('house', -1010, -330, 74, 250, { v: 0, foot: 34 });
-        put('house', 1010, -330, 74, 250, { v: town ? 2 : 1, foot: 34 });
-        put('house', -960, 270, 74, 240, { v: 2, foot: 34 });
-        /* Hai trụ cổng chặn, lối giữa đi được */
-        solids.push({ x: cx, y: cy + 452, r: 0, k: 0, kind: 'gate', w: 400, v: 0, foot: 24, layout: true });
-        for (const s of [-1, 1]) { solids.push({ x: cx + s * 128, y: cy + 440, r: 40, k: 0, kind: 'block', layout: true }); solids.push({ x: cx + s * 172, y: cy + 440, r: 30, k: 0, kind: 'block', layout: true }); }
-        for (const s of [-1, 1]) for (let i = 0; i < 3; i++) put('fence', s * (268 + i * 116), 452, 26, 118, { blocks: [[-32, 0, 22], [32, 0, 22]] });
-        /* Ao sen góc trái, vườn thuốc góc phải, bàn đá, đèn đá dọc trục */
-        pond(-400, 215, 200, 108);
-        if (town) for (const [x, y, v] of [[440, 210, 2], [700, 260, 0]]) put('house', x, y, 72, 235, { v, foot: 34 });
-        else flat('garden', 440, 205, { cols: 4, rows: 2, w: 96, h: 70, gx: 22, gy: 40 });
-        if (!town) for (let i = 0; i < 4; i++) put('fence', 268 + i * 116, 372, 22, 118, { blocks: [[-32, 0, 20], [32, 0, 20]] });
-        put('table', -700, 80, 44, 128, { foot: 14 });
-        flat('stones', -590, 62, { n: 8, dx: 350, dy: -44 });
-        flat('stones', 232, 40, { n: 8, dx: 400, dy: 24 });
-        put('dais', 700, 40, 52, 132, { foot: 12 });
-        for (const y of [330, 150, -560]) for (const s of [-1, 1]) put('lantern', s * 112, y, 15, 46);
-        for (const [x, y] of [[-215, -560], [215, -560], [-880, -250], [880, -250]]) put('pot', x, y, 17, 46);
-        for (const [x, y, k] of [[-690, 380, 'bamboo'], [-600, 420, 'bamboo'], [720, 420, 'bamboo'], [820, 330, 'bamboo'], [-250, 380, 'pine'], [900, 180, 'plum'], [-830, 60, 'plum'], [-700, -470, 'pine'], [720, -480, 'pine'], [-1150, -160, 'pine'], [1170, -140, 'bamboo'], [-220, -760, 'bamboo'], [230, -760, 'bamboo'], [830, -600, 'plum'], [-840, -610, 'plum']]) put(k, x, y, 24, k === 'bamboo' ? 185 : 205);
-        /* Bồn cây giữa hai vành đường */
-        for (const [x, y, w] of [[-520, 330, 92], [-190, 250, 84], [-610, 160, 80], [205, 318, 78], [-232, 470, 96], [236, 474, 96], [-700, -560, 90], [-180, -600, 84], [176, -606, 84], [700, -560, 90], [-850, -200, 84], [860, -210, 84], [-820, 130, 80], [790, 92, 82], [650, 360, 88]]) put('fern', x, y, 0, w, { force: true, v: w % 3 ? 0 : 1 });
-        for (const [x, y] of [[-560, -170], [-430, -240], [-290, -320], [290, -320], [430, -240], [560, -170], [-300, -90], [300, -90], [-170, 20], [170, -170], [-170, -170]]) flat('bush', x, y, { w: 44 + rand() * 26 });
-    } else {
+    const kit = { cx, cy, rx, ry, sx, rand, B, spots, solids, flats, roads, lairs, boss, put, flat, pond, front, arc, line };
+    if (!wild) site = sceneryHome(loc, kit); /* tông môn, thành trấn: sceneryhomes.js */
+    else {
         /* Bố cục, đường đi, địa hình chặn và công trình đặc trưng: scenerysites.js */
-        site = scenerySite(loc, { cx, cy, sx, rand, B, spots, solids, flats, roads, lairs, boss, put, flat, pond, front });
+        site = scenerySite(loc, kit);
         const ROCKS = ['crag', 'basalt', 'sandrock', 'snowrock', 'crystal'], kinds = [...new Set(B.wildKinds.map(k => k[0]))];
         const trees = kinds.filter(k => ![...ROCKS, 'log', 'fern', 'shrub'].includes(k)), rocks = kinds.filter(k => ROCKS.includes(k)), extra = SCENERY_ACCENT[loc.id];
         if (!trees.length) trees.push('crystal', 'crag');
@@ -459,7 +417,7 @@ function sceneryCompose(loc, plaza, spots, boss) {
         if (solids.filter(d => d.kind === A[0]).length >= A[1] * (wild ? 2 : 1)) break;
         put(A[0], Math.cos(a) * (rx + 160) * far, Math.sin(a) * (ry + 150) * far * (Math.sin(a) > 0 ? 0.6 : 1), w > 120 ? 44 : 18, w, { v: i % 3 });
     }
-    return { solids, flats, roads, biome: B, wild, hubs: site?.hubs || null, front };
+    return { solids, flats, roads, biome: B, wild, hubs: site?.hubs || null, court: !!site?.court, front };
 }
 
 /* Bảng màu hầm ngục suy từ quần xã: cùng tông nhưng trầm */
@@ -561,10 +519,11 @@ const SceneryGround = {
             if (f.t === 'ridge') f.pts.forEach(p => { mark(p[0], p[1], f.w / 2 + 12); mark(p[0], p[1] + 60, f.w / 2 + 8); });
             if (f.t === 'lake' || f.t === 'abyss' || f.t === 'ruin') mark(f.x, f.y, f.rx + 34, f.ry + 34);
             if (f.t === 'terrace') [...f.segs, ...f.stairs.map(x => [x - 70, x + 70])].forEach(([a, b]) => { for (let x = a; x <= b; x += 30) mark(x, f.y + 20, 34, 46); });
+            if (f.t === 'wall') for (let i = 0, n = Math.ceil(Math.hypot(f.x1 - f.x0, f.y1 - f.y0) / 30); i <= n; i++) mark(f.x0 + (f.x1 - f.x0) * i / n, f.y0 + (f.y1 - f.y0) * i / n + 22, 40, 62);
             if (f.t === 'garden') { const gw = f.cols * (f.w + f.gx), gh = f.rows * (f.h + f.gy); mark(f.x, f.y, gw * 0.62, gh * 0.72); this.blobs.push({ box: [f.x - gw * 0.7, f.y - gh * 0.8, f.x + gw * 0.7, f.y + gh * 0.8], path: sceneryBlob(f.x, f.y, gw * 0.62, gh * 0.72, f.s, 0.06) }); }
             if (f.t === 'stones') for (let i = 0; i < f.n; i++) mark(f.x + f.dx * i / (f.n - 1), f.y + f.dy * i / (f.n - 1), 26);
         });
-        if (!L.wild && !L.dungeon && !L.hall) { const p = scenePlaza(); this.court = { x: p.cx, y: p.cy - 26, rx: p.rx * 0.27, ry: p.ry * 0.3 }; mark(this.court.x, this.court.y, this.court.rx + 14, this.court.ry + 14); } else this.court = null;
+        if (L.court) { const p = scenePlaza(); this.court = { x: p.cx, y: p.cy - 26, rx: p.rx * 0.27, ry: p.ry * 0.3 }; mark(this.court.x, this.court.y, this.court.rx + 14, this.court.ry + 14); } else this.court = null;
         return true;
     },
 
@@ -928,11 +887,12 @@ const SceneryGround = {
             if (f.t === 'ridge') road(f.pts, f.w + 30, M.rock);
             if (f.t === 'bridge') { g.fillStyle = M.stone; g.beginPath(); g.arc(f.x, f.y, 80, 0, SCENERY_TAU); g.fill(); }
             if (f.t === 'terrace') f.segs.forEach(([a, b]) => road([[a, f.y], [b, f.y]], 40, M.stone));
+            if (f.t === 'wall') road([[f.x0, f.y0], [f.x1, f.y1]], 46, M.rock);
             if (f.t === 'garden') { g.fillStyle = '#84603c'; g.fillRect(f.x - f.cols * f.w * 0.6, f.y - f.rows * f.h * 0.7, f.cols * f.w * 1.2, f.rows * f.h * 1.4); }
         });
         (sceneState.decor || []).forEach(d => {
             if (d.kind === 'block') return;
-            if (['hall', 'house', 'gate', 'pagoda', 'paifang', 'tower'].includes(d.kind)) { const w = d.w || d.r * 3; g.fillStyle = '#6b4a30'; g.fillRect(d.x - w / 2, d.y - w * 0.5, w, w * 0.6); g.fillStyle = '#93704a'; g.fillRect(d.x - w / 2, d.y - w * 0.5, w, w * 0.3); return; }
+            if (['hall', 'house', 'gate', 'pagoda', 'paifang', 'tower', 'pavilion', 'citygate', 'turret', 'stall'].includes(d.kind)) { const w = d.w || d.r * 3; g.fillStyle = '#6b4a30'; g.fillRect(d.x - w / 2, d.y - w * 0.5, w, w * 0.6); g.fillStyle = '#93704a'; g.fillRect(d.x - w / 2, d.y - w * 0.5, w, w * 0.3); return; }
             const rock = ['taihu', 'stones', 'snowrock', 'crystal', 'crag', 'basalt', 'sandrock', 'stele', 'grave', 'pillar', 'orb', 'ribs', 'icespire', 'icefall', 'sword'].includes(d.kind || fieldDecorKind(d.k, d.wild, B));
             g.fillStyle = rock ? M.rock : M.tree; g.beginPath(); g.arc(d.x, d.y - d.r, d.r * (rock ? 1.4 : 2), 0, SCENERY_TAU); g.fill();
         });

@@ -10,7 +10,7 @@ const SCENERY_LAYOUT_OF = {
     phi_thang_tri: 'lake', lang_tieu: 'terraces', thien_ha: 'island', yeu_dinh: 'ruins', thap_van_son: 'cliff', thanh_khau: 'forest', hoa_long_tri: 'island', kim_bang: 'cliff', phu_tang: 'forest', bac_minh: 'lake', quang_han: 'island', yeu_ha: 'river',
     tu_tieu: 'terraces', cuc_lac: 'lake', linh_son: 'terraces', loi_trach: 'river', quy_mon: 'canyon', hoang_tuyen: 'canyon', bi_ngan: 'river', vong_xuyen: 'river', nai_ha: 'river', vong_huong: 'terraces', sinh_tu: 'ruins', huyet_hai: 'island', cuu_u: 'cliff',
     van_gioi: 'cliff', luan_hoi: 'lake', khai_thien: 'canyon', than_dinh: 'terraces', tinh_mo: 'ruins', bo_hondon: 'cliff', hai_tam: 'island', thai_so_thuy: 'lake', tu_khi: 'forest', chua_te: 'cliff', so_hoa: 'canyon',
-    truong_ha: 'river', van_dao_bi: 'ruins', quy_khu: 'island', ky_uc_ho: 'lake', tan_lo: 'cliff', hon_the: 'ruins', bat_diet: 'canyon', tru_tien: 'terraces', hm_the: 'forest', hm_kiem: 'ruins', yeu_tinh: 'island', phap_gioi: 'lake', thien_kiem: 'cliff', hon_kiem: 'canyon'
+    truong_ha: 'river', van_dao_bi: 'ruins', quy_khu: 'island', ky_uc_ho: 'lake', tan_lo: 'cliff', hon_the: 'ruins', bat_diet: 'canyon', tru_tien: 'terraces', hm_the: 'canyon', hm_phap: 'terraces', hm_ma: 'cliff', hon_yeu: 'forest', hm_kiem: 'ruins', yeu_tinh: 'island', phap_gioi: 'lake', thien_kiem: 'cliff', hon_kiem: 'canyon'
 };
 function sceneryLayoutOf(id) { return SCENERY_LAYOUT_OF[id] || SCENERY_LAYOUTS[hashText(id) % SCENERY_LAYOUTS.length]; }
 
@@ -24,6 +24,7 @@ Object.assign(SCENERY_FOCAL, {
     van_gioi: { kind: 'shards', w: 390, r: 60 }, bo_hondon: { kind: 'portal', w: 350, r: 60 }, hai_tam: { kind: 'portal', w: 390, r: 66, f: 'hue-rotate(30deg) saturate(1.2)' }, quy_khu: { kind: 'portal', w: 370, r: 66, f: 'grayscale(.8)' }, truong_ha: { kind: 'portal', w: 350, r: 60, f: 'grayscale(.55) brightness(1.1)' }, so_hoa: { kind: 'brazier', w: 300, r: 66 },
     bac_minh: { kind: 'ribs', w: 470, r: 74 }, huyet_hai: { kind: 'skull', w: 330, r: 74, f: 'sepia(.5) hue-rotate(-40deg) saturate(1.8) brightness(.75)' }, kim_bang: { kind: 'fingers', w: 390, r: 66, f: 'sepia(.35) brightness(1.05)' }, thap_van_son: { kind: 'fingers', w: 420, r: 66, f: 'hue-rotate(20deg)' }, thai_so_thuy: { kind: 'orb', w: 230, r: 64, f: 'hue-rotate(-60deg) saturate(1.4) brightness(1.2)' },
     am_gioi: { kind: 'wheel', w: 190, r: 40 }, sinh_tu: { kind: 'stele', w: 220, r: 60 }, cuu_u: { kind: 'icespire', w: 340, r: 62 }, tan_lo: { kind: 'stele', w: 200, r: 60 }, nai_ha: { kind: 'paifang', w: 400, r: 0, f: 'saturate(.8) brightness(.68)' }, vong_xuyen: { kind: 'biglily', w: 320, r: 40 }, yeu_tinh: { kind: 'planet', w: 360, r: 60, f: 'hue-rotate(110deg)' },
+    hm_the: { kind: 'fingers', w: 400, r: 66, f: 'hue-rotate(230deg) saturate(1.3)' }, hm_phap: { kind: 'orb', w: 230, r: 64, f: 'hue-rotate(20deg) saturate(1.3)' }, hon_yeu: { kind: 'skull', w: 340, r: 74, f: 'hue-rotate(60deg) saturate(1.2) brightness(.85)' },
     co_thu: { kind: 'spirittree', w: 300, r: 40 }, thanh_the: { kind: 'fingers', w: 190, r: 40 }, tru_tien: { kind: 'sword', w: 160, r: 36 }
 });
 
@@ -41,15 +42,15 @@ function scenerySmooth(P, closed = false, step = 17) {
     return out;
 }
 
-/* Bố cục vùng hoang. A: bộ công cụ do sceneryCompose đưa sang (tọa độ tính từ tâm quảng trường, tự lật theo A.sx) */
-function scenerySite(loc, A) {
-    const { cx, cy, sx, rand, B, spots, solids, flats, roads, lairs, boss, put, flat, pond, front } = A, name = sceneryLayoutOf(loc.id), bx = (boss.x - cx) * sx, by = boss.y - cy;
+/* Bộ dựng địa hình dùng chung cho vùng hoang, tông môn, thành trấn. A: do sceneryCompose đưa sang (tọa độ tính từ tâm quảng trường, tự lật theo A.sx) */
+function sceneryTools(A, stone = false) {
+    const { cx, cy, sx, rand, spots, solids, flats, roads, lairs, boss } = A;
     const X = x => cx + x * sx, Y = y => cy + y, pick = a => a[Math.floor(rand() * a.length)];
     const block = (x, y, r) => solids.push({ x, y, r, k: 0, kind: 'block', layout: true });
     /* Chỗ đặt địa hình chặn: tránh điểm tương tác, lối vào, chỗ yêu vương, ổ quái, núi khe sẵn có */
     const open = (x, y, r) => x > 60 && x < SCENE_W - 60 && y > 80 && y < SCENE_H - 26 && spots.every(s => Math.hypot(s.x - x, s.y - y) > r + 46) && Math.hypot(cx - x, cy + 590 - y) > r + 76 && Math.hypot(boss.x - x, boss.y - y) > r + 170
         && lairs.every(z => Math.hypot(z.x - x, z.y - y) > r + 64) && !terrainSolid(x, y, r + 20) && !terrainKeepClear(x, y, r);
-    const trail = (pts, w = 104) => { const p = scenerySmooth(pts.map(q => [X(q[0]), Y(q[1])])); roads.push({ pts: p, w, stone: false }); return p; };
+    const trail = (pts, w = 104) => { const p = scenerySmooth(pts.map(q => [X(q[0]), Y(q[1])])); roads.push({ pts: p, w, stone }); return p; };
     const clear = (x, y, rx, ry) => flats.push({ t: 'clear', x: X(x), y: Y(y), rx, ry, s: rand() * 9 });
     const box = (pts, pad) => [Math.min(...pts.map(p => p[0])) - pad, Math.min(...pts.map(p => p[1])) - pad, Math.max(...pts.map(p => p[0])) + pad, Math.max(...pts.map(p => p[1])) + pad];
     const measure = pts => { const cum = [0]; for (let i = 1; i < pts.length; i++) cum.push(cum[i - 1] + Math.hypot(pts[i][0] - pts[i - 1][0], pts[i][1] - pts[i - 1][1])); return { cum, len: cum[cum.length - 1] }; };
@@ -101,6 +102,14 @@ function scenerySite(loc, A) {
         const stairs = gaps.filter(q => segs.some(s => Math.abs(s[1] - q) < 130) || segs.some(s => Math.abs(s[0] - q) < 130)).map(q => X(q));
         if (segs.length) flats.push({ t: 'terrace', x: X((x0 + x1) / 2), y: Y(y), segs: segs.map(([a, b]) => [Math.min(X(a), X(b)), Math.max(X(a), X(b))]), stairs, s: rand() * 9, box: [Math.min(X(x0), X(x1)) - 40, Y(y) - 50, Math.max(X(x0), X(x1)) + 40, Y(y) + 110] });
     };
+
+    return { X, Y, pick, block, open, trail, clear, box, spans, river, basin, ridge, terrace };
+}
+
+/* Bố cục vùng hoang */
+function scenerySite(loc, A) {
+    const { cx, cy, sx, rand, B, spots, solids, flats, roads, lairs, boss, put, flat, pond, front } = A, name = sceneryLayoutOf(loc.id), bx = (boss.x - cx) * sx, by = boss.y - cy;
+    const { X, Y, pick, trail, clear, spans, river, basin, ridge, terrace } = sceneryTools(A);
 
     /* Đường đi riêng của từng bố cục; hubs: nơi các đường mòn ra ổ quái bắt đầu */
     let hubs = [[-820, 40], [820, 40], [0, -640]], spotsAt = [[440, 316], [-440, 316]];
@@ -168,7 +177,7 @@ function scenerySite(loc, A) {
 /* ---------- vẽ địa hình của bố cục (nướng vào ô đất) ---------- */
 Object.assign(SceneryGround, {
     site(g, f, B, r, hit) {
-        const fn = { river: 'siteRiver', bridge: 'siteBridge', abyss: 'siteAbyss', lake: 'siteLake', ridge: 'siteRidge', terrace: 'siteTerrace', ruin: 'siteRuin', pier: 'sitePier' }[f.t];
+        const fn = { river: 'siteRiver', bridge: 'siteBridge', abyss: 'siteAbyss', lake: 'siteLake', ridge: 'siteRidge', terrace: 'siteTerrace', ruin: 'siteRuin', pier: 'sitePier', wall: 'siteWall' }[f.t];
         if (fn) this[fn](g, f, B, r, hit);
     },
 
@@ -274,6 +283,8 @@ Object.assign(SceneryGround, {
 });
 
 /* ---------- công trình đặc trưng, bề ngang 100 ---------- */
+/* Nét vẽ dùng chung cho sceneryhomes.js */
+const SCENERY_PEN = {};
 (() => {
     const INK = SCENERY_INK, P = sceneryPoly, path = (g, pts, close = true) => { g.beginPath(); pts.forEach((p, i) => (i ? g.lineTo(p[0], p[1]) : g.moveTo(p[0], p[1]))); if (close) g.closePath(); };
     const line = (g, pts, c, w) => { g.strokeStyle = c; g.lineWidth = w; path(g, pts, false); g.stroke(); };
@@ -300,6 +311,7 @@ Object.assign(SceneryGround, {
     const steps = (g, x, y, w, n, h) => { for (let i = 0; i < n; i++) { const t = i / n, W = w * (0.82 + t * 0.18), yy = y - h + i * h / n; g.fillStyle = ['#c4b99f', '#b3a88e'][i % 2]; g.fillRect(x - W / 2, yy, W, h / n); g.fillStyle = 'rgba(40,32,24,.5)'; g.fillRect(x - W / 2, yy + h / n - 0.8, W, 0.8); } g.strokeStyle = INK; g.lineWidth = 1; path(g, [[x - w * 0.41, y - h], [x + w * 0.41, y - h], [x + w / 2, y], [x - w / 2, y]]); g.stroke(); };
     const glow = (g, x, y, R, c, a = 0.8) => { const d = g.createRadialGradient(x, y, 0, x, y, R); d.addColorStop(0, `rgba(${c},${a})`); d.addColorStop(1, `rgba(${c},0)`); g.fillStyle = d; g.fillRect(x - R, y - R, R * 2, R * 2); };
 
+    Object.assign(SCENERY_PEN, { path, line, rock, roof, post, lattice, steps, glow });
     Object.assign(SCENERY_PAINT, {
         /* Đại điện hai tầng mái, bảy gian, nền đá và bậc giữa */
         hall: { ratio: 0.82, draw(g, r) {
