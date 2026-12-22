@@ -13,7 +13,7 @@ const ActionBestiary = (() => {
     const INK = '#14110f';
     const RES = typeof ACTION_PAINT_RES !== 'undefined' ? ACTION_PAINT_RES : 2;
     const DIMS = { normal: { fw: 160, fh: 134, ax: 80, ay: 114 }, boss: { fw: 240, fh: 214, ax: 120, ay: 184 } };
-    const HEIGHTS = { beast: 52, fox: 50, wolf: 56, tiger: 58, bull: 64, generic: 60, bird: 72, turtle: 50, ape: 72, serpent: 48, demon: 78, spirit: 84, golem: 92, dragon: 96, chaos: 70, tianwu: 72, dijiang: 70, oxhead: 80, jiangshi: 82, turban: 86, statue: 92, ghost: 84, sword: 84, scorpion: 44, foxlady: 104 };
+    const HEIGHTS = { beast: 52, fox: 50, wolf: 56, tiger: 58, bull: 64, generic: 60, bird: 72, turtle: 50, ape: 72, serpent: 48, demon: 78, spirit: 84, golem: 92, dragon: 96, chaos: 70, tianwu: 72, dijiang: 70, oxhead: 80, jiangshi: 82, turban: 86, statue: 92, ghost: 84, sword: 84, scorpion: 44, foxlady: 104, khoi: 92, ghep: 92, cot: 64, bloodwolf: 58, tanvang: 84 };
     const BOSS_SCALE = 1.3;
     const KINDS = ['beast', 'demon', 'spirit', 'golem', 'dragon', 'chaos'];
     const STATES = {
@@ -2119,7 +2119,8 @@ const ActionBestiary = (() => {
     const PAINTERS = {
         beast: quad, fox: quad, wolf: quad, tiger: quad, bull: quad, generic: quad, tianwu: quad,
         bird, turtle, ape, demon, spirit, golem, dragon: skyDragon, serpent: dragon, chaos: dijiang, dijiang,
-        oxhead, jiangshi, turban, statue, ghost, sword, scorpion, foxlady
+        oxhead, jiangshi, turban, statue, ghost, sword, scorpion, foxlady,
+        khoi: golem, ghep: golem, cot: quad, bloodwolf: quad, tanvang: demon
     };
     const FLOATING = { spirit: 1, chaos: 1, ghost: 1, sword: 1, dijiang: 1, dragon: 1, foxlady: 1 };
 
@@ -2144,6 +2145,7 @@ const ActionBestiary = (() => {
             case 'ape': return /bạch/.test(n) ? 'ape_white' : null;
             case 'dragon': return /kim/.test(n) ? 'dragon_gold' : /tuyết|băng/.test(n) ? 'dragon_snow' : /cửu u|ma long|nghiệp|hắc|hỗn độn/.test(n) ? 'dragon_ink' : null;
             case 'serpent': return /thanh|lục/.test(n) ? 'serpent' : null;
+            case 'bird': return /côn bằng/.test(n) ? 'bird_blue' : /kim (ô|sí|bằng)/.test(n) ? 'bird_gold' : /lôi/.test(n) ? 'bird_violet' : null;
             case 'demon': return /a tu la|huyết|hỏa|xích/.test(n) ? 'asura' : null;
             default: return SPECIES[shape] ? shape : null;
         }
@@ -2159,13 +2161,19 @@ const ActionBestiary = (() => {
     const ANY = null;
     const SHAPES = [
         [/thiên ngô/, 'tianwu', ANY],
+        [/huyết đỉnh khôi/, 'khoi', ANY],
+        [/cốt hoang thú|cốt thú/, 'cot', ANY],
+        [/ghép (thể )?khôi/, 'ghep', ANY],
+        [/nguyên thể tàn vang/, 'tanvang', ANY],
+        [/huyết khẩu lang/, 'bloodwolf', ANY],
+        [/hỗn độn thể thú/, 'dijiang', ANY],
         [/hỗn độn (cự thú|hung thú|trọc khí|sinh linh|ma ảnh)|đế giang/, 'dijiang', { beast: 1, chaos: 1 }],
         [/ngưu đầu|mã diện|quỷ sai/, 'oxhead', ANY],
         [/(^|\s)(thi khôi|khoáng thi|cương thi)(\s|$)/, 'jiangshi', { golem: 1, spirit: 1 }],
         [/hoàng cân|lực sĩ/, 'turban', { golem: 1 }],
         [/cự linh|kim cương|hộ pháp|thần tướng|thần đình|sơn thần|tượng|thủ linh|cổ thần|thiên phạt|chấp hành|bàn cổ|giữ miếu/, 'statue', { golem: 1 }],
         [/kiếm/, 'sword', { spirit: 1 }],
-        [/(^|\s)(hạt|bò cạp|bọ cạp)(\s|$)/, 'scorpion', { beast: 1 }],
+        [/(^|\s)(hạt|bò cạp|bọ cạp|huyết trùng)(\s|$)/, 'scorpion', { beast: 1 }],
         [/cửu vĩ|hồ ly|hồ yêu|hồ tiên|hồ vương|hồ tộc|hồ mị|(^|\s)hồ(\s|$)/, 'fox', 'beast'],
         [/(^|\s)(lang|sói)(\s|$)/, 'wolf', 'beast'],
         [/(^|\s)(hổ|cọp|bạch ngạch|bạch hổ)(\s|$)|sơn quân/, 'tiger', 'beast'],
@@ -2302,68 +2310,122 @@ const ActionBestiary = (() => {
         return out;
     }
 
-    /* ---------- atlas vẽ bằng AI (assets/monsters/<loài>.webp): mỗi khung là phép uốn lưới
-       của cùng một bản gốc nên không lệch dáng. Chưa tải xong, lỗi tải, hay chạy trong Node
-       thì vẫn vẽ tay như cũ. Tắt hẳn: window.ACTION_BEAST_ATLAS = false. ---------- */
+    /* ---------- atlas pixel (assets/monsters/<loài>.webp): lưới pixel gốc 1x, 31 khung có bước chân thật,
+       tải khi gặp loài đó. Chưa tải xong, lỗi tải, hay chạy trong Node thì vẫn vẽ tay như cũ.
+       Tắt hẳn: window.ACTION_BEAST_ATLAS = false. ---------- */
     const ATLAS_DIR = 'assets/monsters/';
-    const ATLAS_VER = '4';
-    /* ATLAS-META:BEGIN */
+    const ATLAS_VER = '5';
+    const ATLAS_COLS = 8;
+    const ATLAS_START = { idle: 0, walk: 6, attack: 16, hit: 22, death: 25 };
+    const ATLAS_KEEP = 14;                    // quá số này thì bỏ loài lâu không gặp, đỡ tốn bộ nhớ điện thoại
+    const ATLAS_IDLE_MS = 20000;
+    const ATLAS_WAIT_MS = 1500;               // chờ tranh tải chừng này rồi mới mượn nét vẽ tay, tránh nháy hai kiểu
+    /* ATLAS-META:BEGIN — [rộng ô, cao ô, chân x, chân y, chiều cao] tính bằng pixel gốc */
     const ATLAS = {
-        ape: {"cw":187,"ch":205,"ax":90.3,"ay":185,"k":2.0,"hh":75.6,"cols":8,"start":{"idle":0,"walk":6,"attack":16,"hit":22,"death":25},"n":{"idle":6,"walk":10,"attack":6,"hit":3,"death":6}},
-        bird: {"cw":228,"ch":209,"ax":104.2,"ay":185,"k":2.0,"hh":75.6,"cols":8,"start":{"idle":0,"walk":6,"attack":16,"hit":22,"death":25},"n":{"idle":6,"walk":10,"attack":6,"hit":3,"death":6}},
-        bull: {"cw":197,"ch":185,"ax":101.0,"ay":164,"k":2.0,"hh":67.2,"cols":8,"start":{"idle":0,"walk":6,"attack":16,"hit":22,"death":25},"n":{"idle":6,"walk":10,"attack":6,"hit":3,"death":6}},
-        chaos: {"cw":194,"ch":192,"ax":91.5,"ay":171,"k":2.0,"hh":70.0,"cols":8,"start":{"idle":0,"walk":6,"attack":16,"hit":22,"death":25},"n":{"idle":6,"walk":10,"attack":6,"hit":3,"death":6}},
-        demon: {"cw":242,"ch":216,"ax":109.4,"ay":191,"k":2.0,"hh":78.0,"cols":8,"start":{"idle":0,"walk":6,"attack":16,"hit":22,"death":25},"n":{"idle":6,"walk":10,"attack":6,"hit":3,"death":6}},
-        dijiang: {"cw":212,"ch":210,"ax":99.7,"ay":187.8,"k":2.0,"hh":78.4,"cols":8,"start":{"idle":0,"walk":6,"attack":16,"hit":22,"death":25},"n":{"idle":6,"walk":10,"attack":6,"hit":3,"death":6}},
-        dragon: {"cw":278,"ch":263,"ax":133.5,"ay":235,"k":2.0,"hh":96.0,"cols":8,"start":{"idle":0,"walk":6,"attack":16,"hit":22,"death":25},"n":{"idle":6,"walk":10,"attack":6,"hit":3,"death":6}},
-        fox: {"cw":161,"ch":160,"ax":76.5,"ay":141,"k":2.0,"hh":57.5,"cols":8,"start":{"idle":0,"walk":6,"attack":16,"hit":22,"death":25},"n":{"idle":6,"walk":10,"attack":6,"hit":3,"death":6}},
-        foxlady: {"cw":327,"ch":311,"ax":150.0,"ay":279.0,"k":2.0,"hh":116.5,"cols":8,"start":{"idle":0,"walk":6,"attack":16,"hit":22,"death":25},"n":{"idle":6,"walk":10,"attack":6,"hit":3,"death":6}},
-        generic: {"cw":164,"ch":173,"ax":79.7,"ay":154,"k":2.0,"hh":63.0,"cols":8,"start":{"idle":0,"walk":6,"attack":16,"hit":22,"death":25},"n":{"idle":6,"walk":10,"attack":6,"hit":3,"death":6}},
-        ghost: {"cw":272,"ch":253,"ax":123.2,"ay":225.2,"k":2.0,"hh":94.1,"cols":8,"start":{"idle":0,"walk":6,"attack":16,"hit":22,"death":25},"n":{"idle":6,"walk":10,"attack":6,"hit":3,"death":6}},
-        golem: {"cw":289,"ch":243,"ax":137.8,"ay":214,"k":2.0,"hh":87.4,"cols":8,"start":{"idle":0,"walk":6,"attack":16,"hit":22,"death":25},"n":{"idle":6,"walk":10,"attack":6,"hit":3,"death":6}},
-        jiangshi: {"cw":121,"ch":206,"ax":48.9,"ay":191,"k":2.0,"hh":77.9,"cols":8,"start":{"idle":0,"walk":6,"attack":16,"hit":22,"death":25},"n":{"idle":6,"walk":10,"attack":6,"hit":3,"death":6}},
-        oxhead: {"cw":260,"ch":231,"ax":123.3,"ay":205,"k":2.0,"hh":84.0,"cols":8,"start":{"idle":0,"walk":6,"attack":16,"hit":22,"death":25},"n":{"idle":6,"walk":10,"attack":6,"hit":3,"death":6}},
-        scorpion: {"cw":152,"ch":142,"ax":69.0,"ay":124,"k":2.0,"hh":50.6,"cols":8,"start":{"idle":0,"walk":6,"attack":16,"hit":22,"death":25},"n":{"idle":6,"walk":10,"attack":6,"hit":3,"death":6}},
-        serpent: {"cw":165,"ch":160,"ax":73.2,"ay":141,"k":2.0,"hh":57.6,"cols":8,"start":{"idle":0,"walk":6,"attack":16,"hit":22,"death":25},"n":{"idle":6,"walk":10,"attack":6,"hit":3,"death":6}},
-        spirit: {"cw":236,"ch":250,"ax":115.4,"ay":225.2,"k":2.0,"hh":94.1,"cols":8,"start":{"idle":0,"walk":6,"attack":16,"hit":22,"death":25},"n":{"idle":6,"walk":10,"attack":6,"hit":3,"death":6}},
-        statue: {"cw":254,"ch":240,"ax":114.0,"ay":214,"k":2.0,"hh":87.4,"cols":8,"start":{"idle":0,"walk":6,"attack":16,"hit":22,"death":25},"n":{"idle":6,"walk":10,"attack":6,"hit":3,"death":6}},
-        sword: {"cw":266,"ch":252,"ax":116.5,"ay":225.2,"k":2.0,"hh":94.1,"cols":8,"start":{"idle":0,"walk":6,"attack":16,"hit":22,"death":25},"n":{"idle":6,"walk":10,"attack":6,"hit":3,"death":6}},
-        tianwu: {"cw":237,"ch":210,"ax":113.5,"ay":185,"k":2.0,"hh":75.6,"cols":8,"start":{"idle":0,"walk":6,"attack":16,"hit":22,"death":25},"n":{"idle":6,"walk":10,"attack":6,"hit":3,"death":6}},
-        tiger: {"cw":183,"ch":169,"ax":79.8,"ay":149,"k":2.0,"hh":60.9,"cols":8,"start":{"idle":0,"walk":6,"attack":16,"hit":22,"death":25},"n":{"idle":6,"walk":10,"attack":6,"hit":3,"death":6}},
-        turban: {"cw":226,"ch":223,"ax":96.6,"ay":199,"k":2.0,"hh":81.7,"cols":8,"start":{"idle":0,"walk":6,"attack":16,"hit":22,"death":25},"n":{"idle":6,"walk":10,"attack":6,"hit":3,"death":6}},
-        turtle: {"cw":156,"ch":140,"ax":71.9,"ay":122,"k":2.0,"hh":50.0,"cols":8,"start":{"idle":0,"walk":6,"attack":16,"hit":22,"death":25},"n":{"idle":6,"walk":10,"attack":6,"hit":3,"death":6}},
-        wolf: {"cw":184,"ch":165,"ax":83.1,"ay":144,"k":2.0,"hh":58.8,"cols":8,"start":{"idle":0,"walk":6,"attack":16,"hit":22,"death":25},"n":{"idle":6,"walk":10,"attack":6,"hit":3,"death":6}}
+        ape: [146, 129, 52, 103, 102], ape_boss: [193, 168, 69, 135, 134], bird: [137, 122, 61, 116, 106], bird_boss: [181, 162, 80, 154, 139],
+        bloodwolf: [132, 79, 66, 74, 66], bloodwolf_boss: [174, 104, 88, 97, 87], bull: [119, 131, 56, 112, 103], bull_boss: [156, 176, 73, 152, 136],
+        chaos: [129, 121, 57, 118, 115], chaos_boss: [171, 159, 77, 155, 152], cot: [164, 113, 75, 111, 100], cot_boss: [216, 148, 99, 146, 132],
+        demon: [154, 118, 64, 111, 104], demon_boss: [203, 154, 84, 145, 137], dijiang: [112, 101, 54, 99, 97], dijiang_boss: [147, 133, 71, 131, 128],
+        dragon: [169, 170, 62, 165, 163], dragon_boss: [222, 224, 81, 217, 214], fox: [112, 93, 62, 84, 79], foxlady: [143, 148, 75, 141, 138],
+        generic: [153, 139, 75, 130, 128], generic_boss: [201, 184, 98, 171, 168], ghep: [155, 143, 49, 113, 109], ghep_boss: [213, 188, 74, 149, 146],
+        ghost: [155, 132, 53, 111, 109], ghost_boss: [205, 174, 70, 146, 143], golem: [145, 124, 52, 101, 100], golem_boss: [191, 164, 69, 134, 132],
+        jiangshi: [102, 115, 21, 96, 83], jiangshi_boss: [135, 152, 27, 127, 110], khoi: [146, 126, 51, 103, 101], khoi_boss: [192, 165, 67, 135, 133],
+        oxhead: [177, 152, 58, 123, 119], oxhead_boss: [233, 200, 76, 162, 157], scorpion: [186, 78, 96, 76, 76], scorpion_boss: [245, 102, 126, 100, 99],
+        serpent: [117, 111, 52, 104, 102], serpent_boss: [154, 144, 68, 136, 134], spirit: [105, 100, 43, 98, 97], spirit_boss: [138, 133, 57, 130, 129],
+        statue: [177, 158, 63, 128, 116], statue_boss: [233, 208, 82, 169, 153], sword: [161, 140, 53, 127, 112], sword_boss: [212, 184, 70, 168, 147],
+        tanvang: [178, 138, 61, 120, 115], tanvang_boss: [235, 185, 81, 158, 152], tianwu: [152, 117, 77, 107, 99], tianwu_boss: [201, 154, 102, 142, 131],
+        tiger: [143, 100, 70, 91, 83], tiger_boss: [188, 131, 92, 119, 108], turban: [141, 147, 50, 126, 99], turban_boss: [186, 193, 66, 166, 130],
+        turtle: [132, 133, 66, 120, 110], turtle_boss: [174, 174, 86, 158, 145], wolf: [127, 77, 64, 71, 64], wolf_boss: [167, 101, 84, 94, 84]
+    };
+    const ATLAS_TONES = {
+        wolf_white: '322b495a547078313f904956602f427e4d5e492d456c50673a39538282987d3945a8656e6639499b6e7c50394e8e788a42485dacb3c482424bc182886c4451ba929c574657b3a2b0636779d2d8e495555bd8989c845b65d6adb473616fd4c2cc87888feceeedab6869e8a6a19f7375e9beba937d82ead6d3',
+        tiger_white: '68302e645b7598342e964d5988322e85526278312e74566b9c4a2e9390a1b8432eb26d73ae452ea87982a5472e9d8491ce7034c6c8d1d65a32d18f90d36132cda2a6d06833c9b5bbea9a4cededf1e67340e8a5a3e78044eabdbde88d48ebd5d7fac87afffaedf08f5cf3ada1f3a266f7c6baf6b570fbe0d3',
+        tiger_black: '68302e352a4898342e7a303e88322e632e4178312e4c2c449c4a2e3f3850b8432e803843ae452e6a3847a5472e54384bce703449465ad65a32864149d3613271424ed068335d4454ea9a4c6b6575e673409a5359e780448a5962e88d487a5f6bfac87a8e868cf08f5caf6767f3a266a47173f6b570997b7f78687a4f4460a2555c89404c945b66764153866170624259a6969a6d667cbe716f9b545db67d7d8c5a67ae898b7c6071cec0b88d8a9ad68a81af6a6fd39c93a3747dd0aea5987f8beae0d0b2acb8e69d90c57e81e7b3a5be8d93e8c9bab89ca5faf4e4cfc7c9f0a99cd68e8bf3c2b4d4a1a0f6dbccd1b4b4',
+        fox_gold: '6327366a4b40952e339a4439842c348a463b7329357a483d9132319e7243b13530b95b3ba63430b0633d9b3330a76a40c33e2cd69c46cf3c2dda743dcb3c2dd98140c73d2cd78e43ea5d45fdc060e64f3cf28a4ce7533ff59c53e85842f9ae59ff7e60ffd879f3624cf3985bf76b53f7ad65fb7459fbc26f',
+        dragon_ink: '6c433d342d4c9b3f377932408b40396230447b413b4b2e48a1643d3d3d58bb53377f3b48b25839693c4da95e3b533c52da873e464e65dd683884464fdc723a6f4856db7c3c5a4b5dffaa58686d81f37d48985860f78c4d885f6bfb9b52786676ffc4718b8d96f38c57ad6b6df79f5fa2767afbb168968188735e5d524b6a9f4f4b8b445290545178465a815957654862ae947773738dc2705a9f5c67bb7c64906374b4886d816b80ecce92969eb3e8926ab4767ee9a677aa8390eaba84a090a1fff3b0bbc1d2f3a97cca8b91f7c18dc59da6fbda9ec0afbcfffac2d7d9e1f3ad87db999af7c69bd9aeb1fbe0aed8c3c9',
+        dragon_snow: '6c433d4c50729b3f378847578b4039744a607b413b604d69a1643d687c9cbb5337986170b25839886a7fa95e3b78738dda873e87abc9dd6838ab7d8bdc723a9f8ca0db7c3c939bb4ffaa58abcfeaf37d48c1939ff78c4db9a7b8fb9b52b2bbd1ffc471c8e6edf38c57d2a1a1f79f5fceb8bafbb168cbcfd3735e5d6e68819f4f4b9c55609054518c5b6b8159577d6176ae9477a4a7b7c2705abc7b81bb7c64b48993b4886dac98a5ecce92dee9f0e8926adfa3a3e9a677dfbabceaba84ded1d6fff3b0fffdf8f3a97cf3afa8f7c18df7c9c2fbda9efbe3ddfffac2fffaedf3ad87f3ada1f7c69bf7c6bafbe0aefbe0d3',
+        ape_white: '483950665b74853943974d587139478752615c394b76566a61515f97909f94474cb56d72834a52ab7981724d58a184907c6c70cbc8cda45856d48f8e975e5ed1a2a3896567ceb5b8a08d8cf2edeeba6b67eba5a2b17673edbdbba8817fefd5d4beaaa1fffaedcc7d73f3ada1c78c82f7c6bac29b91fbe0d3',
+        asura: '373f715e293c7b3d57922f37643d5f812d384d3e686f2b3a425d9b88363b824f70ac37366c537ea0373857588c9436394e7dc7b5433a89628ac73f36756b9ec140376174b2bb4138709fe7db62549d769ddd52458e84b6dc574a7f91cedb5c4f93baedf4836eb286a1ec6555a897baef6f5d9da8d3f17965',
+        bird_blue: '662c40343c6e973139793b55872f3b623b5d762d3d4b3b65973a423d5795b53a3a7f4b6cab3a3d694f7aa13a3f535387cb4a444675bfd4433c845d85d1453e6f6598ce47415a6dabf2695f6796dfeb564c987199ed5c52877db0ef62587789c7ff8a778bb3ecf36a5aad82a0f77464a292b9fb7f6d96a2d23337682c2b587938517431486137595c2f4d4a3760442d523c4e8b2f3a6e7e4666763a556848725e3a5d524b7e463a654567af32498583557c7843636e5b8d60456e59619e4947796688ce5269a297688e8b56748773a3785c83767db86562928aa6dd7889b5ad7a97a2697fa189ae9473919597c5867ea3',
+        bird_gold: '662c40704f419731399d463a872f3b8e493c762d3d7f4c3e973a42a97a44b53a3abf603cab3a3db8683ea13a3fb07141cb4a44e6a847d4433ce47c3dd1453ee48a40ce4741e59943f2695fffcc62eb564cf3914eed5c52f7a554ef6258fbb85bff8a77ffe37af36a5af39f5cf77464f7b566fb7f6dfbcc7033376860333b7938519435366137598234384a37607133393c4e8b8d483a7e4666af4236684872a34437524b7e9846384567afbc5e3883557ccb4f346e5b8dc6543559619ec159366688cee27f5297688ee263448773a3e26c48767db8e2754d8aa6ddfb9d6cad7a97f17554a189aef4825c9597c5f78f64',
+        bird_violet: '662c404e3573973139893758872f3b753661762d3d61356a973a426c4b9eb53a3a9b4472ab3a3d8b4680a13a3f7b488fcb4a448c62ccd4433cae528dd1453ea257a2ce4741975cb7f2695fb083edeb564cc465a1ed5c52bd6fbaef6258b679d3ff8a77cda1edf36a5ad577a1f77464d285bafb7f6dcf93d333376834326379385179354e6137596234554a37604b335c3c4e8b3e45817e46667f406068487269426b524b7e5343764567af485aa283557c854d746e5b8d71518359619e5c55926688ce697ac097688e9960868773a3896899767db87971ac8aa6dd8d99d0ad7a97af7390a189aea37fa59597c5988cba'
     };
     /* ATLAS-META:END */
     const ATLAS_ALIAS = { beast: 'generic' };
     const atlases = {};
 
-    function atlasOf(kind) {
-        if (typeof Image === 'undefined' || typeof document === 'undefined') return null;
-        if (typeof window !== 'undefined' && window.ACTION_BEAST_ATLAS === false) return null;
-        const id = ATLAS[kind] ? kind : ATLAS_ALIAS[kind];
-        const m = id && ATLAS[id];
-        if (!m) return null;
+    function atlasLoad(id) {
         let a = atlases[id];
         if (!a) {
-            a = atlases[id] = { id, m, img: new Image(), ok: false, cells: new Map() };
+            const all = Object.values(atlases), now = performance.now();
+            if (all.length >= ATLAS_KEEP) for (const x of all) if (now - x.used > ATLAS_IDLE_MS) delete atlases[x.id];
+            const [cw, ch, ax, ay, hh] = ATLAS[id];
+            a = atlases[id] = { id, cw, ch, ax, ay, hh, img: new Image(), ok: false, bad: false, born: performance.now(), used: 0, cells: new Map() };
             a.img.onload = () => { a.ok = true; };
             a.img.onerror = () => { a.bad = true; };
             a.img.src = ATLAS_DIR + id + '.webp?v=' + ATLAS_VER;
         }
+        a.used = performance.now();
+        return a;
+    }
+
+    /* Đầu lĩnh có tranh riêng vẽ to hơn trên cùng cỡ pixel; đang tải thì mượn tạm tranh thường */
+    function atlasOf(kind, boss) {
+        if (typeof Image === 'undefined' || typeof document === 'undefined') return null;
+        if (typeof window !== 'undefined' && window.ACTION_BEAST_ATLAS === false) return null;
+        const id = ATLAS[kind] ? kind : ATLAS_ALIAS[kind];
+        if (!id || !ATLAS[id]) return null;
+        if (boss && ATLAS[id + '_boss']) {
+            const b = atlasLoad(id + '_boss');
+            if (b.ok) return b;
+        }
+        const a = atlasLoad(id);
         return a.ok ? a : null;
     }
 
-    function atlasCell(a, name, i) {
-        const m = a.m;
-        const idx = m.start[name] + clamp(i, 0, m.n[name] - 1);
-        let c = a.cells.get(idx);
+    function atlasPending(kind) {
+        const a = atlases[ATLAS[kind] ? kind : ATLAS_ALIAS[kind]];
+        return !!a && !a.ok && !a.bad && performance.now() - a.born < ATLAS_WAIT_MS;
+    }
+    let blank = null;
+
+    /* Đổi màu theo tên (Bạch Lang, Hắc Hổ, Tuyết Long...): thay đúng từng màu trong bảng màu */
+    const toneMaps = {};
+    function toneMap(tone) {
+        if (toneMaps[tone] !== undefined) return toneMaps[tone];
+        const src = ATLAS_TONES[tone];
+        if (!src) return (toneMaps[tone] = null);
+        const m = new Map();
+        for (let i = 0; i < src.length; i += 12) m.set(parseInt(src.substr(i, 6), 16), parseInt(src.substr(i + 6, 6), 16));
+        return (toneMaps[tone] = m);
+    }
+
+    function atlasCell(a, name, i, tone) {
+        const idx = ATLAS_START[name] + clamp(i, 0, STATES[name].n - 1);
+        const map = tone && toneMap(tone);
+        const key = map ? idx + tone : idx;
+        let c = a.cells.get(key);
         if (!c) {
-            c = canvasOf(m.cw, m.ch);
-            c.getContext('2d').drawImage(a.img, (idx % m.cols) * m.cw, Math.floor(idx / m.cols) * m.ch, m.cw, m.ch, 0, 0, m.cw, m.ch);
-            a.cells.set(idx, c);
+            c = canvasOf(a.cw, a.ch);
+            const g = c.getContext('2d', map ? { willReadFrequently: true } : undefined);
+            g.drawImage(a.img, (idx % ATLAS_COLS) * a.cw, Math.floor(idx / ATLAS_COLS) * a.ch, a.cw, a.ch, 0, 0, a.cw, a.ch);
+            if (map) {
+                const px = g.getImageData(0, 0, a.cw, a.ch), d = px.data;
+                for (let k = 0; k < d.length; k += 4) {
+                    if (!d[k + 3]) continue;
+                    const to = map.get((d[k] << 16) | (d[k + 1] << 8) | d[k + 2]);
+                    if (to !== undefined) { d[k] = to >> 16; d[k + 1] = (to >> 8) & 255; d[k + 2] = to & 255; }
+                }
+                g.putImageData(px, 0, 0);
+            }
+            a.cells.set(key, c);
         }
         return c;
+    }
+
+    /* fx.js phóng quái theo bán kính va chạm (r/16); tranh pixel phải trừ lại để mọi hình cùng cỡ pixel với nhân vật */
+    function engineScale(boss, tier) {
+        return boss ? 34 / 16 * 1.15 : (tier === 'Thống lĩnh' ? 28 : tier === 'Tinh anh' ? 25 : 22) / 16;
     }
 
     function has(kind) {
@@ -2386,13 +2448,15 @@ const ActionBestiary = (() => {
         const name = stateOf(o.state);
         const i = frameIndex(name, o.t || 0, B.boss);
         const flip = o.facing === -1 || o.facing === 'left' || /left/.test(typeof o.facing === 'string' ? o.facing : '') || (typeof o.facing === 'number' && o.facing !== 1 && Math.cos(o.facing) < -0.05);
-        const at = atlasOf(kind);
+        const at = atlasOf(kind, B.boss);
         if (at) {
-            const m = at.m;
-            const ai = B.boss && name === 'idle' ? Math.floor(i * m.n.idle / BOSS_IDLE.n) : i;
-            const grow = B.boss ? BOSS_SCALE : 1;
-            const s = grow / m.k;
-            return { canvas: atlasCell(at, name, ai), key: 'atlas:' + at.id + '#' + name + ai, flip, state: name, index: i, fw: m.cw * s, fh: m.ch * s, ax: m.ax * s, ay: m.ay * s, height: m.hh * grow, aura: B.boss ? C.acc : null, tails: v.tails > 1, shape: v.shape, atlas: at.id };
+            const ai = B.boss && name === 'idle' ? Math.floor(i * STATES.idle.n / BOSS_IDLE.n) : i;
+            const k = 1 / engineScale(B.boss, o.tier);
+            return { canvas: atlasCell(at, name, ai, v.tone), key: 'atlas:' + at.id + (v.tone || '') + '#' + name + ai, flip, state: name, index: i, fw: at.cw * k, fh: at.ch * k, ax: at.ax * k, ay: at.ay * k, pax: at.ax, pay: at.ay, pixel: 2, height: at.hh * k, aura: B.boss ? C.acc : null, tails: v.tails > 1, shape: v.shape, atlas: at.id };
+        }
+        if (!o.force && atlasPending(kind)) {
+            blank = blank || canvasOf(1, 1);
+            return { canvas: blank, key: 'atlas:wait', flip, state: name, index: i, fw: 1, fh: 1, ax: 0, ay: 1, height: (HEIGHTS[kind] || 60) / engineScale(B.boss, o.tier), aura: null, tails: false, shape: v.shape };
         }
         const rim = o.rim === undefined ? '#f0c9b4' : (o.rim || '');
         const base = kind + v.tails + (v.crow ? 'c' : '') + ',' + C.id + ',' + (B.boss ? 'b' : B.elite) + ',' + rim;
@@ -2430,7 +2494,7 @@ const ActionBestiary = (() => {
 
     return {
         KINDS, STATES, HEIGHTS, has, frame, variantOf, draw, stateOf, paletteOf,
-        atlasReady: kind => !!atlasOf(kind),
+        atlasReady: (kind, boss) => !!atlasOf(kind, boss),
         clear() { frames.clear(); lastFor.clear(); },
         size: () => frames.size
     };
