@@ -233,6 +233,7 @@ function sceneDecor(locId, spots) {
         const d = { x: 40 + rand() * (SCENE_W - 80), y: 40 + rand() * (SCENE_H - 80), r: 16 + rand() * 18, k: rand() };
         const px = (d.x - plaza.cx) / (plaza.rx + 160), py = (d.y - plaza.cy) / (plaza.ry + 160);
         const clear = spots.every(s => Math.hypot(s.x - d.x, s.y - d.y) > 100)
+            && spots.every(s => s.npc || s.y > d.y || d.y - s.y > d.r * 8 || Math.abs(s.x - d.x) > d.r * 4 + 30)
             && px * px + py * py > 1
             && Math.hypot(boss.x - d.x, boss.y - d.y) > SCENE_BOSS_CLEAR
             && (d.y < plaza.cy || Math.abs(d.x - plaza.cx) > 90)
@@ -247,8 +248,8 @@ function sceneDecor(locId, spots) {
     /* Bố cục quanh quảng trường (nhà, ao, vườn, lùm cây): cảnh vật rải ngẫu nhiên lẫn vào chỗ đó bị bỏ */
     if (sceneIsField(loc) && loc.type !== 'dungeon' && typeof sceneryCompose === 'function') {
         const L = sceneryCompose(loc, plaza, spots, boss);
-        const kept = out.filter(d => L.solids.every(h => Math.hypot(d.x - h.x, d.y - h.y) > d.r + h.r + 46)
-            && L.flats.every(f => !f.rx && !f.cols || Math.abs(d.x - f.x) > (f.rx || f.cols * f.w * 0.62) + d.r + 20 || Math.abs(d.y - f.y) > (f.ry || f.rows * f.h * 0.9) + d.r + 40)
+        const kept = out.filter(d => L.front.every(f => !sceneryInFront(f, d.x, d.y, d.r * 6)) && L.solids.every(h => Math.hypot(d.x - h.x, d.y - h.y) > d.r + h.r + 46)
+            && L.flats.every(f => f.t === 'river' ? f.pts.every(p => Math.hypot(p[0] - d.x, p[1] - d.y) > f.w / 2 + d.r + 26) : !f.rx && !f.cols || Math.abs(d.x - f.x) > (f.rx || f.cols * f.w * 0.62) + d.r + 20 || Math.abs(d.y - f.y) > (f.ry || f.rows * f.h * 0.9) + d.r + 40)
             && L.roads.every(q => q.pts.every(p => Math.hypot(p[0] - d.x, p[1] - d.y) > q.w / 2 + d.r)));
         kept.push(...L.solids);
         kept.layout = L;

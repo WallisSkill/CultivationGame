@@ -155,7 +155,8 @@ function sceneryScaled(kind, v, w, scale, flip = false, filter = '') {
         /* Vật vẽ bằng nét: hệ tọa độ bề ngang 100, gốc ở giữa chân; vẽ ra canvas riêng rồi mới lọc màu */
         const t = document.createElement('canvas'); t.width = px; t.height = c.height;
         const tg = t.getContext('2d'); tg.scale(px / 100, px / 100); tg.translate(50, 100 * paint.ratio); tg.lineJoin = tg.lineCap = 'round';
-        paint.draw(tg, sceneryRand(v * 97 + 5)); g.drawImage(t, 0, 0);
+        sceneryThinInk(tg, Math.max(0.42, Math.min(1, 170 / w)));
+        paint.draw(tg, sceneryRand(v * 97 + 5)); if (w > 60) sceneryBrush(tg, px, c.height); g.drawImage(t, 0, 0);
     } else g.drawImage(im, 0, 0, px, c.height);
     if (sceneryScaledCache.size > sceneryQuality().sprites) sceneryScaledCache.clear();
     sceneryScaledCache.set(key, c);
@@ -185,6 +186,25 @@ function sceneryTile(g, B, slot, world = 768) {
 
 /* ---------- đạo cụ vẽ bằng nét: hệ tọa độ bề ngang 100, gốc ở giữa chân ---------- */
 const SCENERY_INK = 'rgba(38,30,24,.95)';
+/* Công trình lớn: giữ nét mực mảnh như vật nhỏ. Nét mực dày là lớp lót dưới nét màu nên chỉ bớt phần thừa hai bên */
+function sceneryThinInk(g, k) {
+    if (k >= 1) return;
+    const P = CanvasRenderingContext2D.prototype, wrap = name => { g[name] = function (...a) {
+        const w = this.lineWidth, ink = String(this.strokeStyle).replace(/ /g, '').startsWith('rgba(38,30,24');
+        if (ink) this.lineWidth = w <= 3 ? w * k : w - (1 - k) * 1.7;
+        P[name].apply(this, a); this.lineWidth = w;
+    }; };
+    wrap('stroke'); wrap('strokeRect');
+}
+/* Lớp hoàn thiện cho vật vẽ bằng nét: sáng từ góc trên trái, khuất ở góc dưới phải, vệt cọ sáng tối theo khối */
+function sceneryBrush(g, w, h) {
+    const r = sceneryRand(w * 31 + h), n = Math.min(2600, Math.round(w * h / 70));
+    g.setTransform(1, 0, 0, 1, 0, 0); g.shadowBlur = 0; g.globalAlpha = 1; g.globalCompositeOperation = 'source-atop';
+    const d = g.createLinearGradient(0, 0, w, h); d.addColorStop(0, 'rgba(255,244,206,.26)'); d.addColorStop(0.45, 'rgba(255,240,210,0)'); d.addColorStop(1, 'rgba(26,20,52,.36)');
+    g.fillStyle = d; g.fillRect(0, 0, w, h); const k = Math.max(1, w / 260);
+    for (let i = 0; i < n; i++) { const x = r() * w, y = r() * h, t = (x / w + y / h) / 2, a = 1.1 + (r() - 0.5) * 0.9, l = (3 + r() * 9) * k; g.strokeStyle = r() < 0.72 - t * 0.5 ? `rgba(255,246,220,${0.05 + r() * 0.11})` : `rgba(30,22,40,${0.05 + r() * 0.12})`; g.lineWidth = (0.8 + r() * 2.2) * k; g.beginPath(); g.moveTo(x, y); g.lineTo(x + Math.cos(a) * l, y + Math.sin(a) * l); g.stroke(); }
+    g.globalCompositeOperation = 'source-over';
+}
 function sceneryPoly(g, pts, fill, w = 2) { g.beginPath(); pts.forEach((p, i) => (i ? g.lineTo(p[0], p[1]) : g.moveTo(p[0], p[1]))); g.closePath(); g.fillStyle = fill; g.fill(); if (w) { g.strokeStyle = SCENERY_INK; g.lineWidth = w; g.stroke(); } }
 function sceneryRubble(g, r, n, y, spread) { for (let i = 0; i < n; i++) { const x = (r() - 0.5) * spread, s = 5 + r() * 9; sceneryPoly(g, [[x - s, y], [x - s * 0.7, y - s * 0.8], [x + s * 0.2, y - s], [x + s, y - s * 0.3], [x + s * 0.8, y + 1]], ['#8b8579', '#a49d8e', '#736d62'][i % 3], 1.6); } }
 const SCENERY_PAINT = {
@@ -307,10 +327,11 @@ function sceneryRibbon(pts, w, rough, seed) {
     return path;
 }
 
-function sceneryBlob(x, y, rx, ry, seed, rough = 0.12, n = 40) {
+/* dir = -1: đi ngược chiều, cùng chiều với sceneryRibbon để gộp hai hình không bị thủng chỗ chồng */
+function sceneryBlob(x, y, rx, ry, seed, rough = 0.12, n = 40, dir = 1) {
     const path = new Path2D();
     for (let i = 0; i <= n; i++) {
-        const a = i / n * SCENERY_TAU, k = 1 + rough * (Math.sin(a * 3 + seed) * 0.5 + Math.sin(a * 5 + seed * 2.3) * 0.35 + Math.sin(a * 9 + seed * 3.1) * 0.25);
+        const a = dir * i / n * SCENERY_TAU, k = 1 + rough * (Math.sin(a * 3 + seed) * 0.5 + Math.sin(a * 5 + seed * 2.3) * 0.35 + Math.sin(a * 9 + seed * 3.1) * 0.25);
         const px = x + Math.cos(a) * rx * k, py = y + Math.sin(a) * ry * k;
         if (i) path.lineTo(px, py); else path.moveTo(px, py);
     }
@@ -320,10 +341,14 @@ function sceneryBlob(x, y, rx, ry, seed, rough = 0.12, n = 40) {
 
 const SCENERY_ACCENT_W = { sword: 62, ribs: 230, orb: 96, stele: 92, grave: 74, pillar: 84, banner: 76, lotusbig: 130 };
 
+/* Vật cao đứng trước mặt công trình đặc trưng (f: tâm chân, bề ngang) thì che mất nó */
+function sceneryInFront(f, x, y, w) { return y > f.y - 20 && y < f.y + 60 + w * 1.05 && Math.abs(x - f.x) < f.w * 0.44 + w * 0.42; }
+
 /* ---------- bố cục ---------- */
 function sceneryCompose(loc, plaza, spots, boss) {
     const B = sceneryBiome(loc.id), wild = sceneIsWild(loc), rand = sceneryRand(hashText(loc.id) + 77);
     const { cx, cy, rx, ry } = plaza, solids = [], flats = [], roads = [], town = loc.type === 'town';
+    let site = null;
     /* Mỗi nơi lật trái phải theo tên để cùng một khuôn không giống hệt nhau */
     const sx = hashText(loc.id) % 2 ? -1 : 1;
     const arc = (f, a0, a1, w) => {
@@ -351,9 +376,14 @@ function sceneryCompose(loc, plaza, spots, boss) {
         && !nearRoad(x, y, r + roadPad)
         && !(typeof terrainSolid === 'function' && terrainSolid(x, y, r + 26)) && !(typeof terrainKeepClear === 'function' && terrainKeepClear(x, y, r));
     /* w = bề ngang ảnh theo đơn vị bản đồ; blocks = các vòng va chạm phụ cho vật rộng */
+    const front = [];
     const put = (kind, dx, dy, r, w, opt = {}) => {
         if (B.snowy) kind = { pine: 'snowpine', plum: 'icetree', willow: 'snowpine', fern: 'shrub' }[kind] || kind;
         const x = cx + dx * sx, y = cy + dy, blocks = (opt.blocks || []).map(b => [b[0] * sx, b[1], b[2]]);
+        /* Ảnh cao không được che điểm tương tác phía sau nó */
+        const tall = w * (sceneryRatio(kind) - 0.1);
+        if (!opt.force && r && spots.some(s => !s.npc && Math.abs(s.x - x) < w * 0.42 + 40 && s.y < y && s.y + 40 > y + (opt.foot || 0) - tall)) return false;
+        if (!opt.force && front.some(f => sceneryInFront(f, x, y, w))) return false;
         if (!opt.force && ![[0, 0, r], ...blocks].every(b => free(x + b[0], y + b[1], b[2]))) return false;
         solids.push({ x, y, r, k: rand(), kind, w, v: opt.v ?? null, flip: !!opt.flip !== (sx < 0 && kind !== 'gate' && kind !== 'ding'), f: opt.f ?? null, foot: opt.foot || 0, layout: true });
         blocks.forEach(b => solids.push({ x: x + b[0], y: y + b[1], r: b[2], k: 0, kind: 'block', layout: true }));
@@ -378,8 +408,8 @@ function sceneryCompose(loc, plaza, spots, boss) {
             /* Thành, trấn: hai dãy phố nhà nhỏ thay cho đại điện */
             for (const [x, y, v, w] of [[-330, -610, 0, 235], [330, -610, 0, 235], [-600, -600, 2, 230], [610, -610, 1, 215], [-870, -520, 1, 215], [890, -500, 2, 230]]) put('house', x, y, 72, w, { v, foot: 34, flip: x < 0 });
         } else {
-            put('hall', -430, -640, 72, 400, { v: 1, flip: true, blocks: hall, foot: 66 });
-            put('hall', 430, -640, 72, 400, { v: 1, blocks: hall, foot: 66 });
+            put('hall', -430, -640, 72, 400, { v: 1, blocks: hall, foot: 40 });
+            put('hall', 430, -640, 72, 400, { v: 1, blocks: hall, foot: 40 });
         }
         put('house', -1010, -330, 74, 250, { v: 0, foot: 34 });
         put('house', 1010, -330, 74, 250, { v: town ? 2 : 1, foot: 34 });
@@ -404,17 +434,8 @@ function sceneryCompose(loc, plaza, spots, boss) {
         for (const [x, y, w] of [[-520, 330, 92], [-190, 250, 84], [-610, 160, 80], [205, 318, 78], [-232, 470, 96], [236, 474, 96], [-700, -560, 90], [-180, -600, 84], [176, -606, 84], [700, -560, 90], [-850, -200, 84], [860, -210, 84], [-820, 130, 80], [790, 92, 82], [650, 360, 88]]) put('fern', x, y, 0, w, { force: true, v: w % 3 ? 0 : 1 });
         for (const [x, y] of [[-560, -170], [-430, -240], [-290, -320], [290, -320], [430, -240], [560, -170], [-300, -90], [300, -90], [-170, 20], [170, -170], [-170, -170]]) flat('bush', x, y, { w: 44 + rand() * 26 });
     } else {
-        flats.push({ t: 'clear', x: cx, y: cy - 90, rx: rx * 0.5, ry: ry * 0.44, s: 3.1 });
-        pond(-560, 270, 210, 112); pond(720, -500, 170, 92); pond(-880, -560, 160, 86);
-        put('sign', 118, 470, 14, 84);
-        /* Tâm điểm riêng của nơi chốn hoặc của quần xã; ngai đá ở chỗ yêu vương */
-        const F = SCENERY_FOCAL[loc.id] || B.focal;
-        put(F.kind, 0, -150, F.r, F.w, { ...F, force: true });
-        if (B.throne != null) { flats.push({ t: 'clear', x: boss.x, y: boss.y, rx: 270, ry: 150, s: 6.1 }); put('icespire', (boss.x - cx) * sx, boss.y - cy - 210, 62, 330, { foot: 34, force: true, f: B.throne, blocks: [[-104, 6, 40], [104, 6, 40]] }); }
-        if (loc.type === 'gate') { for (const s of [-1, 1]) for (const y of [-20, 180, 380]) put('pillar', s * 250, y, 20, 74); for (const s of [-1, 1]) put('lantern', s * 120, 330, 15, 46); }
-        if (SCENERY_LAKES.has(loc.id)) for (const [x, y, w] of [[-1500, -300, 330], [1500, -420, 340], [-1250, -1350, 360], [1250, -1500, 330], [-420, -1950, 320], [2300, -1100, 350], [-2400, -1200, 350]]) pond(x, y, w, w * 0.52);
-        /* Nền cũ sót vài phiến đá và cuội giữa bãi trống */
-        for (let i = 0; i < 26; i++) { const a = i * 2.4 + rand() * 0.3, k = Math.sqrt((i + 3) / 29); flat(i % 3 ? 'slab' : 'rock', Math.cos(a) * k * rx * 0.44, -90 + Math.sin(a) * k * ry * 0.38, { w: i % 3 ? 16 + rand() * 15 : 9 + rand() * 13, over: true }); }
+        /* Bố cục, đường đi, địa hình chặn và công trình đặc trưng: scenerysites.js */
+        site = scenerySite(loc, { cx, cy, sx, rand, B, spots, solids, flats, roads, lairs, boss, put, flat, pond, front });
         const ROCKS = ['crag', 'basalt', 'sandrock', 'snowrock', 'crystal'], kinds = [...new Set(B.wildKinds.map(k => k[0]))];
         const trees = kinds.filter(k => ![...ROCKS, 'log', 'fern', 'shrub'].includes(k)), rocks = kinds.filter(k => ROCKS.includes(k)), extra = SCENERY_ACCENT[loc.id];
         if (!trees.length) trees.push('crystal', 'crag');
@@ -427,6 +448,7 @@ function sceneryCompose(loc, plaza, spots, boss) {
             for (let i = 0; i < 7; i++) flat('bush', x + (rand() - 0.5) * 330, y + (rand() - 0.3) * 170, { w: 28 + rand() * 30 });
             for (let i = 0; i < 6; i++) flat('rock', x + (rand() - 0.5) * 340, y + (rand() - 0.2) * 170, { w: 12 + rand() * 22 });
         };
+        if (site.name === 'forest') for (let i = 0; i < 26; i++) { const a = i / 26 * SCENERY_TAU, k = i % 2 ? 1 : 1.34; grove(Math.cos(a) * 690 * k, -40 + Math.sin(a) * 440 * k, 0.95 + rand() * 0.4); }
         [[-290, 420], [420, 330], [760, 120], [-940, 40], [-560, -470], [360, -560], [-230, -720], [980, -260], [-1160, -320], [-960, 460], [1010, 440], [200, -1080], [-420, -1120], [560, -960]].forEach(p => grove(p[0], p[1], 0.9 + rand() * 0.35));
         lairs.filter(z => z.camp).forEach(z => { for (let i = 0; i < 3; i++) { const a = rand() * SCENERY_TAU; grove((z.x - cx) * sx + Math.cos(a) * (z.r + 190), z.y - cy + Math.sin(a) * (z.r + 130), 0.9 + rand() * 0.35); } });
     }
@@ -437,7 +459,7 @@ function sceneryCompose(loc, plaza, spots, boss) {
         if (solids.filter(d => d.kind === A[0]).length >= A[1] * (wild ? 2 : 1)) break;
         put(A[0], Math.cos(a) * (rx + 160) * far, Math.sin(a) * (ry + 150) * far * (Math.sin(a) > 0 ? 0.6 : 1), w > 120 ? 44 : 18, w, { v: i % 3 });
     }
-    return { solids, flats, roads, biome: B, wild };
+    return { solids, flats, roads, biome: B, wild, hubs: site?.hubs || null, front };
 }
 
 /* Bảng màu hầm ngục suy từ quần xã: cùng tông nhưng trầm */
@@ -513,8 +535,11 @@ const SceneryGround = {
         const roads = L.roads.map(r => ({ ...r }));
         if (!L.dungeon && !L.hall) F.paths.forEach((q, i) => {
             const camp = i < F.paths.length - 2;
-            if (!L.wild && !camp) return;
-            roads.push({ pts: sceneryCurve(q, 1), w: camp ? 84 : 116, stone: false });
+            if (!camp) return;
+            /* Đường mòn ra ổ quái bắt đầu từ mé gần nhất của bố cục, không cắt ngang sông hay vực */
+            const h = L.hubs && L.hubs.reduce((m, p) => (Math.hypot(p[0] - q.x1, p[1] - q.y1) < Math.hypot(m[0] - q.x1, m[1] - q.y1) ? p : m));
+            const t = h ? { x0: h[0], y0: h[1], x1: q.x1, y1: q.y1, bx: (h[0] + q.x1) / 2 + (q.y1 - h[1]) * 0.12, by: (h[1] + q.y1) / 2 } : q;
+            roads.push({ pts: sceneryCurve(t, 1), w: 84, stone: false });
         });
         this.busy = new Set();
         const mark = (x, y, rx, ry = rx) => {
@@ -532,6 +557,10 @@ const SceneryGround = {
         this.blobs = L.flats.filter(f => f.t === 'clear').map(f => { mark(f.x, f.y, f.rx, f.ry); return { box: [f.x - f.rx * 1.2, f.y - f.ry * 1.2, f.x + f.rx * 1.2, f.y + f.ry * 1.2], path: sceneryBlob(f.x, f.y, f.rx, f.ry, f.s) }; });
         L.flats.forEach(f => {
             if (f.t === 'pond') mark(f.x, f.y, f.rx + 26, f.ry + 26);
+            if (f.t === 'river') f.pts.forEach(p => mark(p[0], p[1], f.w / 2 + 30));
+            if (f.t === 'ridge') f.pts.forEach(p => { mark(p[0], p[1], f.w / 2 + 12); mark(p[0], p[1] + 60, f.w / 2 + 8); });
+            if (f.t === 'lake' || f.t === 'abyss' || f.t === 'ruin') mark(f.x, f.y, f.rx + 34, f.ry + 34);
+            if (f.t === 'terrace') [...f.segs, ...f.stairs.map(x => [x - 70, x + 70])].forEach(([a, b]) => { for (let x = a; x <= b; x += 30) mark(x, f.y + 20, 34, 46); });
             if (f.t === 'garden') { const gw = f.cols * (f.w + f.gx), gh = f.rows * (f.h + f.gy); mark(f.x, f.y, gw * 0.62, gh * 0.72); this.blobs.push({ box: [f.x - gw * 0.7, f.y - gh * 0.8, f.x + gw * 0.7, f.y + gh * 0.8], path: sceneryBlob(f.x, f.y, gw * 0.62, gh * 0.72, f.s, 0.06) }); }
             if (f.t === 'stones') for (let i = 0; i < f.n; i++) mark(f.x + f.dx * i / (f.n - 1), f.y + f.dy * i / (f.n - 1), 26);
         });
@@ -598,6 +627,7 @@ const SceneryGround = {
         this.ruts(g, roads.filter(r => !r.stone), B);
         this.paving(g, roads.filter(r => r.stone), B);
         this.layout.flats.forEach(f => {
+            if (f.box) { if (hit(f.box)) this.site(g, f, B, sceneryRand(f.s * 9973 + f.x), hit); return; }
             const pad = Math.max(f.rx || 0, f.w || 0, 60) + (f.cols ? f.cols * f.w : 0) + Math.abs(f.dx || 0);
             if (!hit([f.x - pad, f.y - pad, f.x + pad, f.y + pad])) return;
             const r = sceneryRand(f.s * 9973 + f.x);
@@ -893,12 +923,16 @@ const SceneryGround = {
         (T?.ravines || []).forEach(s => road(s.pts, 90, '#2e2a26'));
         (T?.massifs || []).forEach(m => m.rings.forEach((ring, k) => { g.fillStyle = M.rock; g.beginPath(); g.ellipse(m.x, m.y + 60, m.R * ring.f, m.R * ring.f, 0, 0, SCENERY_TAU); g.fill(); g.fillStyle = M.ground; g.globalAlpha = 0.85; g.beginPath(); g.ellipse(m.x, m.y, m.R * ring.f * 0.94, m.R * ring.f * 0.94, 0, 0, SCENERY_TAU); g.fill(); g.globalAlpha = 1; }));
         L?.flats.forEach(f => {
-            if (f.t === 'pond') { g.fillStyle = M.water; g.beginPath(); g.ellipse(f.x, f.y, f.rx * 1.15, f.ry * 1.25, 0, 0, SCENERY_TAU); g.fill(); }
+            if (f.t === 'pond' || f.t === 'lake' || f.t === 'abyss') { g.fillStyle = f.t === 'abyss' ? `rgb(${B.air.shade})` : M.water; g.beginPath(); g.ellipse(f.x, f.y, f.rx * 1.1, f.ry * 1.15, 0, 0, SCENERY_TAU); g.fill(); }
+            if (f.t === 'river') road(f.pts, f.w + 20, M.water);
+            if (f.t === 'ridge') road(f.pts, f.w + 30, M.rock);
+            if (f.t === 'bridge') { g.fillStyle = M.stone; g.beginPath(); g.arc(f.x, f.y, 80, 0, SCENERY_TAU); g.fill(); }
+            if (f.t === 'terrace') f.segs.forEach(([a, b]) => road([[a, f.y], [b, f.y]], 40, M.stone));
             if (f.t === 'garden') { g.fillStyle = '#84603c'; g.fillRect(f.x - f.cols * f.w * 0.6, f.y - f.rows * f.h * 0.7, f.cols * f.w * 1.2, f.rows * f.h * 1.4); }
         });
         (sceneState.decor || []).forEach(d => {
             if (d.kind === 'block') return;
-            if (d.kind === 'hall' || d.kind === 'house' || d.kind === 'gate') { const w = d.w || d.r * 3; g.fillStyle = '#6b4a30'; g.fillRect(d.x - w / 2, d.y - w * 0.5, w, w * 0.6); g.fillStyle = '#93704a'; g.fillRect(d.x - w / 2, d.y - w * 0.5, w, w * 0.3); return; }
+            if (['hall', 'house', 'gate', 'pagoda', 'paifang', 'tower'].includes(d.kind)) { const w = d.w || d.r * 3; g.fillStyle = '#6b4a30'; g.fillRect(d.x - w / 2, d.y - w * 0.5, w, w * 0.6); g.fillStyle = '#93704a'; g.fillRect(d.x - w / 2, d.y - w * 0.5, w, w * 0.3); return; }
             const rock = ['taihu', 'stones', 'snowrock', 'crystal', 'crag', 'basalt', 'sandrock', 'stele', 'grave', 'pillar', 'orb', 'ribs', 'icespire', 'icefall', 'sword'].includes(d.kind || fieldDecorKind(d.k, d.wild, B));
             g.fillStyle = rock ? M.rock : M.tree; g.beginPath(); g.arc(d.x, d.y - d.r, d.r * (rock ? 1.4 : 2), 0, SCENERY_TAU); g.fill();
         });
@@ -937,7 +971,9 @@ const SceneryAir = {
         }
         g.globalAlpha = 1;
         SceneryGround.layout.flats.forEach(f => {
-            if (!Q.ripple || f.t !== 'pond' || !F.inView(f.x, f.y, f.rx + 60)) return;
+            if (Q.ripple && f.t === 'river') { terrainStreamFlow(g, f, now, F); return; }
+            if (Q.ripple && f.t === 'abyss' && F.inView(f.x, f.y, f.rx + 60)) { const m = this.puff(A.mist || '226,236,240'); for (let i = 0; i < 6; i++) { const k = (t * 0.02 + i / 6) % 1, w = f.rx * 0.7; g.globalAlpha = 0.34 * Math.sin(Math.PI * k); g.drawImage(m, f.x - f.rx * 0.8 + k * f.rx * 1.6 - w / 2, f.y + f.ry * (0.05 + (i % 3) * 0.26) - w * 0.16, w, w * 0.32); } g.globalAlpha = 1; return; }
+            if (!Q.ripple || (f.t !== 'pond' && f.t !== 'lake') || !F.inView(f.x, f.y, f.rx + 60)) return;
             const snowy = SceneryGround.layout.biome.snowy;
             if (!snowy) for (let i = 0; i < 4; i++) {
                 const k = (t * 0.28 + i * 0.27) % 1, a = Math.floor(t * 0.28 + i * 0.27) * 2.4 + i * 1.7, x = f.x + Math.cos(a) * f.rx * 0.5, y = f.y + Math.sin(a) * f.ry * 0.45;
@@ -964,11 +1000,11 @@ const SceneryAir = {
         const L = SceneryGround.layout, glow = this.puff('255,176,84'), ice = this.puff(L.biome.glow || '120,206,255');
         if (L.dungeon) { const D = terrainActive()?.dungeon; D?.lanterns.forEach(l => { if (!F.inView(l.x, l.y, 160)) return; g.globalAlpha = 0.4 + 0.08 * Math.sin(t * 4.3 + l.x); g.drawImage(glow, l.x - 80, l.y - 108, 160, 150); }); }
         SceneryGround.layout.solids.forEach(d => {
-            if (!['lantern', 'icefall', 'icespire', 'ding', 'crystal', 'orb', 'lotusbig'].includes(d.kind) || !F.inView(d.x, d.y, 260)) return;
+            if (!['lantern', 'icefall', 'icespire', 'ding', 'crystal', 'orb', 'lotusbig', 'portal', 'planet', 'coil', 'brazier', 'volcano', 'moongate', 'wheel'].includes(d.kind) || !F.inView(d.x, d.y, 260)) return;
             const f = 0.82 + 0.18 * Math.sin(t * 2.3 + d.x) * Math.sin(t * 5.1 + d.y);
             if (d.kind === 'lantern') { g.globalAlpha = 0.34 * f; g.drawImage(glow, d.x - 62, d.y - 78, 124, 116); }
             else if (d.kind === 'ding') { g.globalAlpha = 0.3 * f; g.drawImage(glow, d.x - 90, d.y - 190, 180, 120); }
-            else if (d.kind === 'lotusbig') { g.globalAlpha = 0.4 * f; g.drawImage(glow, d.x - d.w * 0.6, d.y - d.w * 0.8, d.w * 1.2, d.w * 1.1); }
+            else if (d.kind === 'lotusbig' || d.kind === 'brazier' || d.kind === 'volcano') { g.globalAlpha = 0.4 * f; g.drawImage(glow, d.x - d.w * 0.6, d.y - d.w * 0.8, d.w * 1.2, d.w * 1.1); }
             else { const w = d.w * (d.kind === 'crystal' ? 0.8 : 1.15), p = 0.75 + 0.25 * Math.sin(t * 1.1 + d.x); g.globalAlpha = 0.3 * p; g.drawImage(ice, d.x - w / 2, d.y - w * 0.72, w, w); }
         });
         g.globalCompositeOperation = 'source-over';

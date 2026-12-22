@@ -33,7 +33,7 @@ const MAP_ART_TILES = ['grass', 'dirt', 'snow', 'snowpath', 'ice', 'ash', 'water
 const MAP_ART_SPRITES = {
     pine: ['tree', 3], bamboo: ['bamboo', 2], plum: ['blossom', 1], willow: ['willow', 2], spirittree: ['spirittree', 1], deadtree: ['deadtree', 1], snowpine: ['snowpine', 2], icetree: ['icetree', 1],
     fern: ['fern', 2], shrub: ['shrub', 4], log: ['log', 2], taihu: ['crag', 2], stones: ['crag', 2], crag: ['crag', 2], basalt: ['basalt', 2], sandrock: ['sandrock', 2], snowrock: ['snowrock', 2], crystal: ['crystal', 1],
-    house: ['house', 3], hall: ['hall', 2], gate: ['gate', 1], dais: ['dais', 1], table: ['table', 1], pot: ['pot', 1], lantern: ['lantern', 1], fence: ['fence', 1], sign: ['sign', 1],
+    house: ['house', 3], gate: ['gate', 1], dais: ['dais', 1], table: ['table', 1], pot: ['pot', 1], lantern: ['lantern', 1], fence: ['fence', 1], sign: ['sign', 1],
     icefall: ['icefall', 1], ding: ['ding', 1], icespire: ['icespire', 1], waterfall: ['waterfall', 2], cave: ['cave', 2]
 };
 const MapArt = {
