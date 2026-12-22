@@ -847,7 +847,7 @@ function mythicSyncRole() {
     if ((role?.id || null) !== prev) {
         if (role) {
             state.rolePlay = { id: role.id, since: Date.now() };
-            if (typeof log === 'function') log(`🎭 Nhập vai ${role.name}: dáng, tên và phím 1-5 tạm là của ${role.name} cho tới khi xong tuyến truyện.`);
+            if (typeof log === 'function') log(`🎭 Nhập vai ${role.name}: dáng, tên và ${touchUI() ? 'năm nút chiêu' : 'phím 1-5'} tạm là của ${role.name} cho tới khi xong tuyến truyện.`);
         } else {
             delete state.rolePlay;
             if (typeof log === 'function') log('🎭 Ngươi trở lại là chính mình.');

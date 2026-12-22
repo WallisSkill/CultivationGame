@@ -5,25 +5,31 @@
 const GameQuality = (() => {
     const KEY = 'tt_quality';
     const FPS_KEY = 'tt_show_fps';
+    /* Mức tự hạ lần trước, dùng lại vài ngày để vào chơi không giật lại từ đầu */
+    const AUTO_KEY = 'tt_quality_auto', AUTO_KEEP_MS = 3 * 864e5;
     const LEVELS = ['thap', 'vua', 'cao'];
     const LABEL = { auto: 'Tự động', thap: 'Thấp', vua: 'Vừa', cao: 'Cao' };
     const DPR = { thap: 1, vua: 1.5, cao: 2 };
     const MAX_PIXELS = 3.7e6;
-    const SLOW_FPS = 38, WINDOW_MS = 1000, SLOW_WINDOWS = 5, SETTLE_MS = 6000;
+    const SLOW_FPS = 38, VERY_SLOW_FPS = 24, WINDOW_MS = 1000, SLOW_WINDOWS = 5, SETTLE_MS = 6000;
     const read = key => { try { return localStorage.getItem(key); } catch (err) { return null; } };
     const write = (key, value) => { try { localStorage.setItem(key, value); } catch (err) { } };
 
     function guess() {
         if (typeof navigator === 'undefined') return 'vua';
-        const cores = navigator.hardwareConcurrency || 4, mem = navigator.deviceMemory || 4;
-        if (cores <= 4 && mem <= 3) return 'thap';
+        const last = read(AUTO_KEY)?.split('|');
+        if (last && LEVELS.includes(last[0]) && Date.now() - last[1] < AUTO_KEEP_MS) return last[0];
+        /* Safari không báo bộ nhớ: coi như chưa biết, không xếp vào máy yếu */
+        const cores = navigator.hardwareConcurrency || 4, mem = navigator.deviceMemory || 0;
+        if (cores <= 4 && mem && mem <= 3) return 'thap';
         const coarse = typeof matchMedia === 'function' && matchMedia('(pointer: coarse)').matches;
-        return coarse && (cores < 8 || mem < 6) ? 'vua' : 'cao';
+        return coarse && (cores < 4 || (mem && (mem <= 3 || (mem <= 4 && cores <= 4)))) ? 'vua' : 'cao';
     }
 
     let choice = LABEL[read(KEY)] ? read(KEY) : 'auto';
     let auto = guess();
     let frames = 0, from = 0, fps = 0, slow = 0, quietUntil = SETTLE_MS;
+    let before = null, capped = false;
 
     const level = () => (choice === 'auto' ? auto : choice);
 
@@ -44,7 +50,7 @@ const GameQuality = (() => {
     function set(value) {
         if (!LABEL[value]) return;
         choice = value;
-        if (value === 'auto') auto = guess();
+        if (value === 'auto') { write(AUTO_KEY, ''); auto = guess(); capped = false; }
         slow = 0;
         quietUntil = performance.now() + SETTLE_MS;
         write(KEY, value);
@@ -59,10 +65,22 @@ const GameQuality = (() => {
         fps = Math.round(frames * 1000 / (now - from));
         from = now;
         frames = 0;
-        if (choice !== 'auto' || now < quietUntil) return;
-        slow = fps < SLOW_FPS ? slow + 1 : 0;
+        if (choice !== 'auto' || capped || now < quietUntil) return;
+        /* Máy tiết kiệm pin khóa ở 30 hình/giây: hạ mức không nhanh hơn thì trả lại mức cũ và thôi */
+        if (before) {
+            const { level: old, fps: was } = before;
+            before = null;
+            if (was >= 28 && was <= 31 && fps >= 28 && fps <= 31) { auto = old; capped = true; write(AUTO_KEY, ''); apply(); return; }
+        }
+        slow = fps < SLOW_FPS ? slow + (fps < VERY_SLOW_FPS ? 2 : 1) : 0;
         const i = LEVELS.indexOf(auto);
-        if (slow >= SLOW_WINDOWS && i > 0) { auto = LEVELS[i - 1]; slow = 0; quietUntil = now + SETTLE_MS; apply(); }
+        if (slow < SLOW_WINDOWS || i <= 0) return;
+        before = { level: auto, fps };
+        auto = LEVELS[i - 1];
+        slow = 0;
+        quietUntil = now + SETTLE_MS;
+        write(AUTO_KEY, `${auto}|${Date.now()}`);
+        apply();
     }
 
     apply();

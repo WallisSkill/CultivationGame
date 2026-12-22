@@ -143,7 +143,7 @@ function openChat(friendId) {
         document.body.appendChild(modal);
     }
     modal.innerHTML = `<div class="world-modal-box chat-box">
-        <div class="world-modal-head"><b>💬 ${chatEscape(friend.name)}</b><button aria-label="Đóng" onclick="closeChat()">✕</button></div>
+        <div class="world-modal-head"><b>${chatEscape(friend.name)}</b><button aria-label="Đóng" onclick="closeChat()">✕</button></div>
         <div id="chatMessages" class="chat-messages"></div>
         <div class="chat-input-row">
             <input id="chatInput" type="text" maxlength="${CHAT_MAX_LENGTH}" placeholder="Nhập tin nhắn" aria-label="Tin nhắn"
@@ -153,7 +153,8 @@ function openChat(friendId) {
     </div>`;
     modal.style.display = 'flex';
     renderChatMessages();
-    document.getElementById('chatInput').focus();
+    /* Điện thoại: đừng bật bàn phím che mất tin nhắn vừa mở */
+    if (!touchUI()) document.getElementById('chatInput').focus();
     renderFriendsUI();
 }
 

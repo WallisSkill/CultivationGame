@@ -499,120 +499,50 @@ window.onFriendsWSConnected = function() {
 };
 
 // Render UI
+/* Tên và ID của người khác đến từ mạng: chỉ đưa vào trang sau khi lọc, nút bấm tra lại theo chỉ số */
+function friendAct(kind, i) {
+    const f = friendsState.friends[i], req = friendsState.pendingRequests[i];
+    if (kind === 'chat' && f) openChat(f.id);
+    else if (kind === 'pvp' && f) inviteFriendToPvP(f.id, f.name);
+    else if (kind === 'remove' && f) removeFriend(f.id, f.name);
+    else if (kind === 'accept' && req) acceptFriendRequest(req.from, req.fromName, req.fromProfile);
+    else if (kind === 'reject' && req) rejectFriendRequest(req.from, req.fromName);
+}
+
 function renderFriendsUI() {
     const container = document.getElementById('friendsPanel');
     if (!container) return;
+    const on = !!window.matchConnected;
+    const typed = document.getElementById('friendIdInput'), keep = typed?.value || '', focused = typed && document.activeElement === typed;
+    const { friends, pendingRequests, sentRequests } = friendsState;
+    const head = text => `<div class="fr-h">${text}</div>`;
 
-    let html = '<h3>👥 Đạo Hữu</h3>';
+    const requests = pendingRequests.map((req, i) => `<div class="fr-row">
+        <div class="fr-who"><b>${chatEscape(req.fromName)}</b><span>Muốn kết bạn với ngươi</span></div>
+        <div class="fr-acts"><button class="primary" onclick="friendAct('accept', ${i})">Nhận</button><button onclick="friendAct('reject', ${i})">Từ chối</button></div></div>`).join('');
 
-    // 🆕 Hiển thị trạng thái kết nối
-    const connectionStatus = window.matchConnected 
-        ? '<span style="color:#4caf50;">🟢 Đã kết nối</span>'
-        : '<span style="color:#f44336;">🔴 Chưa kết nối</span>';
-    
-    html += `
-        <div style="margin-bottom:8px; padding:6px; background:rgba(0,0,0,0.2); border-radius:6px; text-align:center; font-size:0.85em;">
-            ${connectionStatus}
-            ${!window.matchConnected ? '<button onclick="reconnectFriends()" style="padding:4px 8px; font-size:0.8em; margin-left:8px;">🔄 Kết nối lại</button>' : ''}
-        </div>
-    `;
+    const list = friends.map((f, i) => {
+        const unread = chatState.unread[f.id];
+        return `<div class="fr-row ${f.online ? 'on' : ''}">
+            <div class="fr-who"><b><i class="fr-dot"></i>${chatEscape(f.name)}</b>
+                <span>${colorizeWithMap(REALMS[f.realmIndex] || 'Luyện Khí')} ${STAGES[f.realmStage] || 'Sơ Kỳ'} · linh căn ${colorizeWithMap(ROOT_RANKS[f.rootRank] || 'Phế Phẩm')}</span>
+                <span>${f.online ? 'Đang trực tuyến' : 'Vắng mặt, tin nhắn sẽ gửi khi đạo hữu trở lại'}</span></div>
+            <div class="fr-acts"><button onclick="friendAct('chat', ${i})">Nhắn tin${unread ? ` (${unread})` : ''}</button>
+                ${f.online ? `<button onclick="friendAct('pvp', ${i})">Thách đấu</button>` : ''}
+                <button onclick="friendAct('remove', ${i})">Xóa bạn</button></div></div>`;
+    }).join('');
 
-    // 🆕 Hiển thị ID của mình
-    const myProfile = buildPublicProfile();
-    html += `
-        <div style="margin-bottom:16px; padding:12px; background:rgba(123,228,163,0.1); border-radius:8px;">
-            <div style="font-weight:600; margin-bottom:4px;">📇 ID của ngươi</div>
-            <div style="display:flex; gap:8px; align-items:center;">
-                <input type="text" readonly value="${myProfile.id}" 
-                       id="myProfileId"
-                       style="flex:1; padding:6px; background:#1a1a1a; border:1px solid #444; border-radius:4px; color:#fff; font-size:0.85em;">
-                <button onclick="copyMyProfileId()" style="padding:6px 12px;">📋 Copy</button>
-            </div>
-            <div class="small" style="margin-top:4px; color:#888;">Chia sẻ ID này để đạo hữu kết bạn với ngươi</div>
-        </div>
-    `;
-
-    // Form thêm bạn
-    html += `
-        <div style="margin-bottom:16px; padding:12px; background:rgba(255,255,255,0.05); border-radius:8px;">
-            <div style="margin-bottom:8px; font-weight:600;">Kết bạn bằng ID</div>
-            <div style="display:flex; gap:8px;">
-                <input id="friendIdInput" type="text" placeholder="Dán ID đạo hữu vào đây" 
-                       style="flex:1; padding:8px; border-radius:6px; border:1px solid #444; background:#1a1a1a; color:#fff;">
-                <button onclick="sendFriendRequestById()" 
-                        ${!window.matchConnected ? 'disabled title="Chưa kết nối server"' : ''}
-                        style="padding:8px 16px;">📨 Gửi</button>
-            </div>
-        </div>
-    `;
-
-    // Lời mời đang chờ
-    if (friendsState.pendingRequests.length > 0) {
-        html += '<div style="margin-bottom:16px;"><div style="font-weight:600; margin-bottom:8px;">📬 Lời mời kết bạn</div>';
-        friendsState.pendingRequests.forEach(req => {
-            html += `
-                <div style="padding:10px; margin-bottom:8px; background:rgba(123,228,163,0.1); border-radius:8px; display:flex; justify-content:space-between; align-items:center;">
-                    <div>
-                        <div style="font-weight:600;">${req.fromName}</div>
-                        <div class="small">ID: ${req.from.substring(0, 12)}...</div>
-                    </div>
-                    <div style="display:flex; gap:6px;">
-                        <button onclick="acceptFriendRequest('${req.from}', '${req.fromName}', ${JSON.stringify(req.fromProfile).replace(/"/g, '&quot;')})" 
-                                style="padding:6px 12px; background:#4caf50;">✅</button>
-                        <button onclick="rejectFriendRequest('${req.from}', '${req.fromName}')" 
-                                style="padding:6px 12px; background:#f44336;">❌</button>
-                    </div>
-                </div>
-            `;
-        });
-        html += '</div>';
-    }
-
-    // Danh sách bạn bè
-    html += '<div style="margin-bottom:16px;"><div style="font-weight:600; margin-bottom:8px;">🤝 Bạn bè (' + friendsState.friends.length + ')</div>';
-    
-    if (friendsState.friends.length === 0) {
-        html += '<div class="small" style="padding:12px; text-align:center; color:#888;">Chưa có đạo hữu nào</div>';
-    } else {
-        friendsState.friends.forEach(friend => {
-            const statusColor = friend.online ? '#4caf50' : '#888';
-            const statusText = friend.online ? '🟢 Online' : '⚪ Offline';
-            
-            html += `
-                <div style="padding:12px; margin-bottom:10px; background:rgba(255,255,255,0.05); border-radius:8px;">
-                    <div style="display:flex; justify-content:space-between; align-items:start;">
-                        <div style="flex:1;">
-                            <div style="font-weight:600;">${friend.name} <span style="color:${statusColor}; font-size:0.85em;">${statusText}</span></div>
-                            <div class="small">ID: ${friend.id.substring(0, 16)}...</div>
-                            <div class="small">${colorizeWithMap(REALMS[friend.realmIndex] || 'Luyện Khí')} ${colorizeWithMap(STAGES[friend.realmStage] || 'Sơ Kỳ')}</div>
-                            <div class="small">Linh căn: ${colorizeWithMap(ROOT_RANKS[friend.rootRank] || 'Phế Phẩm')}</div>
-                        </div>
-                        <div style="display:flex; flex-direction:column; gap:6px;">
-                            <button onclick="openChat('${friend.id}')" style="padding:6px 12px; font-size:0.85em;">💬 Chat${chatState.unread[friend.id] ? ` (${chatState.unread[friend.id]})` : ''}</button>
-                            ${friend.online ? `<button onclick="inviteFriendToPvP('${friend.id}', '${friend.name}')" style="padding:6px 12px; font-size:0.85em;">⚔️ PvP</button>` : ''}
-                            <button onclick="removeFriend('${friend.id}', '${friend.name}')" style="padding:6px 12px; font-size:0.85em; background:#f44336;">🗑️</button>
-                        </div>
-                    </div>
-                </div>
-            `;
-        });
-    }
-    html += '</div>';
-
-    // Lời mời đã gửi
-    if (friendsState.sentRequests.length > 0) {
-        html += '<div><div style="font-weight:600; margin-bottom:8px;">📤 Đã gửi lời mời</div>';
-        friendsState.sentRequests.forEach(req => {
-            html += `
-                <div style="padding:8px; margin-bottom:6px; background:rgba(255,255,255,0.03); border-radius:6px;">
-                    <div class="small">${req.toName} <span style="color:#888;">(chờ phản hồi)</span></div>
-                </div>
-            `;
-        });
-        html += '</div>';
-    }
-
-    container.innerHTML = html;
+    container.innerHTML = `<div class="fr-state ${on ? 'on' : ''}"><i class="fr-dot"></i>${on ? 'Đã kết nối' : 'Chưa kết nối'}${on ? '' : '<button onclick="reconnectFriends()">Kết nối lại</button>'}</div>
+        ${pendingRequests.length ? head(`Lời mời kết bạn (${pendingRequests.length})`) + requests : ''}
+        ${head(`Bạn bè (${friends.length})`)}
+        ${list || '<div class="fr-empty">Chưa có đạo hữu nào. Gửi ID của ngươi cho bạn, hoặc dán ID của bạn vào ô bên dưới.</div>'}
+        ${sentRequests.length ? head('Đã gửi lời mời') + `<div class="fr-empty">${sentRequests.map(req => chatEscape(req.toName)).join(', ')}</div>` : ''}
+        ${head('Kết bạn')}
+        <div class="fr-line"><label for="friendIdInput">ID của bạn</label><input id="friendIdInput" type="text" autocomplete="off" placeholder="Dán ID vào đây"><button class="primary" onclick="sendFriendRequestById()" ${on ? '' : 'disabled title="Chưa kết nối máy chủ"'}>Gửi lời mời</button></div>
+        <div class="fr-line"><label for="myProfileId">ID của ngươi</label><input id="myProfileId" type="text" readonly value="${chatEscape(buildPublicProfile().id)}"><button onclick="copyMyProfileId()">Chép ID</button></div>`;
+    const input = document.getElementById('friendIdInput');
+    input.value = keep;
+    if (focused) input.focus();
 }
 
 // Helper: gửi lời mời bằng ID input

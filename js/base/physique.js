@@ -205,7 +205,9 @@ function awakenPhysique(reason = 'story') {
     const id = phys.hidden;
     physiqueRebase(() => { state.physique = { id, stage: 0, hidden: null }; });
     const def = PHYSIQUES[id];
-    physiqueAwakeningScene(def, reason).forEach(line => log(`🧬 ${line}`));
+    const scene = physiqueAwakeningScene(def, reason);
+    scene.forEach(line => log(`🧬 ${line}`));
+    if (typeof Ascend !== 'undefined') Ascend.awakening(def, PHYSIQUE_TIERS[def.tier].name, scene[0]);
     if (typeof showToast === 'function') showToast(`🧬 Thể chất thức tỉnh: ${def.name}!`, 'success');
     if (typeof renderAll === 'function') renderAll();
     return true;

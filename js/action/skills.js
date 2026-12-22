@@ -1026,7 +1026,7 @@ function actionEquipUlt(ref) {
     const before = s.ult ? asUltRef(s.ult) : null;
     s.ult = ref || null;
     s.relic = s.ult && s.ult.startsWith('relic:') ? s.ult.slice(6) : null;
-    if (it) log(`✦ ${it.name} vào ô Tuyệt kỹ (phím R)${before && before !== it ? `, thay ${before.name}` : ''}${it.type === 'relic' ? ' — Thánh bảo chỉ thức tỉnh trước Boss' : ''}.`);
+    if (it) log(`✦ ${it.name} vào ô Tuyệt kỹ${touchUI() ? '' : ' (phím R)'}${before && before !== it ? `, thay ${before.name}` : ''}${it.type === 'relic' ? ' — Thánh bảo chỉ thức tỉnh trước Boss' : ''}.`);
     if (typeof renderAll === 'function') renderAll();
     return true;
 }
@@ -1240,7 +1240,7 @@ function actionSyncTamPhap(force = false) {
     if (swaps.length) log(`◇ Tâm pháp đổi theo căn cơ mới: ${swaps.join('; ')}.`);
     if (fills.length) log(`◇ ${had ? 'Lĩnh ngộ' : 'Tâm pháp bẩm sinh'}: ${fills.join('; ')}.`);
     const spare = got.filter(it => state.board.indexOf(it.uid) < 0);
-    if (spare.length && had) log(`◇ Lĩnh ngộ thêm ${spare.map(it => `${it.name} (◇${asLbBand(it) + 1})`).join(', ')} — đổi trong bảng Kỹ năng (K).`);
+    if (spare.length && had) log(`◇ Lĩnh ngộ thêm ${spare.map(it => `${it.name} (◇${asLbBand(it) + 1})`).join(', ')} — đổi trong bảng Kỹ năng${touchUI() ? '' : ' (K)'}.`);
     if (stageUp) log(`◇ Cảnh giới vượt dải: mọi tâm pháp lên tầng mới, uy lực +${Math.round(ACTION_TAM_STAGE_POWER * 100)}%.`);
 }
 
@@ -1386,7 +1386,7 @@ function actionSetPair(a, b) {
     if (s.pairs.length >= ACTION_FUSE_MAX_PAIRS) { log(`⚠️ Tối đa ${ACTION_FUSE_MAX_PAIRS} cặp hợp chiêu. Gỡ một cặp trước.`); return false; }
     s.pairs.push([Math.min(a, b), Math.max(a, b)]);
     const f = actionFusedSkill(a);
-    log(`☯️ Hợp chiêu ô ${a + 1} + ô ${b + 1} (${check.why})${f ? `: ${f.name}` : ''}. Giữ Alt rồi bấm một trong hai phím.`);
+    log(`☯️ Hợp chiêu ô ${a + 1} + ô ${b + 1} (${check.why})${f ? `: ${f.name}` : ''}. ${touchUI() ? 'Chạm giữ một trong hai nút chiêu để phát.' : 'Giữ Alt rồi bấm một trong hai phím.'}`);
     if (typeof renderAll === 'function') renderAll();
     return true;
 }

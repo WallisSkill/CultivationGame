@@ -297,6 +297,7 @@ function hudChatBox() {
     const box = document.getElementById('hudChat'), input = document.getElementById('hudChatInput'), btn = document.getElementById('hudChatBtn');
     if (!box || !input || !btn) return;
     btn.insertAdjacentHTML('afterbegin', UiIcons.svg('chat'));
+    if (touchUI()) input.placeholder = 'Nói với mọi người tại đây';
     const open = on => {
         box.classList.toggle('open', on);
         btn.setAttribute('aria-expanded', String(on));

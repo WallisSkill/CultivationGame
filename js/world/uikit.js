@@ -1,3 +1,9 @@
+/* Đang chơi bằng cảm ứng: lời chỉ dẫn nói theo nút trên màn hình, không nhắc phím hay chuột */
+function touchUI() {
+    if (typeof document !== 'undefined' && document.body?.classList?.contains('touch')) return true;
+    return typeof matchMedia === 'function' && matchMedia('(pointer: coarse)').matches;
+}
+
 /* Bộ icon giao diện "Vân Mộc": tự vẽ bằng SVG, nét ở mọi cỡ màn hình. Dùng UiIcons.svg('bag'). */
 const UiIcons = (() => {
     const G='fill="url(#uig)"',J='fill="url(#uij)"',C='fill="url(#uic)"',W='fill="url(#uip)"',N='fill="none"';

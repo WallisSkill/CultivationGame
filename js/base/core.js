@@ -1648,7 +1648,7 @@ function invLbField(item) {
     if (def) {
         const name = `${def.templateName} (${ActionSkills.typeName(def.type || def.kind) || ''})`;
         if (kind === 'passive') use = `${def.templateName} · tự phát mỗi ${(def.interval || 0).toFixed(1)}s`;
-        else if (ult) use = `${name} · phím R · hồi ${(def.cooldown || 0).toFixed(0)}s`;
+        else if (ult) use = `${name}${touchUI() ? '' : ' · phím R'} · hồi ${(def.cooldown || 0).toFixed(0)}s`;
         else use = `${name} · hồi ${(def.cooldown || 0).toFixed(1)}s · ${def.qi || 0} linh lực`;
     }
     return { info, def, slot, use, where, onUlt, boardAt, ok: check.ok, msg: check.msg || '' };
@@ -2002,8 +2002,9 @@ function playIntroNarration(script = buildRootStoryScript()) {
                 resolve();
                 return;
             }
-            const text = script[lineIndex++];
-            if (!text) {
+            /* Tách theo ký tự thật: cắt giữa emoji sẽ ra ô vỡ */
+            const text = [...(script[lineIndex++] || '').replace(/[\p{Extended_Pictographic}\uFE0F\u200D]/gu, '').trim()];
+            if (!text.length) {
                 const emptyLine = document.createElement('div');
                 emptyLine.className = 'line';
                 emptyLine.innerHTML = '&nbsp;';
@@ -2023,7 +2024,7 @@ function playIntroNarration(script = buildRootStoryScript()) {
                     setTimeout(typeLine, 180);
                     return;
                 }
-                lineEl.textContent += text.charAt(charIndex++);
+                lineEl.textContent += text[charIndex++];
                 container.scrollTop = container.scrollHeight;
             }, 35);
         };

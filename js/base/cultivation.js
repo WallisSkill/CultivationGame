@@ -208,6 +208,7 @@ function attemptMajorBreakthrough(isForce = false) {
     if (typeof physiqueOnMajorBreakthrough === 'function') physiqueOnMajorBreakthrough(prevRealm, state.realmIndex);
 
     const story = (typeof getBreakthroughStory === 'function') ? getBreakthroughStory(prevRealm, state.realmIndex, gain) : null;
+    if (typeof Ascend !== 'undefined') Ascend.breakthrough(prevRealm, state.realmIndex, gain, story);
     if (story) {
         displayBreakthroughStory(story);
     } else {

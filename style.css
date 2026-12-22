@@ -10,7 +10,7 @@
     inset: 0;
     background:
         radial-gradient(circle at center, rgba(0, 0, 0, 0.78) 0%, rgba(5, 10, 20, 0.9) 100%),
-        url("background/wallpaper3.jpg?v=2") center/cover no-repeat;
+        url("background/wallpaper3.jpg?v=3") center/cover no-repeat;
     display: flex;
     flex-direction: column;
     align-items: center;
@@ -1832,7 +1832,7 @@ input:focus, select:focus, textarea:focus { outline: none; border-color: var(--g
 #start-screen {
     background:
         linear-gradient(rgba(28, 15, 6, 0.12), rgba(28, 15, 6, 0.12)),
-        url("background/wallpaper3.jpg?v=2") center / cover no-repeat;
+        url("background/wallpaper3.jpg?v=3") center / cover no-repeat;
     color: var(--paper);
     backdrop-filter: none;
     -webkit-backdrop-filter: none;

@@ -260,7 +260,7 @@ function travelArrive(id) {
         T.target = null;
         T.route = null;
         T.auto = false;
-        showToast(`Đã tới ${LOCATIONS[id].name}. Nhấn E để vào.`, 'info');
+        showToast(`Đã tới ${LOCATIONS[id].name}. ${touchUI() ? 'Chạm nút bên dưới để vào.' : 'Nhấn E để vào.'}`, 'info');
     } else if (T.target) {
         T.route = findPath(state.location, T.target);
     }

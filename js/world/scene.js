@@ -635,7 +635,7 @@ function drawScene() {
     if (s.nearest) {
         ctx.font = 'bold 18px sans-serif';
         ctx.textAlign = 'center';
-        const text = `[E] ${s.nearest.label}`;
+        const text = `${touchUI() ? '' : '[E] '}${s.nearest.label}`;
         const w = ctx.measureText(text).width + 30;
         ctx.fillStyle = 'rgba(0,0,0,.75)';
         ctx.fillRect(sceneViewW / 2 - w / 2, sceneViewH - 46, w, 32);

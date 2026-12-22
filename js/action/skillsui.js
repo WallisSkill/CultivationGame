@@ -226,7 +226,7 @@ function actionUiPairsHTML() {
         const c = ActionSkills.canPair(ACTION_UI.pairFrom, i);
         return `<button class="ask-btn ${c.ok ? 'main' : ''}" ${c.ok ? '' : 'disabled'} title="${actionUiEsc(c.why)}" onclick="actionUiPairWith(${i})">Ô ${i + 1}</button>`;
     }).join(' ')} <button class="ask-btn" onclick="actionUiPairCancel()">Thôi</button></div>` : '';
-    return pending + (rows || `<div class="ask-empty">Chưa có cặp nào. Hai chiêu cùng bộ, cùng hệ, cùng phái, tương sinh hoặc có liên kích mới hợp được (tối đa 2 cặp). Giữ Alt rồi bấm một trong hai phím để phát; chạm giữ ô trên màn hình cảm ứng.</div>`);
+    return pending + (rows || `<div class="ask-empty">Chưa có cặp nào. Hai chiêu cùng bộ, cùng hệ, cùng phái, tương sinh hoặc có liên kích mới hợp được (tối đa 2 cặp). ${touchUI() ? 'Chạm giữ một trong hai nút chiêu để phát.' : 'Giữ Alt rồi bấm một trong hai phím để phát.'}</div>`);
 }
 
 /* Liên kết đang có, bậc hiện tại và mốc kế tiếp */
@@ -362,14 +362,15 @@ function renderActionSkillsModal() {
     const rows = [];
     for (let i = 0; i < Math.max(size, ACTION_ACTIVE_SLOTS + ACTION_PASSIVE_SLOTS); i++) rows.push(actionUiSlotRow(board[i] || null, i, size));
     const body = `<div class="ask-root">
-        <div class="ask-h">Thanh kỹ năng</div>
-        <div class="ask-hint">Ô 1-5 là năm loại chiêu: Võ kỹ, Linh kỹ, Thân pháp, Pháp thuật, Thần thông; mỗi ô chỉ nhận chiêu đúng loại. Bốn ô ◇ là tâm pháp tự phát theo tier: ◇1 Căn cơ, ◇2 Hộ thể, ◇3 Sát phạt, ◇4 Áo nghĩa; mỗi ô chỉ nhận tâm pháp đúng tier. Mở ô ◇ là tự lĩnh ngộ tâm pháp theo hệ tu và linh căn, phẩm linh căn quyết định độ hiếm; đổi hệ tu, thêm hay tiến giai linh căn thì tâm pháp đổi theo; nhiệm vụ chính, phụ thưởng tâm pháp thay thế. Chung Nguyên Chí Lực đặt được mọi ô. R là Tuyệt kỹ. Chiêu hiếm hơn mạnh hơn; chiêu của dải cảnh giới thấp sẽ lỗi thời khi ngươi vượt dải, giảm sát thương. Giữ Alt rồi bấm phím của một cặp hợp chiêu để phát Song Kỹ.</div>
+        <details class="ask-help" ${document.body.classList.contains('phone') ? '' : 'open'}><summary class="ask-h">Thanh kỹ năng<i role="button" aria-label="Cách dùng">?</i></summary>
+        <div class="ask-hint">Ô 1-5 là năm loại chiêu: Võ kỹ, Linh kỹ, Thân pháp, Pháp thuật, Thần thông; mỗi ô chỉ nhận chiêu đúng loại. Bốn ô ◇ là tâm pháp tự phát theo tier: ◇1 Căn cơ, ◇2 Hộ thể, ◇3 Sát phạt, ◇4 Áo nghĩa; mỗi ô chỉ nhận tâm pháp đúng tier. Mở ô ◇ là tự lĩnh ngộ tâm pháp theo hệ tu và linh căn, phẩm linh căn quyết định độ hiếm; đổi hệ tu, thêm hay tiến giai linh căn thì tâm pháp đổi theo; nhiệm vụ chính, phụ thưởng tâm pháp thay thế. Chung Nguyên Chí Lực đặt được mọi ô. R là Tuyệt kỹ. Chiêu hiếm hơn mạnh hơn; chiêu của dải cảnh giới thấp sẽ lỗi thời khi ngươi vượt dải, giảm sát thương. ${touchUI() ? 'Chạm giữ nút chiêu của một cặp hợp chiêu' : 'Giữ Alt rồi bấm phím của một cặp hợp chiêu'} để phát Song Kỹ.</div>
+        </details>
         ${actionUiRoleHint()}
         ${actionSkillBarHTML(false)}
         <div class="ask-rows">${rows.join('')}</div>
-        <div class="ask-h">Tuyệt kỹ (phím R)</div>
+        <div class="ask-h">Tuyệt kỹ${touchUI() ? '' : ' (phím R)'}</div>
         <div class="ask-rows">${actionUiUltHTML()}</div>
-        <div class="ask-h">Hợp chiêu (Alt + phím)</div>
+        <div class="ask-h">Hợp chiêu${touchUI() ? '' : ' (Alt + phím)'}</div>
         <div class="ask-rows">${actionUiPairsHTML()}</div>
         <div class="ask-h">Liên kết</div>
         <div class="ask-rows">${actionUiLinksHTML()}</div>

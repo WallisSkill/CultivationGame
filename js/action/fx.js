@@ -4125,9 +4125,9 @@ const ActionFx = (() => {
             const ready = now >= b.readyAt;
             const key = b.hint.key;
             const rest = ` ${b.hint.next}  →  Liên kích ${b.hint.rule}${b.hint.mul ? ` ×${b.hint.mul}` : ''}${ready ? '' : ` (chờ ${((b.readyAt - now) / 1000).toFixed(1)}s)`}`;
-            const pre = 'Bấm ';
+            const tap = touchUI(), pre = tap ? 'Nối tiếp:' : 'Bấm ';
             g.font = `${Math.round(14 * u)}px ${ACTION_TEXT_FONT}`;
-            const wPre = g.measureText(pre).width, wRest = g.measureText(rest).width, kw = 24 * u;
+            const wPre = g.measureText(pre).width, wRest = g.measureText(rest).width, kw = tap ? 0 : 24 * u;
             const total = wPre + kw + wRest;
             let x = cx - total / 2;
             g.textAlign = 'left';
@@ -4138,11 +4138,11 @@ const ActionFx = (() => {
             x += wPre;
             const blink = ready ? 0.75 + 0.25 * Math.sin(now / 90) : 0.4;
             g.fillStyle = rgba('#ffd88a', blink);
-            roundRect(g, x, y - 11 * u, kw - 4 * u, 22 * u, 4 * u); g.fill();
+            if (!tap) { roundRect(g, x, y - 11 * u, kw - 4 * u, 22 * u, 4 * u); g.fill(); }
             g.fillStyle = '#1a1410';
             g.font = `bold ${Math.round(14 * u)}px ${ACTION_TEXT_FONT}`;
             g.textAlign = 'center';
-            g.fillText(key, x + (kw - 4 * u) / 2, y + 1);
+            if (!tap) g.fillText(key, x + (kw - 4 * u) / 2, y + 1);
             x += kw;
             g.textAlign = 'left';
             g.font = `${Math.round(14 * u)}px ${ACTION_TEXT_FONT}`;

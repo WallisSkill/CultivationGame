@@ -72,6 +72,7 @@ function feBetween(rand, range) { return range[0] + rand() * (range[1] - range[0
 function feNote(text) { if (typeof log === 'function') log(text); }
 
 /* ---------- khung bản đồ và chỗ đặt ---------- */
+const feKeyE = () => touchUI() ? '' : '[E] ';
 function feFrame(F) {
     const P = scenePlaza();
     const top = 240;
@@ -720,7 +721,7 @@ FE_KINDS.hidden = {
     hud(F, E) {
         if (!E.revealed) return { line: `Manh mối: ${E.ev.clue}`, frac: 0 };
         if (!this.cleared(E)) return { line: `Hạ ${E.guardian?.name || 'kẻ thủ hộ'} (còn ${feAlive(E.foes).length})`, frac: 0.5 };
-        return { line: '[E] Mở bảo rương trong góc khuất', frac: 0.9 };
+        return { line: `${feKeyE()}Mở bảo rương trong góc khuất`, frac: 0.9 };
     },
     cands(F, E, out) {
         if (this.cleared(E) && !E.chestOpen) out.unshift({ x: E.spot.x, y: E.spot.y, label: 'Mở bảo rương', run: () => feOpenChest(F, E, E.spot) });
@@ -859,7 +860,7 @@ FE_KINDS.rescue = {
                 feFoe(F, E, { spec: fePick(E.rand, E.pool), tier: 'Tinh anh', realm: E.realm, stage: E.stage, x: E.camp.x, y: E.camp.y + 120 });
             }
         }
-        if (E.phase === 'fight' && !E.pending.length && !feAlive(E.foes).length) { E.phase = 'free'; F.say(`[E] Mở cũi cứu ${E.hostageName}`); }
+        if (E.phase === 'fight' && !E.pending.length && !feAlive(E.foes).length) { E.phase = 'free'; F.say(`${feKeyE()}Mở cũi cứu ${E.hostageName}`); }
         if (E.phase === 'escort') {
             if (E.npc.state === 'dead') return FieldEvents.fail(`${E.hostageName} đã ngã xuống`);
             feAmbushes(F, E, E.npc);
@@ -877,7 +878,7 @@ FE_KINDS.rescue = {
     hud(F, E) {
         if (E.phase === 'track') return { line: `Lần dấu chân ${Math.min(E.seenTrail, E.trail.length)}/${E.trail.length}`, frac: E.seenTrail / E.trail.length * 0.3 };
         if (E.phase === 'fight') return { line: `Hạ kẻ bắt cóc (còn ${feAlive(E.foes).length})${E.captor && E.captor.state !== 'dead' ? ` · ${E.captor.name}` : ''}`, frac: 0.45 };
-        if (E.phase === 'free') return { line: `[E] Mở cũi cứu ${E.hostageName}`, frac: 0.6 };
+        if (E.phase === 'free') return { line: `${feKeyE()}Mở cũi cứu ${E.hostageName}`, frac: 0.6 };
         const h = feEscortHud(E, E.npc);
         return { line: h.line.replace('Hộ tống', 'Đưa về'), frac: 0.6 + h.frac * 0.4 };
     },
@@ -1041,7 +1042,7 @@ FE_KINDS.puzzle = {
         }
     },
     hud(F, E) {
-        if (E.solved) return { line: '[E] Mở bảo rương ở giữa trận', frac: 0.95 };
+        if (E.solved) return { line: `${feKeyE()}Mở bảo rương ở giữa trận`, frac: 0.95 };
         const mode = E.ev.mode;
         if (mode === 'runes') return { line: `Đánh thức bia ${E.step}/${E.order.length} · Gợi ý: ${E.ev.clue}`, frac: E.step / E.order.length };
         if (mode === 'orbs') { const n = E.altars.filter(a => a.full).length; return { line: `Châu trên đài ${n}/${E.altars.length}${E.carry ? ' · đang cầm một viên' : ''}`, frac: n / E.altars.length }; }
@@ -1050,7 +1051,7 @@ FE_KINDS.puzzle = {
             const left = E.timerEnd ? Math.max(0, Math.ceil((E.timerEnd - F.now) / 1000)) : E.ev.seconds;
             return { line: `Đèn đã thắp ${n}/${E.lanterns.length} · ${E.timerEnd ? `còn ${left}s` : `${left}s từ ngọn đầu`}`, frac: n / E.lanterns.length };
         }
-        return { line: '[E] Đọc câu hỏi trên bia đá', frac: 0.3 };
+        return { line: `${feKeyE()}Đọc câu hỏi trên bia đá`, frac: 0.3 };
     },
     things(E) {
         const mode = E.ev.mode;

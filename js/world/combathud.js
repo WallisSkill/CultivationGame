@@ -201,7 +201,7 @@ const CombatHud = (() => {
 
     function drawBoss(A) {
         const { boss } = hudState.els;
-        const b = typeof A.focusFoe === 'function' ? A.focusFoe() : A.foes.find(f => f.boss && f.state !== 'dead') || A.foes.find(f => f.boss);
+        const b = typeof A.focusFoe === 'function' ? A.focusFoe() : A.pvp ? A.foes[0] : A.foes.find(f => f.boss && f.state !== 'dead') || A.foes.find(f => f.boss);
         put(boss, 'hidden', !b);
         if (!b) return;
         const t = A.easeTrack('boss', b, Math.max(0, b.hp)), max = Math.max(1, b.maxHp);
@@ -266,7 +266,7 @@ const CombatHud = (() => {
         drawEvent(A);
         drawVitals(A, field);
         /* Hoạt động đang chạy đã có ở khung góc trái */
-        const note = field ? (state.activity ? '' : A.statusNote()) : `Địch còn ${A.livingFoes().length} / ${A.foes.length} · ${Math.floor((now - A.startAt) / 60000)}:${String(Math.floor((now - A.startAt) / 1000) % 60).padStart(2, '0')}`;
+        const note = field ? (state.activity ? '' : A.statusNote()) : `${A.pvp ? 'Tỷ thí' : `Địch còn ${A.livingFoes().length} / ${A.foes.length}`} · ${Math.floor((now - A.startAt) / 60000)}:${String(Math.floor((now - A.startAt) / 1000) % 60).padStart(2, '0')}`;
         put(E.info, 'hidden', !note);
         put(E.info, 'text', note || '');
         put(E.msg, 'text', A.msg && now < A.msg.until ? A.msg.text : '');
