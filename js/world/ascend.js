@@ -45,7 +45,7 @@ const Ascend = (() => {
         layer.style.setProperty('--tone', info.color || '#f5dc98');
         layer.innerHTML = `<div class="ascend-rays"></div>
             <div class="ascend-body">
-                <div class="ascend-stage"><i class="ascend-ring">${ringSvg()}</i>${heroFigureHTML()}</div>
+                <div class="ascend-stage"><i class="ascend-ring">${ringSvg()}</i><div class="ascend-figure">${heroFigureHTML()}</div></div>
                 <div class="ascend-info">
                     <div class="ascend-plaque">${esc(info.title)}</div>
                     ${info.from ? `<div class="ascend-from">${esc(info.from)}</div>` : ''}
