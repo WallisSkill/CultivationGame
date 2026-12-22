@@ -532,6 +532,121 @@ const DAU_PHAP_SECTS = (() => {
         how: () => 'Ra chiêu tạo vũng nước, rồi đánh địch đang đứng trong nước'
     };
 
+    /* ---------- Cầm tu: Ngự không. Tự bay khi vào trận, bay không hao linh lực; càng ở cao lâu bổ nhào càng nặng ---------- */
+    const CAM = { ms: 3600, power: 1.5, more: 2.6, ward: 2, wardMore: 2.2, backMs: 480, low: 0.55, feather: 0.36 };
+    S.cam = {
+        name: 'Cầm tu', element: 'Hỏa', art: { shape: 'feather', color: '#ffab5a', size: 0.95 }, pose: ['fan_flick', 'whirlwind', 'fan_flick'],
+        about: 'Ngự không: vào trận là tự bay lên, bay không hao linh lực. Ở trên cao rải lông vũ, độn về phía địch để bổ nhào. Bay càng lâu bổ nhào càng nặng, bổ xong lại vút lên.',
+        basic: { power: 1.05, melee: 0.95, range: 520, every: 99 },
+        kit: { slots: ['yeu_trao', 'liet_hoa', 'dia_thu_phu', 'loi_dinh', 'cuu_u'], ult: 'phuong_viem' },
+        airFree: true, airFollow: 6500, lowFly: CAM.low,
+        now: (p, d) => (d?.air ? { move: 1.1 } : {}),
+        cao: (d, now) => (d.air ? Math.min(1, (now - d.airAt) / CAM.ms) : 0),
+        step(F, p, d, now) {
+            const busy = F.livingFoes().some(f => !f.idleWander && actionDist(p, f) < 700);
+            if (!d.air && busy && !p.dash && !d.rush && now >= p.staggerUntil && now > d.openUntil && now - d.landAt > CAM.backMs) A().fly(F, p, true);
+        },
+        dive(F, p, d) { const k = this.cao(d, F.now); return { power: CAM.power + CAM.more * k, ward: CAM.ward + CAM.wardMore * k }; },
+        dodge(F, p, d, now, angle, foe) {
+            if (!d.air || !foe || A().airOf(foe) || actionDist(p, foe) > A().C.air.diveMax + 60 || actionAngleDiff(angle, actionAngle(p, foe)) > 0.7) return false;
+            p.cooldowns.dodge = now + A().C.dun.cdMs;
+            p.dodgeUntil = now + 420;
+            A().dropChant(F);
+            A().dive(F, foe);
+            return true;
+        },
+        /* Ba lông vũ xòe quạt; nhịp cuối năm chiếc */
+        shot(F, p, d, t, power, k, range) {
+            const n = k === 2 ? 5 : 3;
+            for (let i = 0; i < n; i++) A().throwArt(F, t, power * CAM.feather * 3 / n, { side: i - (n - 1) / 2 < 0 ? -1 : 1, curve: Math.abs(i - (n - 1) / 2) * 0.55, range, delay: i * 22 });
+            return true;
+        },
+        gauge(p, d, now) { const k = this.cao(d, now); return { text: d.air ? (k >= 1 ? 'Thế bổ nhào đã đầy' : 'Lấy độ cao') : 'Dưới đất', frac: k, color: k >= 1 ? '#ffd257' : '#ff9a5a' }; },
+        tip(F, p, d, foe, now, t) {
+            if (d.air && foe && !A().airOf(foe) && this.cao(d, now) >= 1) return `Thế đã đầy: ${t ? 'kéo cần về phía địch rồi chạm nút độn' : 'nhấn Shift hướng vào địch'} để bổ nhào`;
+            return '';
+        },
+        how: t => `Giữ nút đánh rải lông vũ từ trên cao, ${t ? 'độn' : 'Shift'} về phía địch để bổ nhào`
+    };
+
+    /* ---------- Hồ tu: Mị hoặc. Độn để lại ảo ảnh chịu đòn thay; địch đánh trúng ảo ảnh thì trúng mị ---------- */
+    const HO = { max: 3, ms: 5200, gapMs: 250, r: 125, burst: 0.75, ward: 2.4, need: 3, charmMs: 2600, charmTaken: 1.35, lure: 460, qi: 0.07, cd: 900, place: 0.25 };
+    S.ho = {
+        name: 'Hồ tu', element: 'Hỏa', art: { shape: 'flame', color: '#ff8ad0' }, pose: ['fan_flick', 'finger', 'fan_flick'],
+        tapName: 'Hoán ảnh',
+        about: 'Mị hoặc: độn để lại một ảo ảnh, địch đuổi theo đánh ảo ảnh. Ảo ảnh vỡ thì nổ hồ hỏa và địch trúng mị; đủ 3 lần thì địch ngẩn ngơ. Chạm nút khiên để đổi chỗ với ảo ảnh.',
+        basic: { power: 1, melee: 1, range: 480, every: 5 },
+        kit: { slots: ['van_doc', 'liet_hoa', 'ho_hoa', 'loi_dinh', 'huyen_bang'], ult: 'hon_don' },
+        init(d) { d.decoys = []; },
+        friends: d => d?.decoys,
+        leave(F, p, d, x, y) {
+            const q = actionMakeEntity({ side: 'ally', name: p.name, look: p.look, x, y, px: x, py: y, r: p.r, hp: 1, maxHp: 1, elements: p.elements, facing: p.facing, flip: p.flip, atk: 1, realmIndex: p.realmIndex });
+            Object.assign(q, { decoy: true, at: F.now, until: F.now + HO.ms });
+            d.decoys.push(q);
+            if (d.decoys.length > HO.max) d.decoys.shift().state = 'dead';
+            return q;
+        },
+        dodge(F, p, d) { this.leave(F, p, d, p.x, p.y); return false; },
+        bait(F, p, d, e) { return d?.decoys?.reduce((b, q) => { const r = actionDist(e, q); return q.state !== 'dead' && r < HO.lure && (!b || r < actionDist(e, b)) ? q : b; }, null); },
+        step(F, p, d, now) {
+            for (const q of d.decoys) if (q.state !== 'dead' && now > q.until) q.state = 'dead';
+            d.decoys = d.decoys.filter(q => q.state !== 'dead');
+            for (const e of F.livingFoes()) {
+                if (e.idleWander || !e.brain) continue;
+                const q = this.bait(F, p, d, e);
+                if (q) e.brain.target = q;
+                else if (e.brain.target?.decoy) e.brain.target = p;
+            }
+        },
+        popDecoy(F, p, d, q) {
+            if (q.state === 'dead') return;
+            q.state = 'dead';
+            const now = F.now;
+            A().blast(F, q.x, q.y, HO.r, HO.burst, { dpWard: HO.ward, element: 'Hỏa' }).forEach(e => {
+                if (!A().alive(e)) return;
+                const c = e.dp;
+                c.mi = (now < (c.miUntil || 0) ? c.mi : 0) + 1;
+                c.miUntil = now + 9000;
+                if (c.mi < HO.need) { A().note(F, e, `Trúng mị ${c.mi}/${HO.need}`, 'parry', 50); if (!e.boss) F.stagger(e, 500); return; }
+                c.mi = 0;
+                c.charm = now + HO.charmMs;
+                A().note(F, e, 'Ngẩn ngơ', 'crit', 56);
+                if (now >= c.openUntil) F.stagger(e, e.boss ? HO.charmMs * 0.45 : HO.charmMs);
+            });
+        },
+        out: (F, p, d, t) => (F.now < (t.dp?.charm || 0) ? HO.charmTaken : 1),
+        tap(F, p, d, now) {
+            if (now < d.openUntil) return false;
+            if (!A().pay(F, HO.qi, 'Hoán ảnh')) return true;
+            cool(F, HO.cd);
+            const x = p.x, y = p.y, q = d.decoys.reduce((b, z) => (!b || actionDist(p, z) > actionDist(p, b) ? z : b), null);
+            A().ward(F, HO.place);
+            F.ctx.fx.spawn?.('explosion', x, y - 24, { element: 'Hỏa', radius: 36, shake: 0 });
+            if (!q) { this.leave(F, p, d, x, y); const a = p.facing + Math.PI; if (!F.blocked(x + Math.cos(a) * 60, y + Math.sin(a) * 60, p.r)) { p.x = p.px = x + Math.cos(a) * 60; p.y = p.py = y + Math.sin(a) * 60; } return true; }
+            Object.assign(p, { x: q.x, y: q.y, px: q.x, py: q.y, dash: null, dodgeUntil: now + 260 });
+            Object.assign(q, { x, y, px: x, py: y, until: now + HO.ms });
+            F.ctx.fx.spawn?.('explosion', p.x, p.y - 24, { element: 'Hỏa', radius: 36, shake: 0 });
+            return true;
+        },
+        gauge: (p, d) => ({ text: `Ảo ảnh ${d.decoys.length}/${HO.max}`, frac: d.decoys.length / HO.max, color: '#ff9ad8' }),
+        foeTag: (e, d, now) => (now < (d.charm || 0) ? { text: 'Ngẩn ngơ', color: '#ff7ac8', frac: (d.charm - now) / HO.charmMs } : d.mi && now < d.miUntil ? { text: `Mị ${d.mi}/${HO.need}`, color: '#ffa8dc', frac: d.mi / HO.need } : null),
+        over(g, F, p, d, now) {
+            for (const q of d.decoys) {
+                g.save(); g.globalAlpha = 0.62 + Math.sin(now / 130 + q.at) * 0.1;
+                try { ActionFx.drawEntity(g, Object.assign(q, { side: 'player', state: 'idle' }), now); } finally { q.side = 'ally'; }
+                g.globalCompositeOperation = 'lighter'; g.globalAlpha = 0.35; A().drawOrb(g, q.x, q.y - 34, 52, '#ff7ac8');
+                g.restore();
+                for (let i = 0; i < 3; i++) { const a = now / 400 + i * 2.09; A().drawArt(g, 'flame', q.x + Math.cos(a) * 34, q.y - 30 + Math.sin(a) * 12, -Math.PI / 2, 26, '#ff8ad0'); }
+            }
+        },
+        tip(F, p, d, foe, now, t) {
+            if (foe && now < (foe.dp?.charm || 0)) return 'Địch đang ngẩn ngơ: dồn chiêu';
+            if (!d.decoys.length) return `${t ? 'Chạm nút độn' : 'Nhấn Shift'} để lại ảo ảnh cho địch đánh`;
+            return `Địch đang nhắm ảo ảnh: đánh từ phía sau, hoặc chạm ${key(t)} đổi chỗ để thoát`;
+        },
+        how: t => `${t ? 'Độn' : 'Shift'} để lại ảo ảnh, địch đánh vào ảo ảnh thì trúng mị`
+    };
+
     return S;
 })();
 
