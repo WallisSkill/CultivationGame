@@ -127,6 +127,8 @@ function sceneSpots(loc) {
     });
     wild.forEach(spot => sceneScatterNpc(spot, loc, plaza));
     if (loc.seat) Object.assign(spots[0], sceneSeatSpot());
+    const vein = linhMachSpot(loc);
+    if (vein) spots.push(vein);
     if (typeof actionTravelSceneSpots === 'function') spots.push(...actionTravelSceneSpots(loc).map(spot => sceneFromBottom(spot, plaza)));
     spots.push({ icon: '🚪', label: 'Lên đường', id: 'exit', action: () => (typeof actionTravelOpen === 'function' ? actionTravelOpen() : setWorldView('map')), x: plaza.cx, y: SCENE_H - 60 });
     return spots;
@@ -196,26 +198,30 @@ function sceneRevealNpcs(x, y) {
     });
 }
 
+/* Đang ngồi trên linh nhãn thì chỗ ngồi là linh mạch; độ kiếp luôn ở chỗ bế quan của sân */
 function meditateSpot() {
-    return sceneState.spots.find(spot => spot.id === 'meditate');
+    const vein = linhMachSeated() && !trialActive() && sceneState.spots.find(spot => spot.id === 'vein');
+    return vein || sceneState.spots.find(spot => spot.id === 'meditate');
 }
 
-function toggleMeditate() {
+function toggleMeditate(at = 'meditate') {
     if (state.autoTrain) return standUp();
     if (window._battleActive) return;
     if (state.activity) { showToast(`Đang bận: ${state.activity.label}.`, 'warn'); return; }
+    state.autoTrain = true;
+    state.veinSeat = at === 'vein' ? state.location : null;
     const spot = meditateSpot();
     sceneState.x = spot.x;
     sceneState.y = spot.y + 46;
     sceneState.tx = sceneState.ty = null;
-    state.autoTrain = true;
-    log('🧘 Ngồi xuống bế quan. Tu vi tăng theo thời gian thực, kể cả khi đóng game.');
+    log(`🧘 Ngồi xuống bế quan${linhMachSeated() ? ` trên ${linhMachText(state.location)}` : ''}. Tu vi tăng theo thời gian thực, kể cả khi đóng game.`);
     renderAll();
 }
 
 function standUp() {
     if (!state.autoTrain) return;
     state.autoTrain = false;
+    state.veinSeat = null;
     log('🚶 Đứng dậy, dừng bế quan.');
     renderAll();
 }
@@ -301,6 +307,8 @@ function enterScene() {
     sceneState.tx = sceneState.ty = null;
     refreshSceneSpots();
     sceneState.terrain = typeof terrainEnter === 'function' ? terrainEnter(loc, sceneState.spots) : null;
+    linhMachPlace(loc);
+    refreshSceneSpots();
     sceneState.decor = sceneDecor(loc.id, sceneState.spots);
     sceneState.decorGrid = sceneDecorIndex(sceneState.decor);
     const seat = meditateSpot();

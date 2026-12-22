@@ -37,82 +37,11 @@
     animation: glowTitle 4s ease-in-out infinite alternate;
 }
 
-/* 📜 Mô tả */
-#start-screen p {
     margin-bottom: 0.8em;
     font-style: italic;
     font-size: 1.1em;
     color: #b5d8d6;
     text-shadow: 0 0 8px rgba(120, 255, 255, 0.2);
-}
-
-/* 🪶 Ô nhập tên */
-#playerNameInput {
-    padding: 0.6em 1.2em;
-    font-size: 1.2em;
-    border-radius: 10px;
-    border: none;
-    text-align: center;
-    width: 280px;
-    background: rgba(255, 255, 255, 0.08);
-    color: #e6f2ea;
-    outline: none;
-    box-shadow: inset 0 0 12px rgba(255, 255, 255, 0.06);
-    transition: border-color 0.3s, box-shadow 0.3s;
-}
-
-#playerNameInput::placeholder {
-    color: rgba(220, 240, 235, 0.4);
-    font-style: italic;
-}
-
-#playerNameInput:focus {
-    background: rgba(255, 255, 255, 0.15);
-    box-shadow: 0 0 15px rgba(100, 255, 200, 0.3);
-}
-
-/* ⚡ Nút bắt đầu */
-#startBtn {
-    margin-top: 1.5em;
-    padding: 0.8em 2em;
-    font-size: 1.1em;
-    font-weight: bold;
-    border-radius: 10px;
-    border: 1px solid rgba(255, 255, 255, 0.15);
-    color: #fff;
-    cursor: pointer;
-    letter-spacing: 1px;
-
-    background: linear-gradient(120deg, #1cb573, #21e3a3, #169d73);
-    background-size: 200% 200%;
-    animation: liquidFlow 3s ease infinite;
-
-    box-shadow:
-        0 0 15px rgba(60, 255, 180, 0.4),
-        inset 0 0 10px rgba(255, 255, 255, 0.1);
-    transition: transform 0.3s, box-shadow 0.3s;
-}
-
-#startBtn:hover {
-    transform: scale(1.05);
-    box-shadow:
-        0 0 25px rgba(60, 255, 180, 0.7),
-        inset 0 0 10px rgba(255, 255, 255, 0.2);
-}
-
-/* 🌊 Animation liquid chuyển động */
-@keyframes liquidFlow {
-    0% {
-        background-position: 0% 50%;
-    }
-
-    50% {
-        background-position: 100% 50%;
-    }
-
-    100% {
-        background-position: 0% 50%;
-    }
 }
 
 /* ✨ Tiêu đề phát sáng nhẹ */
@@ -139,27 +68,6 @@
 
 #start-screen.fade-out {
     animation: fadeOut 0.6s forwards;
-}
-
-#introNarration {
-    margin-top: 1.5em;
-    max-width: 500px;
-    min-height: 160px;
-    color: #c6efff;
-    font-size: 1rem;
-    line-height: 1.5;
-    text-shadow: 0 0 12px rgba(120, 255, 255, 0.3);
-    max-height: 280px;
-    overflow-y: auto;
-    scrollbar-width: none;
-    -ms-overflow-style: none;
-}
-
-#introNarration::-webkit-scrollbar { display: none; }
-
-#introNarration .line {
-    margin: 0.35em 0;
-    white-space: pre-wrap;
 }
 
 @keyframes fadeOut {
@@ -898,22 +806,6 @@ footer {
         font-size: 1.8em;
     }
 
-    #introNarration {
-        max-width: 100%;
-        min-height: 140px;
-        font-size: 0.95rem;
-        max-height: 220px;
-        overflow-y: auto;
-        scrollbar-width: none;
-        -ms-overflow-style: none;
-    }
-
-    #introNarration::-webkit-scrollbar { display: none; }
-
-    #playerNameInput {
-        width: 100%;
-    }
-
     .grid {
         grid-template-columns: 1fr;
         gap: 12px;
@@ -1454,13 +1346,6 @@ footer {
 .world-modal-head { display: flex; justify-content: space-between; align-items: center; margin-bottom: 10px; }
 .forge-row { display: flex; justify-content: space-between; align-items: center; gap: 10px; padding: 8px 0; }
 
-.creator { display: grid; grid-template-columns: 150px 1fr; gap: 14px; margin: 14px auto; max-width: 560px; text-align: left; }
-.creator-preview { height: 200px; }
-.look-row { display: grid; grid-template-columns: 78px 1fr; align-items: center; gap: 6px; margin-bottom: 6px; font-size: 0.82rem; }
-.look-chip { padding: 3px 8px; margin: 1px; font-size: 0.78rem; }
-.look-chip.active { background: #7b5633; color: #fff; }
-.look-swatch { width: 24px; height: 24px; padding: 0; margin: 1px; border-radius: 50%; border: 2px solid rgba(255, 255, 255, 0.25); }
-.look-swatch.active { border-color: #ffe9a0; box-shadow: 0 0 0 2px #ffe9a0; }
 
 #dialogueLayer { position: fixed; left: 0; right: 0; bottom: 0; display: none; justify-content: center; padding: 16px; z-index: 9998; pointer-events: none; }
 #dialogueLayer.open { display: flex; }
@@ -1484,8 +1369,6 @@ footer {
 .test-row select { padding: 4px 6px; max-width: 200px; }
 
 @media (max-width: 768px) {
-    .creator { grid-template-columns: 1fr; }
-    .creator-preview { height: 150px; }
     .dialogue-portrait { width: 64px; height: 86px; }
     .panel-world { order: -1; }
     .panel-hero { order: 0; }
@@ -1495,8 +1378,6 @@ footer {
 
 #start-screen { justify-content: safe center; overflow-y: auto; padding: 16px; box-sizing: border-box; }
 #start-screen h1 { margin-top: 0; }
-#creatorHost { flex: none; width: 100%; }
-#introNarration:empty { display: none; }
 
 .chat-box { display: flex; flex-direction: column; height: 70vh; }
 .chat-messages { flex: 1; min-height: 0; overflow-y: auto; display: flex; flex-direction: column; gap: 6px; padding: 4px; }
@@ -1539,15 +1420,6 @@ footer {
 .market-row { display: flex; align-items: center; justify-content: space-between; gap: 10px; padding: 5px 0; border-top: 1px solid rgba(255, 255, 255, 0.07); }
 .market-row > :last-child { flex: none; text-align: right; }
 
-#raceHost { flex: none; width: 100%; }
-.race-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; max-width: 560px; margin: 12px auto 0; }
-.race-card { display: flex; flex-direction: column; gap: 2px; padding: 8px; text-align: center; }
-.race-card.active { background: #7b5633; color: #fff; }
-.path-grid { grid-template-columns: repeat(4, 1fr); margin-top: 8px; }
-.path-grid .race-card { padding: 5px; font-size: 0.78rem; }
-@media (max-width: 720px) {
-    .path-grid { grid-template-columns: repeat(2, 1fr); }
-}
 
 #gearTip { position: fixed; z-index: 10001; display: none; pointer-events: none; max-width: 360px; padding: 8px 10px; font-size: 0.8rem; line-height: 1.5; color: #e8e8ee; background: #12162a; border: 1px solid rgba(230, 201, 122, 0.5); border-radius: 8px; }
 .gear-slot { cursor: help; }
@@ -1842,13 +1714,6 @@ input:focus, select:focus, textarea:focus { outline: none; border-color: var(--g
 #start-screen::before { content: ""; position: fixed; z-index: -1; top: -12px; bottom: -12px; left: 50%; width: min(620px, 100vw); transform: translateX(-50%); box-sizing: border-box; background: var(--win-bg); opacity: 0.94; border: 3px solid var(--trim); box-shadow: inset 0 0 0 2px rgba(0, 0, 0, 0.55), inset 0 0 0 7px rgba(217, 178, 90, 0.2), 0 0 40px rgba(0, 0, 0, 0.6); }
 #start-screen button { border-radius: 7px; }
 #start-screen h1 { background: linear-gradient(180deg, #ffeeb4, #e2b04c 70%, #b27a28); -webkit-background-clip: text; background-clip: text; text-shadow: none; filter: drop-shadow(0 2px 2px rgba(0, 0, 0, 0.75)); animation: none; }
-#start-screen p { color: #f0dfb8; text-shadow: 0 1px 3px #000; }
-#start-screen #introNarration { color: #f3e6c8; text-shadow: 0 1px 3px #000; }
-#start-screen #playerNameInput { background: rgba(20, 11, 4, 0.7); border: 2px solid var(--trim); color: #fff3d2; }
-#start-screen #startBtn, #start-screen #startBtn:hover { color: #3a220e; background: linear-gradient(180deg, #f7df98, #c99a3c); border: 2px solid #7a5520; box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.5), 0 4px 12px rgba(0, 0, 0, 0.5); text-shadow: none; animation: none; }
 @media (max-width: 768px) {
     #start-screen { background: linear-gradient(rgba(28, 15, 6, 0.72), rgba(28, 15, 6, 0.72)), url("background/wallpaper4.jpg?v=2") center / cover no-repeat; }
 }
-.race-card { background: linear-gradient(180deg, #5a3a1f, #33200f); }
-#start-screen .race-card.active, #start-screen .look-chip.active { color: #3a220e; background: linear-gradient(180deg, #f7df98, #c99a3c); border-color: #7a5520; }
-#start-screen .race-card.active .small { color: #5a3a14; }

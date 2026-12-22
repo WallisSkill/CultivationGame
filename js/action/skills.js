@@ -2828,7 +2828,7 @@ function actionTickPassives(dt, ctx) {
         if (!slot) return;
         const def = asPassiveOk(items[i]) ? actionLbSkill(items[i], 'passive') : null;
         const handler = def && ACTION_PASSIVE_HANDLERS[def.kind];
-        if (!handler) return;
+        if (!handler || actionPassiveOff(i)) return;
         slot.t -= step * rate / asCdrMul(c);
         slot.total = def.interval;
         if (slot.t > 0) return;
@@ -2841,6 +2841,23 @@ function actionTickPassives(dt, ctx) {
         }
         slot.t = r === false || r === 'wait' ? 0.5 : def.interval;
     });
+}
+
+/* Người chơi tắt hay bật từng ô tâm pháp; ô tắt không tự ra chiêu, đồ gắn trong ô vẫn cho chỉ số */
+function actionPassiveOff(i) {
+    return !!(typeof state !== 'undefined' && state.actionSkills?.tamOff?.[i]);
+}
+
+function actionTogglePassive(i) {
+    const s = ensureActionSkills();
+    const def = s && asPassiveOk(asSlotLayout().passive[i]) ? actionLbSkill(asSlotLayout().passive[i], 'passive') : null;
+    if (!def) return false;
+    s.tamOff = Array.from({ length: ACTION_PASSIVE_SLOTS }, (_, k) => !!s.tamOff?.[k]);
+    s.tamOff[i] = !s.tamOff[i];
+    /* Vật thể tâm pháp đang quay quanh người biến mất ngay khi tắt */
+    if (s.tamOff[i]) AS_RT.constructs = AS_RT.constructs.filter(c => !(c.def && c.def.slotKind === 'passive' && c.def.id === def.id));
+    if (typeof showToast === 'function') showToast(`${s.tamOff[i] ? 'Tắt' : 'Bật'} tâm pháp ${def.name}.`, 'info');
+    return true;
 }
 
 function actionHud() {
@@ -2917,6 +2934,8 @@ const ActionSkills = {
     castFor: actionCastFor,
     castDef: actionCastDef,
     passiveDef: actionPassiveDef,
+    passiveOff: actionPassiveOff,
+    togglePassive: actionTogglePassive,
     holdOf: actionHoldOf,
     holdReady: actionHoldReady,
     castCharged: actionCastCharged,

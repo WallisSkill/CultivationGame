@@ -3372,6 +3372,15 @@ const ActionFx = (() => {
         g.fillRect(x - w / 2, y, w * k, h);
         g.fillStyle = 'rgba(255,255,255,.18)';
         g.fillRect(x - w / 2, y, w * k, 1);
+        /* Giáp nối sau phần máu, tràn thì lùi từ mép phải vào */
+        const sw = clamp((e.shield || 0) / max, 0, 1);
+        if (sw > 0) {
+            const sx = x - w / 2 + w * Math.min(k, 1 - sw), len = Math.max(2, w * sw);
+            g.fillStyle = '#e0b24c';
+            g.fillRect(sx, y, len, h);
+            g.fillStyle = '#ffe7a6';
+            g.fillRect(sx, y, len, 1);
+        }
     }
 
     /* Tư thế vẽ của một thực thể: chạy/đi theo vận tốc, chớp giật khi vừa mất máu, chết thì ngã rồi tan */

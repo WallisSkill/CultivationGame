@@ -41,7 +41,7 @@ const GUIDE_SECTIONS = [
     {
         title: '🧘 Tu luyện và trang bị',
         items: [
-            ['Bế quan', 'Ngồi xuống ở chỗ Bế quan trong khu vực. Linh khí nơi đó càng cao tu vi tăng càng nhanh.'],
+            ['Bế quan', 'Ngồi xuống ở chỗ Bế quan trong khu vực. Linh khí nơi đó càng cao tu vi tăng càng nhanh. Mỗi bản đồ còn có một linh mạch (dấu thoi trên bản đồ nhỏ): ngồi trên đó tu vi tăng thêm 15% tới 80% tùy phẩm.'],
             ['Điều khiển trận', (touchUI()
                 ? 'Kéo cần bên trái để đi, chạm quái để chọn mục tiêu, các nút bên phải để đánh, né, đỡ và thi triển chiêu. '
                 : 'WASD đi, chuột ngắm, chuột phải đánh thường, Shift lộn tránh, F đỡ gạt, phím 1-5 thi triển chiêu. ') + 'Né và đỡ tốn thể lực, chiêu tốn linh lực; cả hai tự hồi. Tốc độ quyết định nhịp ra đòn của cả hai bên.'],

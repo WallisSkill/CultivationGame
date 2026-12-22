@@ -1581,75 +1581,48 @@ const DauPhap = (() => {
 if (typeof window !== 'undefined') Object.assign(window, { DauPhap, DAU_PHAP });
 
 /* ===========================================================
-   GIÁP TRÊN THANH MÁU — chỉ là phần hiển thị, dùng cho cả hai lối đánh: hộ thể và hộ thuẫn vẽ nối ngay trên thanh máu
-   của người chơi (góc trái), của quái trên đầu và của thanh boss. Nối từ ngoài vào nên không sửa hud.js, fx.js, combathud.js
+   GIÁP TRÊN THANH MÁU — game đã vẽ hộ thuẫn (e.shield) trên mọi thanh máu; ở đây chỉ báo thêm phần hộ thể (e.dp.ward)
+   trong lúc vẽ, rồi trả lại ngay. Không có hộ thể (lối đánh cũ) thì đi thẳng qua hàm cũ
 =========================================================== */
 (() => {
     if (typeof document === 'undefined') return;
-    const ARMOR = '#ffd97a';
-    const armorOf = e => Math.max(0, e?.shield || 0) + Math.max(0, e?.dp?.ward || 0);
-    const fmt = n => (typeof actionFmt === 'function' ? actionFmt(n) : String(Math.round(n)));
-    const st = document.createElement('style');
-    st.textContent = `
-.ch-boss .ui-bar > em.giap { place-items: center end; padding-right: 8px; font-size: 12px; color: #fff; }
-.phone .ch-boss .ui-bar > em.giap { font-size: 11px; padding-right: 5px; }
-.phone .ch-boss .ui-bar.has-giap > span { place-items: center start; padding-left: 7px; }`;
-    document.head.append(st);
+    const wardOf = e => (e && e.state !== 'dead' && e.dp?.ward > 0 ? e.dp.ward : 0);
+    function withWard(e, fn) {
+        const ward = wardOf(e);
+        if (!ward) return fn();
+        const own = e.shield;
+        e.shield = Math.max(0, own || 0) + ward;
+        try { return fn(); } finally { e.shield = own; }
+    }
 
-    /* Thanh góc trái: hud.js đã biết vẽ hộ thuẫn, chỉ cần báo thêm phần hộ thể */
     if (typeof hudVitals === 'function') {
         const base = hudVitals;
         window.hudVitals = function () {
-            const v = base();
-            const p = (typeof ActionArena !== 'undefined' && ActionArena.running && ActionArena.player) || (typeof ActionField !== 'undefined' && ActionField.running && ActionField.player) || null;
-            if (p?.dp?.ward > 0) v.shield += p.dp.ward;
-            return v;
+            const p = typeof ActionField !== 'undefined' && ActionField.running && !(typeof ActionArena !== 'undefined' && ActionArena.running) ? ActionField.player : null;
+            return withWard(p, base);
         };
     }
 
-    /* Thanh boss */
     if (typeof CombatHud !== 'undefined') {
         const sync = CombatHud.sync;
-        let strip = null, label = null, sig = '';
-        CombatHud.sync = function (A, now) {
-            sync.call(this, A, now);
-            const bar = document.querySelector('#combatHud .ch-boss > .ui-bar');
-            if (!bar) return;
-            if (!strip || strip.parentNode !== bar) {
-                strip = document.createElement('s');
-                label = document.createElement('em');
-                label.className = 'giap';
-                bar.append(strip, label);
-                sig = '';
-            }
-            const b = typeof A.focusFoe === 'function' ? A.focusFoe() : A.pvp ? A.foes[0] : A.foes.find(f => f.boss && f.state !== 'dead') || A.foes.find(f => f.boss);
-            const a = b && b.state !== 'dead' ? armorOf(b) : 0, max = Math.max(1, b?.maxHp || 1), w = Math.min(1, a / max), x = Math.max(0, Math.min(1 - w, (b?.hp || 0) / max));
-            const next = `${(x * 100).toFixed(1)}|${(w * 100).toFixed(1)}|${a >= 1 ? `Giáp ${fmt(a)}` : ''}`;
-            if (next === sig) return;
-            sig = next;
-            strip.style.left = `${(x * 100).toFixed(1)}%`;
-            strip.style.width = `${(w * 100).toFixed(1)}%`;
-            label.textContent = next.split('|')[2];
-            bar.classList.toggle('has-giap', a >= 1);
-        };
+        CombatHud.sync = function (A, now) { return withWard(typeof A.focusFoe === 'function' ? A.focusFoe() : null, () => sync.call(this, A, now)); };
     }
 
-    /* Thanh nhỏ trên đầu quái: bắt đúng chỗ fx.js vừa vẽ thanh máu rồi đè phần giáp lên */
+    /* Thanh nhỏ trên đầu quái: bắt đúng chỗ fx.js vừa vẽ thanh máu rồi vẽ phần giáp lên. Không mượn e.shield ở đây vì
+       lớp hiệu ứng sẽ tưởng quái có hộ thuẫn và vẽ thêm vòng vàng dưới chân */
     if (typeof ActionFx !== 'undefined') {
         const draw = ActionFx.drawEntity;
         ActionFx.drawEntity = function (g, e, now) {
-            const a = e && e.state !== 'dead' && (e.side !== 'player' || e.showBar) ? armorOf(e) : 0;
-            if (a < 1) return draw.apply(this, arguments);
+            if (!wardOf(e) || (e.side === 'player' && !e.showBar)) return draw.apply(this, arguments);
             const boss = !!(e.boss || e.isBoss || e.bossId || e.tier === 'Boss'), scale = Math.max(0.75, Math.min(2.4, (e.r || 16) / 16)) * (boss ? 1.15 : 1), w = (boss ? 64 : 42) * Math.min(1.4, scale);
             const own = Object.prototype.hasOwnProperty.call(g, 'fillRect'), fill = g.fillRect;
             let at = null;
             g.fillRect = function (x, y, ww, hh) { if (!at && Math.abs(ww - w - 2) < 0.01 && hh <= 7) at = { x: x + 1, y: y + 1, h: hh - 2 }; return fill.apply(this, arguments); };
             try { draw.apply(this, arguments); } finally { if (own) g.fillRect = fill; else delete g.fillRect; }
             if (!at) return;
-            const max = Math.max(1, e.maxHp || 1), k = Math.min(1, a / max), x = at.x + w * Math.max(0, Math.min(1 - k, e.hp / max));
-            g.fillStyle = 'rgba(30,16,6,.9)'; g.fillRect(x - 1, at.y - 1, w * k + 2, at.h + 2);
-            g.fillStyle = ARMOR; g.fillRect(x, at.y, w * k, at.h);
-            g.fillStyle = 'rgba(255,255,255,.55)'; g.fillRect(x, at.y, w * k, 1);
+            const max = Math.max(1, e.maxHp || 1), k = Math.min(1, (Math.max(0, e.shield || 0) + e.dp.ward) / max), x = at.x + w * Math.min(Math.max(0, e.hp / max), 1 - k), len = Math.max(2, w * k);
+            g.fillStyle = '#e0b24c'; g.fillRect(x, at.y, len, at.h);
+            g.fillStyle = '#ffe7a6'; g.fillRect(x, at.y, len, 1);
         };
     }
 })();

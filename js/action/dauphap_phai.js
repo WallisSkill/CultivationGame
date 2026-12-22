@@ -391,7 +391,7 @@ const DAU_PHAP_SECTS = (() => {
         body(g, F, p, d, now) {
             if (!d.beast) return null;
             const b = d.beastEnt || (d.beastEnt = { id: `ho_${p.id}`, side: 'ally', name: 'Bạch Hổ', kind: 'beast', r: 25, statuses: [], cooldowns: {}, hp: 1, maxHp: 1, anim: { name: 'idle', t: 0 }, look: null, realmIndex: p.realmIndex });
-            Object.assign(b, { x: p.x, y: p.y, vx: p.vx, vy: p.vy, facing: p.facing, flip: p.flip, state: p.state === 'cast' ? 'attack' : p.state === 'run' ? 'walk' : p.state, anim: p.anim, elements: p.elements, speed: p.speed, hp: p.hp, maxHp: p.maxHp, shield: Math.max(0, p.shield || 0) + d.ward, statuses: p.statuses });
+            Object.assign(b, { x: p.x, y: p.y, vx: p.vx, vy: p.vy, facing: p.facing, flip: p.flip, state: p.state === 'cast' ? 'attack' : p.state === 'run' ? 'walk' : p.state, anim: p.anim, elements: p.elements, speed: p.speed, hp: p.hp, maxHp: p.maxHp, shield: p.shield, dp: { ward: d.ward }, statuses: p.statuses });
             return b;
         },
         gauge: (p, d) => ({ text: d.beast ? 'Hổ hình' : 'Nhân hình', frac: p.qi / p.qiMax, color: d.beast ? '#ffb25a' : '#a8e07a' }),

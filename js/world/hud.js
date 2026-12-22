@@ -51,13 +51,13 @@ function hudNumber(n) {
 /* ---------- trạng thái góc trái: chân dung trong vòng đồng, cấp, ba thanh Sinh lực (kèm hộ thuẫn) / Linh lực / Tu vi ---------- */
 
 /* Tranh lớn theo hệ tu và giới tính (assets/chars/art); hệ chưa có tranh thì trả về null */
-function hudArt(look) {
+function hudArt(look, path = state.daoPath) {
     if (!HUD.art) {
         HUD.art = {};
         fetch(`${HUD_ART_DIR}manifest.json?v=${document.body.dataset.gameVersion || ''}`).then(r => (r.ok ? r.json() : {})).then(d => { HUD.art = d; HUD.portraitKey = null; }).catch(() => { });
     }
-    const id = `${state.daoPath || ''}_${(look || (typeof playerLook === 'function' ? playerLook() : null))?.body === 'f' ? 'f' : 'm'}`;
-    const def = state.race === 'yeu' ? null : HUD.art[id];
+    const id = `${path || ''}_${(look || (typeof playerLook === 'function' ? playerLook() : null))?.body === 'f' ? 'f' : 'm'}`;
+    const def = HUD.art[id];
     return def ? { ...def, src: `${HUD_ART_DIR}${def.img}?v=${document.body.dataset.gameVersion || ''}` } : null;
 }
 
@@ -81,7 +81,8 @@ function hudPixelPortrait(look) {
 
 function hudPortrait() {
     const look = typeof playerLook === 'function' ? playerLook() : null;
-    const def = hudArt(look);
+    /* Tranh phái không theo được nét tự chọn: ai đã tự chọn thì dùng hình pixel */
+    const def = lookCustomised() ? null : hudArt(look);
     const now = performance.now();
     const key = def ? def.src : JSON.stringify(look);
     if (HUD.portraitKey !== key || (!def && !HUD.portraitSettled && now - (HUD.portraitAt || 0) > 2000)) {

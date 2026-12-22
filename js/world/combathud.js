@@ -40,7 +40,7 @@ const CombatHud = (() => {
         root.hidden = true;
         root.innerHTML = `
             <div class="ch-top">
-                <div class="ch-boss" hidden><b></b><div class="ui-bar"><u></u><i></i><span></span></div></div>
+                <div class="ch-boss" hidden><b></b><div class="ui-bar"><u></u><i></i><s></s><span></span></div></div>
                 <div class="ch-event" hidden><b></b><span></span><div><i></i></div></div>
                 <div class="ch-info" hidden></div>
             </div>
@@ -54,7 +54,7 @@ const CombatHud = (() => {
                 <div class="ch-st ui-bar st"><i></i></div>
                 ${roundHtml('ch-dodge', 'dodge', 'dodge', 'Né', 'Shift')}${roundHtml('ch-parry', 'parry', 'parry', 'Đỡ', 'F')}
                 ${[1, 2, 3, 4, 5].map(i => slotHtml(i, i)).join('')}
-                <div class="ch-pas">${[0, 1, 2, 3].map(() => '<span class="ch-p"></span>').join('')}</div>
+                <div class="ch-pas">${[0, 1, 2, 3].map(i => `<button type="button" class="ch-p" data-act="passive:${i}"></button>`).join('')}</div>
                 ${slotHtml('r', 'R')}
                 ${roundHtml('ch-attack', 'attack', 'attack', 'Đánh', '')}
             </div>
@@ -120,6 +120,7 @@ const CombatHud = (() => {
     function tapAction(act, A) {
         if (act === 'interact') A.interact?.();
         else if (act === 'fly') A.toggleFlight?.();
+        else if (act.startsWith('passive:')) { if (ActionSkills.togglePassive(Number(act.slice(8)))) hudState.iconsAt = 0; }
         else if (act === 'auto') {
             state.autoHunt = !state.autoHunt;
             A.say?.(state.autoHunt ? 'Tự đánh: BẬT, tự ra đòn với quái trong tầm' : 'Tự đánh: TẮT');
@@ -206,10 +207,13 @@ const CombatHud = (() => {
         if (!b) return;
         const t = A.easeTrack('boss', b, Math.max(0, b.hp)), max = Math.max(1, b.maxHp);
         put(boss.firstElementChild, 'text', typeof unitRealmText === 'function' ? `${b.name} · ${unitRealmText(b)}` : b.name);
-        const [trail, fill, text] = boss.lastElementChild.children;
+        const [trail, fill, sh, text] = boss.lastElementChild.children;
+        const shield = Math.max(0, b.shield || 0), sw = Math.min(1, shield / max);
+        put(sh, 'left', `${(Math.max(0, Math.min(1 - sw, t.shown / max)) * 100).toFixed(1)}%`);
+        put(sh, 'width', `${(sw * 100).toFixed(1)}%`);
         put(trail, 'width', `${(Math.max(0, Math.min(1, t.trail / max)) * 100).toFixed(1)}%`);
         put(fill, 'width', `${(Math.max(0, Math.min(1, t.shown / max)) * 100).toFixed(1)}%`);
-        put(text, 'text', `${fmt(Math.ceil(Math.max(0, b.hp)))} / ${fmt(b.maxHp)}`);
+        put(text, 'text', `${fmt(Math.ceil(Math.max(0, b.hp)))} / ${fmt(b.maxHp)}${shield > 0 ? ` · Giáp ${fmt(Math.ceil(shield))}` : ''}`);
     }
 
     function drawEvent(A) {
@@ -293,8 +297,11 @@ const CombatHud = (() => {
         if (refresh) E.pas.forEach((el, i) => {
             const s = hud.passive[i], url = s && !s.locked && s.def && typeof ActionIcons !== 'undefined' ? ActionIcons.dataUrl(s.def, 64) : '';
             put(el, 'html', url ? `<img src="${url}" alt="" draggable="false">` : s ? UiIcons.svg('lock') : '');
+            const off = !!url && ActionSkills.passiveOff(i);
             put(el, '.empty', !url);
-            el.title = s?.name || 'Tâm pháp chưa mở';
+            put(el, '.off', off);
+            el.title = url ? `${s.name}: ${off ? 'đang tắt, bấm để bật' : 'đang bật, bấm để tắt'}` : 'Tâm pháp chưa mở';
+            el.setAttribute('aria-pressed', String(!!url && !off));
         });
         const fly = field && typeof A.flightMode === 'function' && !!A.flightMode();
         put(E.fly, 'hidden', !fly);

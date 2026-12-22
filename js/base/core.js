@@ -278,9 +278,6 @@ function createDefaultState() {
 }
 
 window.addEventListener("load", () => {
-    const input = document.getElementById("playerNameInput");
-    const btn = document.getElementById("startBtn");
-
     const savedProfileId = localStorage.getItem('tt_profileId');
     if (savedProfileId && !state.profileId) state.profileId = savedProfileId;
 
@@ -292,52 +289,32 @@ window.addEventListener("load", () => {
         return;
     }
 
-    renderCharacterCreator(document.getElementById('creatorHost'));
-    renderRacePicker();
-
-    btn.addEventListener("click", () => {
-        const val = input.value.trim();
-        if (!val) {
-            showToast('Ngươi chưa khai báo đạo danh!', 'warn');
-            return;
-        }
-        state.name = val;
-        localStorage.setItem("playerName", val);
-
-        state.__rootStoryShown = false;
-        btn.disabled = true;
-        btn.innerText = 'Đang khởi tạo...';
-        document.getElementById('creatorHost').style.display = 'none';
-        document.getElementById('raceHost').style.display = 'none';
-        startRootRank = randomRootRank();
-        startRootElement = randomElements();
-        state.root.elements = startRootElement;
-        state.root.rank = startRootRank;
-        state.physique = rollPhysique();
-        state.gold = goldRef(0) * 30;
-        if (state.name && ADMIN_NAMES.includes(state.name)) {
-            state.name = ADMIN_DISPLAY_NAME;
-            state.isAdmin = true;
-            state.gold = 9999999999999;
-        }
-        const script = buildRootStoryScript().concat(physiqueStoryLines());
-
-        initStarter();
-        renderAllImmediate();
-        if (state.name !== "Thiên Đạo Chí Tôn") {
-            announceRootStory(true);
-            playIntroNarration(script).then(() => {
-                setTimeout(() => {
-                    fadeOutStartScreen();
-                    startMainStory();
-                }, 1000);
-            });
-        } else {
-            fadeOutStartScreen();
-            startMainStory();
-        }
-    });
+    Creator.open(document.getElementById('creatorHost'));
 });
+
+/* Khai mở: tung linh căn và thể chất, phát đồ khởi đầu. Trả về lời kể, quản trị thì null vì vào thẳng */
+function awakenRoot(name) {
+    localStorage.setItem("playerName", name);
+    state.name = name;
+    const admin = ADMIN_NAMES.includes(name);
+    startRootRank = randomRootRank();
+    startRootElement = randomElements();
+    state.root.elements = startRootElement;
+    state.root.rank = startRootRank;
+    state.physique = rollPhysique();
+    state.gold = goldRef(0) * 30;
+    if (admin) {
+        state.name = ADMIN_DISPLAY_NAME;
+        state.isAdmin = true;
+        state.gold = 9999999999999;
+    }
+    const script = buildRootStoryScript().concat(physiqueStoryLines());
+    initStarter();
+    renderAllImmediate();
+    if (state.name === ADMIN_DISPLAY_NAME) return null;
+    announceRootStory(true);
+    return script;
+}
 
 
 /* ===========================
@@ -1990,46 +1967,29 @@ function announceRootStory(force = false) {
     announcePhysique();
 }
 
-function playIntroNarration(script = buildRootStoryScript()) {
+/* Kể từng chữ; một cú bấm hoặc chạm vào `target` là hiện hết ngay */
+async function playIntroNarration(script, target) {
+    const CHAR_MS = 35, LINE_MS = 180;
     const container = document.getElementById('introNarration');
-    if (!container) return Promise.resolve();
-    container.innerHTML = '';
-    let lineIndex = 0;
-
-    return new Promise(resolve => {
-        const typeLine = () => {
-            if (lineIndex >= script.length) {
-                resolve();
-                return;
-            }
-            /* Tách theo ký tự thật: cắt giữa emoji sẽ ra ô vỡ */
-            const text = [...(script[lineIndex++] || '').replace(/[\p{Extended_Pictographic}\uFE0F\u200D]/gu, '').trim()];
-            if (!text.length) {
-                const emptyLine = document.createElement('div');
-                emptyLine.className = 'line';
-                emptyLine.innerHTML = '&nbsp;';
-                container.appendChild(emptyLine);
-                setTimeout(typeLine, 150);
-                return;
-            }
-            const lineEl = document.createElement('div');
-            lineEl.className = 'line';
-            container.appendChild(lineEl);
+    if (!container) return;
+    let skipped = false, wake = null;
+    tapOnce(target).then(() => { skipped = true; wake?.(); });
+    const wait = ms => skipped ? null : new Promise(resolve => { wake = resolve; setTimeout(resolve, ms); });
+    for (const raw of script) {
+        /* Tách theo ký tự thật: cắt giữa emoji sẽ ra ô vỡ */
+        const text = [...(raw || '').replace(/[\p{Extended_Pictographic}\uFE0F\u200D]/gu, '').trim()];
+        const line = document.createElement('div');
+        line.className = 'line';
+        container.appendChild(line);
+        for (let i = 0; i < text.length; i++) {
+            if (skipped) { line.textContent = text.join(''); break; }
+            line.textContent += text[i];
             container.scrollTop = container.scrollHeight;
-            let charIndex = 0;
-            const interval = setInterval(() => {
-                if (charIndex >= text.length) {
-                    clearInterval(interval);
-                    container.scrollTop = container.scrollHeight;
-                    setTimeout(typeLine, 180);
-                    return;
-                }
-                lineEl.textContent += text[charIndex++];
-                container.scrollTop = container.scrollHeight;
-            }, 35);
-        };
-        typeLine();
-    });
+            await wait(CHAR_MS);
+        }
+        await wait(LINE_MS);
+    }
+    if (skipped) container.scrollTop = 0;
 }
 
 function fadeOutStartScreen() {
@@ -2078,6 +2038,7 @@ function loadProgress(isBoot = false) {
     else if (typeof buildPublicProfile === 'function') buildPublicProfile();
 
     initWorldState();
+    syncLookButton();
     ensurePhysique();
     if (isBoot) applyOfflineProgress();
     log('Tải tiến trình thành công.');
@@ -2109,7 +2070,7 @@ $('runBtn').onclick = () => { if (typeof forfeitBoardBattle === 'function') forf
 // changed to window-safe call to avoid "findMatchPvP is not defined"
 $('saveBtn').onclick = () => saveProgress();
 $('loadBtn').onclick = () => loadProgress();
-$('openLook').onclick = () => openLookModal();
+$('openLook').onclick = () => Creator.openOnce();
 const clearBtn = $('clearStorage');
 if (clearBtn) clearBtn.onclick = () => clearSavedProfile();
 
