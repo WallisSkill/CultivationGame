@@ -1,7 +1,8 @@
 /* Bảng Kỹ năng: 5 ô theo loại chiêu (phím 1-5), 4 ô tâm pháp ◇ theo tier, Tuyệt kỹ (R), hợp chiêu (Alt + phím) và liên kết */
 const ACTION_UI = { pick: null, pairFrom: null, detail: null };
 const ACTION_UI_MODAL = 'actionSkillsModal';
-const ACTION_UI_INK = { paper: '#e8dcc4', paperDeep: '#ddcfb2', ink: '#1a1714', charcoal: '#2a2622', cinnabar: '#a8322a', gold: '#c9a35a', teal: '#3e5a52', faded: '#6b6156' };
+/* Gỗ tối viền vàng: paper là nền, ink là chữ sáng, charcoal là viền đồng, cinnabar là màu nhấn */
+const ACTION_UI_INK = { paper: '#2e1d10', paperDeep: '#3b2615', ink: '#f3e6c8', charcoal: '#8d6526', cinnabar: '#f0b659', gold: '#d9b25a', teal: '#8fd3a6', faded: '#cdb88f' };
 
 function actionUiCss() {
     if (typeof document === 'undefined' || document.getElementById('actionSkillsCss')) return;
@@ -9,7 +10,7 @@ function actionUiCss() {
     const st = document.createElement('style');
     st.id = 'actionSkillsCss';
     st.textContent = `
-.ask-root { font-family:'Noto Serif','Noto Serif Display',serif; color:${c.ink}; background:${c.paper}; border:3px double ${c.charcoal}; padding:10px 12px; border-radius:2px; max-width:100%; box-sizing:border-box; }
+.ask-root { font-family:'Noto Serif','Noto Serif Display',serif; color:${c.ink}; background:${c.paper}; border:3px double ${c.charcoal}; padding:10px 12px; border-radius:8px; max-width:100%; box-sizing:border-box; }
 .ask-root * { box-sizing:border-box; }
 .ask-h { font-weight:700; font-size:15px; color:${c.cinnabar}; border-bottom:1px solid ${c.gold}; padding:6px 0 3px; margin:10px 0 6px; letter-spacing:.5px; }
 .ask-h:first-child { margin-top:0; }
@@ -17,10 +18,10 @@ function actionUiCss() {
 .ask-rows { display:flex; flex-direction:column; gap:4px; }
 .ask-row { display:flex; align-items:center; gap:8px; width:100%; min-height:44px; padding:5px 8px; background:${c.paperDeep}; border:1px solid ${c.charcoal}33; border-left:4px solid ${c.gold}; cursor:pointer; }
 .ask-row:hover { border-color:${c.charcoal}88; }
-.ask-row.pick { outline:2px solid ${c.cinnabar}; background:#f0e4cc; }
+.ask-row.pick { outline:2px solid ${c.cinnabar}; background:#5a3c1c; }
 .ask-row.lock { opacity:.55; cursor:default; }
 .ask-row.reserve { border-left-color:${c.faded}; }
-.ask-key { flex:0 0 30px; height:30px; line-height:28px; text-align:center; font-weight:700; border:1px solid ${c.charcoal}; background:${c.ink}; color:${c.gold}; font-size:13px; }
+.ask-key { flex:0 0 30px; height:30px; line-height:28px; text-align:center; font-weight:700; border:1px solid ${c.gold}; border-radius:6px; background:#1a1008; color:${c.gold}; font-size:13px; }
 .ask-key.p { border-radius:50%; background:${c.teal}; color:${c.paper}; }
 .ask-key.r { background:${c.cinnabar}; color:${c.paper}; }
 .ask-ic { flex:0 0 34px; font-size:22px; text-align:center; }
@@ -30,10 +31,10 @@ function actionUiCss() {
 .ask-m { font-size:12px; color:${c.faded}; line-height:1.4; overflow-wrap:anywhere; }
 .ask-m b { color:${c.ink}; font-weight:600; }
 .ask-acts { flex:0 0 auto; display:flex; flex-wrap:wrap; gap:4px; justify-content:flex-end; max-width:46%; }
-.ask-btn { font-family:inherit; font-size:12px; padding:3px 8px; border:1px solid ${c.charcoal}; background:${c.paper}; color:${c.ink}; cursor:pointer; white-space:nowrap; }
-.ask-btn:hover { background:${c.gold}; }
+.ask-btn { font-family:inherit; font-size:12px; padding:3px 8px; border:1px solid ${c.gold}; border-radius:6px; background:linear-gradient(180deg,#5a3a1f,#33200f); color:${c.ink}; cursor:pointer; white-space:nowrap; }
+.ask-btn:hover { background:${c.gold}; color:#2a1a0c; }
 .ask-btn.main { background:${c.cinnabar}; color:${c.paper}; border-color:${c.cinnabar}; }
-.ask-btn:disabled { opacity:.45; cursor:not-allowed; background:${c.paper}; }
+.ask-btn:disabled { opacity:.45; cursor:not-allowed; }
 .ask-tools { display:flex; flex-wrap:wrap; gap:6px; margin-top:8px; }
 .ask-empty { font-size:12.5px; color:${c.faded}; padding:6px 2px; }
 .ask-bar { display:flex; flex-wrap:wrap; gap:4px; margin:4px 0 6px; align-items:center; }

@@ -2855,7 +2855,7 @@ function actionHud() {
         const cat = ACTION_CATEGORIES[i];
         const pair = pairs.findIndex(pr => pr.includes(i));
         return {
-            kind: 'active', passive: false, slot: i, key: String(i + 1), id: def ? def.id : null, uid: it ? it.uid : null, icon: def ? def.icon : '', name: def ? def.name : '',
+            kind: 'active', passive: false, slot: i, key: String(i + 1), id: def ? def.id : null, def: def || null, uid: it ? it.uid : null, icon: def ? def.icon : '', name: def ? def.name : '',
             cdLeft: def && cds ? Math.max(0, (cds[k] || 0) - now) : 0, cdTotal: def ? ((cds && cds[k + ':total']) || def.cooldown) : 0,
             qi: def ? def.qi : 0, element: def ? def.element : null, elements: def ? def.elements : [], grade: def ? def.grade : 0, level: def ? Math.floor(def.level) : 0,
             template: def ? def.template : null, hold: def ? def.hold || null : null, locked: i >= lay.size, unlockRealm: null,
@@ -2868,7 +2868,7 @@ function actionHud() {
         const def = i < open && asPassiveOk(it) ? actionLbSkill(it, 'passive') : null;
         const run = AS_RT.passives[i];
         return {
-            kind: 'passive', passive: true, slot: ACTION_ACTIVE_SLOTS + i, key: '', id: def ? def.id : null, uid: it ? it.uid : null, icon: def ? def.icon : '', name: def ? def.name : '',
+            kind: 'passive', passive: true, slot: ACTION_ACTIVE_SLOTS + i, key: '', id: def ? def.id : null, def: def || null, uid: it ? it.uid : null, icon: def ? def.icon : '', name: def ? def.name : '',
             cdLeft: def && run ? Math.max(0, run.t) : 0, cdTotal: def ? def.interval : 0, element: def ? def.element : null, elements: def ? def.elements : [],
             grade: def ? def.grade : 0, level: def ? Math.floor(def.level) : 0, template: def ? def.template : null,
             locked: i >= open, unlockRealm: typeof LB_PASSIVE_SLOT_REALMS !== 'undefined' ? LB_PASSIVE_SLOT_REALMS[i] : null,

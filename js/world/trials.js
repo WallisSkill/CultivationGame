@@ -389,6 +389,10 @@ function drawTichDiet(ctx, x, y, t) {
 function drawTrialProgress(ctx, a, w, h) {
     const trial = trialFor(a.realm);
     const pct = Math.max(0, Math.min(1, 1 - a.remaining / a.total));
+    if (typeof ActionField !== 'undefined' && ActionField.running) {
+        ActionField.hudEvent = { title: a.label, line: `${Math.floor(pct * 100)}%`, frac: pct };
+        return;
+    }
     ctx.fillStyle = 'rgba(0,0,0,.6)';
     ctx.fillRect(w / 2 - 160, 14, 320, 30);
     ctx.fillStyle = trial.color;

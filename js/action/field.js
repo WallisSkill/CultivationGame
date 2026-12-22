@@ -4,6 +4,8 @@
    quái gần mới dựng thực thể, mỗi con hạ được thưởng như một trận săn.
 =========================================================== */
 const FIELD_VIEW_H = 860;
+const FIELD_VIEW_MIN = 560;
+const FIELD_LABEL_MIN = 13;
 const FIELD_HUD_H = 720;
 const FIELD_HUD_SCALE = [0.62, 1.6];
 const FIELD_DPR_MAX = 1.5;
@@ -49,11 +51,10 @@ const FIELD_LOOT_LOOK = {
     scroll: { icon: '📜', color: '#e8d6a8', name: 'Quyển pháp bảo' }, lore: { icon: '📖', color: '#d8c8f0', name: 'Bút ký cổ' },
     chest: { icon: '🎁', color: '#f0c060', name: 'Bảo rương' }
 };
-const FIELD_MINIMAP = { w: 240, h: 170, pad: 12 };
 const FIELD_CHUNK = 420;
 const FIELD_CHUNK_CACHE = 500;
 const FIELD_BG_STEP = 64;
-const FIELD_FONT = "'Noto Serif', serif";
+const FIELD_FONT = "'Be Vietnam Pro', sans-serif";
 const FIELD_CAM_EASE = 7;
 const FIELD_CAM_LEAD = 0.18;
 const FIELD_CAM_LEAD_MAX = 320;
@@ -487,7 +488,6 @@ function fieldPseudo(map, key, props) {
 =========================================================== */
 const ActionField = Object.assign(Object.create(ActionArena), {
     instance: false,
-    hudBarsElsewhere: true,
     running: false,
     stub: null,
     onEnd: null,
@@ -533,7 +533,6 @@ const ActionField = Object.assign(Object.create(ActionArena), {
         this.input = { keys: new Set(), aim: { x: sceneState.x, y: sceneState.y - 40 }, attackHeld: false, queue: [], touch, stickId: null, stick: { x: 0, y: 0 }, attackId: null };
         this.mouse = null;
         this.cam = { x: 0, y: 0 };
-        this.hudSlots = [];
         this.now = actionNow();
         this.last = this.now;
         this.acc = 0;
@@ -1222,7 +1221,7 @@ const ActionField = Object.assign(Object.create(ActionArena), {
 
     /* Không có chuột: ngắm kẻ địch gần nhất trong tầm, không có thì ngắm theo hướng mặt */
     autoAimPoint(p) {
-        const near = actionNearest(p, this.livingFoes().filter(f => !f.idleWander));
+        const near = this.lockedFoe() || actionNearest(p, this.livingFoes().filter(f => !f.idleWander));
         const aim = this.input.aim;
         if (near && actionDist(p, near) < 520) { aim.x = near.x; aim.y = near.y; return; }
         aim.x = p.x + Math.cos(p.facing) * 200;
@@ -1315,7 +1314,7 @@ const ActionField = Object.assign(Object.create(ActionArena), {
         this.mountStyle();
         const cw = c.clientWidth || window.innerWidth, ch = c.clientHeight || window.innerHeight;
         if (!cw || !ch) return false;
-        const dpr = Math.min(FIELD_DPR_MAX, window.devicePixelRatio || 1);
+        const dpr = typeof GameQuality !== 'undefined' ? GameQuality.dpr() : Math.min(FIELD_DPR_MAX, window.devicePixelRatio || 1);
         if (cw !== this.cssW || ch !== this.cssH || dpr !== this.dpr) {
             this.cssW = cw;
             this.cssH = ch;
@@ -1323,7 +1322,8 @@ const ActionField = Object.assign(Object.create(ActionArena), {
             c.width = Math.round(cw * dpr);
             c.height = Math.round(ch * dpr);
         }
-        let scale = ch / FIELD_VIEW_H;
+        /* Màn thấp (điện thoại ngang) nhìn gần hơn để nhân vật và nhãn không bé quá */
+        let scale = ch / Math.min(FIELD_VIEW_H, Math.max(FIELD_VIEW_MIN, ch * 1.5));
         scale = Math.max(scale, cw / this.W, ch / this.H);
         this.scale = scale;
         this.viewWorldW = cw / scale;
@@ -1350,7 +1350,9 @@ const ActionField = Object.assign(Object.create(ActionArena), {
             ly = Math.sin(p.facing) * FIELD_CAM_LEAD_MAX * FIELD_CAM_LEAD * 0.6;
         }
         const clampX = x => (vw >= this.W ? (this.W - vw) / 2 : Math.max(0, Math.min(this.W - vw, x)));
-        const clampY = y => (vh >= this.H ? (this.H - vh) / 2 : Math.max(0, Math.min(this.H - vh, y)));
+        /* Mép dưới bản đồ được cuộn thêm đúng phần bị khung kỹ năng che, để người chơi đứng ở cổng khu vực luôn lộ ra */
+        const cover = this.hudCover() / this.scale;
+        const clampY = y => (vh >= this.H + cover ? (this.H + cover - vh) / 2 : Math.max(0, Math.min(this.H + cover - vh, y)));
         const tx = clampX(p.x + lx - vw / 2), ty = clampY(p.y - 40 + ly - vh / 2);
         const cam = this.cam || { x: tx, y: ty };
         if (!this.camReady || Math.abs(tx - cam.x) + Math.abs(ty - cam.y) > FIELD_CAM_SNAP) {
@@ -1395,8 +1397,8 @@ const ActionField = Object.assign(Object.create(ActionArena), {
     },
 
     minimapHit(c) {
-        const r = this.minimapRect;
-        if (!r || c.x < r.x || c.y < r.y || c.x > r.x + r.w || c.y > r.y + r.h) return null;
+        const r = this.minimapRect, m = this.minimapRing;
+        if (!r || !m || Math.hypot(c.x - m.cx, c.y - m.cy) > m.r) return null;
         return { x: (c.x - r.x) / r.w * this.W, y: (c.y - r.y) / r.h * this.H };
     },
 
@@ -1404,28 +1406,22 @@ const ActionField = Object.assign(Object.create(ActionArena), {
         if (!this.input || this.isPaused()) return;
         const inp = this.input;
         const c = this.cssPoint(ev);
-        const pt = { x: c.x / this.hudScale, y: c.y / this.hudScale };
-        if (ev.pointerType === 'touch') inp.touch = true;
+        inp.touch = ev.pointerType !== 'mouse';
         try { this.canvas.setPointerCapture(ev.pointerId); } catch (err) { }
         this.canvas.focus({ preventScroll: true });
         ev.preventDefault();
-        const slot = this.hitSlot(pt);
-        if (slot) { this.pushSlotAction(slot, ev.pointerId); return; }
         const goal = this.minimapHit(c);
         if (goal) { sceneState.tx = goal.x; sceneState.ty = goal.y; return; }
         const world = { x: this.cam.x + c.x / this.scale, y: this.cam.y + c.y / this.scale };
-        if (inp.touch && ev.pointerType !== 'mouse') {
-            const T = this.touchLayout();
-            const near = b => Math.hypot(pt.x - b.x, pt.y - b.y) <= b.r * 1.25;
-            if (near(T.attack)) { inp.attackId = ev.pointerId; inp.attackHeld = true; return; }
-            if (near(T.dodge)) { inp.queue.push('dodge'); return; }
-            if (near(T.parry)) { inp.queue.push('parry'); return; }
-            if (near(T.relic)) { inp.queue.push('relic'); return; }
+        /* Màn cảm ứng: chạm người/vật để tương tác, chạm quái để khóa, kéo nửa trái để đi, chạm đất trống để tự đi tới */
+        if (inp.touch) {
+            this.mouse = null;
             const target = this.targetAt(world);
             if (target) { this.useTarget(target); return; }
-            if (pt.x < this.viewW / 2) { inp.stickId = ev.pointerId; this.updateStick(pt); return; }
-            inp.attackId = ev.pointerId;
-            inp.attackHeld = true;
+            const foe = this.foeAt(world);
+            if (foe) { inp.lock = foe; return; }
+            CombatHud.tapStart(ev);
+            if (c.x < this.cssW / 2 && inp.stickId == null) CombatHud.stickStart(this, ev);
             return;
         }
         this.mouse = c;
@@ -1445,7 +1441,7 @@ const ActionField = Object.assign(Object.create(ActionArena), {
     onPointerMove(ev) {
         if (!this.input) return;
         const c = this.cssPoint(ev);
-        if (ev.pointerId === this.input.stickId) return this.updateStick({ x: c.x / this.hudScale, y: c.y / this.hudScale });
+        if (ev.pointerId === this.input.stickId) return CombatHud.stickMove(this, ev);
         if (ev.pointerType === 'mouse') this.mouse = c;
     },
 
@@ -1459,7 +1455,15 @@ const ActionField = Object.assign(Object.create(ActionArena), {
             return;
         }
         if (this.releaseSlot(`ptr${ev.pointerId}`)) return;
-        if (ev.pointerId === inp.stickId) { inp.stickId = null; inp.stick = { x: 0, y: 0 }; return; }
+        const tapped = CombatHud.tapEnd(ev);
+        if (ev.pointerId === inp.stickId) { inp.stickId = null; inp.stick = { x: 0, y: 0 }; CombatHud.stickEnd(); if (!tapped) return; }
+        if (tapped) {
+            const c = this.cssPoint(ev);
+            inp.lock = null;
+            sceneState.tx = this.cam.x + c.x / this.scale;
+            sceneState.ty = this.cam.y + c.y / this.scale;
+            return;
+        }
         if (ev.pointerId === inp.attackId) { inp.attackId = null; inp.attackHeld = false; return; }
         if (ev.pointerType === 'mouse' && ev.buttons === 0) inp.attackHeld = false;
     },
@@ -1703,7 +1707,7 @@ const ActionField = Object.assign(Object.create(ActionArena), {
         g.textBaseline = 'middle';
         g.fillStyle = '#fff';
         if (spot.icon) g.fillText(spot.icon, spot.x, spot.y + 1);
-        this.label(g, spot.icon ? `${spot.icon} ${spot.label}` : spot.label, spot.x, spot.y + 48, near ? '#f2e2b0' : '#e8dcc4', 13);
+        this.label(g, spot.label, spot.x, spot.y + 48, near ? '#f2e2b0' : '#e8dcc4', 13);
     },
 
     drawLoot(g, item, now) {
@@ -1732,6 +1736,7 @@ const ActionField = Object.assign(Object.create(ActionArena), {
 
     /* Nhãn tên: thẻ tối bo tròn; ký hiệu một chữ (như dấu !) giữ kiểu viền chữ */
     label(g, text, x, y, color = '#e8dcc4', size = 12, bold = false) {
+        size = Math.max(size, FIELD_LABEL_MIN / (this.scale || 1));
         g.font = `${bold ? 'bold ' : ''}${size}px ${FIELD_FONT}`;
         g.textAlign = 'center';
         g.textBaseline = 'alphabetic';
@@ -1944,7 +1949,6 @@ const ActionField = Object.assign(Object.create(ActionArena), {
         const hs = this.hudScale;
         g.setTransform(dpr * hs, 0, 0, dpr * hs, 0, 0);
         this.drawHud(g, now);
-        this.drawPrompt(g);
         if (typeof trialActive === 'function' && trialActive() && typeof drawTrialProgress === 'function') drawTrialProgress(g, trialActive(), this.viewW, this.viewH);
         if (state.activity?.type === 'travel') {
             g.fillStyle = 'rgba(0,0,0,.6)';
@@ -1957,25 +1961,8 @@ const ActionField = Object.assign(Object.create(ActionArena), {
         }
     },
 
-    drawPrompt(g) {
-        const n = this.near;
-        if (!n) return;
-        const text = `[E] ${n.label}`;
-        g.font = `15px ${FIELD_FONT}`;
-        g.textBaseline = 'middle';
-        const w = g.measureText(text).width + 28, x = this.viewW / 2, y = this.viewH - 228;
-        g.fillStyle = 'rgba(20,18,16,.82)';
-        g.fillRect(x - w / 2, y - 14, w, 28);
-        g.strokeStyle = 'rgba(201,163,90,.7)';
-        g.lineWidth = 1;
-        g.strokeRect(x - w / 2 + 0.5, y - 13.5, w - 1, 27);
-        g.textAlign = 'center';
-        g.fillStyle = '#f2e2b0';
-        g.fillText(text, x, y + 1);
-    },
-
     hintText() {
-        return this.input.touch ? 'Cần trái di chuyển · Nút phải đánh, né, đỡ · Chạm người hoặc vật để tương tác'
+        return this.input.touch ? 'Kéo nửa màn bên trái để đi · Chạm người hoặc vật để tương tác · Chạm quái để chọn mục tiêu'
             : 'WASD di chuyển · Chuột đánh · Shift né · F đỡ · 1-5 kỹ năng · R thánh bảo · E tương tác · Q ngự kiếm';
     },
 
@@ -1995,42 +1982,38 @@ const ActionField = Object.assign(Object.create(ActionArena), {
         return best;
     },
 
-    drawHudTop(g) {
+    /* Thanh boss, chiêu và thông báo do CombatHud vẽ; ở đây chỉ nạp thánh bảo và lấy dòng sự kiện */
+    drawHud(g, now) {
         const boss = this.focusFoe();
-        if (boss) {
-            if (boss.boss || boss.worldBoss) this.refillRelicsFor(boss);
-            this.drawBossBar(g, boss);
-        }
-        if (typeof FieldEvents !== 'undefined') FieldEvents.drawHud(this, g, !!boss);
-        const note = this.statusNote();
-        if (!note) return;
-        g.font = `13px ${FIELD_FONT}`;
-        g.textAlign = 'center';
-        g.textBaseline = 'middle';
-        g.fillStyle = '#c9a77a';
-        g.fillText(note, this.viewW / 2, boss ? 72 : 24);
+        if (boss && (boss.boss || boss.worldBoss)) this.refillRelicsFor(boss);
+        if (typeof FieldEvents !== 'undefined') FieldEvents.drawHud(this);
+        this.drawMinimap(g);
+        if (typeof CombatHud !== 'undefined') CombatHud.sync(this, now);
     },
 
-    hudSafe() {
-        const hs = this.hudScale || 1;
-        const r = this.panelRect || { x: (this.viewW - 560) / 2, y: this.viewH - 164, w: 560, h: 156 };
-        return {
-            x: r.x * hs, y: r.y * hs, w: r.w * hs, h: r.h * hs,
-            minimap: this.minimapRect ? { ...this.minimapRect } : null,
-            bossBar: { x: (this.viewW - 460) / 2 * hs, y: 0, w: 460 * hs, h: 60 * hs }
-        };
+    /* Phần dưới màn hình bị thanh chiêu che (điểm ảnh CSS) */
+    hudCover() {
+        if (this.input?.touch) return this.cssH > this.cssW ? this.cssH * 0.34 : this.cssH * 0.12;
+        return Math.min(140, this.cssH * 0.17);
     },
 
-    /* Bản đồ nhỏ vẽ theo điểm ảnh CSS ở góc trên phải */
+    /* Bản đồ nhỏ trong vòng gương đồng: vòng do CSS đặt chỗ (#hudMini), canvas vẽ phần bản đồ quanh người chơi */
     drawMinimap(g) {
-        const ratio = this.W / this.H;
-        let h = FIELD_MINIMAP.h, w = h * ratio;
-        if (w > FIELD_MINIMAP.w) { w = FIELD_MINIMAP.w; h = w / ratio; }
-        const x = this.cssW - w - FIELD_MINIMAP.pad, y = FIELD_MINIMAP.pad;
+        const m = typeof hudMiniRing === 'function' ? hudMiniRing() : null;
+        this.minimapRing = m;
+        if (!m) { this.minimapRect = null; return; }
+        const p0 = this.player, ratio = this.W / this.H, d = m.r * 2;
+        const h = Math.max(d * 1.25, d * 1.9 / Math.max(1, ratio)), w = h * ratio;
+        const slide = (c, len, at) => (len <= d ? c - len / 2 : Math.max(c + m.r - len, Math.min(c - m.r, c - at * len)));
+        const x = slide(m.cx, w, p0.x / this.W), y = slide(m.cy, h, p0.y / this.H);
         this.minimapRect = { x, y, w, h };
         g.save();
         g.setTransform(this.dpr, 0, 0, this.dpr, 0, 0);
-        actionWoodFrame(g, x - 8, y - 8, w + 16, h + 26, 10);
+        g.beginPath();
+        g.arc(m.cx, m.cy, m.r, 0, Math.PI * 2);
+        g.fillStyle = '#1d2a1c';
+        g.fill();
+        g.clip();
         if (!this.minimapBg || this.minimapBg.width !== Math.round(w * this.dpr)) this.minimapBg = this.buildMinimap(w, h);
         g.drawImage(this.minimapBg, x, y, w, h);
         const sx = w / this.W, sy = h / this.H;
@@ -2061,29 +2044,7 @@ const ActionField = Object.assign(Object.create(ActionArena), {
         g.closePath();
         g.fill();
         g.restore();
-        g.strokeStyle = ACTION_PALETTE.gold;
-        g.lineWidth = 1.5;
-        g.strokeRect(x + 0.5, y + 0.5, w - 1, h - 1);
-        this.drawZonePlate(g, x + w / 2, y + h + 9);
         g.restore();
-    },
-
-    /* Bảng tên khu vực dưới bản đồ nhỏ */
-    drawZonePlate(g, cx, cy) {
-        const name = (typeof LOCATIONS !== 'undefined' && LOCATIONS[this.locId]?.name) || '';
-        if (!name) return;
-        g.font = `bold 12px ${FIELD_FONT}`;
-        const w = g.measureText(name).width + 26, h = 20;
-        actionRoundRect(g, cx - w / 2, cy - h / 2, w, h, h / 2);
-        g.fillStyle = '#24160b';
-        g.fill();
-        g.strokeStyle = '#d9b25a';
-        g.lineWidth = 1.5;
-        g.stroke();
-        g.textAlign = 'center';
-        g.textBaseline = 'middle';
-        g.fillStyle = '#f6d98c';
-        g.fillText(name, cx, cy + 0.5);
     },
 
     buildMinimap(w, h) {
@@ -2174,10 +2135,6 @@ function actionFieldCanvas() {
     return ActionField.canvas;
 }
 
-function actionFieldHudSafeArea() {
-    return ActionField.running ? ActionField.hudSafe() : null;
-}
-
 function actionFieldInteract() {
     ActionField.interact();
 }
@@ -2187,6 +2144,6 @@ function actionFieldTakeEnemy(enemy) {
 }
 
 if (typeof window !== 'undefined') Object.assign(window, {
-    ActionField, actionFieldOpen, actionFieldClose, actionFieldActive, actionFieldLocation, actionFieldCanvas, actionFieldHudSafeArea,
+    ActionField, actionFieldOpen, actionFieldClose, actionFieldActive, actionFieldLocation, actionFieldCanvas,
     actionFieldInteract, actionFieldTakeEnemy, actionFieldGuardZones, actionFieldLootKey
 });

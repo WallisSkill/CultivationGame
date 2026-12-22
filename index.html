@@ -3,13 +3,22 @@
 
 <head>
     <meta charset="utf-8" />
-    <meta name="viewport" content="width=device-width,initial-scale=1" />
+    <meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,viewport-fit=cover,interactive-widget=overlays-content" />
+    <meta name="theme-color" content="#21140b" />
+    <meta name="mobile-web-app-capable" content="yes" />
+    <meta name="apple-mobile-web-app-capable" content="yes" />
+    <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
+    <meta name="apple-mobile-web-app-title" content="Tu Tiên" />
+    <link rel="manifest" href="manifest.webmanifest">
+    <link rel="icon" type="image/png" sizes="192x192" href="assets/ui/app/icon-192.png">
+    <link rel="apple-touch-icon" href="assets/ui/app/icon-180.png">
     <title>Tu Tiên Hồng Hoang Chi Giới</title>
-    <link rel="stylesheet" href="style.css?v=20261222_051254_DvDLBz">
-    <link href="https://fonts.googleapis.com/css2?family=Ma+Shan+Zheng&family=Noto+Serif:wght@400;600;700&display=swap" rel="stylesheet">
+    <link rel="stylesheet" href="style.css?v=20261222_171721_YgOZe6">
+    <link rel="stylesheet" href="ui.css?v=20261222_171721_YgOZe6">
+    <link href="https://fonts.googleapis.com/css2?family=Be+Vietnam+Pro:wght@400;500;600;700&family=Philosopher:wght@700&family=Ma+Shan+Zheng&family=Noto+Serif:wght@400;600;700&display=swap" rel="stylesheet">
 </head>
 
-<body data-game-version="20261222_051254_DvDLBz">
+<body data-game-version="20261222_171721_YgOZe6">
     <div id="toastLayer" aria-live="polite"></div>
     <div id="confirmLayer"></div>
     <div class="app">
@@ -19,11 +28,11 @@
             <p style="margin-bottom: 0.5em; font-style: italic;">Nhập danh xưng của ngươi để bước vào con đường tu
                 đạo...</p>
             <input id="playerNameInput" type="text" maxlength="20" placeholder="Ví dụ: Thiên Đạo đại nhân"
-                style="padding: 0.5em 1em; font-size: 1.1em; border-radius: 6px; border: none; text-align: center; width: 260px;">
+                style="padding: 0.5em 1em; font-size: 1.1em; border-radius: 6px; text-align: center; width: 260px;">
             <div id="raceHost"></div>
             <div id="creatorHost"></div>
             <button id="startBtn" style="margin-top: 1em; padding: 0.6em 1.2em; font-size: 1em; border-radius: 8px;
-                 background: #7b5633; color: #fff; border: none; cursor: pointer;">
+                 cursor: pointer;">
                 Bắt đầu tu luyện
             </button>
             <div id="introNarration"></div>
@@ -46,29 +55,27 @@
             <div id="hudChat" class="hud-chat">
                 <div id="hudFeed" class="hud-feed" aria-live="off"></div>
                 <div class="hud-chat-row">
-                    <button id="hudInteract" class="seal-btn" title="Tương tác (E)">E</button>
-                    <input id="hudChatInput" type="text" maxlength="120" placeholder="Nói với mọi người tại đây (Enter)" aria-label="Nói với mọi người tại đây">
+                    <input id="hudChatInput" type="text" enterkeyhint="send" autocomplete="off" maxlength="120" placeholder="Nói với mọi người tại đây (Enter)" aria-label="Nói với mọi người tại đây">
+                    <button id="hudChatSend" type="button" class="ui-btn pri">Gửi</button>
                 </div>
             </div>
-            <div id="hudFps" class="hud-fps hud-field-only" aria-hidden="true"></div>
-            <div id="hudZone" class="hud-zone hud-field-only" role="status"></div>
-            <button id="hudFly" class="hud-round hud-fly hud-field-only" title="Ngự kiếm phi hành (Q)"><span>飛</span><b class="hm-label">Bay</b></button>
-            <button id="hudBag" class="hud-round hud-bag" title="Túi đồ (B)"><span>囊</span></button>
-            <div class="hud-act hud-field-only">
-                <button id="hudAuto" class="hud-round hud-auto" title="Tự đánh quái gần (bật/tắt)">AUTO</button>
-                <button id="hudFight" class="hud-round hud-fight" title="Đánh mục tiêu gần nhất"><span>⚔</span></button>
-            </div>
+            <button id="hudChatBtn" type="button" class="ui-med" aria-label="Trò chuyện" aria-expanded="false"></button>
+            <div id="hudMini" aria-hidden="true"></div>
+            <div id="hudZone" role="status"></div>
             <nav class="hud-menu" id="sideTabs" aria-label="Bảng chức năng">
-                <button data-tab="hero" data-win="hero" title="Nhân vật (C)"><span>人</span><kbd>C</kbd></button>
-                <button data-tab="bag" data-win="bag" title="Túi đồ (B)"><span>囊</span><kbd>B</kbd></button>
-                <button data-win="skills" title="Kỹ năng (K)"><span>技</span><kbd>K</kbd></button>
-                <button data-tab="quest" data-win="quest" title="Nhiệm vụ (J)"><span>任</span><kbd>J</kbd></button>
-                <button data-win="map" title="Thiên Hạ Đồ (M)"><span>圖</span><kbd>M</kbd></button>
-                <button data-win="loc" title="Khu vực (N)"><span>境</span><kbd>N</kbd></button>
-                <button data-tab="sect" data-win="sect" title="Tông môn (P)"><span>宗</span><kbd>P</kbd></button>
-                <button data-tab="friends" data-win="friends" title="Bạn bè (O)"><span>友</span><kbd>O</kbd></button>
-                <button data-tab="log" data-win="log" title="Nhật ký (L)"><span>錄</span><kbd>L</kbd></button>
-                <button data-win="system" class="hud-menu-sys" title="Hệ thống (Esc)"><span>☰</span><kbd>Esc</kbd></button>
+                <button data-tab="hero" data-win="hero" title="Nhân vật (C)"></button>
+                <button data-tab="bag" data-win="bag" title="Túi đồ (B)"></button>
+                <button data-win="skills" title="Kỹ năng (K)"></button>
+                <button data-tab="quest" data-win="quest" title="Nhiệm vụ (J)"></button>
+                <button data-win="map" title="Bản đồ (M)"></button>
+                <button id="hudMore" type="button" aria-expanded="false" title="Thêm"><b class="hm-label">Thêm</b></button>
+                <div class="hud-more">
+                <button data-win="loc" title="Khu vực (N)"></button>
+                <button data-tab="sect" data-win="sect" title="Tông môn (P)"></button>
+                <button data-tab="friends" data-win="friends" title="Bạn bè (O)"></button>
+                <button data-tab="log" data-win="log" title="Nhật ký (L)"></button>
+                <button data-win="system" title="Hệ thống (Esc)"></button>
+                </div>
             </nav>
         </div>
 
@@ -88,6 +95,7 @@
                             <button id="clearStorage">Bắt đầu lại</button>
                         </div>
                     </header>
+                    <div id="qualityRow" class="ui-setting"></div>
                     <div class="win-keys small">C nhân vật · B/I túi đồ · K kỹ năng · J nhiệm vụ · M Thiên Hạ Đồ · N khu vực · P tông môn · O bạn bè · L nhật ký · Esc đóng cửa sổ</div>
                 </div>
             </section>
@@ -188,80 +196,83 @@
 
     </div>
     <div id="dialogueLayer"></div>
-    <script src="js/world/balance.js?v=20261222_051254_DvDLBz"></script>
-    <script src="js/base/physique.js?v=20261222_051254_DvDLBz"></script>
-    <script src="js/base/itemicons.js?v=20261222_051254_DvDLBz"></script>
-    <script src="js/world/avatar.js?v=20261222_051254_DvDLBz"></script>
-    <script src="js/world/atlas.js?v=20261222_051254_DvDLBz"></script>
-    <script src="js/world/storyline.js?v=20261222_051254_DvDLBz"></script>
-    <script src="js/world/storychapters.js?v=20261222_051254_DvDLBz"></script>
-    <script src="js/world/tienarc.js?v=20261222_051254_DvDLBz"></script>
-    <script src="js/world/honghoang.js?v=20261222_051254_DvDLBz"></script>
-    <script src="js/world/sieges.js?v=20261222_051254_DvDLBz"></script>
-    <script src="js/world/mythic.js?v=20261222_051254_DvDLBz"></script>
-    <script src="js/world/storyscenes.js?v=20261222_051254_DvDLBz"></script>
-    <script src="js/world/storylore.js?v=20261222_051254_DvDLBz"></script>
-    <script src="js/world/storylore2.js?v=20261222_051254_DvDLBz"></script>
-    <script src="js/world/storylore3.js?v=20261222_051254_DvDLBz"></script>
-    <script src="js/world/storylore_side1.js?v=20261222_051254_DvDLBz"></script>
-    <script src="js/world/storylore_side2.js?v=20261222_051254_DvDLBz"></script>
-    <script src="js/world/renown.js?v=20261222_051254_DvDLBz"></script>
-    <script src="js/base/cultivation.js?v=20261222_051254_DvDLBz"></script>
-    <script src="js/exploring/shop.js?v=20261222_051254_DvDLBz"></script>
-    <script src="js/combat/enemy.js?v=20261222_051254_DvDLBz"></script>
-    <script src="js/combat/bonus.js?v=20261222_051254_DvDLBz"></script>
-    <script src="js/combat/dmgCalculate.js?v=20261222_051254_DvDLBz"></script>
-    <script src="js/combat/fight.js?v=20261222_051254_DvDLBz"></script>
-    <script src="js/combat/board.js?v=20261222_051254_DvDLBz"></script>
-    <script src="js/exploring/explore.js?v=20261222_051254_DvDLBz"></script>
-    <script src="js/exploring/saint.js?v=20261222_051254_DvDLBz"></script>
-    <script src="js/base/story.js?v=20261222_051254_DvDLBz"></script>
-    <script src="js/social/chat.js?v=20261222_051254_DvDLBz"></script>
-    <script src="js/social/playersect.js?v=20261222_051254_DvDLBz"></script>
-    <script src="js/social/presence.js?v=20261222_051254_DvDLBz"></script>
-    <script src="js/social/ranked.js?v=20261222_051254_DvDLBz"></script>
-    <script src="js/social/worldboss.js?v=20261222_051254_DvDLBz"></script>
-    <script src="js/social/huvo.js?v=20261222_051254_DvDLBz"></script>
-    <script src="js/social/coop.js?v=20261222_051254_DvDLBz"></script>
-    <script src="js/social/friends.js?v=20261222_051254_DvDLBz"></script>
+    <script src="js/world/uikit.js?v=20261222_171721_YgOZe6"></script>
+    <script src="js/world/quality.js?v=20261222_171721_YgOZe6"></script>
+    <script src="js/world/balance.js?v=20261222_171721_YgOZe6"></script>
+    <script src="js/base/physique.js?v=20261222_171721_YgOZe6"></script>
+    <script src="js/base/itemicons.js?v=20261222_171721_YgOZe6"></script>
+    <script src="js/world/avatar.js?v=20261222_171721_YgOZe6"></script>
+    <script src="js/world/atlas.js?v=20261222_171721_YgOZe6"></script>
+    <script src="js/world/storyline.js?v=20261222_171721_YgOZe6"></script>
+    <script src="js/world/storychapters.js?v=20261222_171721_YgOZe6"></script>
+    <script src="js/world/tienarc.js?v=20261222_171721_YgOZe6"></script>
+    <script src="js/world/honghoang.js?v=20261222_171721_YgOZe6"></script>
+    <script src="js/world/sieges.js?v=20261222_171721_YgOZe6"></script>
+    <script src="js/world/mythic.js?v=20261222_171721_YgOZe6"></script>
+    <script src="js/world/storyscenes.js?v=20261222_171721_YgOZe6"></script>
+    <script src="js/world/storylore.js?v=20261222_171721_YgOZe6"></script>
+    <script src="js/world/storylore2.js?v=20261222_171721_YgOZe6"></script>
+    <script src="js/world/storylore3.js?v=20261222_171721_YgOZe6"></script>
+    <script src="js/world/storylore_side1.js?v=20261222_171721_YgOZe6"></script>
+    <script src="js/world/storylore_side2.js?v=20261222_171721_YgOZe6"></script>
+    <script src="js/world/renown.js?v=20261222_171721_YgOZe6"></script>
+    <script src="js/base/cultivation.js?v=20261222_171721_YgOZe6"></script>
+    <script src="js/exploring/shop.js?v=20261222_171721_YgOZe6"></script>
+    <script src="js/combat/enemy.js?v=20261222_171721_YgOZe6"></script>
+    <script src="js/combat/bonus.js?v=20261222_171721_YgOZe6"></script>
+    <script src="js/combat/dmgCalculate.js?v=20261222_171721_YgOZe6"></script>
+    <script src="js/combat/fight.js?v=20261222_171721_YgOZe6"></script>
+    <script src="js/combat/board.js?v=20261222_171721_YgOZe6"></script>
+    <script src="js/exploring/explore.js?v=20261222_171721_YgOZe6"></script>
+    <script src="js/exploring/saint.js?v=20261222_171721_YgOZe6"></script>
+    <script src="js/base/story.js?v=20261222_171721_YgOZe6"></script>
+    <script src="js/social/chat.js?v=20261222_171721_YgOZe6"></script>
+    <script src="js/social/playersect.js?v=20261222_171721_YgOZe6"></script>
+    <script src="js/social/presence.js?v=20261222_171721_YgOZe6"></script>
+    <script src="js/social/ranked.js?v=20261222_171721_YgOZe6"></script>
+    <script src="js/social/worldboss.js?v=20261222_171721_YgOZe6"></script>
+    <script src="js/social/huvo.js?v=20261222_171721_YgOZe6"></script>
+    <script src="js/social/coop.js?v=20261222_171721_YgOZe6"></script>
+    <script src="js/social/friends.js?v=20261222_171721_YgOZe6"></script>
 
-    <script src="js/base/core.js?v=20261222_051254_DvDLBz"></script>
-    <script src="js/world/world.js?v=20261222_051254_DvDLBz"></script>
-    <script src="js/world/tienvi.js?v=20261222_051254_DvDLBz"></script>
-    <script src="js/world/congduc.js?v=20261222_051254_DvDLBz"></script>
-    <script src="js/world/rings.js?v=20261222_051254_DvDLBz"></script>
-    <script src="js/world/voices.js?v=20261222_051254_DvDLBz"></script>
-    <script src="js/world/storychoices.js?v=20261222_051254_DvDLBz"></script>
-    <script src="js/world/storyarcs.js?v=20261222_051254_DvDLBz"></script>
-    <script src="js/world/storybeats.js?v=20261222_051254_DvDLBz"></script>
-    <script src="js/world/guides.js?v=20261222_051254_DvDLBz"></script>
-    <script src="js/world/trials.js?v=20261222_051254_DvDLBz"></script>
-    <script src="js/world/guide.js?v=20261222_051254_DvDLBz"></script>
-    <script src="js/world/blackmarket.js?v=20261222_051254_DvDLBz"></script>
-    <script src="js/world/scene.js?v=20261222_051254_DvDLBz"></script>
-    <script src="js/world/terrain.js?v=20261222_051254_DvDLBz"></script>
-    <script src="js/world/shell.js?v=20261222_051254_DvDLBz"></script>
-    <script src="js/action/sprites.js?v=20261222_051254_DvDLBz"></script>
-    <script src="js/action/painter.js?v=20261222_051254_DvDLBz"></script>
-    <script src="js/action/bestiary.js?v=20261222_051254_DvDLBz"></script>
-    <script src="js/action/fx.js?v=20261222_051254_DvDLBz"></script>
-    <script src="js/action/icons.js?v=20261222_051254_DvDLBz"></script>
-    <script src="js/action/skills.js?v=20261222_051254_DvDLBz"></script>
-    <script src="js/action/entities.js?v=20261222_051254_DvDLBz"></script>
-    <script src="js/action/arena.js?v=20261222_051254_DvDLBz"></script>
-    <script src="js/action/pvpnet.js?v=20261222_051254_DvDLBz"></script>
-    <script src="js/action/skillsui.js?v=20261222_051254_DvDLBz"></script>
-    <script src="js/action/zones.js?v=20261222_051254_DvDLBz"></script>
-    <script src="js/action/field.js?v=20261222_051254_DvDLBz"></script>
-    <script src="js/action/events.js?v=20261222_051254_DvDLBz"></script>
-    <script src="js/action/cutscene.js?v=20261222_051254_DvDLBz"></script>
-    <script src="js/action/travel.js?v=20261222_051254_DvDLBz"></script>
-    <script src="js/action/travelui.js?v=20261222_051254_DvDLBz"></script>
-    <script src="js/action/companion.js?v=20261222_051254_DvDLBz"></script>
-    <script src="js/world/questchain.js?v=20261222_051254_DvDLBz"></script>
-    <script src="js/world/physiquearc.js?v=20261222_051254_DvDLBz"></script>
-    <script src="js/world/physiquequests.js?v=20261222_051254_DvDLBz"></script>
-    <script src="js/world/hud.js?v=20261222_051254_DvDLBz"></script>
+    <script src="js/base/core.js?v=20261222_171721_YgOZe6"></script>
+    <script src="js/world/world.js?v=20261222_171721_YgOZe6"></script>
+    <script src="js/world/tienvi.js?v=20261222_171721_YgOZe6"></script>
+    <script src="js/world/congduc.js?v=20261222_171721_YgOZe6"></script>
+    <script src="js/world/rings.js?v=20261222_171721_YgOZe6"></script>
+    <script src="js/world/voices.js?v=20261222_171721_YgOZe6"></script>
+    <script src="js/world/storychoices.js?v=20261222_171721_YgOZe6"></script>
+    <script src="js/world/storyarcs.js?v=20261222_171721_YgOZe6"></script>
+    <script src="js/world/storybeats.js?v=20261222_171721_YgOZe6"></script>
+    <script src="js/world/guides.js?v=20261222_171721_YgOZe6"></script>
+    <script src="js/world/trials.js?v=20261222_171721_YgOZe6"></script>
+    <script src="js/world/guide.js?v=20261222_171721_YgOZe6"></script>
+    <script src="js/world/blackmarket.js?v=20261222_171721_YgOZe6"></script>
+    <script src="js/world/scene.js?v=20261222_171721_YgOZe6"></script>
+    <script src="js/world/terrain.js?v=20261222_171721_YgOZe6"></script>
+    <script src="js/world/shell.js?v=20261222_171721_YgOZe6"></script>
+    <script src="js/action/sprites.js?v=20261222_171721_YgOZe6"></script>
+    <script src="js/action/painter.js?v=20261222_171721_YgOZe6"></script>
+    <script src="js/action/bestiary.js?v=20261222_171721_YgOZe6"></script>
+    <script src="js/action/fx.js?v=20261222_171721_YgOZe6"></script>
+    <script src="js/action/icons.js?v=20261222_171721_YgOZe6"></script>
+    <script src="js/action/skills.js?v=20261222_171721_YgOZe6"></script>
+    <script src="js/action/entities.js?v=20261222_171721_YgOZe6"></script>
+    <script src="js/action/arena.js?v=20261222_171721_YgOZe6"></script>
+    <script src="js/action/pvpnet.js?v=20261222_171721_YgOZe6"></script>
+    <script src="js/action/skillsui.js?v=20261222_171721_YgOZe6"></script>
+    <script src="js/action/zones.js?v=20261222_171721_YgOZe6"></script>
+    <script src="js/action/field.js?v=20261222_171721_YgOZe6"></script>
+    <script src="js/action/events.js?v=20261222_171721_YgOZe6"></script>
+    <script src="js/action/cutscene.js?v=20261222_171721_YgOZe6"></script>
+    <script src="js/action/travel.js?v=20261222_171721_YgOZe6"></script>
+    <script src="js/action/travelui.js?v=20261222_171721_YgOZe6"></script>
+    <script src="js/action/companion.js?v=20261222_171721_YgOZe6"></script>
+    <script src="js/world/questchain.js?v=20261222_171721_YgOZe6"></script>
+    <script src="js/world/physiquearc.js?v=20261222_171721_YgOZe6"></script>
+    <script src="js/world/physiquequests.js?v=20261222_171721_YgOZe6"></script>
+    <script src="js/world/combathud.js?v=20261222_171721_YgOZe6"></script>
+    <script src="js/world/hud.js?v=20261222_171721_YgOZe6"></script>
 </body>
 
 </html>

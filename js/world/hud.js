@@ -4,11 +4,12 @@
 const HUD_TICK_MS = 500;
 const HUD_BAR_MS = 120;
 const HUD_XP_GAP_MS = 450;
-const HUD_FEED_MAX = 5;
-const HUD_QUEST_MAX = 4;
+const HUD_FEED_MAX = 4;
+const HUD_QUEST_MAX = 5;
+const HUD_ART_DIR = 'assets/chars/art/';
 const HUD_FIELD_RETRY_MS = 2000;
 const HUD_KEYS = { c: 'hero', b: 'bag', i: 'bag', j: 'quest', k: 'skills', m: 'map', n: 'loc', l: 'log', p: 'sect', o: 'friends' };
-const HUD = { fieldLoc: null, fieldTry: 0, questCollapsed: false };
+const HUD = { fieldLoc: null, fieldTry: 0, questCollapsed: true, art: null };
 
 function hudEscape(text) {
     return String(text ?? '').replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
@@ -19,6 +20,11 @@ function hudSetHtml(el, html) {
         el.__hudHtml = html;
         el.innerHTML = html;
     }
+}
+
+/* Biểu tượng cỡ nhỏ đặt cạnh chữ */
+function hudIco(name) {
+    return typeof UiIcons !== 'undefined' ? UiIcons.svg(name, 'hud-ico') : '';
 }
 
 function hudStarted() {
@@ -42,13 +48,46 @@ function hudNumber(n) {
     return typeof formatNumber === 'function' ? formatNumber(n || 0) : Math.floor(n || 0).toLocaleString();
 }
 
-/* ---------- trạng thái góc trái: khung gỗ chạm, chân dung, cấp, ba thanh Tu vi / Sinh lực (kèm hộ thuẫn) / Linh lực ---------- */
+/* ---------- trạng thái góc trái: chân dung trong vòng đồng, cấp, ba thanh Sinh lực (kèm hộ thuẫn) / Linh lực / Tu vi ---------- */
+
+/* Tranh lớn theo hệ tu và giới tính (assets/chars/art); hệ chưa có tranh thì trả về null */
+function hudArt(look) {
+    if (!HUD.art) {
+        HUD.art = {};
+        fetch(`${HUD_ART_DIR}manifest.json?v=${document.body.dataset.gameVersion || ''}`).then(r => (r.ok ? r.json() : {})).then(d => { HUD.art = d; HUD.portraitKey = null; }).catch(() => { });
+    }
+    const id = `${state.daoPath || ''}_${(look || (typeof playerLook === 'function' ? playerLook() : null))?.body === 'f' ? 'f' : 'm'}`;
+    const def = HUD.art[id];
+    return def ? { ...def, src: `${HUD_ART_DIR}${def.img}?v=${document.body.dataset.gameVersion || ''}` } : null;
+}
+
+/* Cắt một ô [x, y, rộng, cao] của tranh lớn cho vừa khung chứa */
+function hudArtCrop(def, [x, y, w, h = w], cls = '') {
+    return `<img class="${cls}" src="${def.src}" alt="" draggable="false" style="position:absolute;max-width:none;width:${(def.w / w * 100).toFixed(2)}%;left:${(-x / w * 100).toFixed(2)}%;top:${(-y / h * 100).toFixed(2)}%">`;
+}
+
+/* Chưa có tranh lớn: lấy đầu và vai của nhân vật pixel đang mặc đồ hiện tại */
+function hudPixelPortrait(look) {
+    if (typeof ActionPainter === 'undefined') return '';
+    const c = document.createElement('canvas');
+    c.width = c.height = 176;
+    const g = c.getContext('2d');
+    g.imageSmoothingEnabled = false;
+    const k = 176 / 44;
+    const f = ActionPainter.draw(g, look, 88, 14 + ActionPainter.HEIGHT * k, { state: 'idle', facing: Math.PI / 2, t: 0, scale: k, force: true, rim: '' });
+    HUD.portraitSettled = !!f?.pixel;
+    return `<img class="px" src="${c.toDataURL()}" alt="" draggable="false">`;
+}
+
 function hudPortrait() {
-    if (typeof playerAvatarSvg !== 'function') return '<b>像</b>';
-    const key = typeof playerLook === 'function' ? JSON.stringify(playerLook()) : '';
-    if (HUD.portraitKey !== key) {
+    const look = typeof playerLook === 'function' ? playerLook() : null;
+    const def = hudArt(look);
+    const now = performance.now();
+    const key = def ? def.src : JSON.stringify(look);
+    if (HUD.portraitKey !== key || (!def && !HUD.portraitSettled && now - (HUD.portraitAt || 0) > 2000)) {
         HUD.portraitKey = key;
-        try { HUD.portrait = playerAvatarSvg(true); } catch (e) { HUD.portrait = '<b>像</b>'; }
+        HUD.portraitAt = now;
+        try { HUD.portrait = def ? hudArtCrop(def, [def.face[0], def.face[1], def.face[2]]) : hudPixelPortrait(look); } catch (err) { HUD.portrait = UiIcons.svg('hero'); }
     }
     return HUD.portrait;
 }
@@ -61,14 +100,14 @@ function hudLevel() {
 function hudStatusHTML() {
     const realm = typeof REALMS !== 'undefined' ? REALMS[state.realmIndex] : '';
     const stage = typeof STAGES !== 'undefined' ? STAGES[state.realmStage] : '';
-    return `<div class="hs-portrait">${hudPortrait()}</div>
+    return `<div class="hs-plate"></div>
         <div class="hs-main">
-            <div class="hs-top"><span class="hs-name">${hudEscape(state.name || 'Vô Danh Tu Sĩ')}</span><span class="hs-lv">Cấp ${hudLevel()}</span></div>
-            <div class="hs-realm">${hudEscape(realm)} <span>${hudEscape(stage)}</span><i class="hs-gold"><b>靈</b> ${hudNumber(state.gold)}</i></div>
-            <div class="hs-bar hs-xp"><i class="hs-fill"></i><em></em></div>
-            <div class="hs-bar hs-hp"><i class="hs-trail"></i><i class="hs-fill"></i><s class="hs-shield"></s><em></em></div>
-            <div class="hs-bar hs-qi"><i class="hs-fill"></i><em></em></div>
-        </div>`;
+            <div class="hs-top"><span class="hs-name">${hudEscape(state.name || 'Vô Danh Tu Sĩ')}</span><span class="hs-realm">${hudEscape(realm)} · ${hudEscape(stage)}</span></div>
+            <div class="ui-bar hs-hp"><i class="hs-trail"></i><i class="hs-fill"></i><s class="hs-shield"></s><em></em></div>
+            <div class="ui-bar qi hs-qi"><i class="hs-fill"></i><em></em></div>
+            <div class="ui-bar xp hs-xp"><i class="hs-fill"></i></div>
+        </div>
+        <div class="hs-ring"><div class="hs-portrait">${hudPortrait()}</div><b class="hs-lv">Cấp ${hudLevel()}</b></div>`;
 }
 
 /* Số sinh lực / linh lực lấy từ nhân vật trên cánh đồng (hoặc sàn đấu); không có thì dùng trạng thái đã lưu */
@@ -101,7 +140,7 @@ function hudBars() {
     const m = Math.max(1, v.maxHp);
     const hpFrac = Math.max(0, Math.min(1, v.hp / m));
     const hpBar = root.querySelector('.hs-hp');
-    hudBarSet(hpBar, hpFrac, `${hudNumber(Math.ceil(v.hp))} / ${hudNumber(m)}${v.shield > 0 ? `  🛡 ${hudNumber(Math.ceil(v.shield))}` : ''}`, 'Sinh lực');
+    hudBarSet(hpBar, hpFrac, `${hudNumber(Math.ceil(v.hp))} / ${hudNumber(m)}${v.shield > 0 ? ` · Giáp ${hudNumber(Math.ceil(v.shield))}` : ''}`, 'Sinh lực');
     if (hpBar) {
         const trail = hpBar.querySelector('.hs-trail');
         if (trail) {
@@ -121,22 +160,37 @@ function hudBars() {
     hudBarSet(root.querySelector('.hs-qi'), qiFrac, v.qiMax ? `${hudNumber(Math.floor(v.qi))} / ${hudNumber(v.qiMax)}` : 'Linh lực', 'Linh lực');
 }
 
-/* Nút menu: nếu có ảnh biểu tượng vẽ tay trong assets/ui thì dùng, không thì giữ chữ Hán làm dự phòng */
-function hudMenuIcons() {
+/* Nút menu: icon SVG, nhãn dưới nút; nút "Thêm" mở các mục ít dùng */
+const HUD_MENU_ICON = { hero: 'hero', bag: 'bag', skills: 'skill', quest: 'quest', map: 'map', loc: 'zone', sect: 'sect', friends: 'friend', log: 'log', system: 'system' };
+
+function hudMenu() {
     document.querySelectorAll('#sideTabs button[data-win]').forEach(btn => {
-        if (!btn.querySelector('.hm-label')) {
-            const label = document.createElement('b');
-            label.className = 'hm-label';
-            label.textContent = (btn.title || '').replace(/\s*\(.*\)\s*$/, '');
-            btn.appendChild(label);
-        }
-        const img = new Image();
-        img.onload = () => {
-            btn.style.setProperty('--hud-icon', `url("${img.src}")`);
-            btn.classList.add('has-icon');
-        };
-        img.src = `assets/ui/icon_${btn.dataset.win}.webp`;
+        btn.innerHTML = `${UiIcons.svg(HUD_MENU_ICON[btn.dataset.win])}<b class="hm-label">${(btn.title || '').replace(/\s*\(.*\)\s*$/, '')}</b>`;
+        btn.addEventListener('click', () => hudMoreOpen(false));
     });
+    const more = document.getElementById('hudMore');
+    if (!more) return;
+    more.insertAdjacentHTML('afterbegin', UiIcons.svg('more'));
+    more.addEventListener('click', () => hudMoreOpen(!document.getElementById('sideTabs').classList.contains('more')));
+    window.addEventListener('pointerdown', ev => { if (!ev.target.closest?.('#sideTabs')) hudMoreOpen(false); });
+}
+
+function hudMoreOpen(on) {
+    document.getElementById('sideTabs')?.classList.toggle('more', on);
+    document.getElementById('hudMore')?.setAttribute('aria-expanded', String(on));
+}
+
+/* Vòng gương của bản đồ nhỏ (điểm ảnh CSS) để canvas vẽ bản đồ vào đúng lòng vòng */
+function hudMiniRing() {
+    const el = document.getElementById('hudMini');
+    if (!el || !el.offsetWidth) return null;
+    const now = performance.now();
+    if (!HUD.mini || now - HUD.miniAt > 400) {
+        const r = el.getBoundingClientRect();
+        HUD.miniAt = now;
+        HUD.mini = { cx: r.left + r.width / 2, cy: r.top + r.width / 2, r: r.width * 0.405 };
+    }
+    return HUD.mini;
 }
 
 /* ---------- theo dõi nhiệm vụ ---------- */
@@ -149,10 +203,11 @@ function hudQuestHTML() {
         return `<button class="hq-row ${rt.id[0] === 'm' ? 'main' : ''}" data-quest="${hudEscape(rt.id)}" title="Bấm để làm bước này">
             <b>${q.title}</b><span>${step}</span></button>`;
     });
-    const more = list.length > HUD_QUEST_MAX ? `<div class="hq-more">+${list.length - HUD_QUEST_MAX} nhiệm vụ khác (J)</div>` : '';
-    const rumors = typeof questRumorLines === 'function' ? questRumorLines(2).map(text => `<div class="hq-more">🌑 ${hudEscape(text)}</div>`).join('') : '';
-    return `<div class="hq-head"><button class="hq-title" data-act="open" title="Mở bảng nhiệm vụ (J)">任 Nhiệm vụ</button><button class="hq-fold" data-act="fold" aria-label="Thu gọn">${HUD.questCollapsed ? '▸' : '▾'}</button></div>
-        <div class="hq-list">${rows.join('') || '<div class="hq-empty">Chưa có nhiệm vụ.</div>'}${more}${rumors}</div>`;
+    const rumors = typeof questRumorLines === 'function' ? questRumorLines(2).map(text => `<div class="hq-more">${hudEscape(text)}</div>`).join('') : '';
+    const hidden = list.length - 1;
+    const fold = hidden > 0 || rumors ? `<button class="hq-fold" data-act="fold" aria-expanded="${!HUD.questCollapsed}">${HUD.questCollapsed ? (hidden > 0 ? `và ${hidden} việc khác` : 'Tin đồn') : 'Thu gọn'}</button>` : '';
+    return `<div class="hq-list">${(HUD.questCollapsed ? rows.slice(0, 1) : rows).join('') || '<div class="hq-empty">Chưa có nhiệm vụ.</div>'}${HUD.questCollapsed ? '' : rumors}</div>
+        <div class="hq-foot">${fold}<button class="hq-title" data-act="open" title="Mở bảng nhiệm vụ (J)">Xem hết</button></div>`;
 }
 
 function hudQuestClick(event) {
@@ -161,7 +216,6 @@ function hudQuestClick(event) {
     if (btn.dataset.act === 'open') { toggleGameWindow('quest'); return; }
     if (btn.dataset.act === 'fold') {
         HUD.questCollapsed = !HUD.questCollapsed;
-        document.getElementById('hudQuest').classList.toggle('collapsed', HUD.questCollapsed);
         hudRender();
         return;
     }
@@ -176,7 +230,7 @@ function hudFeedAdd(node) {
     line.removeAttribute('id');
     line.className = 'hud-line';
     const first = line.firstChild;
-    if (first && first.nodeType === 3) first.textContent = first.textContent.replace(/^★\s*[^—]*—\s*/, '');
+    if (first && first.nodeType === 3) first.textContent = first.textContent.replace(/^★\s*[^—]*—\s*/, '').replace(/^(?:[\p{Extended_Pictographic}\uFE0F\u200D]|\s)+/u, '');
     line.addEventListener('animationend', () => line.remove());
     feed.appendChild(line);
     while (feed.childElementCount > HUD_FEED_MAX) feed.firstElementChild.remove();
@@ -199,6 +253,39 @@ function hudChatKey(event) {
         event.currentTarget.blur();
         event.stopPropagation();
     }
+}
+
+/* Hệ thống: chọn mức đồ họa và bật số khung hình */
+function hudQualityRow() {
+    const row = document.getElementById('qualityRow');
+    if (!row || typeof GameQuality === 'undefined') return;
+    const render = () => {
+        const chips = Object.entries(GameQuality.label).map(([id, label]) => `<button type="button" class="filter-chip ${GameQuality.choice === id ? 'active' : ''}" data-q="${id}" aria-pressed="${GameQuality.choice === id}">${id === 'auto' ? `${label} (${GameQuality.label[GameQuality.level()]})` : label}</button>`).join('');
+        row.innerHTML = `<b>Đồ họa</b><div>${chips}</div><label><input type="checkbox" ${GameQuality.showFps() ? 'checked' : ''}> Hiện số khung hình mỗi giây</label>`;
+    };
+    row.addEventListener('click', ev => { const q = ev.target.closest('[data-q]')?.dataset.q; if (q) { GameQuality.set(q); render(); } });
+    row.addEventListener('change', ev => GameQuality.setShowFps(ev.target.checked));
+    render();
+}
+
+/* Điện thoại: ô chat là một nút tròn, bấm thì mở ra và nằm ngay trên bàn phím ảo */
+function hudChatBox() {
+    const box = document.getElementById('hudChat'), input = document.getElementById('hudChatInput'), btn = document.getElementById('hudChatBtn');
+    if (!box || !input || !btn) return;
+    btn.insertAdjacentHTML('afterbegin', UiIcons.svg('chat'));
+    const open = on => {
+        box.classList.toggle('open', on);
+        btn.setAttribute('aria-expanded', String(on));
+        if (on) input.focus(); else input.blur();
+    };
+    btn.addEventListener('click', () => open(!box.classList.contains('open')));
+    document.getElementById('hudChatSend')?.addEventListener('click', () => { if (input.value.trim() && typeof sendSay === 'function') sendSay(input.value); input.value = ''; open(false); });
+    input.addEventListener('blur', () => setTimeout(() => { if (document.activeElement !== input) open(false); }, 150));
+    const vv = window.visualViewport;
+    if (!vv) return;
+    const lift = () => document.documentElement.style.setProperty('--kb', `${Math.max(0, Math.round(window.innerHeight - vv.height - vv.offsetTop))}px`);
+    vv.addEventListener('resize', lift);
+    vv.addEventListener('scroll', lift);
 }
 
 /* ---------- cánh đồng: mở khi đang ở cảnh bên trong, đổi nơi thì mở lại ---------- */
@@ -231,54 +318,20 @@ function hudRender() {
     hudBars();
 }
 
-/* ---------- nút tròn cánh đồng, thẻ FPS, thẻ khu vực, số +XP bay lên ---------- */
+/* ---------- cánh đồng: tên khu vực, số tu vi bay lên ---------- */
 function hudField() {
     return typeof ActionField !== 'undefined' && typeof actionFieldActive === 'function' && actionFieldActive() ? ActionField : null;
 }
 
-function hudFpsLoop(now) {
-    HUD.frames = (HUD.frames || 0) + 1;
-    requestAnimationFrame(hudFpsLoop);
-}
-
+/* Chữ trên bảng tên khu vực và trạng thái chung của lớp HUD */
 function hudFieldWidgets() {
-    const F = hudField();
-    const now = performance.now();
-    const fpsEl = document.getElementById('hudFps');
-    if (fpsEl && now - (HUD.fpsAt || 0) >= 1000) {
-        const fps = Math.round((HUD.frames || 0) * 1000 / Math.max(1, now - (HUD.fpsAt || now - 1000)));
-        HUD.frames = 0;
-        HUD.fpsAt = now;
-        const dpr = F?.dpr || 1;
-        fpsEl.textContent = `${fps} FPS · ${dpr >= 1.75 ? 'Cao' : dpr >= 1.25 ? 'Vừa' : 'Thấp'}`;
-    }
-    if (fpsEl) fpsEl.classList.toggle('hidden', !!(F && typeof F.focusFoe === 'function' && F.focusFoe()));
-
+    const name = (typeof LOCATIONS !== 'undefined' && LOCATIONS[state.location]?.name) || '';
     const zone = document.getElementById('hudZone');
-    if (zone && F) {
-        const name = (typeof LOCATIONS !== 'undefined' && LOCATIONS[state.location]?.name) || '';
-        const here = typeof playersHere === 'function' ? playersHere().length + 1 : 1;
-        hudSetHtml(zone, `<b>🏯 ${hudEscape(name)}</b><span>👤 ${here} người đang ở đây</span>`);
-        const safe = typeof F.hudSafe === 'function' ? F.hudSafe() : null;
-        const canvas = typeof actionFieldCanvas === 'function' ? actionFieldCanvas() : null;
-        if (safe && canvas) zone.style.bottom = `${Math.max(8, Math.round(canvas.clientHeight - safe.y + 8))}px`;
-    }
-
-    const fly = document.getElementById('hudFly');
-    if (fly && F) {
-        const mode = typeof F.flightMode === 'function' ? F.flightMode() : null;
-        const flying = !!F.player?.flying;
-        fly.hidden = !mode;
-        fly.classList.toggle('active', flying);
-        const label = fly.querySelector('.hm-label');
-        const text = flying ? 'Đang bay' : 'Bay';
-        if (label && label.textContent !== text) label.textContent = text;
-    }
-    document.getElementById('hudAuto')?.classList.toggle('active', !!state.autoHunt);
-    document.getElementById('hudBag')?.classList.toggle('active', typeof gameWindowOpen === 'function' && gameWindowOpen('bag'));
+    if (zone && zone.textContent !== name) zone.textContent = name;
+    document.body.classList.toggle('pre-start', !hudStarted());
 }
 
-/* Tu vi tăng khi đang trên cánh đồng thì nổi chữ "+N XP" trên đầu nhân vật (gộp các lần tăng sát nhau) */
+/* Tu vi tăng khi đang trên cánh đồng thì nổi chữ "+N tu vi" trên đầu nhân vật (gộp các lần tăng sát nhau) */
 function hudXpFloat() {
     const xp = state.xp || 0;
     const last = HUD.lastXp;
@@ -291,24 +344,7 @@ function hudXpFloat() {
     HUD.xpAt = now;
     const gain = HUD.xpPending;
     HUD.xpPending = 0;
-    if (typeof ActionFx !== 'undefined' && typeof ActionFx.number === 'function') ActionFx.number(F.player.x, F.player.y - 96, `+${hudNumber(Math.round(gain))} XP`, 'exp');
-}
-
-function hudFieldClick(event) {
-    const F = hudField();
-    const id = event.currentTarget.id;
-    if (id === 'hudBag') { toggleGameWindow('bag'); return; }
-    if (!F) return;
-    if (id === 'hudFly' && typeof F.toggleFlight === 'function') F.toggleFlight();
-    else if (id === 'hudAuto') {
-        state.autoHunt = !state.autoHunt;
-        if (typeof F.say === 'function') F.say(state.autoHunt ? 'Tự đánh: BẬT — tự ra đòn với quái trong tầm' : 'Tự đánh: TẮT');
-    } else if (id === 'hudFight' && typeof F.autoAttack === 'function') {
-        const before = F.player?.cooldowns?.basic;
-        F.autoAttack(F.now);
-        if (F.player?.cooldowns?.basic === before && typeof F.say === 'function') F.say('Không có mục tiêu trong tầm đánh');
-    }
-    hudFieldWidgets();
+    if (typeof ActionFx !== 'undefined' && typeof ActionFx.number === 'function') ActionFx.number(F.player.x, F.player.y - 96, `+${hudNumber(Math.round(gain))} tu vi`, 'exp');
 }
 
 function hudTick() {
@@ -352,12 +388,11 @@ function hudKeydown(event) {
     }
     document.getElementById('hudQuest')?.addEventListener('click', hudQuestClick);
     document.getElementById('hudChatInput')?.addEventListener('keydown', hudChatKey);
-    document.getElementById('hudInteract')?.addEventListener('click', () => { if (typeof sceneInteract === 'function') sceneInteract(); });
     window.addEventListener('keydown', hudKeydown, true);
     hudWatchLog();
-    hudMenuIcons();
-    ['hudFly', 'hudBag', 'hudAuto', 'hudFight'].forEach(id => document.getElementById(id)?.addEventListener('click', hudFieldClick));
-    requestAnimationFrame(hudFpsLoop);
+    hudMenu();
+    hudChatBox();
+    hudQualityRow();
     hudTick();
     setInterval(hudTick, HUD_TICK_MS);
     setInterval(() => { if (!document.hidden) { hudBars(); hudXpFloat(); } }, HUD_BAR_MS);

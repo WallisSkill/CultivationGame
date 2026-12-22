@@ -1695,33 +1695,12 @@ const FieldEvents = {
         try { FE_KINDS[E.kind].ground(F, E, g, now); } catch (err) { console.warn(err); }
     },
 
-    drawHud(F, g, bossShown) {
+    drawHud(F) {
         const E = this.active;
         if (!E) return;
         let info;
         try { info = FE_KINDS[E.kind].hud(F, E); } catch (err) { return; }
-        const w = 440, x = (F.viewW - w) / 2, y = (bossShown ? 64 : 10) + (F.statusNote() ? 26 : 0);
-        g.save();
-        g.fillStyle = 'rgba(20,18,16,.78)';
-        g.fillRect(x, y, w, 50);
-        g.strokeStyle = 'rgba(201,163,90,.7)';
-        g.lineWidth = 1;
-        g.strokeRect(x + 0.5, y + 0.5, w - 1, 49);
-        g.strokeStyle = 'rgba(201,163,90,.3)';
-        g.strokeRect(x - 2.5, y - 2.5, w + 5, 55);
-        g.textAlign = 'center';
-        g.textBaseline = 'middle';
-        g.font = `bold 14px ${FIELD_FONT}`;
-        g.fillStyle = '#f2d070';
-        g.fillText(`${FIELD_EVENT_NAMES[E.kind]} · ${E.label}`, F.viewW / 2, y + 14, w - 20);
-        g.font = `13px ${FIELD_FONT}`;
-        g.fillStyle = '#e8dcc4';
-        g.fillText(info.line, F.viewW / 2, y + 32, w - 20);
-        g.fillStyle = 'rgba(0,0,0,.5)';
-        g.fillRect(x + 10, y + 43, w - 20, 3);
-        g.fillStyle = '#a8322a';
-        g.fillRect(x + 10, y + 43, (w - 20) * feClamp(info.frac || 0, 0, 1), 3);
-        g.restore();
+        F.hudEvent = { title: `${FIELD_EVENT_NAMES[E.kind]} · ${E.label}`, line: info.line, frac: info.frac || 0 };
     },
 
     drawMinimap(F, g, dot, x0, y0, sx, sy) {

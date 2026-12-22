@@ -25,7 +25,6 @@ const ACTION_PARRY_MS = 200;
 const ACTION_PARRY_CD = 800;
 const ACTION_PARRY_STAMINA = 20;
 const ACTION_STAGGER_MS = 1000;
-const ACTION_HINT_MS = 6000;
 const ACTION_MSG_MS = 1300;
 const ACTION_FLOAT_MS = 800;
 const ACTION_MELEE_REACH = 70;
@@ -52,6 +51,8 @@ const ACTION_HEAVY_HIT_FRAC = 0.1;
 const ACTION_CHARGE_TTK = 1.6;
 const ACTION_NET_RETURN_CAP = 0.5;
 const ACTION_HUD_EASE = 14;
+const ACTION_LOCK_RANGE = 760;
+const ACTION_SMALL_VIEW = 560;
 const ACTION_TRAIL_DELAY_MS = 450;
 const ACTION_TRAIL_EASE = 5;
 const ACTION_PASSIVE_COUNT = 4;
@@ -69,7 +70,7 @@ const ACTION_PALETTE = {
     shield: '#b8b08f', foe: '#9a4a40', ally: '#5b7a96', player: '#9fb59a', boss: '#a2433a', telegraph: 'rgba(150,40,32,',
     cooldown: 'rgba(8,8,10,.72)', gold: '#e0bb62'
 };
-/* Khung gỗ chạm tối viền vàng dùng chung cho HUD vẽ trên canvas */
+/* Hình chữ nhật bo góc cho nhãn vẽ trên canvas */
 function actionRoundRect(g, x, y, w, h, r) {
     const rr = Math.max(0, Math.min(r, w / 2, h / 2));
     g.beginPath();
@@ -80,46 +81,10 @@ function actionRoundRect(g, x, y, w, h, r) {
     g.arcTo(x, y, x + w, y, rr);
     g.closePath();
 }
-function actionWoodFrame(g, x, y, w, h, r = 10) {
-    g.save();
-    const grad = g.createLinearGradient(0, y, 0, y + h);
-    grad.addColorStop(0, 'rgba(92,59,32,.94)');
-    grad.addColorStop(0.45, 'rgba(58,36,20,.94)');
-    grad.addColorStop(1, 'rgba(36,22,11,.94)');
-    g.shadowColor = 'rgba(0,0,0,.5)';
-    g.shadowBlur = 10;
-    g.shadowOffsetY = 3;
-    actionRoundRect(g, x, y, w, h, r);
-    g.fillStyle = grad;
-    g.fill();
-    g.shadowColor = 'transparent';
-    g.clip();
-    g.strokeStyle = 'rgba(255,220,160,.05)';
-    g.lineWidth = 2;
-    for (let i = 0; i < h; i += 6) { g.beginPath(); g.moveTo(x, y + i); g.bezierCurveTo(x + w * 0.3, y + i + 3, x + w * 0.7, y + i - 3, x + w, y + i + 1); g.stroke(); }
-    g.restore();
-    g.save();
-    actionRoundRect(g, x + 1, y + 1, w - 2, h - 2, r);
-    g.strokeStyle = '#d9b25a';
-    g.lineWidth = 2;
-    g.stroke();
-    actionRoundRect(g, x + 5.5, y + 5.5, w - 11, h - 11, Math.max(2, r - 4));
-    g.strokeStyle = 'rgba(217,178,90,.28)';
-    g.lineWidth = 1;
-    g.stroke();
-    g.fillStyle = '#f3d27a';
-    [[x + 7, y + 7], [x + w - 7, y + 7], [x + 7, y + h - 7], [x + w - 7, y + h - 7]].forEach(([cx, cy]) => { g.beginPath(); g.arc(cx, cy, 2.2, 0, Math.PI * 2); g.fill(); });
-    g.restore();
-}
 const ACTION_FALLBACK_SKILL = { id: '_qi_slash', name: 'Kiếm Khí Trảm', icon: '🗡️', cooldown: 4, qi: 20, power: 1.1 };
 const ACTION_MOVE_KEYS = {
     KeyW: [0, -1], ArrowUp: [0, -1], KeyS: [0, 1], ArrowDown: [0, 1], KeyA: [-1, 0], ArrowLeft: [-1, 0], KeyD: [1, 0], ArrowRight: [1, 0]
 };
-function actionTouchLayout(W, H) {
-    return { stick: { x: 130, y: H - 130, r: 70 }, attack: { x: W - 110, y: H - 120, r: 52 }, dodge: { x: W - 215, y: H - 62, r: 34 }, parry: { x: W - 205, y: H - 190, r: 34 }, relic: { x: W - 300, y: H - 150, r: 30 } };
-}
-const ACTION_TOUCH = actionTouchLayout(ACTION_W, ACTION_H);
-
 /* Ước lượng số giây hạ một kẻ địch: đòn thường cộng vòng kỹ năng, không cần DOM */
 function actionTimeToKill(attacker, foe, opts = {}) {
     const b = ACTION_BALANCE;
@@ -222,7 +187,6 @@ const ActionArena = {
         this.endAt = 0;
         this.msg = null;
         this.input = { keys: new Set(), aim: { x: this.W / 2, y: this.H / 2 }, attackHeld: false, queue: [], touch: false, stickId: null, stick: { x: 0, y: 0 }, attackId: null };
-        this.hudSlots = [];
         this.placeUnits();
         this.now = actionNow();
         this.last = this.now;
@@ -1008,7 +972,7 @@ const ActionArena = {
         const queue = inp.queue.splice(0);
         if (p.state === 'dead' || this.endResult) { p.vx = 0; p.vy = 0; return; }
         if (inp.touch) {
-            const target = actionNearest(p, this.livingFoes());
+            const target = this.lockedFoe() || actionNearest(p, this.livingFoes());
             if (target) { inp.aim.x = target.x; inp.aim.y = target.y; }
         }
         const canAct = now >= p.staggerUntil && now >= p.stunUntil;
@@ -1168,6 +1132,17 @@ const ActionArena = {
     },
 
     drawHoldBars(g, list, now) {
+        const lock = this.lockedFoe();
+        if (lock) {
+            g.strokeStyle = 'rgba(255,214,120,.95)';
+            g.lineWidth = 2.5;
+            g.setLineDash([10, 7]);
+            g.lineDashOffset = -now / 40;
+            g.beginPath();
+            g.ellipse(lock.x, lock.y + lock.r * 0.5, lock.r + 10, (lock.r + 10) * 0.45, 0, 0, Math.PI * 2);
+            g.stroke();
+            g.setLineDash([]);
+        }
         for (const e of list) {
             if (!e || e.state === 'dead' || e.castHold !== 'charge') continue;
             const k = Math.max(0, Math.min(1, e.chargeK || 0));
@@ -1378,17 +1353,15 @@ const ActionArena = {
         if (!document.getElementById('actionArenaStyle')) {
             const style = document.createElement('style');
             style.id = 'actionArenaStyle';
-            style.textContent = `#actionArena{position:fixed;inset:0;z-index:9500;background:${ACTION_PALETTE.ink};touch-action:none;user-select:none;-webkit-user-select:none}
-#actionArena canvas{position:absolute;inset:0;width:100%;height:100%;display:block;cursor:crosshair;outline:none}
-#actionArena .aa-flee{position:absolute;top:10px;left:12px;padding:6px 12px;background:${ACTION_PALETTE.frame};color:${ACTION_PALETTE.text};border:1px solid ${ACTION_PALETTE.frameEdge};border-radius:4px;font:14px serif;cursor:pointer;opacity:.9}
-#actionArena .aa-flee:hover{opacity:1;border-color:${ACTION_PALETTE.gold}}`;
+            style.textContent = `#actionArena{position:fixed;inset:0;z-index:9500;background:radial-gradient(circle at 50% 35%,#4a3c22,#1c130b 75%);touch-action:none;user-select:none;-webkit-user-select:none}
+#actionArena canvas{position:absolute;inset:0;width:100%;height:100%;display:block;cursor:crosshair;outline:none}`;
             document.head.appendChild(style);
         }
         const root = document.createElement('div');
         root.id = 'actionArena';
         const worldBoss = !!this.enemy?.worldBoss;
         root.innerHTML = `<canvas tabindex="0" aria-label="Sàn đấu: WASD di chuyển, chuột phải đánh, Shift né, F đỡ, phím 1-5 kỹ năng"></canvas>
-            <button class="aa-flee" type="button">${worldBoss ? '⏹ Kết thúc lượt' : '🏃 Rút lui'} (Esc)</button>`;
+            <button class="aa-flee" type="button">${worldBoss ? 'Kết thúc lượt' : 'Rút lui'}</button>`;
         document.body.appendChild(root);
         this.root = root;
         this.canvas = root.querySelector('canvas');
@@ -1436,13 +1409,20 @@ const ActionArena = {
     fit() {
         if (!this.canvas) return;
         const cw = window.innerWidth, ch = window.innerHeight;
-        const dpr = Math.min(2, window.devicePixelRatio || 1);
+        const dpr = typeof GameQuality !== 'undefined' ? GameQuality.dpr() : Math.min(2, window.devicePixelRatio || 1);
         this.canvas.width = Math.round(cw * dpr);
         this.canvas.height = Math.round(ch * dpr);
         this.dpr = dpr;
-        this.scale = Math.min(cw / ACTION_W, ch / ACTION_H);
-        this.offX = (cw - ACTION_W * this.scale) / 2;
-        this.offY = (ch - ACTION_H * this.scale) / 2;
+        const contain = Math.min(cw / ACTION_W, ch / ACTION_H), cover = Math.max(cw / ACTION_W, ch / ACTION_H);
+        this.scale = Math.min(cw, ch) < ACTION_SMALL_VIEW ? Math.min(cover, contain * 1.9) : contain;
+        this.follow();
+    },
+
+    /* Điện thoại: sàn đấu phóng to hơn màn, khung nhìn đi theo người chơi */
+    follow() {
+        const cw = window.innerWidth, ch = window.innerHeight, w = ACTION_W * this.scale, h = ACTION_H * this.scale, p = this.player;
+        this.offX = w <= cw || !p ? (cw - w) / 2 : Math.max(cw - w, Math.min(0, cw / 2 - p.x * this.scale));
+        this.offY = h <= ch || !p ? (ch - h) * (cw < ch ? 0.3 : 0.5) : Math.max(ch - h, Math.min(0, ch / 2 - p.y * this.scale));
     },
 
     toLogical(ev) {
@@ -1498,33 +1478,17 @@ const ActionArena = {
         Object.keys(inp.slotHeld || {}).forEach(k => this.releaseSlot(k));
     },
 
-    hitSlot(pt) {
-        const slot = this.hudSlots.find(s => pt.x >= s.x && pt.x <= s.x + s.w && pt.y >= s.y && pt.y <= s.y + s.h);
-        return slot ? slot.action : null;
-    },
-
-    touchLayout() {
-        return this.viewW === ACTION_W && this.viewH === ACTION_H ? ACTION_TOUCH : actionTouchLayout(this.viewW, this.viewH);
-    },
-
     onPointerDown(ev) {
         const pt = this.toLogical(ev);
         const inp = this.input;
-        if (ev.pointerType === 'touch') inp.touch = true;
+        inp.touch = ev.pointerType !== 'mouse';
         try { this.canvas.setPointerCapture(ev.pointerId); } catch (err) { }
         ev.preventDefault();
-        const slot = this.hitSlot(pt);
-        if (slot) { this.pushSlotAction(slot, ev.pointerId); return; }
-        if (inp.touch && ev.pointerType !== 'mouse') {
-            const T = this.touchLayout();
-            const near = b => Math.hypot(pt.x - b.x, pt.y - b.y) <= b.r * 1.25;
-            if (near(T.attack)) { inp.attackId = ev.pointerId; inp.attackHeld = true; return; }
-            if (near(T.dodge)) { inp.queue.push('dodge'); return; }
-            if (near(T.parry)) { inp.queue.push('parry'); return; }
-            if (near(T.relic)) { inp.queue.push('relic'); return; }
-            if (pt.x < this.viewW / 2) { inp.stickId = ev.pointerId; this.updateStick(pt); return; }
-            inp.attackId = ev.pointerId;
-            inp.attackHeld = true;
+        /* Màn cảm ứng: nửa trái là cần ảo, chạm vào địch thì khóa mục tiêu; các nút nằm ở CombatHud */
+        if (ev.pointerType !== 'mouse') {
+            const foe = this.foeAt(pt);
+            if (foe) inp.lock = foe;
+            else if (ev.clientX < window.innerWidth / 2 && inp.stickId == null) CombatHud.stickStart(this, ev);
             return;
         }
         inp.aim.x = pt.x;
@@ -1535,7 +1499,7 @@ const ActionArena = {
     onPointerMove(ev) {
         const pt = this.toLogical(ev);
         const inp = this.input;
-        if (ev.pointerId === inp.stickId) return this.updateStick(pt);
+        if (ev.pointerId === inp.stickId) return CombatHud.stickMove(this, ev);
         if (ev.pointerType === 'mouse') { inp.aim.x = pt.x; inp.aim.y = pt.y; }
     },
 
@@ -1564,17 +1528,27 @@ const ActionArena = {
             return;
         }
         if (this.releaseSlot(`ptr${ev.pointerId}`)) return;
-        if (ev.pointerId === inp.stickId) { inp.stickId = null; inp.stick = { x: 0, y: 0 }; return; }
+        if (ev.pointerId === inp.stickId) { inp.stickId = null; inp.stick = { x: 0, y: 0 }; CombatHud.stickEnd(); return; }
         if (ev.pointerId === inp.attackId) { inp.attackId = null; inp.attackHeld = false; return; }
         if (ev.pointerType === 'mouse' && ev.buttons === 0) inp.attackHeld = false;
     },
 
-    updateStick(pt) {
-        const s = this.touchLayout().stick;
-        let dx = (pt.x - s.x) / s.r, dy = (pt.y - s.y) / s.r;
-        const len = Math.hypot(dx, dy);
-        if (len > 1) { dx /= len; dy /= len; }
-        this.input.stick = { x: dx, y: dy };
+    /* Địch sống gần điểm chạm (tọa độ thế giới) */
+    foeAt(pt) {
+        let best = null, bestD = Infinity;
+        for (const f of this.livingFoes()) {
+            const d = Math.hypot(f.x - pt.x, f.y - 24 - pt.y);
+            if (d < Math.max(46, f.r + 26) && d < bestD) { best = f; bestD = d; }
+        }
+        return best;
+    },
+
+    /* Mục tiêu người chơi đã chạm chọn, bỏ khi chết hoặc chạy quá xa */
+    lockedFoe() {
+        const f = this.input?.lock;
+        if (!f) return null;
+        if (f.state === 'dead' || !this.foes.includes(f) || actionDist(this.player, f) > ACTION_LOCK_RANGE) { this.input.lock = null; return null; }
+        return f;
     },
 
     /* ---------- kết thúc ---------- */
@@ -1615,9 +1589,10 @@ const ActionArena = {
         if (!g) return;
         const now = this.now;
         g.setTransform(1, 0, 0, 1, 0, 0);
-        g.fillStyle = ACTION_PALETTE.ink;
+        g.fillStyle = '#1c130b';
         g.fillRect(0, 0, this.canvas.width, this.canvas.height);
-        g.setTransform(this.dpr * this.scale, 0, 0, this.dpr * this.scale, this.dpr * this.offX, this.dpr * this.offY);
+        this.follow();
+        g.setTransform(this.dpr * this.scale, 0, 0, this.dpr * this.scale, Math.round(this.dpr * this.offX), Math.round(this.dpr * this.offY));
         g.save();
         g.beginPath();
         g.rect(0, 0, ACTION_W, ACTION_H);
@@ -1790,136 +1765,24 @@ const ActionArena = {
         g.globalAlpha = 1;
     },
 
-    /* ---------- HUD: thanh boss, bản đồ nhỏ, khung gỗ chạm với ba thanh và ô kỹ năng ---------- */
+    /* ---------- HUD: nút và thanh nằm ở CombatHud (DOM), canvas chỉ còn chữ kết quả ---------- */
     drawHud(g, now) {
-        const P = ACTION_PALETTE;
-        const p = this.player;
-        const VW = this.viewW, VH = this.viewH;
+        if (typeof CombatHud !== 'undefined') CombatHud.sync(this, now);
+        if (!this.endResult) return;
+        g.textAlign = 'center';
         g.textBaseline = 'middle';
-        this.drawHudTop(g, now);
-        this.drawMinimap(g);
-        this.drawPanel(g, now, p);
-        if (now - this.startAt < ACTION_HINT_MS) {
-            g.globalAlpha = Math.min(1, (ACTION_HINT_MS - (now - this.startAt)) / 1000);
-            g.textAlign = 'center';
-            g.font = '13px serif';
-            g.fillStyle = P.dim;
-            g.fillText(this.hintText(), VW / 2, VH - 182);
-            g.globalAlpha = 1;
-        }
-        if (this.msg && now < this.msg.until) {
-            g.textAlign = 'center';
-            g.font = '14px serif';
-            g.fillStyle = '#c9a77a';
-            g.fillText(this.msg.text, VW / 2, VH - 200);
-        }
-        if (this.endResult) {
-            g.textAlign = 'center';
-            g.font = '34px serif';
-            g.fillStyle = this.endResult === 'win' ? P.gold : P.hp;
-            g.fillText(this.endResult === 'win' ? 'Đắc Thắng' : 'Bại Trận', VW / 2, VH / 2 - 60);
-        }
-        if (this.input.touch) this.drawTouch(g);
+        g.font = '700 40px Philosopher, serif';
+        g.lineWidth = 6;
+        g.strokeStyle = 'rgba(31,16,8,.9)';
+        const text = this.endResult === 'win' ? 'Đắc Thắng' : 'Bại Trận';
+        g.strokeText(text, this.viewW / 2, this.viewH / 2 - 60);
+        g.fillStyle = this.endResult === 'win' ? '#fbe6a6' : '#ff8a72';
+        g.fillText(text, this.viewW / 2, this.viewH / 2 - 60);
     },
 
     hintText() {
-        return this.input.touch ? 'Cần trái di chuyển · Nút phải đánh, né, đỡ · Chạm ô để dùng kỹ năng'
+        return this.input.touch ? 'Kéo nửa màn bên trái để đi · Chạm vào địch để chọn mục tiêu'
             : 'WASD di chuyển · Chuột phải đánh · Shift né · F đỡ · 1-5 kỹ năng · R thánh bảo · Esc rút lui';
-    },
-
-    drawHudTop(g, now) {
-        const P = ACTION_PALETTE;
-        const seconds = Math.floor((now - this.startAt) / 1000);
-        g.font = '13px serif';
-        g.textAlign = 'left';
-        g.fillStyle = P.dim;
-        g.fillText(`⏱ ${Math.floor(seconds / 60)}:${String(seconds % 60).padStart(2, '0')} · Địch còn ${this.livingFoes().length}/${this.foes.length}`, 150, 26);
-
-        const boss = this.foes.find(f => f.boss && f.state !== 'dead') || this.foes.find(f => f.boss);
-        if (boss) this.drawBossBar(g, boss);
-    },
-
-    drawBossBar(g, boss) {
-        const P = ACTION_PALETTE;
-        const w = 460, x = (this.viewW - w) / 2, y = 34;
-        g.textAlign = 'center';
-        g.font = '14px serif';
-        g.fillStyle = P.text;
-        g.fillText(typeof unitRealmText === 'function' ? `${boss.name} · ${unitRealmText(boss)}` : boss.name, this.viewW / 2, 18);
-        const t = this.easeTrack('boss', boss, Math.max(0, boss.hp));
-        const max = Math.max(1, boss.maxHp);
-        g.fillStyle = 'rgba(0,0,0,.6)';
-        g.fillRect(x - 1, y - 1, w + 2, 8);
-        g.fillStyle = 'rgba(240,232,214,.7)';
-        g.fillRect(x, y, w * Math.max(0, Math.min(1, t.trail / max)), 6);
-        g.fillStyle = P.boss;
-        g.fillRect(x, y, w * Math.max(0, Math.min(1, t.shown / max)), 6);
-        g.font = '11px serif';
-        g.fillStyle = P.dim;
-        g.fillText(`${actionFmt(Math.ceil(boss.hp))}/${actionFmt(boss.maxHp)}`, this.viewW / 2, y + 16);
-    },
-
-    drawMinimap(g) {
-        const w = 150, h = 84, x = this.viewW - w - 12, y = 12;
-        g.fillStyle = 'rgba(14,12,10,.72)';
-        g.fillRect(x, y, w, h);
-        g.strokeStyle = ACTION_PALETTE.frameEdge;
-        g.lineWidth = 1;
-        g.strokeRect(x + 0.5, y + 0.5, w - 1, h - 1);
-        const sx = w / ACTION_W, sy = h / ACTION_H;
-        const dot = (e, color, r) => {
-            if (e.state === 'dead') return;
-            g.fillStyle = color;
-            g.beginPath();
-            g.arc(x + e.x * sx, y + e.y * sy, r, 0, Math.PI * 2);
-            g.fill();
-        };
-        this.foes.forEach(f => dot(f, f.boss ? ACTION_PALETTE.boss : ACTION_PALETTE.foe, f.boss ? 4 : 2.5));
-        this.allies.forEach(a => dot(a, ACTION_PALETTE.ally, 2.5));
-        dot(this.player, ACTION_PALETTE.player, 3.5);
-    },
-
-    drawBar(g, x, y, w, h, value, max, color, back, label, shown = value, trail = null, shield = 0) {
-        const P = ACTION_PALETTE;
-        const frac = v => Math.max(0, Math.min(1, v / Math.max(1, max)));
-        g.save();
-        actionRoundRect(g, x, y, w, h, h / 2);
-        g.fillStyle = back;
-        g.fill();
-        g.clip();
-        if (trail != null && trail > shown) {
-            g.fillStyle = 'rgba(240,232,214,.75)';
-            g.fillRect(x, y, w * frac(trail), h);
-        }
-        g.fillStyle = color;
-        g.fillRect(x, y, w * frac(shown), h);
-        g.fillStyle = 'rgba(255,255,255,.18)';
-        g.fillRect(x, y, w * frac(shown), h * 0.4);
-        if (shield > 0) this.drawShieldOverlay(g, x, y, w, h, shown, shield, max);
-        g.restore();
-        actionRoundRect(g, x + 0.5, y + 0.5, w - 1, h - 1, h / 2);
-        g.strokeStyle = 'rgba(217,178,90,.85)';
-        g.stroke();
-        g.font = '11px serif';
-        g.textAlign = 'left';
-        g.fillStyle = P.text;
-        g.fillText(label, x + 6, y + h / 2 + 0.5);
-        g.textAlign = 'right';
-        g.fillText(`${actionFmt(Math.ceil(value))}/${actionFmt(max)}`, x + w - 6, y + h / 2 + 0.5);
-    },
-
-    /* Giáp (hộ thuẫn) vẽ nối tiếp sau phần máu còn lại; tràn quá thanh thì lùi từ mép phải vào, phủ lên máu */
-    drawShieldOverlay(g, x, y, w, h, hp, shield, max) {
-        const m = Math.max(1, max);
-        const sw = w * Math.min(1, shield / m);
-        const sx = Math.max(x, Math.min(x + w - sw, x + w * Math.max(0, Math.min(1, hp / m))));
-        g.save();
-        g.fillStyle = 'rgba(236,214,140,.55)';
-        g.fillRect(sx, y, sw, h);
-        g.strokeStyle = 'rgba(255,240,190,.95)';
-        g.lineWidth = 1;
-        g.strokeRect(sx + 0.5, y + 0.5, Math.max(0, sw - 1), h - 1);
-        g.restore();
     },
 
     /* Thanh trượt dần tới giá trị mới; máu mất để lại vệt trắng một lúc rồi mới rút */
@@ -1941,236 +1804,6 @@ const ActionArena = {
     easeBars(p) {
         const hp = this.easeTrack('hp', p, p.hp);
         return { hp: hp.shown, trail: hp.trail, qi: this.easeTrack('qi', p, p.qi).shown, st: this.easeTrack('st', p, p.stamina).shown };
-    },
-
-    drawCooldown(g, cx, cy, r, frac) {
-        if (frac <= 0) return;
-        g.fillStyle = ACTION_PALETTE.cooldown;
-        g.beginPath();
-        g.moveTo(cx, cy);
-        g.arc(cx, cy, r, -Math.PI / 2, -Math.PI / 2 + Math.PI * 2 * Math.min(1, frac));
-        g.closePath();
-        g.fill();
-    },
-
-    drawPanel(g, now, p) {
-        const P = ACTION_PALETTE;
-        /* Trên cánh đồng, sinh lực và linh lực đã nằm ở khung chân dung góc trái nên khung dưới chỉ còn thể lực */
-        const lean = !!this.hudBarsElsewhere;
-        const dy = lean ? 34 : 0;
-        const w = 560, h = 156 - dy, x = (this.viewW - w) / 2, y = this.viewH - h - 8;
-        this.panelRect = { x, y, w, h };
-        actionWoodFrame(g, x, y, w, h, 12);
-        const bx = x + 20, bw = w - 120;
-        const ease = this.easeBars(p);
-        if (!lean) {
-            const shield = Math.max(0, p.shield || 0);
-            this.drawBar(g, bx, y + 16, bw, 14, p.hp, p.maxHp, P.hp, P.hpBack, shield > 0 ? `Sinh lực  🛡 ${actionFmt(Math.ceil(shield))}` : 'Sinh lực', ease.hp, ease.trail, shield);
-            this.drawBar(g, bx, y + 34, bw, 12, p.qi, p.qiMax, P.qi, P.qiBack, 'Linh lực', ease.qi);
-        }
-        this.drawBar(g, bx, y + 50 - dy, bw, 12, p.stamina, p.staminaMax, P.stamina, P.staminaBack, 'Thể lực', ease.st);
-
-        const pip = (cx, cy, label, cdKey, total) => {
-            g.fillStyle = '#4a2e17';
-            g.beginPath();
-            g.arc(cx, cy, 15, 0, Math.PI * 2);
-            g.fill();
-            g.strokeStyle = P.frameEdge;
-            g.lineWidth = 2;
-            g.stroke();
-            g.lineWidth = 1;
-            this.drawCooldown(g, cx, cy, 15, ((p.cooldowns[cdKey] || 0) - now) / total);
-            g.font = '10px serif';
-            g.textAlign = 'center';
-            g.fillStyle = P.text;
-            g.fillText(label, cx, cy + 0.5);
-        };
-        const pipY = lean ? y + 26 : y + 39;
-        pip(x + w - 74, pipY, 'Né', 'dodge', ACTION_DODGE_CD);
-        pip(x + w - 36, pipY, 'Đỡ', 'parry', ACTION_PARRY_CD);
-
-        const hud = this.hudData();
-        this.hudSlots = [];
-        const size = 46, gap = 8;
-        let sx = x + 20;
-        const sy = y + 76 - dy;
-        hud.active.forEach((s, i) => {
-            const qi = s.qi ?? (typeof ActionSkills !== 'undefined' && typeof ActionSkills.qiCost === 'function' ? ActionSkills.qiCost(i) : 0) ?? 0;
-            g.fillStyle = s.locked ? '#1c130b' : '#2e1d0f';
-            g.fillRect(sx, sy, size, size);
-            g.strokeStyle = s.locked ? '#5a4326' : P.frameEdge;
-            g.lineWidth = s.locked ? 1 : 1.5;
-            g.strokeRect(sx + 0.5, sy + 0.5, size - 1, size - 1);
-            g.lineWidth = 1;
-            g.textAlign = 'center';
-            if (!s.locked) {
-                const ic = s.def && typeof ActionIcons !== 'undefined' ? ActionIcons.forSkill(s.def, 64) : null;
-                if (ic) g.drawImage(ic, sx + 2, sy + 2, size - 4, size - 4);
-                else {
-                    g.font = '24px serif';
-                    g.fillStyle = P.text;
-                    g.fillText(s.icon || '✦', sx + size / 2, sy + size / 2 + 1);
-                }
-                const total = s.cdTotal || 0;
-                if (s.cdLeft > 0 && total > 0) {
-                    g.fillStyle = P.cooldown;
-                    g.fillRect(sx, sy, size, size * Math.min(1, s.cdLeft / total));
-                    g.font = '13px serif';
-                    g.fillStyle = P.text;
-                    const secs = total > 60 ? s.cdLeft / 1000 : s.cdLeft;
-                    g.fillText(secs >= 1 ? String(Math.ceil(secs)) : secs.toFixed(1), sx + size / 2, sy + size / 2 + 1);
-                }
-                if (qi > p.qi) {
-                    g.fillStyle = 'rgba(30,45,70,.55)';
-                    g.fillRect(sx, sy, size, size);
-                }
-                if (s.hold) {
-                    g.font = '10px serif';
-                    g.fillStyle = s.hold === 'charge' ? '#e8c27a' : '#9cc8e8';
-                    g.fillText(s.hold === 'charge' ? '◔' : '≋', sx + size - 7, sy + 8);
-                }
-                if (p.charge && p.charge.slot === i) {
-                    const k = p.chargeK || 0;
-                    g.strokeStyle = k >= 1 ? `rgba(255,248,220,${0.7 + 0.3 * Math.sin(now / 70)})` : P.gold;
-                    g.lineWidth = 3;
-                    g.beginPath();
-                    g.arc(sx + size / 2, sy + size / 2, size * 0.42, -Math.PI / 2, -Math.PI / 2 + Math.PI * 2 * k);
-                    g.stroke();
-                    g.lineWidth = 1;
-                }
-                if (p.channelSlot === i) {
-                    g.strokeStyle = `rgba(156,200,232,${0.55 + 0.35 * Math.sin(now / 120)})`;
-                    g.lineWidth = 2.5;
-                    g.strokeRect(sx + 1.5, sy + 1.5, size - 3, size - 3);
-                    g.lineWidth = 1;
-                }
-            } else {
-                g.font = '16px serif';
-                g.fillStyle = '#4a4036';
-                g.fillText('🔒', sx + size / 2, sy + size / 2 + 1);
-            }
-            g.fillStyle = '#0c0a08';
-            g.fillRect(sx, sy, 14, 14);
-            g.font = '10px serif';
-            g.fillStyle = P.gold;
-            g.fillText(String(s.key ?? i + 1), sx + 7, sy + 7.5);
-            if (!s.locked) this.hudSlots.push({ x: sx, y: sy, w: size, h: size, index: i, action: `skill:${i}` });
-            sx += size + gap;
-        });
-        this.drawRelicSlot(g, sx - gap + 6, sy, size);
-        sx += size + 6 + 14 - gap;
-        for (let i = 0; i < ACTION_PASSIVE_COUNT; i++) {
-            const s = hud.passive[i];
-            const cx = sx + 20, cy = sy + size / 2;
-            g.fillStyle = s && !s.locked ? '#1f1b16' : '#141210';
-            g.beginPath();
-            g.arc(cx, cy, 19, 0, Math.PI * 2);
-            g.fill();
-            g.strokeStyle = s && !s.locked ? P.frameEdge : '#3a3229';
-            g.stroke();
-            g.textAlign = 'center';
-            if (s && !s.locked) {
-                const ic = s.def && typeof ActionIcons !== 'undefined' ? ActionIcons.forSkill(s.def, 64) : null;
-                if (ic) {
-                    g.save();
-                    g.beginPath();
-                    g.arc(cx, cy, 17, 0, Math.PI * 2);
-                    g.clip();
-                    g.drawImage(ic, cx - 19, cy - 19, 38, 38);
-                    g.restore();
-                } else {
-                    g.font = '17px serif';
-                    g.fillStyle = P.text;
-                    g.fillText(s.icon || '✧', cx, cy + 1);
-                }
-                if (s.cdTotal > 0) this.drawCooldown(g, cx, cy, 19, s.cdLeft / s.cdTotal);
-            } else {
-                g.font = '12px serif';
-                g.fillStyle = '#4a4036';
-                g.fillText(s ? '🔒' : '·', cx, cy + 1);
-            }
-            sx += 46;
-        }
-    },
-
-    drawRelicSlot(g, sx, sy, size) {
-        const P = ACTION_PALETTE;
-        const raw = this.relicData();
-        const r = raw && !raw.empty ? raw : null;
-        const usable = !!(r && r.usable && (r.charges ?? 1) > 0);
-        g.fillStyle = usable ? '#2a1f16' : '#141210';
-        g.fillRect(sx, sy, size, size);
-        g.strokeStyle = usable ? P.gold : '#3a3229';
-        g.lineWidth = usable ? 1.5 : 1;
-        g.strokeRect(sx + 0.5, sy + 0.5, size - 1, size - 1);
-        g.lineWidth = 1;
-        g.textAlign = 'center';
-        if (r) {
-            g.globalAlpha = usable ? 1 : 0.35;
-            const ric = r.def && typeof ActionIcons !== 'undefined' ? ActionIcons.forSkill(r.def, 64) : null;
-            if (ric) g.drawImage(ric, sx + 2, sy + 2, size - 4, size - 4);
-            else {
-                g.font = '24px serif';
-                g.fillStyle = P.text;
-                g.fillText(r.icon || '✴', sx + size / 2, sy + size / 2 + 1);
-            }
-            g.globalAlpha = 1;
-            const total = r.cdTotal || 0;
-            if (r.cdLeft > 0 && total > 0) {
-                g.fillStyle = P.cooldown;
-                g.fillRect(sx, sy, size, size * Math.min(1, r.cdLeft / total));
-                g.font = '13px serif';
-                g.fillStyle = P.text;
-                g.fillText(r.cdLeft >= 1 ? String(Math.ceil(r.cdLeft)) : r.cdLeft.toFixed(1), sx + size / 2, sy + size / 2 + 1);
-            }
-            if (!usable) {
-                g.fillStyle = 'rgba(20,18,16,.55)';
-                g.fillRect(sx, sy, size, size);
-            }
-            if (r.charges != null) {
-                g.fillStyle = '#0c0a08';
-                g.fillRect(sx + size - 22, sy + size - 14, 22, 14);
-                g.font = '10px serif';
-                g.fillStyle = usable ? P.gold : P.dim;
-                g.fillText(`${r.charges}/${r.maxCharges ?? r.charges}`, sx + size - 11, sy + size - 6.5);
-            }
-            this.hudSlots.push({ x: sx, y: sy, w: size, h: size, index: 'relic', action: 'relic' });
-        } else {
-            g.font = '12px serif';
-            g.fillStyle = '#4a4036';
-            g.fillText('—', sx + size / 2, sy + size / 2 + 1);
-        }
-        g.fillStyle = '#0c0a08';
-        g.fillRect(sx, sy, 14, 14);
-        g.font = '10px serif';
-        g.fillStyle = P.gold;
-        g.fillText('R', sx + 7, sy + 7.5);
-    },
-
-    drawTouch(g) {
-        const T = this.touchLayout();
-        const ring = (b, label, alpha = 0.35) => {
-            g.fillStyle = `rgba(30,26,22,${alpha})`;
-            g.beginPath();
-            g.arc(b.x, b.y, b.r, 0, Math.PI * 2);
-            g.fill();
-            g.strokeStyle = 'rgba(181,154,99,.5)';
-            g.stroke();
-            if (label) {
-                g.font = '14px serif';
-                g.textAlign = 'center';
-                g.fillStyle = ACTION_PALETTE.text;
-                g.fillText(label, b.x, b.y + 1);
-            }
-        };
-        ring(T.stick, '');
-        const s = this.input.stick;
-        ring({ x: T.stick.x + s.x * T.stick.r * 0.6, y: T.stick.y + s.y * T.stick.r * 0.6, r: 26 }, '', 0.6);
-        ring(T.attack, 'Đánh');
-        ring(T.dodge, 'Né');
-        ring(T.parry, 'Đỡ');
-        const relic = this.relicData();
-        if (relic && !relic.empty) ring(T.relic, 'R');
     }
 };
 
@@ -2287,5 +1920,5 @@ function actionFinishBattle(enemy, result, summary) {
     if (typeof renderAll === 'function') renderAll();
 }
 
-if (typeof window !== 'undefined') Object.assign(window, { ActionArena, actionBattleFromEnemy, actionFinishBattle, actionPvpBattle, actionFinishPvp, actionRemoteFoe, actionTimeToKill, actionTouchLayout, ACTION_BALANCE });
+if (typeof window !== 'undefined') Object.assign(window, { ActionArena, actionBattleFromEnemy, actionFinishBattle, actionPvpBattle, actionFinishPvp, actionRemoteFoe, actionTimeToKill, ACTION_BALANCE });
 if (typeof module !== 'undefined' && module.exports) module.exports = { ACTION_BALANCE, actionTimeToKill };

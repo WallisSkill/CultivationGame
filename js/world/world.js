@@ -367,7 +367,7 @@ function activityBarHTML() {
 }
 
 function renderActivityBar() {
-    writeHtml($('activityBar'), activityBarHTML());
+    writeHtml($('activityBar'), activityBarHTML().replace(/<b>(?:[\p{Extended_Pictographic}\uFE0F\u200D]|\s)+/u, '<b>'));
 }
 
 /* ---------- di chuyển ---------- */
@@ -942,6 +942,15 @@ function grantMaterial(worldId, n, source = null) {
     log(`⛏️ ${source ? `${source} rơi` : 'Nhận'} ${n} ${MATERIAL_NAMES[worldId]}.`);
 }
 
+/* Cửa sổ có biểu tượng vẽ tay tương ứng trong assets/ui; còn lại chỉ hiện chữ */
+const WORLD_MODAL_ICONS = { actionSkillsModal: 'skills', bountyModal: 'quest', guideModal: 'log', atlasBookModal: 'map', allHallModal: 'skills', foundSectModal: 'sect', courtModal: 'loc', huVoOrderModal: 'quest', rankedModal: 'friends', teleportModal: 'map' };
+
+function worldModalTitle(id, title) {
+    const text = String(title).replace(/^(?:[\p{Extended_Pictographic}\uFE0F\u200D]|\s)+/u, '');
+    const icon = WORLD_MODAL_ICONS[id];
+    return `${icon && typeof hudIco === 'function' ? hudIco(icon) : ''}${text}`;
+}
+
 function openWorldModal(id, title, body) {
     let modal = document.getElementById(id);
     if (!modal) {
@@ -951,7 +960,7 @@ function openWorldModal(id, title, body) {
         document.body.appendChild(modal);
     }
     modal.innerHTML = `<div class="world-modal-box">
-        <div class="world-modal-head"><b>${title}</b><button aria-label="Đóng" onclick="document.getElementById('${id}').style.display='none'">✕</button></div>
+        <div class="world-modal-head"><b>${worldModalTitle(id, title)}</b><button aria-label="Đóng" onclick="document.getElementById('${id}').style.display='none'">✕</button></div>
         ${body}</div>`;
     modal.style.display = 'flex';
 }
