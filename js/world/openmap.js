@@ -77,7 +77,7 @@ const OpenMap = {
 
     /* ---------- cửa sổ ---------- */
     open(target = null) {
-        if (!owOn()) return false;
+        if (!owOn(currentLocation())) return false;
         if (window._battleActive) return false;
         let el = document.getElementById('owMap');
         if (!el) {
@@ -85,10 +85,16 @@ const OpenMap = {
                 <div class="owm-side"><button class="ui-med" data-act="here" title="Về chỗ đang đứng">${UiIcons.svg('swirl')}<b class="hm-label">Ta ở đây</b></button><button class="ui-med" data-act="close" title="Đóng (Esc)">${UiIcons.svg('exit')}<b class="hm-label">Đóng</b></button></div><div class="owm-foot"></div>`;
             document.body.appendChild(el); this.bind(el);
         }
-        const [X, Y] = OpenWorld.pocket ? [OpenWorld.pocket.spot.x, OpenWorld.pocket.spot.y] : OpenWorld.world(sceneState.x, sceneState.y);
+        const [X, Y] = this.me();
         el.style.display = 'block'; this.isOpen = true; this.el = el; this.view = { x: X / OW.K, y: Y / OW.K, z: this.view?.z || 0 }; this.pick = null;
         this.reveal(); if (target && OpenWorld.land().byId[target]) { const p = OpenWorld.land().byId[target]; this.pick = { place: p }; this.view.x = (this.view.x + p.cx / OW.K) / 2; this.view.y = (this.view.y + p.cy / OW.K) / 2; }
         this.head(); this.foot(); cancelAnimationFrame(this.raf); this.raf = requestAnimationFrame(t => this.frame(t)); return true;
+    },
+    /* Chỗ đứng trên đất cõi, kể cả khi đang trong hang hay trong động phủ */
+    me() {
+        const K = OpenWorld.pocket; if (K) return [K.spot.x, K.spot.y];
+        if (sceneState.room) { const P = OpenWorld.here(), d = sceneState.room.own ? phuDoors()[state.location] : sceneState.room.door; return d ? [d.x + P.x0, d.y + P.y0] : [P.cx, P.cy]; }
+        return OpenWorld.world(sceneState.x, sceneState.y);
     },
     close() { if (!this.isOpen) return; this.isOpen = false; cancelAnimationFrame(this.raf); this.el.style.display = 'none'; if (typeof setWorldView === 'function') setWorldView('scene'); },
     head() {
@@ -108,12 +114,13 @@ const OpenMap = {
     act(name) {
         const k = this.pick;
         if (name === 'close') return this.close();
-        if (name === 'here') { const [X, Y] = OpenWorld.world(sceneState.x, sceneState.y); if (!OpenWorld.pocket) { this.view.x = X / OW.K; this.view.y = Y / OW.K; } return; }
+        if (name === 'here') { const [X, Y] = this.me(); this.view.x = X / OW.K; this.view.y = Y / OW.K; return; }
         if (name === 'drop') { OpenWorld.clearMark(); this.foot(); return; }
         if (name === 'worlds') { this.close(); this.others = true; setWorldView('map'); this.others = false; return; }
         if (name === 'book') { openAtlasBook(); return; }
         if (name === 'go' && k) {
             if (!requireFree()) return;
+            if (sceneState.room) PhuTrong.leave();
             const ok = k.place ? OpenWorld.goTo(k.place.id) : k.spot ? OpenWorld.goPoint(...(k.spot.act || [k.spot.x, k.spot.y + 60]), OpenWild.title(k.spot)) : OpenWorld.goPoint(k.x * OW.K, k.y * OW.K, k.name); if (ok) this.close(); }
     },
     bind(el) {
@@ -152,7 +159,7 @@ const OpenMap = {
         if (art) g.drawImage(art.canvas, ox * art.scale, oy * art.scale, w / z * art.scale, h / z * art.scale, 0, 0, w, h);
         g.drawImage(this.veil(), ox, oy, w / z, h / z, 0, 0, w, h);
         const P = OpenWorld.here(), R = OpenWorld.route;
-        if (R) { g.strokeStyle = 'rgba(176,42,30,.85)'; g.lineWidth = 3; g.setLineDash([9, 7]); g.lineDashOffset = -now / 40; g.beginPath(); const a = OpenWorld.world(sceneState.x, sceneState.y); [a, ...R.pts.slice(R.i).map(p => [p.x + P.x0, p.y + P.y0])].forEach((p, i) => { const q = at(p[0], p[1]); (i ? g.lineTo : g.moveTo).call(g, q.x, q.y); }); g.stroke(); g.setLineDash([]); }
+        if (R) { g.strokeStyle = 'rgba(176,42,30,.85)'; g.lineWidth = 3; g.setLineDash([9, 7]); g.lineDashOffset = -now / 40; g.beginPath(); const a = this.me(); [a, ...R.pts.slice(R.i).map(p => [p.x + P.x0, p.y + P.y0])].forEach((p, i) => { const q = at(p[0], p[1]); (i ? g.lineTo : g.moveTo).call(g, q.x, q.y); }); g.stroke(); g.setLineDash([]); }
         this.spots().forEach(s => { const q = at(s.x, s.y); if (q.x < -20 || q.y < -20 || q.x > w + 20 || q.y > h + 20) return; this.icon(g, q.x, q.y, OW_GLYPH[s.kind], OpenWild.status(s.id) >= 2, this.pick?.spot === s); });
         const quests = typeof travelQuestPlaces === 'function' ? travelQuestPlaces() : new Set();
         L.places.forEach(p => {
@@ -163,7 +170,7 @@ const OpenMap = {
             if (quests.has(p.id)) { g.fillStyle = '#b32c1e'; g.beginPath(); g.arc(q.x + tw / 2, ty - fs / 2 - 4, 9, 0, SCENERY_TAU); g.fill(); g.strokeStyle = '#f7dfb0'; g.lineWidth = 1.4; g.stroke(); g.fillStyle = '#fff0d0'; g.font = 'bold 13px sans-serif'; g.fillText('!', q.x + tw / 2, ty - fs / 2 - 3); }
         });
         const M = OpenWorld.mark; if (M) { const q = at(M.x, M.y); this.pin(g, q.x, q.y, now); } if (this.pick && !this.pick.place && !this.pick.spot) { const q = at(this.pick.x * OW.K, this.pick.y * OW.K); g.strokeStyle = '#fff2c4'; g.lineWidth = 2.4; g.beginPath(); g.arc(q.x, q.y, 9 + Math.sin(now / 200) * 2, 0, SCENERY_TAU); g.stroke(); }
-        const me = OpenWorld.pocket ? at(OpenWorld.pocket.spot.x, OpenWorld.pocket.spot.y) : at(...OpenWorld.world(sceneState.x, sceneState.y)); g.save(); g.translate(me.x, me.y); g.fillStyle = 'rgba(255,240,180,.3)'; g.beginPath(); g.arc(0, 0, 16 + Math.sin(now / 260) * 4, 0, SCENERY_TAU); g.fill(); g.rotate((ActionField.player?.facing || 0) + Math.PI / 2); g.fillStyle = '#fff2c4'; g.strokeStyle = '#4a1a10'; g.lineWidth = 2; g.beginPath(); g.moveTo(0, -11); g.lineTo(8, 9); g.lineTo(0, 4); g.lineTo(-8, 9); g.closePath(); g.fill(); g.stroke(); g.restore(); g.textBaseline = 'alphabetic';
+        phuNearDoors(true).forEach(d => { const q = at(d.x + P.x0, d.y + P.y0); this.icon(g, q.x, q.y, '府', !d.mine, false, d.mine ? 12 : 8); }); const me = at(...this.me()); g.save(); g.translate(me.x, me.y); g.fillStyle = 'rgba(255,240,180,.3)'; g.beginPath(); g.arc(0, 0, 16 + Math.sin(now / 260) * 4, 0, SCENERY_TAU); g.fill(); g.rotate((ActionField.player?.facing || 0) + Math.PI / 2); g.fillStyle = '#fff2c4'; g.strokeStyle = '#4a1a10'; g.lineWidth = 2; g.beginPath(); g.moveTo(0, -11); g.lineTo(8, 9); g.lineTo(0, 4); g.lineTo(-8, 9); g.closePath(); g.fill(); g.stroke(); g.restore(); g.textBaseline = 'alphabetic';
     },
     icon(g, x, y, ch, done, sel = false, r = 11) { g.globalAlpha = done ? 0.62 : 1; g.fillStyle = done ? '#4d4538' : '#7a2418'; g.beginPath(); g.arc(x, y, r, 0, SCENERY_TAU); g.fill(); g.strokeStyle = sel ? '#ffffff' : done ? '#a89878' : '#f2cf84'; g.lineWidth = sel ? 2.6 : 1.5; g.stroke(); g.fillStyle = '#f8e8c4'; g.font = `600 ${Math.round(r * 1.15)}px 'Noto Serif',serif`; g.textAlign = 'center'; g.textBaseline = 'middle'; g.fillText(ch, x, y + 0.5); g.globalAlpha = 1; g.textBaseline = 'alphabetic'; },
     pin(g, x, y, now) { const b = Math.abs(Math.sin(now / 300)) * 4; g.fillStyle = 'rgba(0,0,0,.35)'; g.beginPath(); g.ellipse(x, y, 7, 3, 0, 0, SCENERY_TAU); g.fill(); g.fillStyle = '#c93422'; g.strokeStyle = '#ffe6b0'; g.lineWidth = 1.8; g.beginPath(); g.moveTo(x, y - b); g.bezierCurveTo(x - 13, y - 17 - b, x - 9, y - 32 - b, x, y - 32 - b); g.bezierCurveTo(x + 9, y - 32 - b, x + 13, y - 17 - b, x, y - b); g.fill(); g.stroke(); g.fillStyle = '#ffe6b0'; g.beginPath(); g.arc(x, y - 21 - b, 3.6, 0, SCENERY_TAU); g.fill(); },
@@ -193,6 +200,7 @@ const OpenMap = {
             const b = this.miniBase(F), x = b.cx - b.half - P.x0, y = b.cy - b.half - P.y0; g.drawImage(b.c, X(x), Y(y), b.half * 2 * s, b.half * 2 * s);
             g.strokeStyle = 'rgba(245,220,150,.7)'; g.lineWidth = 1; F.safeRings().forEach(r => { g.beginPath(); g.ellipse(X(r.x), Y(r.y), r.rx * s, r.ry * s, 0, 0, SCENERY_TAU); g.stroke(); });
             F.loot.forEach(it => { if (F.seen.has(it.id) && F.lootAlive(it)) dot(it.x, it.y, FIELD_LOOT_LOOK[it.kind].color, it.chest ? 3 : 1.8); }); if (sceneState.vein?.locId === F.locId) { const a = X(sceneState.vein.x), q = Y(sceneState.vein.y); if (Math.hypot(a - m.cx, q - m.cy) < m.r) linhMachDrawMini(g, a, q); }
+            dongPhuDrawMini(g, X(0), Y(0), s, s);
             this.spots().forEach(q => { const a = X(q.x - P.x0), c = Y(q.y - P.y0); if (Math.hypot(a - m.cx, c - m.cy) < m.r) this.icon(g, a, c, OW_GLYPH[q.kind], OpenWild.status(q.id) >= 2, false, 6.4); });
         }
         const wanted = F.wanted; zoneState.monsters.forEach(q => dot(q.x, q.y, q.king ? '#ffb040' : q.engaged ? '#e06a50' : wanted && wanted.name === q.name ? '#d8a050' : 'rgba(170,80,70,.8)', q.king ? 3.4 : q.engaged ? 2 : 1.4)); zoneState.bosses.forEach(q => dot(q.x, q.y, '#ff4a3a', 4));

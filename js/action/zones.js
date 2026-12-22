@@ -83,9 +83,16 @@ function zoneGenerate(loc) {
     return out;
 }
 
+/* Lãnh địa cố định của một nơi, không kể chỗ canh rương và không co theo điểm chức năng: dùng để đặt linh mạch luôn ở một chỗ */
+function actionZonesFixed(loc) {
+    if (!(loc.enemies || []).length) return [];
+    const key = `${loc.id}|${SCENE_W}x${SCENE_H}`;
+    return ACTION_ZONES[key] || (ACTION_ZONES[key] = zoneGenerate(loc));
+}
+
 function actionZonesForLocation(locId) {
     const loc = LOCATIONS[locId];
-    if (!loc || !(loc.enemies || []).length) return [];
+    if (!loc || !(loc.enemies || []).length || sceneState.room) return [];
     const key = `${locId}|${SCENE_W}x${SCENE_H}`;
     if (!ACTION_ZONES[key]) ACTION_ZONES[key] = zoneGenerate(loc);
     const spots = zoneSceneSpots();
@@ -268,7 +275,7 @@ function zoneBossPlaces(count) {
 }
 
 function zoneSyncBosses() {
-    const want = zoneActiveBosses();
+    const want = sceneState.room ? [] : zoneActiveBosses();
     const key = want.map(b => b.rt + b.boss).join(',');
     if (key === zoneState.bossKey) return;
     zoneState.bossKey = key;

@@ -114,6 +114,8 @@ const WildGround = Object.assign(Object.create(SceneryGround), {
         SceneryGround.site.call(this, g, f, B, r, hit);
     },
 
+    lakeWater(g, l, B) { const L = this.land; if (l.home == null) l.home = L.region(l.x, l.y).a; return sceneryTile(g, L.places[l.home].biome, 'water') || sceneryTile(g, B, 'water'); },
+
     seaPath(k, grow) {
         const L = this.land, S = OW_CELL, { x: X, y: Y } = this.flatsNow[0], p = new Path2D(), horiz = k > 1, a = (horiz ? X : Y) - 260, b = a + S + 520; let first = true;
         for (let t = Math.floor(a / 40) * 40; t <= b; t += 40) { const d = L.shoreAt(k, t) + grow + 6 * Math.sin(t / 37), o = k === 0 ? [d, t] : k === 1 ? [L.W - d, t] : k === 2 ? [t, d] : [t, L.H - d]; if (first) p.moveTo(o[0], o[1]); else p.lineTo(o[0], o[1]); first = false; }
@@ -140,9 +142,18 @@ const WildGround = Object.assign(Object.create(SceneryGround), {
         const still = water.slice(W.runs.length);
         if (still.length) {
             g.save(); const c = new Path2D(); still.forEach(p => c.addPath(p)); g.clip(c);
+            /* Mỗi hồ một màu nước, theo vùng ở giữa hồ, dù bờ hồ nằm vắt qua hai vùng */
+            W.lakes.forEach((l, i) => { g.fillStyle = this.lakeWater(g, l, B); g.fill(water[W.runs.length + i]); });
             for (const [w, col] of [[60, `rgba(${foam},.10)`], [30, `rgba(${foam},.16)`], [9, `rgba(${foam},.55)`]]) { g.strokeStyle = col; g.lineWidth = w; still.forEach(p => g.stroke(p)); }
             g.restore(); g.save(); g.clip(all); g.fillStyle = sceneryTile(g, B, 'water'); g.globalAlpha = 0.85;
-            W.runs.forEach(q => { for (const e of [q.a, q.b]) if (e === 0 || e === q.L.pts.length - 1) { const p = q.L.pts[e]; g.beginPath(); g.ellipse(p[0], p[1], q.L.w * 0.9, q.L.w * 0.9, 0, 0, SCENERY_TAU); g.fill(); } }); g.restore(); g.globalAlpha = 1;
+            W.runs.forEach(q => { for (const e of [q.a, q.b]) if (e === 0 || e === q.L.pts.length - 1) {
+                const p = q.L.pts[e], lake = W.lakes.find(l => Math.hypot((p[0] - l.x) / l.rx, (p[1] - l.y) / l.ry) < 1), step = e ? -1 : 1; g.fillStyle = g.strokeStyle = lake ? this.lakeWater(g, lake, B) : sceneryTile(g, B, 'water');
+                g.globalAlpha = 0.9; g.beginPath(); g.ellipse(p[0], p[1], q.L.w * 0.9, q.L.w * 0.9, 0, 0, SCENERY_TAU); g.fill(); if (!lake) continue;
+                /* Màu nước hồ loang dần ngược dòng */
+                let out = e; while (q.L.pts[out + step] && Math.hypot((q.L.pts[out][0] - lake.x) / lake.rx, (q.L.pts[out][1] - lake.y) / lake.ry) < 1.02) out += step;
+                g.lineWidth = q.L.w + 16; g.lineCap = 'butt'; const seg = (a, b, al) => { g.globalAlpha = al; g.beginPath(); for (let i = a; i !== b + step && q.L.pts[i]; i += step) (i === a ? g.moveTo : g.lineTo).call(g, q.L.pts[i][0], q.L.pts[i][1]); g.stroke(); };
+                seg(e, out, 1); for (let k = 0; k < 14; k++) seg(out + step * k, out + step * (k + 1), 1 - (k + 0.5) / 14);
+            } }); g.restore(); g.globalAlpha = 1;
         }
         /* Bãi đá lội */
         W.runs.forEach(q => q.L.bridges.forEach(b => {

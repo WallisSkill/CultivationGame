@@ -119,6 +119,7 @@ function noteProfile(profile) {
     });
     if (known && known.loc !== loc) player.x = player.y = player.tx = player.ty = null;
     onlinePlayers.set(profile.id, player);
+    PhuKhach.note(player);
     if (profile.renown && typeof profile.renown === 'object') {
         const renown = {};
         Object.entries(profile.renown).forEach(([id, score]) => {
@@ -135,8 +136,10 @@ function expirePlayers() {
     onlinePlayers.forEach((player, id) => { if (player.lastSeen < limit) onlinePlayers.delete(id); });
 }
 
+/* Đang ở trong động phủ thì chỉ thấy người cùng gian; ở ngoài thì không thấy người đã vào nhà ai (look.o) */
 function playersHere() {
-    return [...onlinePlayers.values()].filter(p => p.loc === state.location
+    if (sceneState.room) return PhuKhach.peers();
+    return [...onlinePlayers.values()].filter(p => p.loc === state.location && !p.look?.o
         && (worldServer.active || Date.now() - p.lastSeen < PRESENCE_EXPIRE_MS));
 }
 
@@ -165,6 +168,7 @@ function roomPlayer(data) {
         player.ty = data.y;
     }
     onlinePlayers.set(data.id, player);
+    if (data.look) PhuKhach.note(player);
     return player;
 }
 
@@ -216,6 +220,7 @@ function broadcastHere(kind, data) {
 }
 
 function sendPosition(x, y) {
+    if (sceneState.room) return;
     const now = Date.now();
     if (now - positionSentAt < POSITION_SEND_MS) return;
     positionSentAt = now;
@@ -230,6 +235,7 @@ function sendPosition(x, y) {
 }
 
 function sendSay(text) {
+    if (sceneState.room) { PhuKhach.say(text); return; }
     const clean = text.trim().slice(0, SAY_MAX_LENGTH);
     if (!clean) return;
     if (worldServer.active) wsSend({ type: 'world_say', text: clean });

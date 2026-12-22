@@ -1,8 +1,8 @@
 /* ===========================================================
    LINH MẠCH — mỗi bản đồ ngoài trời có một nhánh linh mạch, phẩm cấp xếp theo
-   linh khí của nơi đó so với các nơi cùng cõi. Khai mở động phủ trên linh nhãn (dongphu.js) rồi
-   ngồi bế quan ở đó thì tu vi tăng nhanh hơn theo phẩm.
-   state.veinSeat: id nơi đang ngồi trên linh nhãn (bù offline vẫn tính).
+   linh khí của nơi đó so với các nơi cùng cõi. Động phủ mở càng gần linh nhãn (dongphu.js) thì bế quan trong đó
+   tu vi tăng càng nhanh theo phẩm.
+   state.veinSeat: id nơi đang ngồi trong động phủ của mình (bù offline vẫn tính).
 =========================================================== */
 const LINH_MACH = [
     { name: 'Hạ phẩm', bonus: 0.15, rgb: '150,214,170', rays: 5, crystals: 4 },
@@ -54,12 +54,13 @@ function linhMachMult() {
     return linhMachWild() ? 1 + state.veinWild.bonus : dongPhuMult();
 }
 
-/* Chọn chỗ một lần khi vào bản đồ, sau khi địa hình đã dựng: tránh núi, vực, suối, lãnh địa quái, boss và người */
+/* Chọn chỗ một lần khi vào bản đồ, sau khi địa hình đã dựng: tránh núi, vực, suối, lãnh địa quái, boss.
+   Chỉ dựa vào thứ cố định của nơi đó nên lần nào vào cũng ra một chỗ; người đứng trùng chỗ thì tự né (sceneSpots) */
 function linhMachPlace(loc) {
     sceneState.vein = null;
     if (!linhMachOf(loc.id)) return;
     const P = LINH_MACH_PLACE, rand = linhMachRand(loc.id, 1), plaza = scenePlaza(loc), boss = sceneBossSpot(loc);
-    const zones = typeof actionZonesForLocation === 'function' ? actionZonesForLocation(loc.id) : [];
+    const zones = typeof actionZonesFixed === 'function' ? actionZonesFixed(loc) : [];
     let best = null;
     /* Hầm ngục hẹp: thử đủ số lần mà vẫn chưa có chỗ thì tìm xa khắp bản đồ */
     for (let i = 0; i < P.tries * 4; i++) {
@@ -72,7 +73,7 @@ function linhMachPlace(loc) {
         if (typeof terrainKeepClear === 'function' && terrainKeepClear(x, y, 40)) continue;
         const room = Math.min(
             ...zones.map(z => Math.hypot(z.x - x, z.y - y) - z.r - P.zone),
-            ...sceneState.spots.map(s => Math.hypot(s.x - x, s.y - y) - P.spot),
+            ...sceneState.spots.filter(s => s.id !== 'phu' && !s.npc).map(s => Math.hypot(s.x - x, s.y - y) - P.spot),
             Math.hypot(boss.x - x, boss.y - y) - P.boss, 1e6);
         if (!best || room > best.room) best = { x: Math.round(x), y: Math.round(y), room };
         if (room >= 0) break;
@@ -85,8 +86,10 @@ function linhMachSpot(loc) {
     if (!v || !at || at.locId !== loc.id) return null;
     return {
         id: 'vein', icon: '💠', x: at.x, y: at.y, grade: v,
-        label: linhMachSeated() ? 'Đứng dậy' : dongPhuAt(loc.id) ? 'Bế quan trong động phủ' : `Linh mạch ${v.name} · khai mở động phủ`,
-        action: () => (state.autoTrain || dongPhuAt() ? toggleMeditate() : openDongPhu())
+        /* Cửa động nằm ngay trên linh nhãn thì bấm vào cửa, bệ đá chỉ còn là chỗ giữ */
+        anchor: dongPhuOnVein(loc.id),
+        label: `Linh mạch ${v.name}${dongPhuAt(loc.id) ? '' : ' · khai mở động phủ'}`,
+        action: () => openDongPhu()
     };
 }
 
@@ -113,6 +116,7 @@ function linhMachRays(at, v) {
 }
 
 function linhMachDrawGround(F, g, now) {
+    if (sceneState.room) { PhuTrong.ground(F, g, now); return; }
     const at = sceneState.vein, v = at && at.locId === F.locId && linhMachOf(at.locId);
     if (!v || !F.inView(at.x, at.y, LINH_MACH_RAY + 60)) return;
     const rays = linhMachRays(at, v), beat = 0.5 + 0.5 * Math.sin(now / 900), live = linhMachSeated() ? 1 : 0.62;
@@ -143,7 +147,8 @@ function linhMachDrawGround(F, g, now) {
 
 /* Tinh thạch quanh linh nhãn xếp lớp cùng người, đốm linh khí bay lên */
 function linhMachUnits(F, units, now) {
-    dongPhuUnits(F, units);
+    if (sceneState.room) { PhuTrong.units(F, units, now); return; }
+    dongPhuUnits(F, units, now);
     const at = sceneState.vein, v = at && at.locId === F.locId && linhMachOf(at.locId);
     if (!v || !F.inView(at.x, at.y, LINH_MACH_RAY + 60)) return;
     linhMachRays(at, v);

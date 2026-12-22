@@ -225,6 +225,7 @@ function grantBattleRewards(enemy) {
 function winBattle(enemy) {
     window._battleActive = false;
     grantBattleRewards(enemy);
+    if (enemy.tier === 'Boss' || enemy.isBoss) phuDrop('boss');
     onEnemyDefeated(enemy);
 
     const boardBattle = window.__boardBattle;
@@ -350,7 +351,7 @@ function buildPublicProfile() {
         str: state.totalPower || state.power || 10,
         def: state.totalDef || state.defense || 5,
         hp: state.totalMaxHp || state.maxHp || 100,
-        look: playerLook(),
+        look: phuPublicLook(playerLook()),
         loc: state.location || null,
         renown: sharedRenown()
     };

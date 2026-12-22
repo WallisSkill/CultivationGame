@@ -10,7 +10,11 @@
 const OW = { K: 96, SNAP: 1536, CHUNK: 1536, GRID: 384, NAV: 256, HASH: 512, HYST: 250, RIVER_W: 156, STEP: 34, FLY: { fly_sword: 3.2, fly: 5.2 }, SAVE_MS: 4000 };
 const OPEN_WORLDS = new Set(['pham']);
 
-function owOn(loc = currentLocation()) { return !!loc && !loc.seatOnly && OPEN_WORLDS.has(loc.world); }
+/* Không truyền gì: người chơi có đang đứng trên đất mở không (trong gian động phủ thì không). Truyền một nơi: nơi đó có thuộc cõi mở không */
+function owOn(loc = null) {
+    if (!loc) { if (sceneState.room) return false; loc = currentLocation(); }
+    return !!loc && !loc.seatOnly && OPEN_WORLDS.has(loc.world);
+}
 
 function owHash(x, y, s = 0) {
     let h = Math.imul(x | 0, 374761393) ^ Math.imul(y | 0, 668265263) ^ Math.imul(s | 0, 1442695041);
@@ -314,6 +318,7 @@ const OpenWorld = {
     hit(x, y, pad = 0) {
         if (this.pocket) return !terrainDungeonIn(this.pocket.T.dungeon, x, y, pad);
         const L = this.land(), P = this.here();
+        if (phuNearDoors().some(d => Math.abs(d.x - x) < 140 && [-44, 44].some(o => Math.hypot(d.x + o - x, d.y - 26 - y) < 34 + pad))) return true;
         return L.solid(x + P.x0, y + P.y0, pad) || OpenWild.hit(x + P.x0, y + P.y0, pad);
     },
 
@@ -368,8 +373,8 @@ const OpenWorld = {
         const S = sceneState, keys = ['locId', 'spots', 'terrain', 'vein', 'decor', 'decorGrid'], old = Object.fromEntries(keys.map(k => [k, S[k]])), loc = state.location;
         state.location = id; Object.assign(S, { spots: [], terrain: null, vein: null, decor: [], decorGrid: null }, N.keep, { locId: id }); sceneApplySize(LOCATIONS[id]);
         try {
-            if (N.step === 0) { refreshSceneSpots(); S.terrain = terrainEnter(LOCATIONS[id], S.spots); linhMachPlace(LOCATIONS[id]); refreshSceneSpots(); }
-            else if (N.step === 1) { S.decor = sceneDecor(id, S.spots); S.decorGrid = sceneDecorIndex(S.decor); }
+            if (N.step === 0) { refreshSceneSpots(); S.terrain = terrainEnter(LOCATIONS[id], S.spots.filter(q => q.id !== 'phu')); linhMachPlace(LOCATIONS[id]); refreshSceneSpots(); }
+            else if (N.step === 1) { S.decor = sceneDecor(id, S.spots.filter(q => q.id !== 'phu')); S.decorGrid = sceneDecorIndex(S.decor); }
             else if (N.step === 2) this.openRoads(LOCATIONS[id]);
             else fieldLootPlace(id);
         } finally { N.keep = Object.fromEntries(keys.map(k => [k, S[k]])); N.step++; Object.assign(S, old); state.location = loc; sceneApplySize(LOCATIONS[loc]); }
@@ -435,7 +440,7 @@ const OpenWorld = {
     step(F, now, dt) {
         if (!this.active()) return;
         const p = F.player;
-        if (F.stepCount % 12 === 0 && !this.pocket && !(typeof FieldEvents !== 'undefined' && FieldEvents.active)) {
+        if (F.stepCount % 12 === 0 && !this.pocket && !(typeof FieldEvents !== 'undefined' && FieldEvents.active) && !this.held()) {
             const best = this.nearest();
             if (best.id !== state.location) this.rebase(best.id);
             else { const L = this.land(), [X, Y] = this.world(p.x, p.y), cur = this.here(), d = L.rectDist(cur, X, Y); if (d > 0) { let n = null, nd = d + 1700; L.places.forEach(q => { const e = L.rectDist(q, X, Y); if (q !== cur && e < nd && !this.locked().includes(q)) { nd = e; n = q; } }); if (n) this.prepare(n.id); } }
@@ -451,6 +456,9 @@ const OpenWorld = {
             if (!b) this.toldBarrier = null;
         }
     },
+
+    /* Đang chờ chủ nhà trả lời thì chưa đổi khung: lời mời ghi theo nơi đặt cửa động */
+    held() { const w = PhuKhach.wait; return !!w && w.loc === state.location && Date.now() - w.at < PHU_ASK_MS * 2; },
 
     /* Bước vào nơi có tên thì mới tính là đã tới; ra vùng hoang thì hiện tên vùng */
     arrive() {

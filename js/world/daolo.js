@@ -119,12 +119,17 @@ function wayLeaveHome() {
 
 function waySettle() {
     const loc = currentLocation();
-    if (loc.type === 'dungeon' || loc.seatOnly) { showToast(`${loc.name} không dựng động phủ được.`, 'warn'); return; }
+    if (!dongPhuFits(loc)) { showToast(`${loc.name} không có linh mạch để khai mở động phủ.`, 'warn'); return; }
     const d = wayData('an');
+    /* Dùng chung động phủ với mọi người (dongphu.js): khai mở trên linh mạch, dời thì tốn linh thạch */
+    if (!dongPhuAt()) openHere('vein');
+    if (!dongPhuAt()) return;
+    const modal = document.getElementById('dongPhuModal');
+    if (modal) modal.style.display = 'none';
     d.homes[loc.world] = loc.id;
     d.away = false;
     d.sit = Math.min(d.sit, WAY_SIT[1][0]);
-    log(`Ngươi dựng động phủ ở ${loc.name}. Từ đây ngồi yên một chỗ thì tu vi tăng nhanh dần.`);
+    log('Từ đây ngồi yên một chỗ thì tu vi tăng nhanh dần.');
     applyWayStory();
     wayDone('way_home');
     openWay();
@@ -443,6 +448,22 @@ function wayRumorPay() {
     wayGain(wayWorth('rumor'), 'Cảm ngộ ở di tích');
 }
 
+/* Khách qua đường không khai động phủ: xin ngồi nhờ bên linh mạch một lát cho biết vị rồi đi tiếp */
+function wayVeinTaste() {
+    const d = wayTanData();
+    if (d.veins.includes(state.location) || !linhMachOf(state.location)) return;
+    d.sit = 0;
+    d.veins.push(state.location);
+    if (wayGain(wayWorth('vein'), '')) log(`Khí mạch ở ${currentLocation().name} có vị riêng. Ngươi ghi vào sổ tay.`);
+    wayDone('way_vein');
+}
+
+function wayVeinRest() {
+    if (!requireFree()) return;
+    closeWay();
+    startActivity({ type: 'wayvein', label: 'Ngồi nhờ bên linh mạch', seconds: 20 * realmHaste(state.realmIndex || 0) });
+}
+
 /* Giá theo ngày: 0,85 tới 1,2 */
 function wayMarket() { return 0.85 + (hashText(`cho:${Math.floor(Date.now() / 86400000)}:${currentLocation().id}`) % 36) / 100; }
 
@@ -568,12 +589,7 @@ function wayAdvance(sec) {
     }
     if (wayIs('tan') && linhMachSeated()) {
         const d = wayTanData();
-        if (!d.veins.includes(state.location) && (d.sit += sec) >= 15) {
-            d.sit = 0;
-            d.veins.push(state.location);
-            if (wayGain(wayWorth('vein'), '')) log(`Khí mạch ở ${currentLocation().name} có vị riêng. Ngươi ghi vào sổ tay.`);
-            wayDone('way_vein');
-        }
+        if (!d.veins.includes(state.location) && (d.sit += sec) >= 15) wayVeinTaste();
     }
     if (wayIs('khai')) wayKhaiTick(sec);
 }
@@ -585,8 +601,9 @@ wrapStoryGlobal('advanceWorld', original => sec => {
 });
 
 wrapStoryGlobal('finishActivity', original => () => {
-    const watch = state.activity?.type === 'waywatch';
+    const watch = state.activity?.type === 'waywatch', vein = state.activity?.type === 'wayvein';
     original();
+    if (vein) wayVeinTaste();
     if (watch) { const t = wayTasks().find(x => x.type === 'watch'); if (t) wayTaskDone(t); }
 });
 
@@ -768,6 +785,7 @@ function applyWayStory() {
         if (q.beats) compileBeatQuest(q);
     });
     if (!wayInSect()) wayFirstNight();
+    wayWeaveGods();
     QUEST_INDEX.mc0_2.steps[0].loc = ORIGINS[state.origin].loc;
     WAY_QUESTS.filter(q => q.way === 'an').forEach(wayHomeQuest);
     if (wayIs('an')) WAY_AN_FOLK.forEach(k => { const at = wayHome(); if (at && !LOCATION_NPCS[at].includes(k)) { LOCATION_NPCS[at].unshift(k); (WAY_GUESTS[k] ||= new Set()).add(at); } });
@@ -776,6 +794,7 @@ function applyWayStory() {
 
 /* Nhiệm vụ riêng của ẩn tu diễn ra ở động phủ, động phủ ở đâu thì nhiệm vụ ở đó */
 function wayHomeQuest(q) {
+    if (q.fixedHome) return;
     const world = worldTierOfRealm(q.needs[0]).id;
     const at = wayData('an').homes[world] || WAY_HOMES[world];
     q.loc = at;
@@ -909,8 +928,8 @@ const WAY_PANELS = {
         const foes = wayShadows().slice(0, 6), help = wayHelpers();
         const letters = d.letters.slice(0, 8).map((id, i) => wayRow(`${WAY_LETTERS[id].from}: ${WAY_LETTERS[id].title}${i < d.unread ? ' <b>(chưa đọc)</b>' : ''}`, wayBtn('Đọc', `wayReadLetter('${id}')`))).join('');
         return `<h4>Tích lũy bế quan</h4>
-            ${home ? wayRow(`Động phủ: <b>${LOCATIONS[home].name}</b>${state.location === home ? '' : ' (ngươi đang ở ngoài)'}. Đang cộng <b>+${Math.round(WAY_SIT[tier][1] * 100)}%</b>${next ? `, bậc kế +${Math.round(next[1] * 100)}% sau ${formatRealDuration((next[0] - d.sit) * realmRealSeconds(state.realmIndex || 0))} ngồi liền` : ', đã tới bậc cao nhất'}.`) : wayRow('Ở Giới này ngươi chưa có động phủ. Ngồi ở đâu thì dựng ở đó.')}
-            ${state.location !== home ? wayRow(`Dựng động phủ ở ${currentLocation().name}${home ? ', bỏ chỗ cũ' : ''}.`, wayBtn('Dựng ở đây', 'waySettle()')) : ''}
+            ${home ? wayRow(`Động phủ: <b>${LOCATIONS[home].name}</b>${state.location === home ? '' : ' (ngươi đang ở ngoài)'}. Đang cộng <b>+${Math.round(WAY_SIT[tier][1] * 100)}%</b>${next ? `, bậc kế +${Math.round(next[1] * 100)}% sau ${formatRealDuration((next[0] - d.sit) * realmRealSeconds(state.realmIndex || 0))} ngồi liền` : ', đã tới bậc cao nhất'}.`) : wayRow('Ở Giới này ngươi chưa có động phủ. Tìm nơi có linh mạch mà khai mở, cái đầu tiên không tốn linh thạch.')}
+            ${state.location !== home ? wayRow(`Khai mở động phủ ở ${currentLocation().name}${home ? ', bỏ chỗ cũ' : ''}.`, wayBtn('Khai mở', 'waySettle()', !dongPhuFits(currentLocation()))) : ''}
             ${d.karma ? `<h4>Việc tới cửa</h4>${wayRow(`<b>${WAY_KARMA.find(k => k.id === d.karma).title}</b>`, wayBtn('Ra xem', 'wayKarmaAnswer()'))}` : ''}
             <h4>Diễn luyện trong thần thức</h4>${foes.map(id => wayRow(`${bossName(id)} · ${REALMS[Math.min(BOSSES[id].realm, state.realmIndex || 0)]}`, wayBtn('Nhắm mắt', `waySpar('${id}')`))).join('') || wayRow('Chưa có bóng nào mới. Kẻ ngươi đã gặp hoặc đã nghe tên sẽ hiện ra ở đây.')}
             <h4>Người trên núi</h4>${help.map(k => { const e = d.errands.find(x => x.who === k); return wayRow(`${NPCS[k].name}: ${e ? `đang ở ${LOCATIONS[e.loc].name}, còn ${formatRealDuration(e.left)}` : 'ở nhà'}`); }).join('') || wayRow('Chỉ có một mình ngươi.')}
@@ -927,6 +946,7 @@ const WAY_PANELS = {
         const d = wayTanData(), town = currentLocation().type === 'town' || currentLocation().blackMarket;
         const price = Math.round(wayMarket() * 100);
         return `<h4>Sổ tay đường xa</h4>${wayRow(`Ở ${REALMS[state.realmIndex || 0]} ngươi đã đặt chân tới <b>${d.seen.length}</b> nơi, ngồi <b>${d.veins.length}</b> linh mạch. Mỗi nơi mới, mỗi linh mạch mới là một phần cảm ngộ.`)}
+            ${linhMachOf(state.location) ? wayRow(d.veins.includes(state.location) ? `Vị của linh mạch ở ${currentLocation().name} ngươi đã biết.` : `Nơi này có ${linhMachText(state.location).replace(/ \+.*/, '')} chưa nếm. Ngồi nhờ một lát, không cần khai động phủ.`, d.veins.includes(state.location) ? '' : wayBtn('Ngồi nhờ', 'wayVeinRest()')) : ''}
             <h4>Chợ hôm nay</h4>${wayRow(`Giá ở ${currentLocation().name} bằng ${price}% ngày thường.`)}
             <h4>Tin đồn</h4>${d.rumor ? wayRow(`${WAY_RUMORS[d.rumor.i].text.replace('{loc}', `<b>${LOCATIONS[d.rumor.loc].name}</b>`)}`, wayBtn('Lên đường', `closeWay();travelTo('${d.rumor.loc}')`)) : wayRow(town ? `Mua một tin, giá ${formatNumber(wayRumorPrice())}. Mười tin thì bốn tin là bẫy.` : 'Phải tới thành hoặc chợ đen mới có người bán tin.', town ? wayBtn('Mua tin', 'wayRumorBuy()') : '')}`;
     },
@@ -1071,6 +1091,25 @@ function wayStoryProblems() {
         const lock = STORY_AREA_UNLOCK[q.loc], main = lock && QUEST_INDEX[lock];
         if (main && main.needs[0] > q.needs[0] + 2) out.push(`${q.id}: ${q.loc} chỉ mở sau ${lock}, muộn hơn cảnh ${q.needs[0]}`); lines(q.intro, q.id); steps(q, q.id); });
     WAY_KARMA.forEach(k => k.options.forEach(o => { if (!o.flag) out.push(`nhân quả ${k.id}: thiếu cờ`); lines(o.say, k.id); }));
+    Object.entries(WAY_GODS).forEach(([way, seeds]) => {
+        state.way = way;
+        applyWayStory();
+        /* Hồi nào cũng phải đủ mở đầu, giao tranh ở giữa và một cảnh khép lại bằng lời */
+        [...new Set(MAIN_QUESTS.map(q => q.act))].forEach(act => {
+            const own = MAIN_QUESTS.filter(q => q.act === act), steps = own.flatMap(q => q.steps || []);
+            if (!steps.some(fieldEventOf) && steps.filter(s => s.boss).length < 6) out.push(`${way} Hồi ${act}: không có cảnh giao tranh trên bản đồ`);
+            if (!own[0].steps[0].say?.length && !own[0].intro) out.push(`${way} Hồi ${act}: mở đầu không có lời`);
+            if (!own.some(q => (q.steps || []).some(s => s.boss)) && act !== 6) out.push(`${way} Hồi ${act}: không có trận mốc`);
+            const last = own[own.length - 1];
+            if (!last.outro && !(last.steps || []).slice(-1)[0]?.say?.length) out.push(`${way} Hồi ${act}: kết không có lời`);
+        });
+        Object.keys(seeds).concat(Object.keys(WAY_VEILED[way] || {})).forEach(key => {
+            const [id, at] = key.split('+')[0].split('.');
+            if (!QUEST_INDEX[id]?.steps?.[at]?.say) out.push(`thần ${way} ${key}: không có bước để chen lời`);
+        });
+        if (!WAY_QUESTS.some(q => q.id === `dl_than_${way}`)) out.push(`${way}: chưa có nhiệm vụ thành thần`);
+        ['mc0_2', 'm17', 'm22', 'mc23_0', 'm29', 'm38'].forEach(id => { if (!Object.keys(seeds).some(k => k.startsWith(`${id}.`))) out.push(`thần ${way}: mốc ${id} chưa nhắc tới thần`); });
+    });
     Object.keys(WAY_LETTERS).forEach(id => { if (!QUEST_INDEX[id]) out.push(`thư ${id}: không có nhiệm vụ`); });
     state.way = keep;
     state.origin = origin;
@@ -1085,16 +1124,20 @@ function wayTick() {
     const now = Date.now(), sec = Math.min(5, (now - (wayLastTick || now)) / 1000);
     wayLastTick = now;
     if (wayIs('sat') && !document.hidden) waySatTick(sec);
-    (state.questActive || []).slice().forEach(rt => { const step = questStep(rt); if (!QUEST_INDEX[rt.id].guide && step?.task && step.check?.()) completeStep(rt); });
+    (state.questActive || []).slice().forEach(rt => { const step = questStep(rt); if (QUEST_INDEX[rt.id].guide || !step?.task || !step.check?.()) return;
+        const veil = step.task === 'way_veil' && document.getElementById('veilModal');
+        if (veil) veil.style.display = 'none';
+        completeStep(rt);
+    });
     const fighting = typeof FieldEvents !== 'undefined' && FieldEvents.active;
     if (!isBusy() && !fighting && !wayDialogOpen()) {
-        const next = WAY_QUESTS.find(q => q.way === wayId() && LOCATIONS[q.loc].world === currentLocation().world && questOpen(q));
+        const next = WAY_QUESTS.find(q => q.way === wayId() && (q.crossWorld || LOCATIONS[q.loc].world === currentLocation().world) && questOpen(q));
         if (next && !(state.questActive || []).some(rt => rt.id.startsWith('dl_'))) { log(`Đạo lộ ${WAYS[wayId()].short}: có việc mới, ${next.title}.`); acceptSideQuest(next.id); }
     }
     if (!state.wayPicked && !fighting && !wayDialogOpen() && !isBusy()) { state.wayPicked = true; openWayPick(); }
 }
 
 if (typeof window !== 'undefined') Object.assign(window, {
-    openWay, closeWay, waySettle, waySpar, wayTeach, wayKarmaAnswer, wayReadLetter, wayTaskGo, wayLecture, waySparMate, wayRefine, wayRumorBuy,
+    openWay, closeWay, waySettle, waySpar, wayTeach, wayKarmaAnswer, wayReadLetter, wayTaskGo, wayLecture, waySparMate, wayRefine, wayRumorBuy, wayVeinRest,
     wayPreach, wayKhaiErrand, wayRaidFight, wayFound, wayFoundOpen, wayPickOld, openWayPick, wayVeinMult, setWay
 });

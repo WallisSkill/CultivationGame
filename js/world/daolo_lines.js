@@ -223,7 +223,8 @@ const WAY_ENDINGS = {
 /* ---------- Khởi động ---------- */
 (function wayBoot() {
     ['way_mind'].forEach(id => { BOSSES[id] = { npc: { name: 'Bóng Trong Thần Thức', look: NPC_LOOK('m', 0, '#8c8c96', '#55606b') }, realm: 0, stage: 0, scriptedLoss: true }; });
-    new Set(Object.values(WAY_STORY).flatMap(Object.keys)).forEach(wayStash);
+    WAY_QUESTS.push(...WAY_GOD_QUESTS);
+    new Set([...Object.values(WAY_STORY).flatMap(Object.keys), ...[...Object.values(WAY_GODS), ...Object.values(WAY_VEILED)].flatMap(Object.keys).map(key => key.split('.')[0])]).forEach(wayStash);
     WAY_SECT_QUESTS.forEach(id => { if (QUEST_INDEX[id]) QUEST_INDEX[id].ways = ['mon', 'an']; });
     WAY_QUESTS.forEach(q => { SIDE_QUESTS.push(q); QUEST_INDEX[q.id] = q; });
     /* Ba lối kết giữ nguyên id; chữ và lời theo đường đang đi */

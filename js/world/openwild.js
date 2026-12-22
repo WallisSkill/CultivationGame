@@ -64,6 +64,8 @@ const OW_HERMITS = [
 const OpenWild = {
     chunks: new Map(), grid: new Map(), dead: new Map(), pickups: new Map(), sunk: 0,
 
+    /* Có cửa động mới dựng hoặc vừa dời: sinh lại các mảnh để cây đá né ra */
+    refresh() { this.reset(); if (typeof OpenGround !== 'undefined') OpenGround.job = null; },
     reset() { this.chunks.clear(); this.grid.clear(); this.frame = null; },
 
     found() { state.owFound = state.owFound || {}; const w = currentLocation().world; return (state.owFound[w] = state.owFound[w] || {}); },
@@ -171,6 +173,14 @@ const OpenWild = {
         }
         for (let i = 0; i < 26; i++) { const [x, y] = inside(); C.flats.push({ t: rand() < 0.6 ? 'bush' : 'rock', x, y, w: 20 + rand() * 32, s: rand() * 9 }); }
         for (let i = 0; i < 2; i++) { const [x, y] = inside(); if (free(x, y, 26, 0)) C.loot.push({ id: `w${cx}.${cy}.${i}`, kind: ['herb', 'ore', 'herb', 'gold', 'ore', 'gem', 'lore'][Math.floor(rand() * 7)], x: x - P.x0, y: y - P.y0, hidden: rand() < 0.3, wild: true }); }
+        /* Cửa động của người chơi: cây đá chỗ đó dọn đi (lọc sau cùng để hạt giống của mảnh không lệch) */
+        phuNearDoors().forEach(d => {
+            const X = d.x + P.x0, Y = d.y + P.y0; if (X < X0 - 400 || Y < Y0 - 400 || X > X0 + S + 400 || Y > Y0 + S + 400) return;
+            const off = (x, y, r) => Math.hypot(x - X, (y - Y) * 1.3) < 150 + r || (y > Y && y - Y < 330 && Math.abs(x - X) < 130 + r * 2);
+            const gone = C.items.filter(i => i.part === undefined && !['stele', 'portal', 'cave', 'tower'].includes(i.kind) && !i.kind.startsWith('peak_') && off(i.x + P.x0, i.y + P.y0, i.r)); if (!gone.length) return;
+            C.items = C.items.filter(i => !gone.includes(i)); const bad = b => b[3] === C && gone.some(i => Math.abs(i.x + P.x0 - b[0]) < 1 && Math.abs(i.y + P.y0 - b[1]) < 1);
+            new Set(C.cells).forEach(k => { const c = this.grid.get(k); if (c?.some(bad)) this.grid.set(k, c.filter(b => !bad(b))); });
+        });
         C.items.sort((a, b) => a.y - b.y);
         return C;
     },

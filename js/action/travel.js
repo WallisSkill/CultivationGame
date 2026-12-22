@@ -145,7 +145,7 @@ function travelResolve(x, y, nx, ny, step) {
 
 /* ---------- mở / đóng Thiên Hạ Đồ ---------- */
 function actionTravelOpen(targetId = null) {
-    if (owOn()) return OpenMap.open(targetId);
+    if (owOn(currentLocation())) return OpenMap.open(targetId);
     if (!requireFree()) return false;
     const here = currentLocation();
     if (!here.links.length && !travelTimedLinks(here.id).length) {
@@ -200,6 +200,7 @@ function actionTravelTo(id) {
     if (id === state.location && !(owOn() && !OpenWorld.reached(id))) return;
     if (!huVoMayGo(id)) { showToast('Đệ tử của Chủ chỉ rời Hư Vô Cung khi được giao việc tại nơi đó.', 'warn'); return; }
     if (huVoDescend(id)) return;
+    if (owOn(currentLocation()) && sceneState.room) PhuTrong.leave();
     if (owOn() && LOCATIONS[id].world === currentLocation().world) {
         if (OpenWorld.goTo(id)) { log(`🧭 Đặt mốc tới ${LOCATIONS[id].name}, tự đi theo đường mòn. Tự di chuyển thì thôi dẫn, mốc vẫn còn.`); showToast(`Đang đi tới ${LOCATIONS[id].name}`, 'info'); }
         return;
