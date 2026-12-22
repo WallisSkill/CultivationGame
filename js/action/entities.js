@@ -173,6 +173,7 @@ function actionPlayerEntity(c = actionPlayerCombatant()) {
         staminaAt: 0, ...actionResourceStats(c.realmIndex, c.realmStage)
     });
     if (typeof danApply === 'function') danApply(e);
+    if (typeof thienPhuApply === 'function') thienPhuApply(e);
     return typeof physiqueApplyCombat === 'function' ? physiqueApplyCombat(e) : e;
 }
 

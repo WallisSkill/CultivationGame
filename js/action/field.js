@@ -227,7 +227,7 @@ function fieldDecorKind(k, wild = false, biome = null) {
 }
 /* Chữ khắc trên bệ đá của từng điểm tương tác, theo nhãn */
 const FIELD_SPOT_GLYPHS = [[/đấu trường/i, '戰'], [/cửa hàng|chợ|đấu giá/i, '商'], [/bảng treo|nhiệm vụ/i, '任'], [/bảng|xếp hạng/i, '榜'], [/tìm quái|săn/i, '獵'], [/thám hiểm/i, '探'], [/rèn|luyện/i, '煉'], [/truyền thừa/i, '傳'],
-    [/^chuyển/i, '轉'], [/^nhập|tông môn/i, '宗'], [/boss|yêu vương/i, '魔'], [/bế quan|thiền/i, '坐'], [/linh mạch/i, '脈'], [/dịch chuyển/i, '陣'], [/lên đường/i, '行'], [/hộ|thuê/i, '護'], [/linh thú|thú/i, '獸'], [/đan/i, '丹']];
+    [/^chuyển/i, '轉'], [/^nhập|tông môn/i, '宗'], [/boss|yêu vương/i, '魔'], [/bế quan|thiền|tĩnh thất/i, '坐'], [/linh mạch/i, '脈'], [/dịch chuyển/i, '陣'], [/lên đường/i, '行'], [/hộ|thuê/i, '護'], [/linh thú|thú/i, '獸'], [/đan/i, '丹']];
 /* Loại mới không có bản vẽ thủ tục: khi ảnh chưa tải thì vẽ bằng loại gần nhất */
 const FIELD_DECOR_FALLBACK = {
     house: 'taihu', hall: 'taihu', gate: 'plum', willow: 'pine', spirittree: 'pine', deadtree: 'plum', snowpine: 'pine', icetree: 'plum', crag: 'taihu', basalt: 'taihu', sandrock: 'taihu', snowrock: 'taihu', crystal: 'taihu', icefall: 'taihu', icespire: 'taihu'
@@ -747,7 +747,7 @@ const ActionField = Object.assign(Object.create(ActionArena), {
         if (sceneIsField()) {
             rings.push({ x: plaza.cx, y: this.H - S.up, rx: S.rx, ry: S.ry });
             sceneState.spots.forEach(spot => {
-                if (spot.npc || spot.hidden || rings.some(r => this.ringDepth(r, spot.x, spot.y) < 1)) return;
+                if (spot.npc || spot.hidden || spot.anchor || rings.some(r => this.ringDepth(r, spot.x, spot.y) < 1)) return;
                 rings.push({ x: spot.x, y: spot.y, rx: S.spotR, ry: S.spotR * S.flat });
             });
         }
@@ -1081,7 +1081,7 @@ const ActionField = Object.assign(Object.create(ActionArena), {
             const d = Math.hypot(item.x - p.x, item.y - p.y);
             if (!this.seen.has(item.id)) {
                 const onScreen = Math.abs(item.x - p.x) < vw / 2 && Math.abs(item.y - p.y) < vh / 2;
-                if (item.hidden ? d < FIELD_LOOT_SEE_R : onScreen) this.seen.add(item.id);
+                if (item.hidden ? d < FIELD_LOOT_SEE_R * (1 + thienPhu().sight) : onScreen) this.seen.add(item.id);
             }
             if (!item.chest && d < FIELD_LOOT_PICK_R) this.pick(item);
         }
@@ -1106,7 +1106,7 @@ const ActionField = Object.assign(Object.create(ActionArena), {
     candidates() {
         const out = [];
         sceneState.spots.forEach(spot => {
-            if (spot.hidden) return;
+            if (spot.hidden || spot.anchor) return;
             const y = spot.npc ? spot.y + SCENE_NPC_FOOT : spot.y;
             out.push({ x: spot.x, y, label: spot.label, run: () => spot.action?.(), spot });
         });
@@ -1604,7 +1604,7 @@ const ActionField = Object.assign(Object.create(ActionArena), {
         if (typeof actionTravelDrawSceneGround === 'function') actionTravelDrawSceneGround(g, now);
         linhMachDrawGround(this, g, now);
         sceneState.spots.forEach(spot => {
-            if (spot.npc || spot.seatOf || !this.inView(spot.x, spot.y, 80)) return;
+            if (spot.npc || spot.seatOf || spot.anchor || !this.inView(spot.x, spot.y, 80)) return;
             this.drawSpot(g, spot, this.near?.spot === spot);
         });
         this.loot.forEach(item => {
@@ -1881,7 +1881,7 @@ const ActionField = Object.assign(Object.create(ActionArena), {
             const prev = this.peerEnts.get(pl.id);
             const facing = moving ? Math.atan2(pl.ty - pl.y, pl.tx - pl.x) : prev?.facing ?? Math.PI / 2;
             const seat = sceneState.spots.find(spot => spot.seatOf === pl.id && Math.hypot(spot.x - pl.x, spot.y + 46 - pl.y) < SEAT_NEAR);
-            const e = fieldPseudo(this.peerEnts, pl.id, { x: seat ? seat.x : pl.x, y: seat ? seat.y + 10 : pl.y, look: pl.look || (typeof defaultLook === 'function' ? defaultLook() : null), name: pl.name, state: seat ? 'cast' : moving ? 'run' : 'idle', facing });
+            const e = fieldPseudo(this.peerEnts, pl.id, { x: seat ? seat.x : pl.x, y: seat ? seat.y + 10 : pl.y, look: peerLook(pl) || (typeof defaultLook === 'function' ? defaultLook() : null), name: pl.name, state: seat ? 'cast' : moving ? 'run' : 'idle', facing });
             ink(e, g => {
                 this.label(g, pl.name, e.x, e.y - 84, '#a8d8c0', 13, true);
                 if (pl.bubble && Date.now() < pl.bubbleUntil) this.bubble(g, e.x, e.y - 92, pl.bubble);
@@ -1935,7 +1935,6 @@ const ActionField = Object.assign(Object.create(ActionArena), {
 
     drawSelf(g, now) {
         const p = this.player;
-        LinhQuang.behind(g, p, now, this.anyEngaged());
         const trial = typeof trialActive === 'function' ? trialActive() : null;
         if (trial && typeof drawTrialEffect === 'function' && typeof trialFor === 'function') {
             const t = trialFor(trial.realm);
@@ -2173,7 +2172,7 @@ const ActionField = Object.assign(Object.create(ActionArena), {
             (sceneState.decor || []).forEach(d => { g.beginPath(); g.arc(d.x, d.y, d.r * 1.4, 0, Math.PI * 2); g.fill(); });
         }
         sceneState.spots.forEach(spot => {
-            if (spot.hidden) return;
+            if (spot.hidden || spot.anchor) return;
             g.fillStyle = spot.npc ? (spot.mark ? '#f2d070' : '#e8dcc4') : spot.id === 'teleport_platform' ? '#9fc8f0' : '#c9a35a';
             g.beginPath();
             g.arc(spot.x, spot.y, this.W / 160, 0, Math.PI * 2);

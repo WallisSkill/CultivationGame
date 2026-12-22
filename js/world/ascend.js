@@ -8,15 +8,6 @@ const Ascend = (() => {
     let layer = null, timer = 0, poll = 0, openedAt = 0;
 
     const esc = text => String(text ?? '').replace(/[&<>"']/g, c => `&#${c.charCodeAt(0)};`);
-    /* Trận bát quái sau lưng: tám quẻ, vạch liền là dương, vạch đứt là âm */
-    function ringSvg() {
-        const bars = ['111', '110', '101', '100', '011', '010', '001', '000'].map((quai, i) => `<g transform="rotate(${i * 45} 100 100)">${[...quai].map((yang, k) => {
-            const y = 13 + k * 6;
-            return yang === '1' ? `<path d="M86 ${y}h28"/>` : `<path d="M86 ${y}h12M102 ${y}h12"/>`;
-        }).join('')}</g>`).join('');
-        return `<svg viewBox="0 0 200 200" fill="none" stroke="currentColor"><g stroke-width="3">${bars}</g><g stroke-width="1.2"><circle cx="100" cy="100" r="96"/><circle cx="100" cy="100" r="93" stroke-dasharray="2 5"/><circle cx="100" cy="100" r="67"/><circle cx="100" cy="100" r="63"/></g></svg>`;
-    }
-
     const busy = () => layer
         || document.body.classList.contains('pre-start')
         || !!state.currentEnemy
@@ -45,12 +36,13 @@ const Ascend = (() => {
         layer.style.setProperty('--tone', info.color || '#f5dc98');
         layer.innerHTML = `<div class="ascend-rays"></div>
             <div class="ascend-body">
-                <div class="ascend-stage">${LinhQuang.html()}<i class="ascend-ring">${ringSvg()}</i><div class="ascend-figure">${heroFigureHTML()}</div></div>
+                <div class="ascend-stage">${LinhQuang.html(state.realmIndex || 0, state.realmStage || 0)}<div class="ascend-figure">${heroFigureHTML()}</div></div>
                 <div class="ascend-info">
                     <div class="ascend-plaque">${esc(info.title)}</div>
                     ${info.from ? `<div class="ascend-from">${esc(info.from)}</div>` : ''}
                     <h2>${esc(info.name)}</h2>
                     ${(info.lines || []).map(line => `<p>${esc(line)}</p>`).join('')}
+                    ${info.gift ? `<div class="ascend-gift"><b>Mở ra: ${esc(info.gift.name)}</b><span>${esc(info.gift.text)}</span></div>` : ''}
                     ${info.gains?.length ? `<dl>${info.gains.map(([label, value]) => `<div><dt>${esc(label)}</dt><dd>${esc(value)}</dd></div>`).join('')}</dl>` : ''}
                     ${info.flaw ? `<p class="ascend-flaw">Nhược điểm: ${esc(info.flaw)}</p>` : ''}
                     <div class="ascend-foot">${touchUI() ? 'Chạm để tiếp tục' : 'Bấm để tiếp tục'}</div>
@@ -80,7 +72,7 @@ const Ascend = (() => {
         LinhQuang.flash();
         const num = value => typeof formatNumber === 'function' ? formatNumber(value) : String(value);
         show({
-            kind: 'realm', title: 'Đột phá', from: `Từ ${REALMS[prevRealm]} bước vào`, name: REALMS[newRealm], lines: plainLines(story?.story || []),
+            kind: 'realm', title: 'Đột phá', from: `Từ ${REALMS[prevRealm]} bước vào`, name: REALMS[newRealm], lines: plainLines(story?.story || []), gift: THIEN_PHU[newRealm] && { name: THIEN_PHU[newRealm].name, text: thienPhuText(newRealm) },
             gains: [['Công lực', `+${num(gain.powInc)}`], ['Sinh lực', `+${num(gain.hpInc)}`], ['Phòng ngự', `+${num(gain.defInc)}`], ['Tuổi thọ', `+${num(gain.ageInc)} năm`]]
         });
     }

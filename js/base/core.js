@@ -9,12 +9,12 @@ const REALM_TRUE_NAMES = [
     'Diệt Thiên Cảnh', 'Khai Thiên Cảnh', 'Toàn Thiên Cảnh', 'Cực Thiên Cảnh', 'Nghịch Thiên Cảnh', 'Sáng Thế Cảnh',
     'Hỗn Độn Đạo Giả', 'Hồng Mông Chúa Tể', 'Chung Nguyên Chí Cao', 'Hư Vô Chí Đạo'
 ];
-/* Tên các cảnh giới Thiên hiện theo tầm hiểu của người chơi: dưới Đại Thánh tưởng là Thánh mạnh hơn, Đại Thánh nghe tên Đại Đạo Chí Thượng, Đại Thánh Đại Viên Mãn mới biết tên thật Thiên Cảnh */
+/* Tên các cảnh giới Thiên hiện theo tầm hiểu của người chơi: dưới Đại Thánh người đời coi họ là các vị thần, Đại Thánh nghe tên Đại Đạo Chí Thượng, Đại Thánh Đại Viên Mãn mới biết tên thật Thiên Cảnh */
 const THIEN_NAME_FROM = 22;
 const THIEN_NAME_TO = 28;
 const THIEN_KNOW_REALM = 21;
-const THIEN_MASK_NAMES = ['Chí Thượng Thánh Cảnh', 'Đại Đạo Chí Thượng'];
-const THIEN_MASK_SHORT = ['Chí Thượng Thánh', 'Đại Đạo Chí Thượng'];
+const THIEN_MASK_NAMES = ['Thần Minh', 'Đại Đạo Chí Thượng'];
+const THIEN_MASK_SHORT = ['Thần', 'Đại Đạo Chí Thượng'];
 const THIEN_TEXT_HINT = /Thiên Cảnh|Sáng Thế Cảnh|Chuẩn Thiên|cảnh giới Thiên|cấp Thiên/;
 
 function realmMaskLevel() {

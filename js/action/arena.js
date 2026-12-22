@@ -569,6 +569,7 @@ const ActionArena = {
         if (target === this.player && target.charge && dmg >= target.maxHp * ACTION_HEAVY_HIT_FRAC) this.cancelHold('Bị trọng kích, tụ lực tan biến');
         if (target.hp <= 0 && target === this.player && typeof ActionSkills !== 'undefined' && typeof ActionSkills.relicSave === 'function' && ActionSkills.relicSave(target, this.ctx)) return dmg;
         if (target.hp <= 0 && target === this.player && typeof ThanThong !== 'undefined' && ThanThong.save(this, target)) return dmg;
+        if (target.hp <= 0 && target === this.player && typeof thienPhuSave === 'function' && thienPhuSave(this, target)) return dmg;
         if (target.hp <= 0) this.kill(target);
         return dmg;
     },
@@ -690,6 +691,7 @@ const ActionArena = {
         if (typeof ActionFx !== 'undefined' && typeof ActionFx.update === 'function') ActionFx.update(dt, now);
         this.regenResources(now, dt);
         if (typeof ThanThong !== 'undefined') ThanThong.step(this, now, dt);
+        if (typeof thienPhuTick === 'function') thienPhuTick(this, this.player, now, dt);
         if (this === ActionArena && typeof danTick === 'function') danTick(this.player, dt);
         this.floats = this.floats.filter(f => now - f.born < ACTION_FLOAT_MS);
         if (this.stub && typeof coopBattleTick === 'function') { try { coopBattleTick(this.stub); } catch (err) { console.warn(err); } }
@@ -1613,7 +1615,6 @@ const ActionArena = {
         const units = [...this.foes, ...this.allies, this.player].sort((a, b) => a.y - b.y);
         for (const e of units) {
             if (e.state === 'dead' && now - e.deadAt > 1500) continue;
-            if (e === this.player && typeof LinhQuang !== 'undefined') LinhQuang.behind(g, e, now, true);
             const paint = () => (FX?.drawEntity ? FX.drawEntity(g, e, now) : this.drawEntityFallback(g, e, now));
             if (typeof ThanThong === 'undefined') paint();
             else if (e === this.player) ThanThong.self(this, g, now, paint);

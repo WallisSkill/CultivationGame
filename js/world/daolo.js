@@ -136,7 +136,7 @@ function wayHelpers() {
     const done = id => (state.questDone || []).includes(id);
     if (!wayIs('an')) return [];
     if ((state.realmIndex || 0) < 9) return [done('mc1_0') && 'an_hac', done('mc1_0') && 'an_dong', done('m05') && 'an_que'].filter(Boolean);
-    return done('dl_an_9') || (state.realmIndex || 0) >= 12 ? ['an_dong', 'an_que', 'an_hac'] : [];
+    return done('dl_an_9') || (state.realmIndex || 0) >= 10 ? ['an_dong', 'an_que', 'an_hac'] : [];
 }
 
 function wayFreeHelpers() { const busy = wayData('an').errands.map(e => e.who); return wayHelpers().filter(k => !busy.includes(k)); }
@@ -705,12 +705,45 @@ wrapStoryGlobal('questAction', original => id => {
 
 /* ---------- Kể chuyện theo đường ---------- */
 const WAY_FIELDS = ['title', 'intro', 'steps', 'beats', 'beatsCompiled', 'loreFree', 'companion', 'premise', 'outro', 'outroIf', 'needsSide', 'branches', 'flagIntro'];
+const WAY_STORY_VERSION = 2;
 const WAY_STORY = { mon: {}, an: {}, sat: {}, tan: {}, khai: {} };
 const wayBase = {};
 
 function wayStash(id) {
     const q = QUEST_INDEX[id];
     wayBase[id] ||= Object.fromEntries(WAY_FIELDS.map(f => [f, Object.getOwnPropertyDescriptor(q, f)]));
+}
+
+/* Đặt người của đạo lộ vào nơi có việc; npcGone lo chuyện lúc nào thì hiện */
+function wayGuest(npc, loc) {
+    const list = LOCATION_NPCS[loc];
+    if (!list || list.includes(npc)) return;
+    list.unshift(npc);
+    (WAY_GUESTS[npc] ||= new Set()).add(loc);
+}
+
+/* Bước có dấu home đi theo động phủ của người ẩn tu, goc đi theo quê */
+function wayPlaceSteps(q) {
+    const world = worldTierOfRealm(q.needs[0]).id;
+    const home = wayData('an').homes[world] || WAY_HOMES[world], birth = ORIGINS[state.origin]?.loc;
+    q.steps.forEach(s => {
+        const at = s.home ? home : s.goc ? birth : null;
+        if (!at) return;
+        if (s.go !== undefined) s.go = at;
+        else if (s.gather) s.gather.loc = at;
+        else if (fieldEventOf(s)) s[fieldEventOf(s).kind].loc = at;
+        else s.loc = at;
+        if (s.talk) wayGuest(s.talk, at);
+    });
+}
+
+/* Đổi mạch giữa chừng: trận mốc nào đã thắng thì không phải đánh lại, đứng ngay sau trận ấy ở mạch mới */
+function wayCarryStep(rt, from, to) {
+    const won = from.slice(0, rt.step).filter(s => s.boss).length;
+    let at = 0;
+    if (won) { const marks = to.map((s, i) => (s.boss ? i + 1 : 0)).filter(Boolean); at = marks[won - 1] || 0; }
+    rt.step = Math.min(at, to.length - 1);
+    rt.n = 0;
 }
 
 /* Lấy phần kể gốc rồi chồng phần của đường đang đi. Gọi lại bao nhiêu lần cũng ra một kết quả */
@@ -722,8 +755,16 @@ function applyWayStory() {
         WAY_FIELDS.forEach(f => { delete q[f]; if (wayBase[id][f]) Object.defineProperty(q, f, wayBase[id][f]); });
         const part = mine[id];
         if (!part) return;
-        WAY_FIELDS.filter(f => f !== 'title').forEach(f => { delete q[f]; });
-        Object.assign(q, part, { loreFree: true });
+        /* patch: giữ bước gốc, chỉ thay lời. Truyện riêng từ Hồi II giữ needsSide gốc */
+        const patched = part.patch && q.steps.map((s, i) => {
+            const own = { ...s, ...(part.patch[i] ? { say: part.patch[i] } : {}) };
+            if (part.patch[i] && s.ruled?.say) { const { say, ...rest } = s.ruled; own.ruled = rest; }
+            return own;
+        });
+        WAY_FIELDS.filter(f => f !== 'title' && !(f === 'needsSide' && q.act > 1)).forEach(f => { delete q[f]; });
+        const { patch, ...told } = part;
+        Object.assign(q, told, patched ? { steps: patched } : {}, { loreFree: true });
+        if (q.act > 1) wayPlaceSteps(q);
         if (q.beats) compileBeatQuest(q);
     });
     if (!wayInSect()) wayFirstNight();
@@ -758,8 +799,6 @@ const WAY_TALK = {
     khai: [[/\b[Ss]ư đệ\b/g, 'chưởng môn'], [/\bĐệ\b(?! tử)/g, 'Đạo hữu'], [/\bđệ\b(?! tử)/g, 'đạo hữu'], [/\bsư tỷ\b/g, 'láng giềng']]
 };
 function wayLine(who, text) {
-    const swap = WAY_WORDS[wayId()].find(([from]) => text.includes(from));
-    if (swap) return text.replace(swap[0], swap[1]);
     const table = WAY_TALK[wayId()];
     if (!table || !['to_dao', 'me'].includes(who)) return text;
     /* \b không hiểu chữ có dấu, nên tự xét ký tự liền trước và liền sau */
@@ -770,10 +809,9 @@ function wayLine(who, text) {
 }
 wrapStoryGlobal('playDialogue', original => lines => original((lines || []).map(([who, text, ...rest]) => [who, wayLine(who, text), ...rest])));
 
-/* {sect}: tên tông môn tự lập; {endWay}: câu kết riêng; câu đón ở cổng cũng theo đường */
+/* {sect}: tên tông môn tự lập */
 wrapStoryGlobal('storyText', original => text => original(String(text)
-    .replace(/\{sect\}/g, () => (state.ownSect ? sectEscape(state.ownSect.name) : 'Tông môn'))
-    .replace(WAY_ENDINGS.mon[0], WAY_ENDINGS[wayId()][0])));
+    .replace(/\{sect\}/g, () => (state.ownSect ? sectEscape(state.ownSect.name) : 'Tông môn'))));
 
 /* ---------- Ai đứng ở đâu ---------- */
 /* npc -> nơi do đạo lộ đưa tới; ngoài lúc có việc thì chỉ người nhà của đúng đường mới ở đó */
@@ -805,8 +843,13 @@ function setWay(id, { picked = true, quiet = false } = {}) {
     state.wayUse = null;
     const changed = new Set([...Object.keys(WAY_STORY[from] || {}), ...Object.keys(WAY_STORY[id])]);
     if (state.origin && state.questActive) {
+        const before = new Map(state.questActive.map(rt => [rt.id, questStepsFor(QUEST_INDEX[rt.id], rt.b)]));
         applyOriginQuest();
-        state.questActive.forEach(rt => { if (changed.has(rt.id)) { rt.step = 0; rt.n = 0; rt.b = pickBranch(QUEST_INDEX[rt.id]); } });
+        state.questActive.forEach(rt => {
+            if (!changed.has(rt.id)) return;
+            rt.b = pickBranch(QUEST_INDEX[rt.id]);
+            wayCarryStep(rt, before.get(rt.id), questStepsFor(QUEST_INDEX[rt.id], rt.b));
+        });
         state.questActive = state.questActive.filter(rt => !QUEST_INDEX[rt.id].ways || QUEST_INDEX[rt.id].ways.includes(id));
         syncStorySect();
     }
@@ -817,7 +860,16 @@ function setWay(id, { picked = true, quiet = false } = {}) {
 wrapStoryGlobal('initWorldState', original => () => {
     if (!WAYS[state.way]) { state.way = state.ownSect ? 'khai' : 'mon'; state.wayAt = state.realmIndex || 0; }
     state.wayRealm ??= state.realmIndex || 0;
+    /* Save trước khi Hồi II trở đi được tách riêng: đang dở nhiệm vụ nào thì nối sang mạch mới của đường mình */
+    const olds = state.wayStory !== WAY_STORY_VERSION && state.way !== 'mon'
+        ? (state.questActive || []).filter(rt => QUEST_INDEX[rt.id]?.act > 1).map(rt => [rt, questStepsFor(QUEST_INDEX[rt.id], rt.b).slice()]) : [];
+    state.wayStory = WAY_STORY_VERSION;
     original();
+    olds.forEach(([rt, steps]) => {
+        if (!(state.questActive || []).includes(rt)) return;
+        rt.b = null;
+        wayCarryStep(rt, steps, questStepsFor(QUEST_INDEX[rt.id], null));
+    });
 });
 
 function wayCardHTML(id, on, click) {
@@ -981,22 +1033,43 @@ function wayStoryProblems() {
         (s.sayIf || []).forEach(v => lines(v.say, tag));
         (s.choice?.options || []).forEach(o => { lines(o.say, tag); if (!o.flag) out.push(`${tag}: lựa chọn thiếu cờ`); });
     });
-    const act1 = MAIN_QUESTS.filter(q => q.act === 1 && !['m01', 'mc0_1'].includes(q.id)).map(q => q.id);
-    const bosses = Object.fromEntries(act1.map(id => [id, (QUEST_INDEX[id].steps || []).filter(s => s.boss).map(s => s.boss)]));
+    const told = MAIN_QUESTS.filter(q => !['m01', 'mc0_1'].includes(q.id)).map(q => q.id);
+    const keptOf = q => JSON.stringify([q.needs, q.unlock, q.needsEnding, q.reward, q.act > 1 ? q.needsSide : 0]);
+    const flags = new Map();
+    state.way = 'mon';
+    applyWayStory();
+    const kept = Object.fromEntries(told.map(id => [id, keptOf(QUEST_INDEX[id])]));
+    const bosses = Object.fromEntries(told.map(id => [id, (QUEST_INDEX[id].steps || []).filter(s => s.boss).map(s => s.boss)]));
     Object.keys(WAYS).forEach(way => {
         state.way = way;
         applyWayStory();
-        if (way !== 'mon') act1.forEach(id => {
+        if (way !== 'mon') told.forEach(id => {
             const part = WAY_STORY[way][id];
-            if (!part) { out.push(`${way}: Hồi I thiếu ${id}`); return; }
+            if (!part) { out.push(`${way}: thiếu truyện ${id}`); return; }
             const q = QUEST_INDEX[id];
-            const mine = q.steps.filter(s => s.boss).map(s => s.boss);
-            bosses[id].filter(b => !mine.includes(b)).forEach(b => out.push(`${way} ${id}: mất boss ${b}`));
+            const mine = q.steps.filter(s => s.boss).map(s => WAY_FOES[s.boss] || s.boss);
+            if (mine.join() !== bosses[id].join()) out.push(`${way} ${id}: boss ${mine} khác ${bosses[id]}`);
+            if (keptOf(q) !== kept[id]) out.push(`${way} ${id}: đổi mốc, thưởng hoặc điều kiện`);
+            if (q.intro && q.steps[0].boss) out.push(`${way} ${id}: mở đầu bằng boss, không có nơi đứng`);
+            /* Khu vực phải mở trước khi nhiệm vụ cần tới; săn thì nơi ấy phải còn vào được */
+            const order = MAIN_QUESTS.findIndex(x => x.id === id);
+            q.steps.forEach((s, i) => stepLocations(s).forEach(at => {
+                const lock = STORY_AREA_UNLOCK[at];
+                if (lock && MAIN_QUESTS.findIndex(x => x.id === lock) >= order) out.push(`${way} ${id}#${i}: ${at} mở sau ${lock}`);
+            }));
+            q.steps.flatMap(s => s.choice?.options || []).forEach(o => {
+                if (flags.has(o.flag) && flags.get(o.flag) !== `${way}:${id}`) out.push(`${way} ${id}: cờ ${o.flag} trùng ${flags.get(o.flag)}`);
+                flags.set(o.flag, `${way}:${id}`);
+            });
+            q.steps.filter(s => s.task).forEach(s => { if (way !== 'an' && /way_(sat|shadow|teach|home)/.test(s.task)) out.push(`${way} ${id}: việc ${s.task} của đường khác`); });
         });
         Object.keys(WAY_STORY[way]).forEach(id => { const q = QUEST_INDEX[id]; if (!q) { out.push(`${way}: ${id} không có`); return; } lines(q.intro, `${way} ${id}`); lines(q.outro, `${way} ${id}`); steps(q, `${way} ${id}`); });
         for (let r = 9; r <= 31; r++) if (!WAY_QUESTS.some(q => q.way === way && q.needs[0] === r)) out.push(`${way}: cảnh ${r} chưa có nhiệm vụ riêng`);
     });
-    WAY_QUESTS.forEach(q => { if (!NPCS[q.npc]) out.push(`${q.id}: ${q.npc}`); lines(q.intro, q.id); steps(q, q.id); });
+    WAY_QUESTS.forEach(q => {
+        if (!NPCS[q.npc]) out.push(`${q.id}: ${q.npc}`);
+        const lock = STORY_AREA_UNLOCK[q.loc], main = lock && QUEST_INDEX[lock];
+        if (main && main.needs[0] > q.needs[0] + 2) out.push(`${q.id}: ${q.loc} chỉ mở sau ${lock}, muộn hơn cảnh ${q.needs[0]}`); lines(q.intro, q.id); steps(q, q.id); });
     WAY_KARMA.forEach(k => k.options.forEach(o => { if (!o.flag) out.push(`nhân quả ${k.id}: thiếu cờ`); lines(o.say, k.id); }));
     Object.keys(WAY_LETTERS).forEach(id => { if (!QUEST_INDEX[id]) out.push(`thư ${id}: không có nhiệm vụ`); });
     state.way = keep;

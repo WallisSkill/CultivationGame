@@ -1,7 +1,7 @@
 /* ===========================================================
    LINH MẠCH — mỗi bản đồ ngoài trời có một nhánh linh mạch, phẩm cấp xếp theo
-   linh khí của nơi đó so với các nơi cùng cõi. Ngồi bế quan trên linh nhãn thì
-   tu vi tăng nhanh hơn theo phẩm; ngồi ở chỗ bế quan thường thì không được cộng.
+   linh khí của nơi đó so với các nơi cùng cõi. Khai mở động phủ trên linh nhãn (dongphu.js) rồi
+   ngồi bế quan ở đó thì tu vi tăng nhanh hơn theo phẩm.
    state.veinSeat: id nơi đang ngồi trên linh nhãn (bù offline vẫn tính).
 =========================================================== */
 const LINH_MACH = [
@@ -51,7 +51,7 @@ function linhMachSeated() {
 }
 
 function linhMachMult() {
-    return linhMachSeated() ? 1 + (linhMachOf(state.location)?.bonus || 0) : linhMachWild() ? 1 + state.veinWild.bonus : 1;
+    return linhMachWild() ? 1 + state.veinWild.bonus : dongPhuMult();
 }
 
 /* Chọn chỗ một lần khi vào bản đồ, sau khi địa hình đã dựng: tránh núi, vực, suối, lãnh địa quái, boss và người */
@@ -85,8 +85,8 @@ function linhMachSpot(loc) {
     if (!v || !at || at.locId !== loc.id) return null;
     return {
         id: 'vein', icon: '💠', x: at.x, y: at.y, grade: v,
-        label: linhMachSeated() ? 'Đứng dậy' : `Linh mạch ${v.name} · tu vi +${Math.round(v.bonus * 100)}%`,
-        action: () => toggleMeditate('vein')
+        label: linhMachSeated() ? 'Đứng dậy' : dongPhuAt(loc.id) ? 'Bế quan trong động phủ' : `Linh mạch ${v.name} · khai mở động phủ`,
+        action: () => (state.autoTrain || dongPhuAt() ? toggleMeditate() : openDongPhu())
     };
 }
 
@@ -143,6 +143,7 @@ function linhMachDrawGround(F, g, now) {
 
 /* Tinh thạch quanh linh nhãn xếp lớp cùng người, đốm linh khí bay lên */
 function linhMachUnits(F, units, now) {
+    dongPhuUnits(F, units);
     const at = sceneState.vein, v = at && at.locId === F.locId && linhMachOf(at.locId);
     if (!v || !F.inView(at.x, at.y, LINH_MACH_RAY + 60)) return;
     linhMachRays(at, v);

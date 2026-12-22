@@ -102,7 +102,8 @@ function trialBoltAtk(trial) {
 function trialBoltDamage(trial) {
     const atk = trialBoltAtk(trial);
     const def = state.totalDef || state.defense || 0;
-    return Math.max(1, Math.floor(atk * atk / (atk + def)));
+    const eased = typeof thienPhu === 'function' ? 1 - thienPhu().trial : 1;
+    return Math.max(1, Math.floor(atk * atk / (atk + def) * eased));
 }
 
 function trialStrike(a, seconds) {
