@@ -223,7 +223,7 @@ function standUp() {
 function sceneDecor(locId, spots) {
     const out = [];
     const loc = LOCATIONS[locId];
-    if (loc.seatOnly) return out;
+    if (loc.seatOnly) { if (typeof sceneryIndoor === 'function') { const L = sceneryIndoor(loc); out.push(...L.solids); out.layout = L; } return out; }
     let v = hashText(locId) + 11;
     const rand = () => (v = (v * 16807) % 2147483647) / 2147483647;
     const plaza = scenePlaza(loc);
@@ -236,28 +236,25 @@ function sceneDecor(locId, spots) {
             && px * px + py * py > 1
             && Math.hypot(boss.x - d.x, boss.y - d.y) > SCENE_BOSS_CLEAR
             && (d.y < plaza.cy || Math.abs(d.x - plaza.cx) > 90)
-            && !(typeof terrainSolid === 'function' && terrainSolid(d.x, d.y, d.r + 24));
+            && !(typeof terrainSolid === 'function' && terrainSolid(d.x, d.y, d.r + 24))
+            && !(typeof terrainKeepClear === 'function' && terrainKeepClear(d.x, d.y, d.r));
         /* Trong hầm ngục chỉ có đá, thưa hơn ngoài trời */
         if (clear && loc.type === 'dungeon') { if (rand() < 0.7) continue; d.k *= 0.5; }
         if (clear) out.push(d);
     }
-    /* Vùng hoang (wild, gate): cảnh vật kiểu hoang dã và vài ao nước; các bãi khác: vài gian đình mái ngói quanh rìa sân.
-       Cả hai va chạm theo bán kính lớn; cảnh vật lẫn vào chỗ đó bị bỏ */
     const wild = sceneIsWild(loc);
     if (wild) out.forEach(d => { d.wild = true; });
-    /* Sân phái, thành: đình, ao sen và luống thuốc quanh sân lát đá */
-    const big = wild ? [0.35, 2.2, 4.1].map(a => [a, 'pond', 84, 520, 380])
-        : [...[-2.55, -0.6, 2.75].map(a => [a, 'house', 64, 250, 230]), [0.5, 'lotus', 76, 300, 250], [-1.25, 'herb', 30, 130, 110], [-1.95, 'herb', 30, 130, 110], [2.0, 'herb', 30, 150, 120]];
-    if (sceneIsField(loc) && loc.type !== 'dungeon') big.forEach(([a, kind, r, ox, oy]) => {
-        const h = { x: plaza.cx + Math.cos(a) * (plaza.rx + ox), y: plaza.cy + Math.sin(a) * (plaza.ry + oy), r, k: rand(), kind, wild };
-        const ok = h.x > 120 && h.x < SCENE_W - 120 && h.y > 160 && h.y < SCENE_H - 120
-            && spots.every(s => Math.hypot(s.x - h.x, s.y - h.y) > 170)
-            && Math.hypot(boss.x - h.x, boss.y - h.y) > SCENE_BOSS_CLEAR
-            && !(typeof terrainSolid === 'function' && terrainSolid(h.x, h.y, h.r + 40));
-        if (!ok) return;
-        for (let j = out.length - 1; j >= 0; j--) if (Math.hypot(out[j].x - h.x, out[j].y - h.y) < out[j].r + h.r + 60) out.splice(j, 1);
-        out.push(h);
-    });
+    /* Bố cục quanh quảng trường (nhà, ao, vườn, lùm cây): cảnh vật rải ngẫu nhiên lẫn vào chỗ đó bị bỏ */
+    if (sceneIsField(loc) && loc.type !== 'dungeon' && typeof sceneryCompose === 'function') {
+        const L = sceneryCompose(loc, plaza, spots, boss);
+        const kept = out.filter(d => L.solids.every(h => Math.hypot(d.x - h.x, d.y - h.y) > d.r + h.r + 46)
+            && L.flats.every(f => !f.rx && !f.cols || Math.abs(d.x - f.x) > (f.rx || f.cols * f.w * 0.62) + d.r + 20 || Math.abs(d.y - f.y) > (f.ry || f.rows * f.h * 0.9) + d.r + 40)
+            && L.roads.every(q => q.pts.every(p => Math.hypot(p[0] - d.x, p[1] - d.y) > q.w / 2 + d.r)));
+        kept.push(...L.solids);
+        kept.layout = L;
+        return kept;
+    }
+    if (loc.type === 'dungeon' && typeof sceneryIndoor === 'function') { out.forEach(d => { d.wild = true; }); out.layout = sceneryIndoor(loc); }
     return out;
 }
 
@@ -268,6 +265,7 @@ function sceneIsWild(loc = currentLocation()) {
 function sceneDecorIndex(decor) {
     const grid = new Map();
     decor.forEach(d => {
+        if (!d.r) return; /* chỉ để nhìn, như mái cổng: đi xuyên được */
         const x0 = Math.floor((d.x - d.r) / SCENE_DECOR_CELL), x1 = Math.floor((d.x + d.r) / SCENE_DECOR_CELL);
         const y0 = Math.floor((d.y - d.r) / SCENE_DECOR_CELL), y1 = Math.floor((d.y + d.r) / SCENE_DECOR_CELL);
         for (let cx = x0; cx <= x1; cx++) for (let cy = y0; cy <= y1; cy++) {

@@ -28,13 +28,13 @@ const TERRAIN_TAU = Math.PI * 2;
 /* ---------- Tranh vẽ tay 2.5D nhìn chéo từ trên (base SDXL, assets/map): texture lặp liền mạch và sprite cảnh vật nền trong.
    Tải lười lần đầu cần; ảnh chưa về thì các hàm vẽ quay về nét vẽ thủ tục ---------- */
 const MAP_ART_DIR = 'assets/map/';
-const MAP_ART_TILES = ['grass', 'cobble', 'dirt', 'cliff', 'water', 'dungeon'];
+const MAP_ART_TILES = ['grass', 'dirt', 'snow', 'snowpath', 'ice', 'ash', 'water', 'flag', 'cliff', 'cliffgrey'];
 /* Loại cảnh vật -> tên ảnh và số biến thể. Tên loại cũ (pine, taihu...) giữ nguyên vì là khóa của bản vẽ thủ tục dự phòng */
 const MAP_ART_SPRITES = {
-    pine: ['tree', 3], bamboo: ['bamboo', 2], plum: ['blossom', 2], stones: ['rocks', 2], taihu: ['boulder', 2],
-    house: ['house', 3], pot: ['pot', 2], lantern: ['lantern', 2], herb: ['herb', 2], fence: ['fence', 1], lily: ['lily', 2], flowers: ['flowers', 2],
-    conifer: ['conifer', 1], willow: ['willow', 2], log: ['log', 2], reeds: ['reeds', 2], bones: ['bones', 2], sign: ['sign', 1], pond: ['pond', 2],
-    lotus: ['lotus', 2], waterfall: ['waterfall', 2], cave: ['cave', 2]
+    pine: ['tree', 3], bamboo: ['bamboo', 2], plum: ['blossom', 1], willow: ['willow', 2], spirittree: ['spirittree', 1], deadtree: ['deadtree', 1], snowpine: ['snowpine', 2], icetree: ['icetree', 1],
+    fern: ['fern', 2], shrub: ['shrub', 4], log: ['log', 2], taihu: ['crag', 2], stones: ['crag', 2], crag: ['crag', 2], basalt: ['basalt', 2], sandrock: ['sandrock', 2], snowrock: ['snowrock', 2], crystal: ['crystal', 1],
+    house: ['house', 3], hall: ['hall', 2], gate: ['gate', 1], dais: ['dais', 1], table: ['table', 1], pot: ['pot', 1], lantern: ['lantern', 1], fence: ['fence', 1], sign: ['sign', 1],
+    icefall: ['icefall', 1], ding: ['ding', 1], icespire: ['icespire', 1], waterfall: ['waterfall', 2], cave: ['cave', 2]
 };
 const MapArt = {
     img: {},
@@ -43,9 +43,10 @@ const MapArt = {
     load() {
         if (this.started || typeof Image === 'undefined') return;
         this.started = true;
-        const add = n => { const im = new Image(); im.decoding = 'async'; im.src = `${MAP_ART_DIR}${n}.webp`; this.img[n] = im; };
+        /* Kèm phiên bản game để trình duyệt không dùng lại ảnh cũ cùng tên */
+        const ver = document.body?.dataset?.gameVersion || '';
+        const add = n => { const im = new Image(); im.decoding = 'async'; im.src = `${MAP_ART_DIR}${n}.webp${ver ? `?v=${ver}` : ''}`; this.img[n] = im; };
         MAP_ART_TILES.forEach(add);
-        add('backdrop');
         Object.values(MAP_ART_SPRITES).forEach(([n, c]) => { for (let i = 1; i <= c; i++) add(`${n}${i}`); });
     },
     get(n) {
@@ -56,6 +57,49 @@ const MapArt = {
     sprite(kind, v) {
         const e = MAP_ART_SPRITES[kind];
         return e ? this.get(`${e[0]}${(v % e[1]) + 1}`) : null;
+    },
+    /* Mẫu lặp giữ nguyên độ phân giải ảnh gốc, một ô trải ra `world` đơn vị bản đồ (nét ở mọi mức phóng) */
+    tile(g, n, world, tint = null) {
+        const key = `tile|${n}|${world}|${tint}`;
+        let p = this.pats.get(key);
+        if (p) return p;
+        const im = this.get(n);
+        if (!im) return null;
+        let src = im;
+        if (tint) {
+            src = document.createElement('canvas'); src.width = im.naturalWidth; src.height = im.naturalHeight;
+            const cg = src.getContext('2d'); cg.drawImage(im, 0, 0); cg.globalCompositeOperation = 'multiply'; cg.fillStyle = tint; cg.fillRect(0, 0, src.width, src.height);
+        }
+        p = g.createPattern(src, 'repeat');
+        p.setTransform(new DOMMatrix().scale(world / im.naturalWidth));
+        this.pats.set(key, p);
+        return p;
+    },
+    /* Như tile nhưng đổi sắc theo độ sáng: ramp là dãy màu từ tối tới sáng. Trình duyệt chặn đọc điểm ảnh thì dùng ảnh gốc */
+    graded(g, n, world, ramp, contrast = 1) {
+        const key = `ramp|${n}|${world}|${ramp.join()}|${contrast}`;
+        let p = this.pats.get(key);
+        if (p) return p;
+        const im = this.get(n);
+        if (!im) return null;
+        const c = document.createElement('canvas'), S = Math.min(1024, im.naturalWidth); c.width = c.height = S;
+        const cg = c.getContext('2d', { willReadFrequently: true }); cg.imageSmoothingQuality = 'high'; cg.drawImage(im, 0, 0, S, S);
+        try {
+            const d = cg.getImageData(0, 0, S, S), a = d.data, hist = new Uint32Array(256);
+            for (let i = 0; i < a.length; i += 16) if (a[i + 3] > 128) hist[(a[i] * 77 + a[i + 1] * 151 + a[i + 2] * 28) >> 8]++;
+            const tot = hist.reduce((x, y) => x + y, 0); let lo = 0, hi = 255, q = 0;
+            while (lo < 254 && (q += hist[lo]) < tot * 0.02) lo++;
+            q = 0; while (hi > lo + 8 && (q += hist[hi]) < tot * 0.02) hi--;
+            const cols = ramp.map(h => [1, 3, 5].map(k => parseInt(h.slice(k, k + 2), 16))), lut = new Uint8Array(768);
+            for (let v = 0; v < 256; v++) { const t = (0.5 + (Math.max(0, Math.min(1, (v - lo) / (hi - lo))) - 0.5) * contrast) * (cols.length - 1), k = Math.min(cols.length - 2, Math.floor(t)), f = t - k; for (let e = 0; e < 3; e++) lut[v * 3 + e] = cols[k][e] + (cols[k + 1][e] - cols[k][e]) * f; }
+            for (let i = 0; i < a.length; i += 4) { const v = ((a[i] * 77 + a[i + 1] * 151 + a[i + 2] * 28) >> 8) * 3; a[i] = lut[v]; a[i + 1] = lut[v + 1]; a[i + 2] = lut[v + 2]; }
+            cg.putImageData(d, 0, 0);
+        } catch (e) { /* mở bằng file:// */ }
+        const out = document.createElement('canvas'); out.width = out.height = S; out.getContext('2d').drawImage(c, 0, 0);
+        p = g.createPattern(out, 'repeat');
+        p.setTransform(new DOMMatrix().scale(world / S));
+        this.pats.set(key, p);
+        return p;
     },
     /* Mẫu lặp đã nhuộm (multiply) theo màu; scale = cỡ ô so với ảnh gốc 512 */
     pattern(g, n, tint = null, amount = 1, scale = 1) {
@@ -269,14 +313,28 @@ function terrainMassifAt(m, x, y, pad) {
     if (d > m.R * 1.25 + TERRAIN_BAND + pad) return null;
     const a = Math.atan2(dy, dx);
     /* Vách phía nam hiện mặt đá cao TERRAIN_FACE: dải chặn phủ cả mặt vách đó */
-    const face = Math.max(0, Math.sin(a)) * TERRAIN_FACE;
+    const south = Math.max(0, Math.sin(a)) * TERRAIN_FACE;
     for (const ring of m.rings) {
+        /* Vách trong chặn mỏng hơn để bậc thềm phía nam luôn đủ chỗ đi vòng */
+        const face = ring === m.rings[0] ? south : south * 0.55;
         const rr = terrainRingR(m, ring, a) - TERRAIN_BAND * 0.2 + face * 0.5;
         if (Math.abs(d - rr) >= TERRAIN_BAND / 2 + face * 0.5 + pad) continue;
         const gap = ring.gaps.find(g => Math.abs(terrainAngleDiff(a, g.a)) * rr < TERRAIN_GAP_W / 2 - pad * 0.4);
         return gap ? { climb: gap.kind } : { solid: true };
     }
     return null;
+}
+
+/* Chỗ phải để trống cho lối đi: cửa bậc thang, thang dây và các bậc thềm hẹp của núi */
+function terrainKeepClear(x, y, r = 0) {
+    const T = terrainActive();
+    if (!T || T.dungeon) return false;
+    return T.massifs.some(m => {
+        const d = Math.hypot(x - m.x, y - m.y);
+        if (d > m.R * 1.4 + 200) return false;
+        if (m.kind === 'mountain' && d < m.R * 1.12 + r) return true;
+        return m.rings.some(ring => ring.gaps.some(g => { const rr = terrainRingR(m, ring, g.a) + Math.max(0, Math.sin(g.a)) * TERRAIN_FACE * 0.5; return [-90, 0, 90].some(o => Math.hypot(m.x + Math.cos(g.a) * (rr + o) - x, m.y + Math.sin(g.a) * (rr + o) - y) < 74 + r); }));
+    }) || T.ravines.some(L => L.bridges.some(q => { const p = terrainAlong(L, q); return Math.hypot(p.x - x, p.y - y) < 130 + r; }));
 }
 
 function terrainSolid(x, y, pad = 0) {
@@ -340,6 +398,13 @@ function terrainInView(F, x, y, R) {
     return x + R > F.cam.x && x - R < F.cam.x + F.viewWorldW && y + R > F.cam.y && y - R < F.cam.y + F.viewWorldH;
 }
 
+/* Đá vách theo quần xã: nơi có cỏ dùng đá phủ rêu, nơi tuyết, tro, cát dùng đá xám nhuộm sắc */
+function terrainCliff(g, locId, scale) {
+    const B = sceneryBiome(locId);
+    if (B === SCENERY_BASE) return MapArt.tile(g, 'cliff', 512 * scale, '#e2dac8');
+    return MapArt.graded(g, 'cliffgrey', 512 * scale, [`#${B.ink.split(',').map(v => Math.min(255, +v + 14).toString(16).padStart(2, '0')).join('')}`, B.rock[2], B.rock[0], B.rock[1]]);
+}
+
 function terrainDrawMassif(F, g, m, now) {
     const tops = ['#bcb196', '#cbc1a6', '#d9d0b8'];
     m.rings.forEach((ring, k) => {
@@ -348,7 +413,7 @@ function terrainDrawMassif(F, g, m, now) {
         const fg = g.createLinearGradient(0, m.y, 0, m.y + m.R * ring.f + TERRAIN_FACE);
         fg.addColorStop(0, '#5e5647'); fg.addColorStop(1, '#2c2822');
         g.fillStyle = fg; g.fill();
-        const cliff = MapArt.pattern(g, 'cliff', null, 1, 0.42);
+        const cliff = terrainCliff(g, F.locId, 0.42);
         if (cliff) {
             /* Vách đá vẽ sẵn nét cun rìu bổ, phủ bóng tối dần xuống chân vách */
             g.fillStyle = cliff; g.fill();
@@ -375,7 +440,7 @@ function terrainDrawMassif(F, g, m, now) {
         grad.addColorStop(0, top); grad.addColorStop(1, '#9a9076');
         g.fillStyle = grad; g.fill();
         g.save(); g.clip();
-        const moss = MapArt.pattern(g, 'grass', null, 1, 0.5);
+        const moss = sceneryTile(g, sceneryBiome(F.locId), 'ground');
         if (moss) { g.fillStyle = moss; g.fill(); }
         if (typeof fieldBlot === 'function') for (let i = 0; i < 7; i++) {
             const a = i * 2.1 + m.s, r = m.R * ring.f * (0.3 + (i % 3) * 0.2);
@@ -483,9 +548,12 @@ function terrainAlong(L, s) {
 
 function terrainDrawRavine(g, L, now) {
     terrainStrokeLine(g, L, TERRAIN_RAVINE_W + 14, 'rgba(60,54,44,.9)');
-    const lip = MapArt.pattern(g, 'cliff', '#6a6052', 0.85, 0.4);
-    if (lip) terrainStrokeLine(g, L, TERRAIN_RAVINE_W + 12, lip);
-    terrainStrokeLine(g, L, TERRAIN_RAVINE_W, '#14110f');
+    const lip = terrainCliff(g, sceneState.locId, 0.4);
+    if (lip) {
+        /* Vách khe đá lộ ra hai bên, tối dần xuống đáy; mép trên hắt sáng */
+        terrainStrokeLine(g, L, TERRAIN_RAVINE_W + 12, lip);
+        for (const [w, a] of [[0.98, 0.25], [0.8, 0.32], [0.62, 0.42], [0.44, 0.6]]) terrainStrokeLine(g, L, TERRAIN_RAVINE_W * w, `rgba(24,20,24,${a})`);
+    } else terrainStrokeLine(g, L, TERRAIN_RAVINE_W, '#14110f');
     terrainStrokeLine(g, L, TERRAIN_RAVINE_W * 0.5, `rgba(200,206,200,${0.1 + 0.04 * Math.sin(now / 900)})`);
     g.strokeStyle = TERRAIN_INK; g.lineWidth = 1.2;
     for (let s = 20; s < L.len; s += 34) {
@@ -500,9 +568,10 @@ function terrainDrawRavine(g, L, now) {
         g.save(); g.translate(p.x, p.y); g.rotate(p.a);
         const span = TERRAIN_RAVINE_W + 36, half = TERRAIN_BRIDGE_HALF - 10;
         /* Cầu đá vòm: mặt lát đá phiến vẽ sẵn, lan can đá hai bên, mố cầu tròn; ảnh chưa tải thì vẽ cầu ván */
-        const slab = MapArt.pattern(g, 'dungeon', null, 1, 0.18);
+        const slab = sceneryTile(g, sceneryBiome(sceneState.locId), 'flag', 320);
         if (slab) {
             g.fillStyle = 'rgba(30,24,18,.35)'; g.fillRect(-half - 10, -span / 2 + 8, half * 2 + 20, span);
+            g.fillStyle = '#8f8674'; g.fillRect(-half, -span / 2 - 4, half * 2, span + 8);
             g.fillStyle = slab; g.fillRect(-half, -span / 2 - 4, half * 2, span + 8);
             g.fillStyle = 'rgba(255,240,210,.12)'; g.fillRect(-half, -span / 2 - 4, half * 2, span * 0.35);
             for (const s2 of [-1, 1]) {
@@ -528,25 +597,45 @@ function terrainDrawRavine(g, L, now) {
     });
 }
 
-function terrainDrawStream(g, L, now) {
-    terrainStrokeLine(g, L, TERRAIN_STREAM_W + 10, 'rgba(70,64,52,.35)');
-    terrainStrokeLine(g, L, TERRAIN_STREAM_W, 'rgba(150,176,170,.62)');
-    const water = MapArt.pattern(g, 'water', null, 1, 0.5);
-    if (water) { g.globalAlpha = 0.85; terrainStrokeLine(g, L, TERRAIN_STREAM_W - 6, water); g.globalAlpha = 1; }
-    terrainStrokeLine(g, L, TERRAIN_STREAM_W * 0.4, 'rgba(206,222,214,.35)');
-    /* Lá sen nổi giữa các bậc đá */
-    for (const f of [0.38, 0.7]) {
-        const lily = MapArt.sprite('lily', Math.floor(L.len * f)), p = terrainAlong(L, L.len * f);
-        if (lily) { const w = 46, h = w * lily.naturalHeight / lily.naturalWidth; g.drawImage(lily, p.x - w / 2 + Math.sin(f * 9) * 12, p.y - h / 2, w, h); }
-    }
-    g.strokeStyle = 'rgba(70,98,94,.75)'; g.lineWidth = 1.2;
+/* Gợn nước trôi theo dòng, chỉ vẽ đoạn trong tầm nhìn */
+function terrainStreamFlow(g, L, now, F = null) {
+    g.strokeStyle = 'rgba(236,250,246,.6)'; g.lineWidth = 1.6; g.lineCap = 'round';
     const flow = (now / 40) % 60;
     for (let s = flow; s < L.len; s += 60) {
-        const p = terrainAlong(L, s), nx = -Math.sin(p.a), ny = Math.cos(p.a), off = Math.sin(s * 0.37) * TERRAIN_STREAM_W * 0.25;
+        const p = terrainAlong(L, s);
+        if (F && !terrainInView(F, p.x, p.y, 60)) continue;
+        const nx = -Math.sin(p.a), ny = Math.cos(p.a), off = Math.sin(Math.round((s - flow) / 60) * 2.4) * TERRAIN_STREAM_W * 0.28, w = 13;
         const x = p.x + nx * off, y = p.y + ny * off;
-        g.beginPath(); g.moveTo(x - Math.cos(p.a) * 8, y - Math.sin(p.a) * 8);
-        g.quadraticCurveTo(x + nx * 4, y + ny * 4, x + Math.cos(p.a) * 8, y + Math.sin(p.a) * 8); g.stroke();
+        g.beginPath(); g.moveTo(x - Math.cos(p.a) * w, y - Math.sin(p.a) * w);
+        g.quadraticCurveTo(x + nx * 5, y + ny * 5, x + Math.cos(p.a) * w, y + Math.sin(p.a) * w); g.stroke();
     }
+}
+
+function terrainLineNear2(L, X, Y, S, pad) {
+    for (let s = 0; s <= L.len; s += 90) { const p = terrainAlong(L, s); if (p.x > X - pad && p.x < X + S + pad && p.y > Y - pad && p.y < Y + S + pad) return true; }
+    return false;
+}
+
+/* Phần đứng yên của địa hình, nướng vào ô đất của SceneryGround */
+function terrainBake(g, X, Y, S, locId) {
+    const T = terrainActive();
+    if (!T || T.dungeon) return;
+    const F = { cam: { x: X, y: Y }, viewWorldW: S, viewWorldH: S, locId };
+    T.scree.forEach(z => { if (terrainInView(F, z.x, z.y, z.R + 20)) terrainDrawScree(g, z); });
+    T.streams.forEach(L => { if (terrainLineNear2(L, X, Y, S, 150)) terrainDrawStream(g, L, 0, true); });
+    T.ravines.forEach(L => { if (terrainLineNear2(L, X, Y, S, 170)) terrainDrawRavine(g, L, 0); });
+    T.massifs.forEach(m => { if (terrainInView(F, m.x, m.y, m.R * 1.3 + TERRAIN_FACE)) terrainDrawMassif(F, g, m, 0); });
+    T.caves.forEach(c => { if (terrainInView(F, c.x, c.y, 200)) terrainDrawCave(g, c); });
+}
+
+function terrainDrawStream(g, L, now, baked = false) {
+    if (baked) SceneryGround.banks(g, L);
+    else terrainStrokeLine(g, L, TERRAIN_STREAM_W + 10, 'rgba(70,64,52,.35)');
+    terrainStrokeLine(g, L, TERRAIN_STREAM_W, 'rgba(150,176,170,.62)');
+    const water = sceneryTile(g, sceneryBiome(sceneState.locId), 'water');
+    if (water) { g.globalAlpha = 0.85; terrainStrokeLine(g, L, TERRAIN_STREAM_W - 6, water); g.globalAlpha = 1; }
+    terrainStrokeLine(g, L, TERRAIN_STREAM_W * 0.4, 'rgba(206,222,214,.35)');
+    if (!baked) terrainStreamFlow(g, L, now);
     L.stones.forEach(s => {
         const p = terrainAlong(L, s), nx = -Math.sin(p.a), ny = Math.cos(p.a);
         for (const k of [-1, 0, 1]) {
@@ -560,12 +649,12 @@ function terrainDrawStream(g, L, now) {
 
 function terrainDrawScree(g, z) {
     if (typeof fieldBlot === 'function') fieldBlot(g, z.x, z.y, z.R * 1.05, z.R * 0.62, '70,62,50', 0.32);
-    const rand = terrainRand(Math.floor(z.s) + 7);
+    const rand = terrainRand(Math.floor(z.s) + 7), rock = sceneryBiome(sceneState.locId).rock;
     for (let i = 0; i < 70; i++) {
         const a = rand() * TERRAIN_TAU, r = Math.sqrt(rand());
         const x = z.x + Math.cos(a) * r * z.R, y = z.y + Math.sin(a) * r * z.R * 0.6, s = 2 + rand() * 5;
         g.beginPath(); g.ellipse(x, y, s, s * 0.7, rand() * 3, 0, TERRAIN_TAU);
-        g.fillStyle = rand() < 0.5 ? '#8e8776' : '#6e6858'; g.fill();
+        g.fillStyle = rock[rand() < 0.5 ? 0 : 2]; g.fill();
         g.strokeStyle = 'rgba(26,22,18,.55)'; g.lineWidth = 0.8; g.stroke();
     }
 }
@@ -588,7 +677,12 @@ function terrainDrawCave(g, c) {
 function terrainDrawGround(F, g, now) {
     const T = terrainActive();
     if (!T) return;
-    if (T.dungeon) { terrainDrawDungeon(F, g, T.dungeon, now); return; }
+    if (T.dungeon) {
+        if (!F.groundBaked) { terrainDrawDungeon(F, g, T.dungeon, now); return; }
+        T.dungeon.traps.forEach(t => { if (terrainInView(F, t.x, t.y, 90)) terrainDrawTrap(g, t, now); });
+        return;
+    }
+    if (F.groundBaked) { T.streams.forEach(L => terrainStreamFlow(g, L, now, F)); return; }
     T.scree.forEach(z => { if (terrainInView(F, z.x, z.y, z.R + 20)) terrainDrawScree(g, z); });
     T.streams.forEach(L => { if (terrainInView(F, L.x, L.y, L.len)) terrainDrawStream(g, L, now); });
     T.ravines.forEach(L => { if (terrainInView(F, L.x, L.y, L.len)) terrainDrawRavine(g, L, now); });
@@ -608,7 +702,7 @@ const TERRAIN_DUNGEON_LOOK = {
 function terrainDrawDungeon(F, g, D, now) {
     const look = TERRAIN_DUNGEON_LOOK[D.theme] || TERRAIN_DUNGEON_LOOK.cave;
     const vx = F.cam.x - 40, vy = F.cam.y - 40, vw = F.viewWorldW + 80, vh = F.viewWorldH + 80;
-    g.fillStyle = MapArt.pattern(g, 'cliff', look.rock, 0.92, 0.5) || look.rock; g.fillRect(vx, vy, vw, vh);
+    g.fillStyle = look.rock; g.fillRect(vx, vy, vw, vh);
     const seed = Math.floor(vx / 200) * 31 + Math.floor(vy / 200) * 17;
     g.strokeStyle = 'rgba(255,240,220,.04)'; g.lineWidth = 2;
     for (let gx = Math.floor(vx / 200) * 200; gx < vx + vw; gx += 200) for (let gy = Math.floor(vy / 200) * 200; gy < vy + vh; gy += 200) {
@@ -622,7 +716,7 @@ function terrainDrawDungeon(F, g, D, now) {
     }
     void seed;
     const vis = r => r.x < vx + vw && r.x + r.w > vx && r.y < vy + vh && r.y + r.h > vy;
-    const floor = MapArt.pattern(g, 'dungeon', look.floor, 0.3, 0.75);
+    const floor = null;
     D.rects.forEach(r => { if (vis(r)) { g.fillStyle = floor || look.floor; g.fillRect(r.x, r.y, r.w, r.h); } });
     g.strokeStyle = floor ? look.line.replace(/[\d.]+\)$/, '.16)') : look.line; g.lineWidth = 1.2;
     D.rects.forEach(r => {
@@ -740,7 +834,7 @@ function terrainDrawLight(F, g, dpr, s) {
     const sg = terrainShade.getContext('2d');
     sg.globalCompositeOperation = 'source-over';
     sg.clearRect(0, 0, W, H);
-    sg.fillStyle = 'rgba(6,5,4,.84)';
+    sg.fillStyle = 'rgba(12,9,24,.7)';
     sg.fillRect(0, 0, W, H);
     sg.globalCompositeOperation = 'destination-out';
     const k = dpr * s;

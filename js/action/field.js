@@ -217,15 +217,17 @@ const FIELD_DECOR_SS = 2;
 const FIELD_INK = '26,22,18';
 
 /* Ngưỡng k < 0.5 chỉ ra đá (hầm ngục nhân k với 0.5); ngoài trời thêm cây, trúc, hoa và đồ vật nhỏ: chum, đèn đá, luống thuốc, hàng rào */
-function fieldDecorKind(k, wild = false) {
-    if (wild) return k < 0.28 ? 'taihu' : k < 0.5 ? 'stones' : k < 0.62 ? 'pine' : k < 0.72 ? 'conifer' : k < 0.8 ? 'willow'
-        : k < 0.86 ? 'log' : k < 0.91 ? 'reeds' : k < 0.95 ? 'bones' : k < 0.98 ? 'fence' : 'sign';
-    return k < 0.28 ? 'taihu' : k < 0.5 ? 'stones' : k < 0.69 ? 'pine' : k < 0.79 ? 'bamboo' : k < 0.86 ? 'plum'
-        : k < 0.9 ? 'pot' : k < 0.94 ? 'lantern' : k < 0.97 ? 'herb' : 'fence';
+function fieldDecorKind(k, wild = false, biome = null) {
+    if (wild && biome) return biome.wildKinds.find(e => k <= e[1])[0];
+    return k < 0.28 ? 'taihu' : k < 0.5 ? 'stones' : k < 0.72 ? 'pine' : k < 0.84 ? 'bamboo' : k < 0.93 ? 'plum' : 'willow';
 }
+/* Chữ khắc trên bệ đá của từng điểm tương tác, theo nhãn */
+const FIELD_SPOT_GLYPHS = [[/đấu trường/i, '戰'], [/cửa hàng|chợ|đấu giá/i, '商'], [/bảng treo|nhiệm vụ/i, '任'], [/bảng|xếp hạng/i, '榜'], [/tìm quái|săn/i, '獵'], [/thám hiểm/i, '探'], [/rèn|luyện/i, '煉'], [/truyền thừa/i, '傳'],
+    [/^chuyển/i, '轉'], [/^nhập|tông môn/i, '宗'], [/boss|yêu vương/i, '魔'], [/bế quan|thiền/i, '坐'], [/dịch chuyển/i, '陣'], [/lên đường/i, '行'], [/hộ|thuê/i, '護'], [/linh thú|thú/i, '獸'], [/đan/i, '丹']];
 /* Loại mới không có bản vẽ thủ tục: khi ảnh chưa tải thì vẽ bằng loại gần nhất */
-const FIELD_DECOR_FALLBACK = { house: 'taihu', pot: 'stones', lantern: 'stones', herb: 'stones', fence: 'stones',
-    conifer: 'pine', willow: 'pine', log: 'stones', reeds: 'bamboo', bones: 'stones', sign: 'stones', pond: 'stones', lotus: 'stones' };
+const FIELD_DECOR_FALLBACK = {
+    house: 'taihu', hall: 'taihu', gate: 'plum', willow: 'pine', spirittree: 'pine', deadtree: 'plum', snowpine: 'pine', icetree: 'plum', crag: 'taihu', basalt: 'taihu', sandrock: 'taihu', snowrock: 'taihu', crystal: 'taihu', icefall: 'taihu', icespire: 'taihu'
+};
 
 function fieldInkStroke(g, pts, w0, w1, color) {
     for (let i = 1; i < pts.length; i++) {
@@ -404,15 +406,16 @@ function fieldPlum(g, cx, by, r, rand) {
 }
 
 function fieldDecorSprite(d) {
-    let kind = d.kind || fieldDecorKind(d.k, d.wild);
+    let kind = d.kind || fieldDecorKind(d.k, d.wild, typeof sceneryBiome === 'function' ? sceneryBiome(ActionField.locId) : null);
     const r = Math.round(d.r / 4) * 4;
     const v = Math.floor(d.k * 40) % 6;
     const art = typeof MapArt !== 'undefined' ? MapArt.sprite(kind, v) : null;
-    if (!art && FIELD_DECOR_FALLBACK[kind]) kind = FIELD_DECOR_FALLBACK[kind];
-    const key = `${kind}${r}:${v}:${art ? 1 : 0}`;
+    if (!art && !['taihu', 'stones', 'pine', 'bamboo', 'plum'].includes(kind)) kind = FIELD_DECOR_FALLBACK[kind] || 'stones';
+    const filter = art && typeof sceneryFilter === 'function' ? sceneryFilter(kind, sceneryBiome(ActionField.locId)) : '';
+    const key = `${kind}${r}:${v}:${art ? 1 : 0}:${filter}`;
     let c = fieldSpriteCache.get(key);
     if (c) return c;
-    if (art) return fieldArtSprite(key, kind, r, art);
+    if (art) return fieldArtSprite(key, kind, r, art, filter);
     const dims = { taihu: [2.6, 3.4], stones: [3, 2.2], pine: [3.6, 4.6], bamboo: [3.4, 4.6], plum: [3.6, 3.6] }[kind];
     const R = r * { taihu: 1.25, stones: 1.1, pine: 1.4, bamboo: 1.3, plum: 1.35 }[kind];
     const w = Math.ceil(R * dims[0]), h = Math.ceil(R * dims[1]);
@@ -432,44 +435,25 @@ function fieldDecorSprite(d) {
 }
 
 /* Sprite vẽ tay sẵn: cùng gốc đặt chân như bản thủ tục, có bóng đổ mềm dưới gốc. H = chiều cao ảnh theo R, R = bán kính vẽ theo r va chạm */
-const FIELD_ART_H = { taihu: 2.6, stones: 1.7, pine: 6.4, bamboo: 6, plum: 5.6, house: 4.6, pot: 1.9, lantern: 2.9, herb: 1.5, fence: 1.5, lily: 0.9, flowers: 1.5,
-    conifer: 6.6, willow: 6, log: 1.4, reeds: 2.6, bones: 1.1, sign: 2.8, pond: 1.6, lotus: 1.6 };
-const FIELD_ART_R = { taihu: 1.3, stones: 1.15, pine: 1.4, bamboo: 1.25, plum: 1.35, house: 1.1, pot: 1, lantern: 1, herb: 1.25, fence: 1.2, lily: 1, flowers: 1, conifer: 1.35, willow: 1.45, log: 1.5, reeds: 1, bones: 1.3, sign: 1, pond: 1.45, lotus: 1.45 };
-function fieldArtSprite(key, kind, r, art) {
-    const R = r * FIELD_ART_R[kind];
-    const ih = Math.ceil(R * FIELD_ART_H[kind]), iw = Math.ceil(ih * art.naturalWidth / art.naturalHeight);
+const FIELD_ART_H = { taihu: 2.7, stones: 1.9, crag: 2.6, basalt: 2.6, sandrock: 2.6, snowrock: 2.6, crystal: 2.4, pine: 5.6, bamboo: 5.8, plum: 5.4, willow: 5.8, deadtree: 5.4, snowpine: 5.6, icetree: 5.2, fern: 2.1, shrub: 1.9, log: 1.4 };
+const FIELD_ART_R = { taihu: 1.3, stones: 1.15, crag: 1.3, basalt: 1.3, sandrock: 1.3, snowrock: 1.3, crystal: 1.1, pine: 1.4, bamboo: 1.25, plum: 1.35, willow: 1.45, deadtree: 1.35, snowpine: 1.4, icetree: 1.35, fern: 1, shrub: 1.25, log: 1.5 };
+function fieldArtSprite(key, kind, r, art, filter = '') {
+    const R = r * (FIELD_ART_R[kind] || 1.2);
+    const ih = Math.ceil(R * (FIELD_ART_H[kind] || 2)), iw = Math.ceil(ih * art.naturalWidth / art.naturalHeight);
     const w = Math.max(iw, Math.ceil(R * 2.6)), h = ih + Math.ceil(r * 0.6);
     const c = document.createElement('canvas');
     c.width = w * FIELD_DECOR_SS; c.height = h * FIELD_DECOR_SS;
-    c.dw = w; c.dh = h; c.sway = kind === 'pine' || kind === 'bamboo' || kind === 'plum' || kind === 'conifer' || kind === 'willow' || kind === 'reeds';
+    c.dw = w; c.dh = h; c.sway = ['pine', 'bamboo', 'plum', 'willow', 'snowpine', 'fern'].includes(kind);
     const g = c.getContext('2d');
     g.scale(FIELD_DECOR_SS, FIELD_DECOR_SS);
     const by = h - r * 0.45;
-    if (kind !== 'pond' && kind !== 'lotus') fieldBlot(g, w / 2 + R * 0.2, by, Math.min(w / 2, R * 1.3), R * 0.34, '14,10,6', 0.4);
+    sceneryShadow(g, w / 2 + R * 0.16, by, Math.min(w, R * 2.7), R * 0.86, 0.55);
     g.imageSmoothingQuality = 'high';
+    if (filter) g.filter = filter;
     g.drawImage(art, (w - iw) / 2, by + R * 0.12 - ih, iw, ih);
     if (fieldSpriteCache.size > 160) fieldSpriteCache.clear();
     fieldSpriteCache.set(key, c);
     return c;
-}
-
-/* Đường đất vùng hoang: đường cong bậc hai lệch ngang theo sóng sin (hai đầu giữ nguyên), điểm cách nhau ~16 */
-function fieldWildPath(path) {
-    if (path.wpts) return path.wpts;
-    const at = t => {
-        const u = 1 - t;
-        return { x: u * u * path.x0 + 2 * u * t * path.bx + t * t * path.x1, y: u * u * path.y0 + 2 * u * t * path.by + t * t * path.y1 };
-    };
-    const len = Math.hypot(path.x1 - path.x0, path.y1 - path.y0) + 1, n = Math.max(8, Math.round(len / 16)), seed = (path.x1 * 7 + path.y1 * 3) % 6.28;
-    const out = [];
-    for (let i = 0; i <= n; i++) {
-        const t = i / n, a = at(Math.max(0, t - 0.01)), b = at(Math.min(1, t + 0.01)), p = at(t);
-        const d = Math.hypot(b.x - a.x, b.y - a.y) || 1, nx = -(b.y - a.y) / d, ny = (b.x - a.x) / d;
-        const off = Math.sin(t * Math.PI * (len / 380) + seed) * Math.min(70, len * 0.08) * Math.sin(Math.PI * t);
-        out.push({ x: p.x + nx * off, y: p.y + ny * off, nx, ny });
-    }
-    path.wpts = out;
-    return out;
 }
 
 function fieldPseudo(map, key, props) {
@@ -552,6 +536,7 @@ const ActionField = Object.assign(Object.create(ActionArena), {
         this.loot = fieldLootPlace(locId);
         this.seen = new Set();
         this.chunks = new Map();
+        if (typeof SceneryGround !== 'undefined') SceneryGround.reset();
         this.npcEnts = new Map();
         this.peerEnts = new Map();
         this.bossEnts = new Map();
@@ -1510,156 +1495,10 @@ const ActionField = Object.assign(Object.create(ActionArena), {
         const pal = this.palette();
         const plaza = scenePlaza();
         const field = sceneIsField();
-        /* Thảm cỏ vẽ tay lặp theo tọa độ thế giới; giới khác Phàm Giới nhuộm nhẹ theo sắc của giới */
-        const grass = field && !terrainActive()?.dungeon && typeof MapArt !== 'undefined' ? MapArt.pattern(g, 'grass', null, 1, 0.5) : null;
-        /* Vùng hoang dùng đường đất thay đá cuội */
-        const wild = typeof sceneIsWild === 'function' && sceneIsWild(LOCATIONS[this.locId]);
-        const cobble = grass ? (wild ? MapArt.pattern(g, 'dirt', null, 1, 0.4) : MapArt.pattern(g, 'cobble', null, 1, 0.22)) : null;
-        const vx = this.cam.x - 8, vy = this.cam.y - 8, vw = this.viewWorldW + 16, vh = this.viewWorldH + 16;
-        if (grass) {
-            g.fillStyle = grass; g.fillRect(vx, vy, vw, vh);
-            const tier = typeof worldTierOfRealm === 'function' ? worldTierOfRealm(LOCATIONS[this.locId]?.minR || 0) : null;
-            if (tier && tier.id !== 'pham') {
-                g.save(); g.globalCompositeOperation = 'color'; g.globalAlpha = 0.3; g.fillStyle = pal[1]; g.fillRect(vx, vy, vw, vh); g.restore();
-            }
-        }
-        if (field && cobble) {
-            /* Sân lát đá cuội giữa bãi (vẽ sau các đường để mép đường không cắt ngang sân) */
-        } else if (field) {
-            g.fillStyle = 'rgba(232,220,196,.06)';
-            g.beginPath();
-            g.ellipse(plaza.cx, plaza.cy, plaza.rx + 90, plaza.ry + 90, 0, 0, Math.PI * 2);
-            g.fill();
-            g.strokeStyle = 'rgba(232,220,196,.16)';
-            g.lineWidth = 3;
-            g.setLineDash([18, 14]);
-            g.stroke();
-            g.setLineDash([]);
-        } else {
-            g.fillStyle = pal[1];
-            g.globalAlpha = 0.45;
-            g.beginPath();
-            g.ellipse(this.W / 2, this.H / 2 + 60, this.W / 2 - 60, this.H / 2 - 70, 0, 0, Math.PI * 2);
-            g.fill();
-            g.globalAlpha = 1;
-        }
-        /* Đường đất vẽ bằng nét bút khô: lớp đất nhạt, hai mép mực đứt quãng, vệt cọ xơ ở giữa */
-        g.lineCap = 'round';
-        this.paths.forEach(path => {
-            const minX = Math.min(path.x0, path.x1, path.bx), maxX = Math.max(path.x0, path.x1, path.bx);
-            const minY = Math.min(path.y0, path.y1, path.by), maxY = Math.max(path.y0, path.y1, path.by);
-            if (maxX < this.cam.x - 100 || minX > this.cam.x + this.viewWorldW + 100 || maxY < this.cam.y - 100 || minY > this.cam.y + this.viewWorldH + 100) return;
-            const stroke = (off, color, w, dash) => {
-                g.strokeStyle = color; g.lineWidth = w; g.setLineDash(dash || []);
-                g.beginPath(); g.moveTo(path.x0 + off, path.y0 + off * 0.4); g.quadraticCurveTo(path.bx + off, path.by + off * 0.4, path.x1 + off, path.y1 + off * 0.4); g.stroke();
-            };
-            if (cobble && wild) {
-                /* Đường đất uốn lượn, mép cỏ lởm chởm */
-                const pts = fieldWildPath(path);
-                const line = (color, w, off = 0) => {
-                    g.strokeStyle = color; g.lineWidth = w; g.lineJoin = 'round';
-                    g.beginPath(); pts.forEach((q, i) => (i ? g.lineTo(q.x + q.nx * off, q.y + q.ny * off) : g.moveTo(q.x + q.nx * off, q.y + q.ny * off))); g.stroke();
-                };
-                line('rgba(110,84,48,.3)', 122);
-                line(cobble, 106);
-                line('rgba(90,66,38,.15)', 7, -20); line('rgba(90,66,38,.13)', 6, 22);
-                g.strokeStyle = 'rgba(64,112,38,.95)'; g.lineWidth = 2.2;
-                pts.forEach((q, i) => {
-                    for (const side of [-1, 1]) {
-                        const j = Math.sin(i * 12.9898 + side * 78.233) * 43758.5453, f = j - Math.floor(j);
-                        const ex = q.x + q.nx * side * (50 - f * 10), ey = q.y + q.ny * side * (50 - f * 10);
-                        for (let k = -1; k <= 1; k++) {
-                            g.beginPath(); g.moveTo(ex + k * 4, ey + 3);
-                            g.quadraticCurveTo(ex + k * 5 - q.nx * side * 4, ey - 6, ex + k * 7 - q.nx * side * (6 + f * 6), ey - 10 - f * 6); g.stroke();
-                        }
-                    }
-                });
-                return;
-            }
-            if (cobble) {
-                /* Đường lát đá cuội có viền đất */
-                stroke(0, 'rgba(86,64,40,.5)', 80);
-                stroke(0, cobble, 66);
-                stroke(-8, 'rgba(255,240,206,.08)', 26);
-                return;
-            }
-            stroke(0, 'rgba(176,150,106,.16)', 74);
-            stroke(0, 'rgba(206,184,140,.10)', 46);
-            stroke(-34, 'rgba(26,22,18,.22)', 2.4, [26, 9, 6, 14]);
-            stroke(33, 'rgba(26,22,18,.18)', 2, [18, 12, 30, 8]);
-            stroke(-12, 'rgba(26,22,18,.07)', 5, [40, 30]);
-            stroke(14, 'rgba(236,224,196,.08)', 4, [24, 36]);
-        });
-        g.setLineDash([]);
-        if (field && cobble && wild) {
-            /* Bãi đất trống giữa vùng hoang */
-            g.beginPath(); g.ellipse(plaza.cx, plaza.cy, plaza.rx * 0.46 + 8, plaza.ry * 0.46 + 8, 0, 0, Math.PI * 2);
-            g.fillStyle = 'rgba(120,92,52,.35)'; g.fill();
-            g.beginPath(); g.ellipse(plaza.cx, plaza.cy, plaza.rx * 0.46, plaza.ry * 0.46, 0, 0, Math.PI * 2);
-            g.fillStyle = cobble; g.fill();
-            g.strokeStyle = 'rgba(64,112,38,.95)'; g.lineWidth = 2.2;
-            for (let i = 0; i < 110; i++) {
-                const t = i / 110 * Math.PI * 2, f = (Math.sin(i * 91.7) + 1) / 2;
-                const ex = plaza.cx + Math.cos(t) * (plaza.rx * 0.46 - f * 10), ey = plaza.cy + Math.sin(t) * (plaza.ry * 0.46 - f * 10);
-                for (let k = -1; k <= 1; k++) { g.beginPath(); g.moveTo(ex + k * 4, ey + 3); g.quadraticCurveTo(ex + k * 5, ey - 6, ex + k * 7 - Math.cos(t) * 5, ey - 10 - f * 6); g.stroke(); }
-            }
-        } else if (field && cobble) {
-            const rx = plaza.rx * 0.5, ry = plaza.ry * 0.5, slab = MapArt.pattern(g, 'dungeon', null, 1, 0.2);
-            g.beginPath(); g.ellipse(plaza.cx, plaza.cy, rx + 12, ry + 12, 0, 0, Math.PI * 2);
-            g.fillStyle = 'rgba(70,54,36,.55)'; g.fill();
-            g.beginPath(); g.ellipse(plaza.cx, plaza.cy, rx, ry, 0, 0, Math.PI * 2);
-            g.fillStyle = cobble; g.fill();
-            if (slab) { g.strokeStyle = slab; g.lineWidth = 22; g.stroke(); }
-            g.strokeStyle = 'rgba(60,44,28,.45)'; g.lineWidth = 2;
-            for (const k of [-11, 11]) { g.beginPath(); g.ellipse(plaza.cx, plaza.cy, rx + k, ry + k, 0, 0, Math.PI * 2); g.stroke(); }
-            fieldBlot(g, plaza.cx - rx * 0.25, plaza.cy - ry * 0.3, rx * 0.8, ry * 0.6, '255,240,200', 0.14);
-        }
-        const cx0 = Math.floor(this.cam.x / FIELD_CHUNK), cx1 = Math.floor((this.cam.x + this.viewWorldW) / FIELD_CHUNK);
-        const cy0 = Math.floor(this.cam.y / FIELD_CHUNK), cy1 = Math.floor((this.cam.y + this.viewWorldH) / FIELD_CHUNK);
-        /* Cỏ mực: khóm nét cọ cong, đầu nhọn; vũng mực loang; hoa mai rụng năm cánh */
-        const sway = Math.sin(now / 900) * 1.2;
-        for (let cx = cx0; cx <= cx1; cx++) for (let cy = cy0; cy <= cy1; cy++) {
-            const c = this.chunk(cx, cy);
-            if (grass) {
-                /* Mảng nắng và bóng mát loang trên cỏ */
-                c.washes.forEach(b => fieldBlot(g, b.x, b.y, b.r * 1.3, b.r * 0.7, b.light ? '255,236,160' : '24,60,24', b.light ? 0.2 : 0.24));
-                c.blots.forEach(b => fieldBlot(g, b.x, b.y, b.r, b.r * 0.55, '40,70,24', 0.12));
-                continue;
-            }
-            c.washes.forEach(b => fieldBlot(g, b.x, b.y, b.r, b.r * 0.45, b.light ? '236,226,200' : '30,26,20', b.light ? 0.07 : 0.09));
-            c.blots.forEach(b => fieldBlot(g, b.x, b.y, b.r, b.r * 0.5, '20,16,12', 0.1));
-        }
-        g.strokeStyle = grass ? 'rgba(52,96,34,.6)' : 'rgba(30,27,22,.42)';
-        for (let cx = cx0; cx <= cx1; cx++) for (let cy = cy0; cy <= cy1; cy++) {
-            const c = this.chunk(cx, cy);
-            c.tufts.forEach(t => {
-                for (let k = -1; k <= 1; k++) {
-                    const h = t.s * (k ? 1 : 1.35), tipX = t.x + k * t.s * 0.55 + (t.a * 6 + k * 2) + sway * (h / 12);
-                    g.lineWidth = 1.6 - Math.abs(k) * 0.4;
-                    g.beginPath();
-                    g.moveTo(t.x + k * t.s * 0.3, t.y);
-                    g.quadraticCurveTo(t.x + k * t.s * 0.35, t.y - h * 0.6, tipX, t.y - h);
-                    g.stroke();
-                }
-            });
-        }
-        for (let cx = cx0; cx <= cx1; cx++) for (let cy = cy0; cy <= cy1; cy++) {
-            const c = this.chunk(cx, cy);
-            c.blooms.forEach(b => {
-                /* Bụi hoa vẽ tay (không va chạm) */
-                const fl = grass ? MapArt.sprite('flowers', Math.floor(b.x)) : null;
-                if (fl) { const h = 34, w = h * fl.naturalWidth / fl.naturalHeight; g.drawImage(fl, b.x - w / 2, b.y - h, w, h); return; }
-                for (const [ox, oy, sc] of [[0, 0, 1], [7, 3, 0.75], [-5, 5, 0.6]]) {
-                    g.fillStyle = 'rgba(196,74,62,.62)';
-                    for (let i = 0; i < 5; i++) {
-                        const a = i * Math.PI * 0.4 + b.x;
-                        g.beginPath(); g.arc(b.x + ox + Math.cos(a) * 1.7 * sc, b.y + oy + Math.sin(a) * 1.7 * sc, 1.35 * sc, 0, Math.PI * 2); g.fill();
-                    }
-                    g.fillStyle = 'rgba(240,206,120,.85)';
-                    g.beginPath(); g.arc(b.x + ox, b.y + oy, 0.7 * sc, 0, Math.PI * 2); g.fill();
-                }
-            });
-        }
+        /* Mặt đất vẽ tay nướng sẵn theo ô (scenery.js); ảnh chưa về thì dùng nét vẽ thủ tục bên dưới */
+        const baked = typeof SceneryGround !== 'undefined' && SceneryGround.draw(this, g);
+        this.groundBaked = baked;
+        if (!baked) this.drawInkGround(g, now, pal, plaza, field);
         (zoneState.zones || []).forEach(z => {
             if (!this.inView(z.x, z.y, z.r + 40)) return;
             g.fillStyle = z.guard ? 'rgba(120,70,20,.10)' : z.camp ? 'rgba(10,10,12,.16)' : 'rgba(10,10,12,.09)';
@@ -1690,24 +1529,105 @@ const ActionField = Object.assign(Object.create(ActionArena), {
         });
     },
 
+    /* Nền thủ tục dự phòng khi ảnh chưa tải, và nền của sảnh trong nhà */
+    drawInkGround(g, now, pal, plaza, field) {
+        if (field) {
+            g.fillStyle = 'rgba(232,220,196,.06)';
+            g.beginPath();
+            g.ellipse(plaza.cx, plaza.cy, plaza.rx + 90, plaza.ry + 90, 0, 0, Math.PI * 2);
+            g.fill();
+            g.strokeStyle = 'rgba(232,220,196,.16)';
+            g.lineWidth = 3;
+            g.setLineDash([18, 14]);
+            g.stroke();
+            g.setLineDash([]);
+        } else {
+            g.fillStyle = pal[1];
+            g.globalAlpha = 0.45;
+            g.beginPath();
+            g.ellipse(this.W / 2, this.H / 2 + 60, this.W / 2 - 60, this.H / 2 - 70, 0, 0, Math.PI * 2);
+            g.fill();
+            g.globalAlpha = 1;
+        }
+        /* Đường đất vẽ bằng nét bút khô: lớp đất nhạt, hai mép mực đứt quãng, vệt cọ xơ ở giữa */
+        g.lineCap = 'round';
+        this.paths.forEach(path => {
+            const minX = Math.min(path.x0, path.x1, path.bx), maxX = Math.max(path.x0, path.x1, path.bx);
+            const minY = Math.min(path.y0, path.y1, path.by), maxY = Math.max(path.y0, path.y1, path.by);
+            if (maxX < this.cam.x - 100 || minX > this.cam.x + this.viewWorldW + 100 || maxY < this.cam.y - 100 || minY > this.cam.y + this.viewWorldH + 100) return;
+            const stroke = (off, color, w, dash) => {
+                g.strokeStyle = color; g.lineWidth = w; g.setLineDash(dash || []);
+                g.beginPath(); g.moveTo(path.x0 + off, path.y0 + off * 0.4); g.quadraticCurveTo(path.bx + off, path.by + off * 0.4, path.x1 + off, path.y1 + off * 0.4); g.stroke();
+            };
+            stroke(0, 'rgba(176,150,106,.16)', 74);
+            stroke(0, 'rgba(206,184,140,.10)', 46);
+            stroke(-34, 'rgba(26,22,18,.22)', 2.4, [26, 9, 6, 14]);
+            stroke(33, 'rgba(26,22,18,.18)', 2, [18, 12, 30, 8]);
+            stroke(-12, 'rgba(26,22,18,.07)', 5, [40, 30]);
+            stroke(14, 'rgba(236,224,196,.08)', 4, [24, 36]);
+        });
+        g.setLineDash([]);
+        const cx0 = Math.floor(this.cam.x / FIELD_CHUNK), cx1 = Math.floor((this.cam.x + this.viewWorldW) / FIELD_CHUNK);
+        const cy0 = Math.floor(this.cam.y / FIELD_CHUNK), cy1 = Math.floor((this.cam.y + this.viewWorldH) / FIELD_CHUNK);
+        /* Cỏ mực: khóm nét cọ cong, đầu nhọn; vũng mực loang; hoa mai rụng năm cánh */
+        const sway = Math.sin(now / 900) * 1.2;
+        for (let cx = cx0; cx <= cx1; cx++) for (let cy = cy0; cy <= cy1; cy++) {
+            const c = this.chunk(cx, cy);
+            c.washes.forEach(b => fieldBlot(g, b.x, b.y, b.r, b.r * 0.45, b.light ? '236,226,200' : '30,26,20', b.light ? 0.07 : 0.09));
+            c.blots.forEach(b => fieldBlot(g, b.x, b.y, b.r, b.r * 0.5, '20,16,12', 0.1));
+        }
+        g.strokeStyle = 'rgba(30,27,22,.42)';
+        for (let cx = cx0; cx <= cx1; cx++) for (let cy = cy0; cy <= cy1; cy++) {
+            const c = this.chunk(cx, cy);
+            c.tufts.forEach(t => {
+                for (let k = -1; k <= 1; k++) {
+                    const h = t.s * (k ? 1 : 1.35), tipX = t.x + k * t.s * 0.55 + (t.a * 6 + k * 2) + sway * (h / 12);
+                    g.lineWidth = 1.6 - Math.abs(k) * 0.4;
+                    g.beginPath();
+                    g.moveTo(t.x + k * t.s * 0.3, t.y);
+                    g.quadraticCurveTo(t.x + k * t.s * 0.35, t.y - h * 0.6, tipX, t.y - h);
+                    g.stroke();
+                }
+            });
+        }
+        for (let cx = cx0; cx <= cx1; cx++) for (let cy = cy0; cy <= cy1; cy++) {
+            const c = this.chunk(cx, cy);
+            c.blooms.forEach(b => {
+                for (const [ox, oy, sc] of [[0, 0, 1], [7, 3, 0.75], [-5, 5, 0.6]]) {
+                    g.fillStyle = 'rgba(196,74,62,.62)';
+                    for (let i = 0; i < 5; i++) {
+                        const a = i * Math.PI * 0.4 + b.x;
+                        g.beginPath(); g.arc(b.x + ox + Math.cos(a) * 1.7 * sc, b.y + oy + Math.sin(a) * 1.7 * sc, 1.35 * sc, 0, Math.PI * 2); g.fill();
+                    }
+                    g.fillStyle = 'rgba(240,206,120,.85)';
+                    g.beginPath(); g.arc(b.x + ox, b.y + oy, 0.7 * sc, 0, Math.PI * 2); g.fill();
+                }
+            });
+        }
+    },
+
     drawSpot(g, spot, near) {
-        g.fillStyle = near ? 'rgba(232,210,150,.9)' : 'rgba(18,16,14,.82)';
-        g.strokeStyle = near ? '#f2e2b0' : 'rgba(201,163,90,.75)';
-        g.lineWidth = 2;
-        g.beginPath();
-        g.arc(spot.x, spot.y, 28, 0, Math.PI * 2);
-        g.fill();
-        g.stroke();
-        g.strokeStyle = 'rgba(201,163,90,.35)';
-        g.beginPath();
-        g.arc(spot.x, spot.y, 33, 0, Math.PI * 2);
-        g.stroke();
-        g.font = `24px ${FIELD_FONT}`;
-        g.textAlign = 'center';
-        g.textBaseline = 'middle';
-        g.fillStyle = '#fff';
-        if (spot.icon) g.fillText(spot.icon, spot.x, spot.y + 1);
-        this.label(g, spot.label, spot.x, spot.y + 48, near ? '#f2e2b0' : '#e8dcc4', 13);
+        /* Bệ đá khắc chữ vàng; ảnh chưa tải thì vẽ đĩa tròn như cũ */
+        const dais = typeof sceneryScaled === 'function' ? sceneryScaled('dais', 0, 96, this.scaleNow || 1, false, sceneryFilter('dais', sceneryBiome(this.locId))) : null;
+        const glyph = (FIELD_SPOT_GLYPHS.find(e => e[0].test(spot.label || '')) || [0, '符'])[1];
+        if (dais) {
+            const w = 96, h = w * dais.height / dais.width, pulse = 0.5 + 0.5 * Math.sin(this.now / 700 + spot.x);
+            sceneryShadow(g, spot.x + 6, spot.y + h * 0.46, w * 1.4, w * 0.5, 0.5);
+            g.drawImage(dais, spot.x - w / 2, spot.y - h * 0.42, w, h);
+            fieldBlot(g, spot.x, spot.y - h * 0.1, w * 0.4, w * 0.26, near ? '255,232,150' : '255,206,110', near ? 0.75 : 0.22 + pulse * 0.16);
+            g.save();
+            g.translate(spot.x, spot.y - h * 0.09); g.scale(1, 0.78);
+            g.font = "bold 31px 'Noto Serif TC','Noto Serif SC','SimSun',serif"; g.textAlign = 'center'; g.textBaseline = 'middle'; g.lineJoin = 'round';
+            g.strokeStyle = 'rgba(48,30,14,.95)'; g.lineWidth = 5; g.strokeText(glyph, 0, 1);
+            g.fillStyle = near ? '#fff6cf' : '#f2cf78'; g.fillText(glyph, 0, 0);
+            g.restore();
+        } else {
+            g.fillStyle = near ? 'rgba(232,210,150,.9)' : 'rgba(18,16,14,.82)'; g.strokeStyle = near ? '#f2e2b0' : 'rgba(201,163,90,.75)'; g.lineWidth = 2;
+            g.beginPath(); g.arc(spot.x, spot.y, 28, 0, Math.PI * 2); g.fill(); g.stroke();
+            g.font = `24px ${FIELD_FONT}`; g.textAlign = 'center'; g.textBaseline = 'middle'; g.fillStyle = '#f2cf78';
+            g.fillText(glyph, spot.x, spot.y + 1);
+        }
+        this.label(g, spot.label, spot.x, spot.y + 58, near ? '#f2e2b0' : '#e8dcc4', 13);
     },
 
     drawLoot(g, item, now) {
@@ -1836,24 +1756,29 @@ const ActionField = Object.assign(Object.create(ActionArena), {
         });
         units.push({ y: p.y, draw: g => this.drawSelf(g, now) });
         (sceneState.decor || []).forEach(d => {
-            if (!this.inView(d.x, d.y, 160)) return;
-            /* Ao nước nằm phẳng trên mặt đất: vẽ trước mọi đơn vị */
-            const flat = d.kind === 'pond' || d.kind === 'lotus';
-            units.push({ y: flat ? -1e9 : d.y, draw: g => {
-                const pond = flat && typeof MapArt !== 'undefined' ? MapArt.sprite(d.kind, Math.floor(d.k * 40)) : null;
-                if (pond) {
-                    const pw = d.r * 3, ph = pw * pond.naturalHeight / pond.naturalWidth;
-                    g.drawImage(pond, d.x - pw / 2, d.y - ph / 2, pw, ph);
-                    /* Ao sen sân phái: viền đá phiến quanh mặt nước */
-                    const slab = d.kind === 'lotus' ? MapArt.pattern(g, 'dungeon', null, 1, 0.2) : null;
-                    if (slab) {
-                        g.beginPath(); g.ellipse(d.x, d.y, pw / 2, ph / 2, 0, 0, Math.PI * 2);
-                        g.strokeStyle = slab; g.lineWidth = 16; g.stroke();
-                        g.strokeStyle = 'rgba(60,44,28,.5)'; g.lineWidth = 2;
-                        for (const k of [-8, 8]) { g.beginPath(); g.ellipse(d.x, d.y, pw / 2 + k, ph / 2 + k, 0, 0, Math.PI * 2); g.stroke(); }
+            if (d.kind === 'block' || !this.inView(d.x, d.y, Math.max(160, d.w || 0))) return;
+            units.push({ y: d.y + (d.w ? d.foot * 0.4 : 0), draw: g => {
+                /* Vật trong bố cục: bề ngang d.w, chân ảnh thấp hơn tâm va chạm d.foot */
+                const art = d.w && typeof sceneryScaled === 'function' ? sceneryScaled(d.kind, d.v ?? Math.floor(d.k * 40), d.w, this.scaleNow || 1, d.flip, d.f ?? sceneryFilter(d.kind, sceneryBiome(this.locId))) : null;
+                if (art) {
+                    const h = d.w * art.height / art.width, base = d.y + d.foot + d.r * 0.4;
+                    sceneryShadow(g, d.x + d.w * 0.07, base - d.w * 0.05, d.w * 1.3, d.w * 0.4, 0.5);
+                    /* Người chơi đứng khuất sau mái nhà, cổng: làm mờ vật để vẫn thấy nhân vật */
+                    const me = this.player, hidden = h > 110 && me && me.y < base - 8 && me.y > base - h + 14 && Math.abs(me.x - d.x) < d.w * 0.46;
+                    d.fade = (d.fade ?? 1) + ((hidden ? 0.42 : 1) - (d.fade ?? 1)) * 0.2;
+                    g.globalAlpha = d.fade;
+                    if (['pine', 'bamboo', 'plum', 'willow', 'fern', 'snowpine', 'spirittree'].includes(d.kind)) {
+                        const k = (Math.sin(now / 1300 + d.x * 0.013) * 0.03 + Math.sin(now / 520 + d.y * 0.02) * 0.008) * (d.kind === 'fern' ? 1.8 : d.kind === 'snowpine' || d.kind === 'spirittree' ? 0.4 : 1);
+                        g.save(); g.translate(d.x, base); g.transform(1, 0, k, 1, 0, 0); g.drawImage(art, -d.w / 2, -h, d.w, h); g.restore();
+                    } else {
+                        /* Vật đứng yên đặt đúng điểm ảnh màn hình để không nhòe */
+                        const s = this.scaleNow || 1, ox = this.cam.x, oy = this.cam.y;
+                        g.drawImage(art, Math.round((d.x - d.w / 2 - ox) * s) / s + ox, Math.round((base - h - oy) * s) / s + oy, art.width / s, art.height / s);
                     }
+                    g.globalAlpha = 1;
                     return;
                 }
+                if (d.w && !d.r) return;
                 const s = fieldDecorSprite(d), w = s.dw || s.width, h = s.dh || s.height, baseY = d.y + d.r * 0.45;
                 if (!s.sway) { g.drawImage(s, d.x - w / 2, baseY - h, w, h); return; }
                 /* Cây đung đưa nhẹ theo gió: lệch đỉnh, gốc đứng yên */
@@ -1931,6 +1856,7 @@ const ActionField = Object.assign(Object.create(ActionArena), {
             const bw = Math.ceil(this.viewWorldW / FIELD_BG_STEP) * FIELD_BG_STEP, bh = Math.ceil(this.viewWorldH / FIELD_BG_STEP) * FIELD_BG_STEP;
             FX.drawBackground(g, bw, bh, this.locId, now, { field: true });
         }
+        this.scaleNow = dpr * s;
         g.setTransform(dpr * s, 0, 0, dpr * s, -this.cam.x * dpr * s, -this.cam.y * dpr * s);
         g.save();
         if (FX?.applyShake) FX.applyShake(g);
@@ -1939,7 +1865,9 @@ const ActionField = Object.assign(Object.create(ActionArena), {
         if (FX?.drawGround) FX.drawGround(g, now);
         if (typeof FieldEvents !== 'undefined') FieldEvents.drawGround(this, g, now);
         for (const a of this.areas) if (this.inView(a.x, a.y, (a.radius || 80) + (a.length || 0))) (FX?.drawArea ? FX.drawArea(g, a, now) : this.drawAreaFallback(g, a));
+        if (typeof SceneryAir !== 'undefined') SceneryAir.ground(this, g, now);
         this.collectUnits(now).sort((a, b) => a.y - b.y).forEach(u => u.draw(g));
+        if (typeof SceneryAir !== 'undefined') SceneryAir.air(this, g, now);
         this.drawHoldBars(g, [this.player, ...this.foes.filter(e => e.castHold && this.inView(e.x, e.y))], now);
         for (const p of this.projectiles) if (this.inView(p.x, p.y, 60)) (FX?.drawProjectile ? FX.drawProjectile(g, p, now) : this.drawProjectileFallback(g, p));
         if (typeof ActionSkills !== 'undefined' && ActionSkills.draw) ActionSkills.draw(g, now);
@@ -2053,32 +1981,36 @@ const ActionField = Object.assign(Object.create(ActionArena), {
         c.height = Math.round(h * this.dpr);
         const g = c.getContext('2d');
         g.scale(c.width / this.W, c.height / this.H);
-        const pal = this.palette();
-        g.fillStyle = '#16140f';
-        g.fillRect(0, 0, this.W, this.H);
-        g.globalAlpha = 0.5;
-        g.fillStyle = pal[0];
-        g.fillRect(0, 0, this.W, this.H);
-        g.globalAlpha = 1;
-        if (sceneIsField()) {
-            const plaza = scenePlaza();
-            g.fillStyle = 'rgba(232,220,196,.18)';
-            g.beginPath();
-            g.ellipse(plaza.cx, plaza.cy, plaza.rx, plaza.ry, 0, 0, Math.PI * 2);
-            g.fill();
+        const colored = typeof SceneryGround !== 'undefined' && !!sceneState.decor?.layout;
+        if (colored) SceneryGround.paintMini(g, this);
+        else {
+            const pal = this.palette();
+            g.fillStyle = '#16140f';
+            g.fillRect(0, 0, this.W, this.H);
+            g.globalAlpha = 0.5;
+            g.fillStyle = pal[0];
+            g.fillRect(0, 0, this.W, this.H);
+            g.globalAlpha = 1;
+            if (sceneIsField()) {
+                const plaza = scenePlaza();
+                g.fillStyle = 'rgba(232,220,196,.18)';
+                g.beginPath();
+                g.ellipse(plaza.cx, plaza.cy, plaza.rx, plaza.ry, 0, 0, Math.PI * 2);
+                g.fill();
+            }
+            g.strokeStyle = 'rgba(214,200,170,.18)';
+            g.lineWidth = 50;
+            g.lineCap = 'round';
+            this.paths.forEach(path => { g.beginPath(); g.moveTo(path.x0, path.y0); g.quadraticCurveTo(path.bx, path.by, path.x1, path.y1); g.stroke(); });
+            (zoneState.zones || []).forEach(z => {
+                g.fillStyle = z.guard ? 'rgba(200,150,70,.25)' : z.camp ? 'rgba(120,40,30,.35)' : 'rgba(120,40,30,.18)';
+                g.beginPath();
+                g.ellipse(z.x, z.y, z.r, z.r * 0.62, 0, 0, Math.PI * 2);
+                g.fill();
+            });
+            g.fillStyle = 'rgba(10,12,12,.5)';
+            (sceneState.decor || []).forEach(d => { g.beginPath(); g.arc(d.x, d.y, d.r * 1.4, 0, Math.PI * 2); g.fill(); });
         }
-        g.strokeStyle = 'rgba(214,200,170,.18)';
-        g.lineWidth = 50;
-        g.lineCap = 'round';
-        this.paths.forEach(path => { g.beginPath(); g.moveTo(path.x0, path.y0); g.quadraticCurveTo(path.bx, path.by, path.x1, path.y1); g.stroke(); });
-        (zoneState.zones || []).forEach(z => {
-            g.fillStyle = z.guard ? 'rgba(200,150,70,.25)' : z.camp ? 'rgba(120,40,30,.35)' : 'rgba(120,40,30,.18)';
-            g.beginPath();
-            g.ellipse(z.x, z.y, z.r, z.r * 0.62, 0, 0, Math.PI * 2);
-            g.fill();
-        });
-        g.fillStyle = 'rgba(10,12,12,.5)';
-        (sceneState.decor || []).forEach(d => { g.beginPath(); g.arc(d.x, d.y, d.r * 1.4, 0, Math.PI * 2); g.fill(); });
         sceneState.spots.forEach(spot => {
             if (spot.hidden) return;
             g.fillStyle = spot.npc ? (spot.mark ? '#f2d070' : '#e8dcc4') : spot.id === 'teleport_platform' ? '#9fc8f0' : '#c9a35a';

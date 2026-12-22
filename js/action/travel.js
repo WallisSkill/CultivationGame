@@ -570,6 +570,9 @@ function inkSeal(g, text, x, y) {
 }
 
 function travelBackground(worldId) {
+    /* Bản vẽ tay (scenerymap.js); ảnh chưa tải xong thì tạm dùng nét mực bên dưới */
+    const painted = typeof SceneryMap !== 'undefined' ? SceneryMap.world(worldId) : null;
+    if (painted) return painted;
     const cached = actionTravel.bg.get(worldId);
     if (cached) return cached;
     const tier = WORLD_TIERS.find(w => w.id === worldId);
@@ -738,34 +741,49 @@ function travelDrawNodes(g, now, w, h) {
         if (p.x < -80 || p.y < -80 || p.x > w + 80 || p.y > h + 80) return;
         const here = n.id === state.location;
         const r = TRAVEL_NODE_R * Math.min(1.3, T.zoom);
-        g.fillStyle = n.open ? 'rgba(18,18,16,.82)' : 'rgba(40,38,36,.7)';
-        g.beginPath();
-        g.arc(p.x, p.y, r, 0, Math.PI * 2);
-        g.fill();
-        g.strokeStyle = here ? '#c9a96a' : n.open ? `rgba(${INK_LIGHT},.55)` : 'rgba(110,104,96,.6)';
-        g.lineWidth = here ? 3 : 2;
-        g.stroke();
-        if (n.id === T.target) {
+        const tall = typeof SceneryMap !== 'undefined' && T.painted ? SceneryMap.drawLandmark(g, loc, p.x, p.y, T.zoom, n.open) : false;
+        if (tall !== false) {
+            /* Vật mốc vẽ tay, vòng vàng dưới chân nơi đang đứng và nơi muốn tới, tên trên thẻ tối */
             const pulse = 0.5 + 0.5 * Math.sin(now / 300);
-            g.strokeStyle = `rgba(176,52,38,${0.5 + pulse * 0.4})`;
-            g.lineWidth = 3;
+            if (here || n.id === T.target) { g.strokeStyle = here ? `rgba(255,222,140,${0.65 + pulse * 0.35})` : `rgba(224,74,52,${0.6 + pulse * 0.4})`; g.lineWidth = 3; g.beginPath(); g.ellipse(p.x, p.y + 4, r * 1.25 + pulse * 4, (r * 1.25 + pulse * 4) * 0.46, 0, 0, Math.PI * 2); g.stroke(); }
+            const fs = Math.round(12 + T.zoom * 1.6), label = loc.name;
+            g.font = `600 ${fs}px 'Noto Serif', serif`; g.textAlign = 'center'; g.textBaseline = 'middle';
+            const tw = g.measureText(label).width + (n.open ? 18 : 34), th = fs + 9, ty = p.y + 16 * T.zoom + th / 2;
+            g.beginPath(); g.moveTo(p.x - tw / 2 + 6, ty - th / 2); g.arcTo(p.x + tw / 2, ty - th / 2, p.x + tw / 2, ty + th / 2, 6); g.arcTo(p.x + tw / 2, ty + th / 2, p.x - tw / 2, ty + th / 2, 6); g.arcTo(p.x - tw / 2, ty + th / 2, p.x - tw / 2, ty - th / 2, 6); g.arcTo(p.x - tw / 2, ty - th / 2, p.x + tw / 2, ty - th / 2, 6); g.closePath();
+            g.fillStyle = 'rgba(30,18,10,.86)'; g.fill(); g.strokeStyle = here ? '#ffe09a' : n.open ? 'rgba(217,178,90,.8)' : 'rgba(130,120,106,.7)'; g.lineWidth = 1.4; g.stroke();
+            g.fillStyle = here ? '#fff0c0' : n.open ? '#f3e2ba' : '#a89f90'; g.fillText(label, p.x + (n.open ? 0 : 8), ty + 1);
+            if (!n.open) { const lx = p.x - tw / 2 + 13; g.strokeStyle = '#b8ad98'; g.lineWidth = 1.8; g.beginPath(); g.arc(lx, ty - 2, 3.4, Math.PI, 0); g.stroke(); g.fillStyle = '#b8ad98'; g.fillRect(lx - 5, ty - 2, 10, 7.5); }
+            g.textBaseline = 'alphabetic';
+        } else {
+            g.fillStyle = n.open ? 'rgba(18,18,16,.82)' : 'rgba(40,38,36,.7)';
             g.beginPath();
-            g.arc(p.x, p.y, r + 6 + pulse * 4, 0, Math.PI * 2);
+            g.arc(p.x, p.y, r, 0, Math.PI * 2);
+            g.fill();
+            g.strokeStyle = here ? '#c9a96a' : n.open ? `rgba(${INK_LIGHT},.55)` : 'rgba(110,104,96,.6)';
+            g.lineWidth = here ? 3 : 2;
             g.stroke();
+            if (n.id === T.target) {
+                const pulse = 0.5 + 0.5 * Math.sin(now / 300);
+                g.strokeStyle = `rgba(176,52,38,${0.5 + pulse * 0.4})`;
+                g.lineWidth = 3;
+                g.beginPath();
+                g.arc(p.x, p.y, r + 6 + pulse * 4, 0, Math.PI * 2);
+                g.stroke();
+            }
+            g.globalAlpha = n.open ? 0.85 : 0.4;
+            g.font = `${Math.round(r * 0.8)}px serif`;
+            g.textAlign = 'center';
+            g.fillStyle = '#fff';
+            g.fillText(loc.icon, p.x, p.y + r * 0.3);
+            g.globalAlpha = 1;
+            g.font = `600 ${Math.round(12 + T.zoom * 2)}px serif`;
+            g.lineWidth = 3;
+            g.strokeStyle = 'rgba(10,10,10,.85)';
+            const label = n.open ? loc.name : `🔒 ${loc.name}`;
+            g.strokeText(label, p.x, p.y + r + 16);
+            g.fillStyle = n.open ? '#e6dcc6' : '#8c857a';
+            g.fillText(label, p.x, p.y + r + 16);
         }
-        g.globalAlpha = n.open ? 0.85 : 0.4;
-        g.font = `${Math.round(r * 0.8)}px serif`;
-        g.textAlign = 'center';
-        g.fillStyle = '#fff';
-        g.fillText(loc.icon, p.x, p.y + r * 0.3);
-        g.globalAlpha = 1;
-        g.font = `600 ${Math.round(12 + T.zoom * 2)}px serif`;
-        g.lineWidth = 3;
-        g.strokeStyle = 'rgba(10,10,10,.85)';
-        const label = n.open ? loc.name : `🔒 ${loc.name}`;
-        g.strokeText(label, p.x, p.y + r + 16);
-        g.fillStyle = n.open ? '#e6dcc6' : '#8c857a';
-        g.fillText(label, p.x, p.y + r + 16);
         if (quests.has(n.id)) {
             g.fillStyle = 'rgba(160,40,30,.92)';
             g.fillRect(p.x + r * 0.55, p.y - r - 6, 16, 16);
@@ -873,11 +891,12 @@ function travelDraw(now) {
     const T = actionTravel;
     const { w, h } = travelFitCanvas();
     const bg = travelBackground(T.world);
+    T.painted = !!bg.scale;
     travelCamera(w, h, bg.W, bg.H);
     const g = T.g;
     g.fillStyle = INK_PAPER[1];
     g.fillRect(0, 0, w, h);
-    const S = TRAVEL_BG_SCALE;
+    const S = bg.scale || TRAVEL_BG_SCALE;
     const sx = Math.max(0, T.cam.x), sy = Math.max(0, T.cam.y);
     const sw = Math.min(bg.W - sx, w / T.zoom), sh = Math.min(bg.H - sy, h / T.zoom);
     const d = travelToScreen(sx, sy);
