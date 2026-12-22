@@ -597,6 +597,12 @@ function npcVariant(npc, rule, fem) {
 }
 
 function npcDressFor(npc) {
+    const d = npcDressRule(npc);
+    if (d && d.outfit) d.sprite = d.role === 'elder' ? 'npc_elder' : 'out_' + d.outfit;   // NPC dùng chung bộ tranh y phục với trang bị (assets/chars/out_<kiểu>_<m|f>); thiếu tranh thì painter tự vẽ
+    return d;
+}
+
+function npcDressRule(npc) {
     const look = npc && npc.look;
     if (!look || look.outfit || look.special || look.race || look.huVoGear) return null;
     if ((look.props || []).some(p => p === 'armor' || p === 'kasaya')) return null;
@@ -606,20 +612,24 @@ function npcDressFor(npc) {
         if (!rule.re.test(title) && !(rule.name && rule.re.test(npc.name || ''))) continue;
         if (rule.outfit !== 'ma' && rule.outfit !== 'phat' && (look.crown === 'halo' || look.crown === 'wheel')) return null;
         if (rule.fem && !fem) continue;
-        if (rule.elder) return { outfit: fem ? 'scholar' : look.crown || look.beard ? 'court' : 'scholar', crown: look.crown || (fem ? null : 'guan'), weapon: look.weapon ? null : fem ? null : 'whisk', weaponColor: '#efe8da' };
+        if (rule.elder) return { role: 'elder', outfit: fem ? 'scholar' : look.crown || look.beard ? 'court' : 'scholar', crown: look.crown || (fem ? null : 'guan'), weapon: look.weapon ? null : fem ? null : 'whisk', weaponColor: '#efe8da' };
         if (rule.smith && look.hairStyle === 5 && look.robe === '#55524a') {
             const h = npcHash(npc.name);
-            return { outfit: 'brawler', weapon: look.weapon ? null : rule.weapon, weaponColor: rule.weaponColor, sash: NPC_SASHES[h % NPC_SASHES.length],
+            return { role: 'smith', outfit: 'brawler', weapon: look.weapon ? null : rule.weapon, weaponColor: rule.weaponColor, sash: NPC_SASHES[h % NPC_SASHES.length],
                 look: { hairStyle: NPC_SMITH_HAIR[(h >>> 3) % NPC_SMITH_HAIR.length], hair: NPC_SMITH_HAIRCOL[(h >>> 6) % NPC_SMITH_HAIRCOL.length], robe: NPC_SMITH_ROBES[(h >>> 9) % NPC_SMITH_ROBES.length], beard: (h >>> 12) % 3 !== 0 } };
         }
-        if (rule.vary) { const v = npcVariant(npc, rule, fem); if (look.weapon) delete v.weapon; return v; }
-        return { outfit: rule.outfit, weapon: look.weapon || !rule.weapon ? null : rule.weapon, weaponColor: rule.weaponColor };
+        if (rule.vary) { const v = npcVariant(npc, rule, fem); if (look.weapon) delete v.weapon; v.role = rule.outfit; return v; }
+        return { role: rule.outfit, outfit: rule.outfit, weapon: look.weapon || !rule.weapon ? null : rule.weapon, weaponColor: rule.weaponColor };
     }
     return null;
 }
 
+/* Nhân vật có bộ tranh riêng: assets/chars/npc_<id> */
+const NPC_OWN_ART = ['thiet_lao', 'a_thach', 'tieu_linh', 'thac_bat_liet', 'cuu_xich_ha', 'nhiep_suong', 'nhiep_dieu', 'hoa_bat_ta', 'co_hoang', 'da_minh', 'tram_thanh_pho', 'dao_gia_vo_danh', 'khuong_vo_tuong'];
+
 function dressNpcs() {
     if (typeof NPCS !== 'object') return;
+    NPC_OWN_ART.forEach(id => { if (NPCS[id]?.look) NPCS[id].look.sprite = 'npc_' + id; });
     Object.values(NPCS).forEach(npc => {
         const d = npcDressFor(npc);
         if (!d) return;
@@ -629,6 +639,7 @@ function dressNpcs() {
         if (d.look) Object.assign(npc.look, d.look);
         if (d.sash && !npc.look.sash) npc.look.sash = d.sash;
         if (d.straw === false) npc.look.straw = false;
+        if (d.sprite && !npc.look.sprite) npc.look.sprite = d.sprite + (npc.look.body === 'f' ? '_f' : '_m');
     });
 }
 if (typeof window.addEventListener === 'function') window.addEventListener('load', dressNpcs);
@@ -678,10 +689,12 @@ function playerLook() {
     if (!armor && typeof pathOutfit === 'function') look.outfit = pathOutfit();
     if (!amulet && typeof pathAccent === 'function') look.sash = pathAccent() || look.sash;
     look.parasol = false;
-    /* Hình quốc phong vẽ sẵn của hệ tu (assets/chars) chỉ dùng khi còn mặc đồ khởi đầu; giáp khác đổi về hình vẽ tay theo kiểu y phục */
-    const path = state.daoPath || state.startPath;
-    if (path && (!armor || armor.starter)) look.sprite = path + '_' + (look.body === 'f' ? 'f' : 'm');
     if (armor?.huVo) look.outfit = 'huvo';
+    /* Tranh vẽ sẵn (assets/chars): đồ khởi đầu mặc dáng riêng của hệ tu, giáp khác mặc bộ tranh theo kiểu y phục của món đó */
+    const path = state.daoPath || state.startPath;
+    const g = look.body === 'f' ? 'f' : 'm';
+    if (path && (!armor || armor.starter)) look.sprite = path + '_' + g;
+    else if (look.outfit) look.sprite = 'out_' + look.outfit + '_' + g;
     const ring = (typeof equippedInSlot === 'function') ? equippedInSlot('ring') : null;
     if ([armor, weapon, helm, boots, amulet, ring].some(it => it?.huVo)) {
         look.huVoGear = { armor: !!armor?.huVo, boots: !!boots?.huVo, amulet: !!amulet?.huVo, ring: !!ring?.huVo };

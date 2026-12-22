@@ -433,11 +433,13 @@ const ActionSprites = (() => {
     function drawFrame(g, rec, x, y, o = {}) {
         if (!rec || !rec.canvas) return;
         const s = o.scale || 1;
+        if (rec.pixel === 2 && ActionPainter.blitPixel(g, rec, x, y, o)) return;
         g.save();
         g.translate(x, y);
         if (rec.flip) g.scale(-1, 1);
         if (o.sx || o.sy) g.scale(o.sx || 1, o.sy || 1);
         if (o.alpha != null) g.globalAlpha *= Math.max(0, Math.min(1, o.alpha));
+        if (rec.pixel) g.imageSmoothingEnabled = false;
         g.drawImage(o.canvas || rec.canvas, -rec.ax * s, -rec.ay * s, rec.fw * s, rec.fh * s);
         g.restore();
     }
@@ -445,6 +447,23 @@ const ActionSprites = (() => {
     function dissolveFrame(g, rec, x, y, scale, p, seed = 0) {
         if (!rec || !rec.canvas) return;
         const c = rec.canvas, s = scale || 1, rows = 14;
+        if (rec.pixel === 2) {
+            g.save();
+            const k = c.height / (rec.fh * s);          // đơn vị logic -> pixel gốc của hình
+            if (ActionPainter.pixelSpace(g, rec, x, y, s)) {
+                const base = g.globalAlpha;
+                for (let i = 0; i < rows; i++) {
+                    const part = i / rows, y0 = Math.round(c.height * part), y1 = Math.round(c.height * (i + 1) / rows);
+                    const a = Math.max(0, Math.min(1, 1 - p * 1.7 + (part - 0.5) * 0.8));
+                    if (a <= 0) continue;
+                    g.globalAlpha = base * a;
+                    g.drawImage(c, 0, y0, c.width, y1 - y0, Math.round(Math.sin(i * 7.31 + seed) * p * 18 * k) - rec.pax, y0 - rec.pay - Math.round(p * 26 * (1 - part) * k), c.width, y1 - y0);
+                }
+                g.restore();
+                return;
+            }
+            g.restore();
+        }
         const w = rec.fw * s, h = rec.fh * s, left = -rec.ax * s, top = -rec.ay * s;
         g.save();
         g.translate(x, y);
