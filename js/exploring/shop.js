@@ -18,6 +18,7 @@ function buildShopStock(loc = currentLocation()) {
     }
     stock.push(
         { id: 'pill_heal', name: 'Hồi Thiên Đan', type: 'consumable', healPct: 0.5, price: g * 3 },
+        ...danShopItems(g),
         { id: 'jade_cult', name: 'Tụ Linh Ngọc Giản', type: 'xp', realm: state.realmIndex || 0, minutes: XP_ITEM_MINUTES, price: goldRef(state.realmIndex || 0) * XP_ITEM_MINUTES * XP_PILL_PRICE_PER_MINUTE },
         { id: 'pill_power', name: 'Lực Cốt Đan', type: 'power', value: Math.ceil(base.power * 0.02), price: g * 150 },
         { id: 'pill_barrier', name: 'Huyền Giáp Đan', type: 'defense', value: Math.ceil(base.defense * 0.02), price: g * 150 },
@@ -139,6 +140,11 @@ function useItem(index) {
 
     else if (it.type === 'phys_stone' || it.type === 'phys_pill') {
         if (typeof usePhysiqueItem !== 'function' || !usePhysiqueItem(it)) return;
+        needsFullRender = true;
+    }
+
+    else if (it.type === 'dan') {
+        if (!useDan(it)) return;
         needsFullRender = true;
     }
 
@@ -398,6 +404,7 @@ function shopItemDesc(si) {
     switch (si.type) {
         case 'weapon':
         case 'armor': return gearStatText(si);
+        case 'dan': return danText(si);
         case 'consumable': return `Hồi ${Math.round(si.healPct * 100)}% HP`;
         case 'xp': return `Bằng ${si.minutes} phút bế quan của ${REALMS[si.realm]}`;
         case 'power': return `Sức mạnh vĩnh viễn +${formatNumber(si.value)}`;

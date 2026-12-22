@@ -45,7 +45,7 @@ const Ascend = (() => {
         layer.style.setProperty('--tone', info.color || '#f5dc98');
         layer.innerHTML = `<div class="ascend-rays"></div>
             <div class="ascend-body">
-                <div class="ascend-stage"><i class="ascend-ring">${ringSvg()}</i><div class="ascend-figure">${heroFigureHTML()}</div></div>
+                <div class="ascend-stage">${LinhQuang.html()}<i class="ascend-ring">${ringSvg()}</i><div class="ascend-figure">${heroFigureHTML()}</div></div>
                 <div class="ascend-info">
                     <div class="ascend-plaque">${esc(info.title)}</div>
                     ${info.from ? `<div class="ascend-from">${esc(info.from)}</div>` : ''}
@@ -77,6 +77,7 @@ const Ascend = (() => {
     const plainLines = lines => lines.map(line => line.replace(/[\p{Extended_Pictographic}\uFE0F\u200D]/gu, '').trim()).filter(line => line && !/\+[\d.,]/.test(line)).slice(0, 2);
 
     function breakthrough(prevRealm, newRealm, gain, story) {
+        LinhQuang.flash();
         const num = value => typeof formatNumber === 'function' ? formatNumber(value) : String(value);
         show({
             kind: 'realm', title: 'Đột phá', from: `Từ ${REALMS[prevRealm]} bước vào`, name: REALMS[newRealm], lines: plainLines(story?.story || []),

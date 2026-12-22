@@ -688,6 +688,7 @@ const ActionArena = {
         }
         if (typeof ActionFx !== 'undefined' && typeof ActionFx.update === 'function') ActionFx.update(dt, now);
         this.regenResources(now, dt);
+        if (this === ActionArena && typeof danTick === 'function') danTick(this.player, dt);
         this.floats = this.floats.filter(f => now - f.born < ACTION_FLOAT_MS);
         if (this.stub && typeof coopBattleTick === 'function') { try { coopBattleTick(this.stub); } catch (err) { console.warn(err); } }
         this.checkEnd(now);
@@ -1606,6 +1607,7 @@ const ActionArena = {
         const units = [...this.foes, ...this.allies, this.player].sort((a, b) => a.y - b.y);
         for (const e of units) {
             if (e.state === 'dead' && now - e.deadAt > 1500) continue;
+            if (e === this.player && typeof LinhQuang !== 'undefined') LinhQuang.behind(g, e, now, true);
             FX?.drawEntity ? FX.drawEntity(g, e, now) : this.drawEntityFallback(g, e, now);
         }
         this.drawHoldBars(g, units, now);

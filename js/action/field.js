@@ -579,7 +579,7 @@ const ActionField = Object.assign(Object.create(ActionArena), {
 
     /* ---------- người chơi ---------- */
     statSig() {
-        return [state.totalPower, state.totalDef, state.totalMaxHp, state.realmIndex, state.realmStage, state.daoPath, state.root?.rank,
+        return [danSig(), state.totalPower, state.totalDef, state.totalMaxHp, state.realmIndex, state.realmStage, state.daoPath, state.root?.rank,
             (state.board || []).join(','), state.race, JSON.stringify(typeof playerLook === 'function' ? playerLook() : null)].join('|');
     },
 
@@ -872,8 +872,10 @@ const ActionField = Object.assign(Object.create(ActionArena), {
         if (this.anyEngaged()) this.calmAt = now;
         const calm = now - this.calmAt > FIELD_CALM_MS;
         if (p.state !== 'dead' && !this.deadAt) {
+            danTick(p, dt);
             if (calm) {
-                p.hp = Math.min(p.maxHp, p.hp + p.maxHp * FIELD_REGEN * dt);
+                /* Độ kiếp không tự hồi máu; đan dược và chiêu hồi đã bật trước vẫn chạy */
+                if (!trialActive()) p.hp = Math.min(p.maxHp, p.hp + p.maxHp * FIELD_REGEN * dt);
                 p.qi = Math.min(p.qiMax, p.qi + FIELD_QI_CALM * (p.qiRegenScale || 1) * dt);
             }
             if (now - this.hpAt > FIELD_HP_SYNC_MS) {
@@ -1897,6 +1899,7 @@ const ActionField = Object.assign(Object.create(ActionArena), {
 
     drawSelf(g, now) {
         const p = this.player;
+        LinhQuang.behind(g, p, now, this.anyEngaged());
         const trial = typeof trialActive === 'function' ? trialActive() : null;
         if (trial && typeof drawTrialEffect === 'function' && typeof trialFor === 'function') {
             const t = trialFor(trial.realm);

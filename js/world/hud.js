@@ -108,6 +108,7 @@ function hudStatusHTML() {
             <div class="ui-bar qi hs-qi"><i class="hs-fill"></i><em></em></div>
             <div class="ui-bar xp hs-xp"><i class="hs-fill"></i></div>
         </div>
+        <div class="hs-dans"></div>
         <div class="hs-ring"><div class="hs-portrait">${hudPortrait()}</div><b class="hs-lv">Cấp ${hudLevel()}</b></div>`;
 }
 
@@ -137,6 +138,7 @@ function hudBars() {
     const need = typeof getNeed === 'function' ? getNeed() : 0;
     const xpFrac = need > 0 ? (state.xp || 0) / need : 0;
     hudBarSet(root.querySelector('.hs-xp'), xpFrac, `Tu vi ${Math.floor(Math.max(0, Math.min(1, xpFrac)) * 100)}%`, `Tu vi ${hudNumber(state.xp)} / ${hudNumber(need)}`);
+    hudSetHtml(root.querySelector('.hs-dans'), danHudHTML());
     const v = hudVitals();
     const m = Math.max(1, v.maxHp);
     const hpFrac = Math.max(0, Math.min(1, v.hp / m));
