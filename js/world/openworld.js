@@ -140,6 +140,11 @@ class OpenLand {
             [[cutA, L.ends[0], L.pts[0]], [cutB, L.ends[1], L.pts[L.pts.length - 1]]].forEach(([cut, e, p]) => { if (!cut && ends.get(e) === 1 && this.rim(...p) > 700) this.lakes.push({ t: 'lake', x: p[0], y: p[1], rx: 470 + owHash(e, 2, 7) * 150, ry: 260 + owHash(e, 3, 7) * 70, s: e % 9 }); });
             this.rivers.push(L); this.index('river', L);
         });
+        /* Hai đầu sông cụt sát nhau thì chung một hồ lớn, không thành hai hồ chồng mép */
+        for (let i = 0; i < this.lakes.length; i++) for (let j = i + 1; j < this.lakes.length; j++) {
+            const a = this.lakes[i], b = this.lakes[j]; if (Math.hypot(a.x - b.x, a.y - b.y) > 1250) continue;
+            Object.assign(a, { rx: Math.max(a.rx, b.rx) + Math.abs(a.x - b.x) * 0.5 + 60, ry: Math.max(a.ry, b.ry) + Math.abs(a.y - b.y) * 0.5 + 40, x: (a.x + b.x) / 2, y: (a.y + b.y) / 2 }); this.lakes.splice(j--, 1);
+        }
         this.lakes.forEach(l => { l.box = [l.x - l.rx - 130, l.y - l.ry - 110, l.x + l.rx + 130, l.y + l.ry + 130]; });
     }
 
@@ -458,7 +463,7 @@ const OpenWorld = {
     },
 
     /* Đang chờ chủ nhà trả lời thì chưa đổi khung: lời mời ghi theo nơi đặt cửa động */
-    held() { const w = PhuKhach.wait; return !!w && w.loc === state.location && Date.now() - w.at < PHU_ASK_MS * 2; },
+    held() { if (PhuKhoa.breaking) return true; const w = PhuKhach.wait; return !!w && w.loc === state.location && Date.now() - w.at < PHU_ASK_MS * 2; },
 
     /* Bước vào nơi có tên thì mới tính là đã tới; ra vùng hoang thì hiện tên vùng */
     arrive() {

@@ -19,3 +19,8 @@
 
 ## Mở thêm một cõi
 Thêm id cõi vào `OPEN_WORLDS`, thêm loài vào `OW_FAUNA` và tên vùng vào `OW_NAMES` cho quần xã còn thiếu, rồi kiểm khoảng cách giữa các nơi (khe hở nên trên 3.000).
+
+## Động phủ trên đất mở
+- Cửa động lưu theo tọa độ riêng của nơi gần nhất lúc đặt (`state.phuCua[nơi]`), nên có thể âm hoặc vượt khổ nơi đó. `phuNearDoors()` đổi cửa của các nơi lân cận về khung đang đứng.
+- Gian trong (`sceneState.room`) thì `owOn()` là false; hang và bí cảnh là `OpenWorld.pocket`. Hai thứ không bao giờ cùng lúc.
+- Khóa cửa và phá khóa: `js/world/dongphu_khoa.js`.

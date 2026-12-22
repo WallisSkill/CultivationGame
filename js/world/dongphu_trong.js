@@ -223,6 +223,7 @@ const PhuTrong = {
     spots() {
         const room = sceneState.room, R = room.R, at = (x, y) => ({ x: room.cx + x, y: room.fy + y });
         const out = [{ id: 'exit', icon: '🚪', label: 'Ra ngoài', bare: true, ...at(0, R.h + 40), action: () => this.leave() }];
+        if (room.own) out.push(PhuKhoa.roomSpot(room));
         const free = [[-0.34, 0.62], [0.34, 0.62], [-0.2, 0.84], [0.2, 0.84], [-0.3, 0.36], [0.3, 0.36]].map(([kx, ky]) => ({ x: R.w * kx, y: R.h * ky })).filter(p => !this.solidAt(room, p.x, p.y, 20));
         this.folk().forEach((key, i) => { const p = free[i]; if (p) out.push({ npc: key, label: NPCS[key].name, action: () => openNpcTalk(key), mark: false, ...at(p.x, p.y - SCENE_NPC_FOOT) }); });
         return out;
@@ -319,7 +320,7 @@ const PhuTrong = {
         let el = document.getElementById('phuBar');
         if (!room) { el?.remove(); document.body.classList.remove('phu-in'); return; }
         const left = Math.max(0, Math.ceil(((room.pvpAt || 0) - Date.now()) / 1000)), n = room.own ? PhuKhach.guests.size : 0;
-        const key = [room.own, room.id, state.autoTrain, room.pvp, left, n, PhuBay.on].join('|');
+        const key = [room.own, room.id, state.autoTrain, room.pvp, left, n, PhuBay.on, room.own ? PhuKhoa.of(room.loc) : ''].join('|');
         if (!force && el?.dataset.key === key) return;
         if (!el) { el = document.createElement('div'); el.id = 'phuBar'; document.body.appendChild(el); }
         document.body.classList.add('phu-in');
@@ -327,7 +328,7 @@ const PhuTrong = {
         const btn = (fn, text, cls = '') => `<button type="button" class="ui-btn ${cls}" onclick="${fn}">${text}</button>`;
         const pvp = room.pvp ? `<div class="phu-pvp" role="status"><b>Tỷ thí đang mở</b><span>${left ? `Bắt đầu sau ${left} giây${room.own ? '' : ', không muốn thì ra ngay'}` : 'Ai trong này cũng thách đấu được'}</span></div>` : '';
         el.innerHTML = `${pvp}<div class="phu-acts" role="toolbar" aria-label="Động phủ">${btn('toggleMeditate()', state.autoTrain ? 'Đứng dậy' : 'Bế quan', state.autoTrain ? '' : 'pri')}
-            ${room.own ? btn('PhuBay.start()', 'Bày trí') + btn('openPhuKhach()', `Khách${n ? ` (${n})` : ''}`) : ''}${btn('PhuTrong.leave()', 'Ra ngoài')}</div>`;
+            ${room.own ? btn('PhuBay.start()', 'Bày trí') + btn('openPhuKhach()', `Khách${n ? ` (${n})` : ''}`) + btn('PhuKhoa.toggle()', PhuKhoa.verb(room.loc)) : ''}${btn('PhuTrong.leave()', 'Ra ngoài')}</div>`;
     },
 
     /* ---------- vẽ ---------- */

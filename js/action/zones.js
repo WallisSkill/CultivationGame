@@ -361,7 +361,8 @@ function actionZonesNearest(range) {
 function actionZonesHuntNearest(name = null) {
     if (typeof sceneState === 'undefined') return false;
     if (typeof trialActive === 'function' && trialActive()) { showToast('Đang độ kiếp — không thể rời đi.', 'warn'); return false; }
-    if (zoneState.locId !== state.location) actionZonesReset();
+    /* Vừa nhận việc săn mới thì xếp lại con mồi trước rồi mới chọn, không thì đi tới nhầm con */
+    if (zoneState.locId !== state.location || zoneState.key !== zoneConfigKey(currentLocation())) actionZonesReset();
     const s = sceneState;
     const wanted = name || zoneWanted(currentLocation())?.name;
     const pool = zoneState.monsters.filter(m => !wanted || m.name === wanted);

@@ -282,7 +282,7 @@ function openHere(how = 'here') {
     const moving = !here && old, refs = here ? DONG_PHU_SHIFT_REFS : moving ? DONG_PHU_MOVE_REFS : 0;
     if (refs && !dongPhuPay(refs, 'Dời động phủ')) return;
     if (!here) {
-        if (old) delete phuDoors()[old.loc];
+        if (old) { delete phuDoors()[old.loc]; delete PhuKhoa.book()[old.loc]; }
         dongPhuList()[loc.world] = { loc: loc.id, grade: Math.max(0, (old?.grade || 0) - (old ? 1 : 0)) };
         if (typeof wayIs === 'function' && wayIs('an')) wayData('an').homes[loc.world] = loc.id;
     }
@@ -429,7 +429,7 @@ function dongPhuMigrate() {
 /* Mọi cửa động ở nơi đang đứng: của mình và của người chơi khác (dongphu_khach.js) */
 function phuDoorsHere() {
     const here = dongPhuAt(), out = [];
-    if (here) out.push({ ...dongPhuDoor(), grade: here.grade, mine: true, pvp: phuRights().pvp, title: `${DONG_PHU[here.grade].name} của ngươi` });
+    if (here) out.push({ ...dongPhuDoor(), grade: here.grade, mine: true, lock: PhuKhoa.of(), pvp: phuRights().pvp, title: `${DONG_PHU[here.grade].name} của ngươi` });
     if (typeof PhuKhach !== 'undefined') out.push(...PhuKhach.doors(state.location));
     return out;
 }
@@ -446,7 +446,7 @@ function phuNearDoors(far = false) {
     L.places.forEach(q => {
         if (q === P || (!far && L.rectDist(q, P.cx, P.cy) > 28000)) return;
         const move = (d, extra) => list.push({ ...d, ...extra, x: d.x + q.x0 - P.x0, y: d.y + q.y0 - P.y0, loc: q.id }), here = dongPhuAt(q.id), at = phuDoors()[q.id];
-        if (here && (at || far)) move(at || { x: q.w / 2, y: q.h / 2 }, { grade: here.grade, mine: true, pvp: phuRights().pvp, title: `${DONG_PHU[here.grade].name} của ngươi` });
+        if (here && (at || far)) move(at || { x: q.w / 2, y: q.h / 2 }, { grade: here.grade, mine: true, lock: PhuKhoa.of(q.id), pvp: phuRights().pvp, title: `${DONG_PHU[here.grade].name} của ngươi` });
         if (typeof PhuKhach !== 'undefined') PhuKhach.doors(q.id, true).forEach(d => move(d, {}));
     });
     const kept = { loc: state.location, at: now, list };
@@ -460,7 +460,7 @@ function phuDoorSpots() {
         id: 'phu', icon: '⛰️', bare: true, x: d.x, y: d.y + PHU_STEP, door: d,
         label: d.mine ? 'Vào động phủ' : `Động phủ của ${d.name}`,
         action: () => phuVia(d.loc || state.location, () => (d.mine ? PhuTrong.enterMine() : PhuKhach.knock(d.id)))
-    }));
+    })).concat(PhuKhoa.spots());
 }
 
 function dongPhuUnits(F, units, now) {
@@ -477,9 +477,10 @@ function dongPhuUnits(F, units, now) {
             g.drawImage(art, d.x - w / 2, d.y - h, w, h);
             g.globalAlpha = 1;
             if (!off) fieldBlot(g, d.x, d.y - h * 0.3, w * 0.24, h * 0.32, d.pvp ? '236,96,70' : linhMachOf(F.locId)?.rgb || '255,214,140', (near ? 0.62 : 0.4) + d.grade * 0.06 + 0.06 * Math.sin(now / 600));
+            PhuKhoa.door(F, g, d, w, h, now);
             if (d.pvp) F.seal(g, d.x, d.y - h - 34, '戰');
             F.label(g, d.title, d.x, d.y - h - 12, d.mine ? '#f2d99a' : off ? '#b9b4a8' : '#a8d8c0', 13, true);
-            if (!d.mine) F.label(g, off ? 'Chủ nhân vắng mặt' : PHU_WHO[d.who].door, d.x, d.y + 20, '#d8cfbb', 11);
+            if (!d.mine) F.label(g, off ? 'Chủ nhân vắng mặt' : d.lock === 1 ? 'Phong ấn đang khóa cửa' : PHU_WHO[d.who].door, d.x, d.y + 20, '#d8cfbb', 11);
             if (d.pvp) F.label(g, 'Bên trong cho phép tỷ thí', d.x, d.y + 38, '#ff9c84', 11);
         } });
     });

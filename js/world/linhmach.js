@@ -147,7 +147,7 @@ function linhMachDrawGround(F, g, now) {
 
 /* Tinh thạch quanh linh nhãn xếp lớp cùng người, đốm linh khí bay lên */
 function linhMachUnits(F, units, now) {
-    if (sceneState.room) { PhuTrong.units(F, units, now); return; }
+    if (sceneState.room) { PhuTrong.units(F, units, now); PhuKhoa.inside(F, units); return; }
     dongPhuUnits(F, units, now);
     const at = sceneState.vein, v = at && at.locId === F.locId && linhMachOf(at.locId);
     if (!v || !F.inView(at.x, at.y, LINH_MACH_RAY + 60)) return;

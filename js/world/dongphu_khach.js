@@ -33,7 +33,7 @@ function phuPublicLook(look) {
     const a = {}, room = sceneState.room;
     Object.values(dongPhuList()).map(d => d.loc).concat(state.ownSect?.hq || [], typeof wayIs === 'function' && wayIs('an') ? wayHome(currentLocation().world) || [] : []).forEach(loc => {
         const here = dongPhuAt(loc), at = phuDoors()[loc];
-        if (here) a[loc] = [at ? at.x : -1, at ? at.y : -1, here.grade, Math.round(dongPhuNear(loc) * 100), at ? 1 : 0];
+        if (here) a[loc] = [at ? at.x : -1, at ? at.y : -1, here.grade, Math.round(dongPhuNear(loc) * 100), at ? 1 : 0, PhuKhoa.of(loc)];
     });
     const right = phuRights();
     return { ...look, ...(Object.keys(a).length ? { phu: { a, w: right.who, v: right.pvp ? 1 : 0 } } : {}), ...(room ? { o: room.id } : {}) };
@@ -47,7 +47,7 @@ function phuCleanDoors(phu) {
         const [W, H] = SCENE_FIELD_SIZES[LOCATIONS[loc].type] || SCENE_FIELD_SIZES.wild, wild = owOn(LOCATIONS[loc]), far = wild ? 14000 : -120;
         /* Cõi mở: cửa động đặt ngoài vùng hoang thì tọa độ âm hoặc quá khổ của nơi gần nhất, ô thứ năm báo tọa độ là thật */
         const set = v[4] === 1 ? Number.isFinite(Number(v[0])) && Number.isFinite(Number(v[1])) : Number(v[0]) >= 0 && Number(v[1]) >= 0;
-        doors[loc] = { set, x: set ? phuInt(v[0], -far, W + far) : -1, y: set ? phuInt(v[1], -far, H + far) : -1, grade: phuInt(v[2], 0, DONG_PHU.length - 1), near: phuInt(v[3], 10, 100, 100) / 100 };
+        doors[loc] = { set, x: set ? phuInt(v[0], -far, W + far) : -1, y: set ? phuInt(v[1], -far, H + far) : -1, grade: phuInt(v[2], 0, DONG_PHU.length - 1), near: phuInt(v[3], 10, 100, 100) / 100, lock: phuInt(v[5], 0, 2) };
     });
     return Object.keys(doors).length ? { doors, who: PHU_WHO[phu.w] ? phu.w : 'ask', pvp: phu.v === 1 } : null;
 }
@@ -140,7 +140,7 @@ const PhuKhach = {
                     slot++;
                 } while (slot < 40 && this.blocked(x, y));
             }
-            out.push({ id: p.id, name: p.name, x, y, grade: d.grade, near: d.near, who: p.phu.who, pvp: p.phu.pvp, offline: !p.on, title: `${DONG_PHU[d.grade].name} của ${p.name}` });
+            out.push({ id: p.id, name: p.name, x, y, grade: d.grade, near: d.near, who: p.phu.who, pvp: p.phu.pvp, lock: d.lock, offline: !p.on, title: `${DONG_PHU[d.grade].name} của ${p.name}` });
         });
         return out;
     },
@@ -150,6 +150,7 @@ const PhuKhach = {
         const d = this.doors(state.location).find(x => x.id === id);
         if (!d || !PhuTrong.canMove()) return;
         if (d.offline || !window.matchConnected) { showDialog({ message: `<b>${sectEscape(d.name)}</b> đang vắng mặt. Động phủ chỉ mở khi chủ nhân đang chơi, ngươi quay lại lúc khác nhé.`, buttons: [{ text: 'Đã hiểu', value: true, variant: 'primary' }] }); return; }
+        if (d.lock === 1) { PhuKhoa.face(d); return; }
         if (d.who === 'none') { showToast(`${d.name} đang đóng cửa, không tiếp khách.`, 'warn'); return; }
         if (d.pvp && !await showConfirm(`Trong động phủ của <b>${sectEscape(d.name)}</b> đang mở quyền tỷ thí: vào rồi thì người bên trong thách đấu được ngươi. Vẫn vào?`, { confirmText: 'Vẫn vào', cancelText: 'Thôi' })) return;
         if (Date.now() - (this.knocks[id] || 0) < PHU_KNOCK_MS) { showToast('Vừa gõ cửa rồi, chờ một chút.', 'info'); return; }
@@ -164,6 +165,7 @@ const PhuKhach = {
         const w = this.wait, p = this.people.get(from);
         if (!w || w.id !== from || !p || data?.loc !== w.loc || state.location !== w.loc || Date.now() - w.at > PHU_ASK_MS * 2) { this.send(from, 'di'); return; }
         this.wait = null;
+        PhuKhoa.stop('', false);
         const d = p.phu?.doors[w.loc], pvp = data.pvp === true;
         if (!d || !PhuTrong.canMove() || sceneState.room) { this.send(from, 'di'); return; }
         if (pvp && !w.pvp && !await showConfirm(`<b>${sectEscape(p.name)}</b> vừa mở quyền tỷ thí trong động phủ. Vẫn vào?`, { confirmText: 'Vẫn vào', cancelText: 'Thôi' })) { this.send(from, 'di'); return; }
@@ -188,6 +190,7 @@ const PhuKhach = {
         if (!p || typeof data?.loc !== 'string' || !here) return no('nha');
         if (this.guests.has(from)) return this.welcome(from, data.loc);
         if (Date.now() - (this.asks.get(from)?.at || 0) < PHU_KNOCK_MS / 2) return;
+        if (PhuKhoa.of(data.loc) === 1) return no('khoa');
         const who = phuRights().who;
         if (who === 'none') return no('dong');
         if (who === 'friends' && !this.isFriend(from)) return no('ban');
@@ -332,6 +335,7 @@ const PhuKhach = {
         const from = msg.from, data = msg.data && typeof msg.data === 'object' ? msg.data : {}, room = PhuTrong.guest(), g = this.guests.get(from);
         if (!PHU_ID.test(from || '')) return;
         if (msg.kind === 'xin') return this.asked(from, data);
+        if (msg.kind === 'pha') return PhuKhoa.raid(from, data);
         if (g) {
             g.seen = Date.now();
             const grade = dongPhuAt(g.loc)?.grade || 0;
@@ -348,8 +352,9 @@ const PhuKhach = {
         if (msg.kind === 'moi') return void this.invited(from, data);
         if (msg.kind === 'khong' && this.wait?.id === from) {
             this.wait = null;
+            PhuKhoa.stop('', false);
             const name = this.people.get(from)?.name || 'Chủ nhân';
-            showToast({ dong: `${name} đang đóng cửa.`, ban: `${name} chỉ tiếp bạn bè.`, chat: 'Bên trong đã đông khách, chờ có người ra.', nha: 'Động phủ này không còn ở đây.', ban_viec: `${name} đang có nhiều người gõ cửa.` }[data.why] || `${name} không tiện tiếp khách.`, 'warn');
+            showToast({ khoa: `${name} đã khóa cửa bằng phong ấn.`, cung: 'Phong ấn này ngươi chưa phá nổi.', dong: `${name} đang đóng cửa.`, ban: `${name} chỉ tiếp bạn bè.`, chat: 'Bên trong đã đông khách, chờ có người ra.', nha: 'Động phủ này không còn ở đây.', ban_viec: `${name} đang có nhiều người gõ cửa.` }[data.why] || `${name} không tiện tiếp khách.`, 'warn');
             return;
         }
         if (!room || room.id !== from) return;
@@ -451,6 +456,7 @@ function openPhuKhach() {
     openWorldModal('phuKhachModal', 'Khách động phủ', `<div class="dp">
         <div class="dp-row dp-wide"><div><b>Ai được vào</b><p>${window.matchConnected ? 'Khách chỉ vào được khi ngươi đang mở game.' : 'Đang mất kết nối nên chưa ai vào được.'} Khách ngồi trong này cũng được cộng tu vi theo linh mạch, bậc động phủ và cảnh giới của ngươi.</p></div>
             <div class="phu-who">${Object.entries(PHU_WHO).map(([k, w]) => `<button type="button" class="filter-chip ${q.who === k ? 'active' : ''}" aria-pressed="${q.who === k}" onclick="PhuKhach.setWho('${k}')">${w.name}</button>`).join('')}</div></div>
+        ${dongPhuAt() ? PhuKhoa.row() : ''}
         ${row('Quyền tỷ thí', q.pvp ? 'Đang <b class="phu-hot">mở</b>. Người trong động phủ thách đấu được nhau. Dấu đỏ hiện ở cửa động để khách biết trước khi vào.' : 'Đang tắt. Bên trong không ai thách đấu hay đánh được ai.', `<button class="${q.pvp ? '' : 'phu-red'}" onclick="PhuKhach.setPvp()">${q.pvp ? 'Tắt tỷ thí' : 'Mở tỷ thí'}</button>`)}
         ${list.length ? list.map(g => row(sectEscape(g.name), `${peerRealmText(g)}${g.sit ? ', đang bế quan' : ''}`, `<button onclick="PhuKhach.kick('${g.id}')">Mời ra</button>`)).join('') : row('Chưa có khách', 'Ai đứng trước cửa động của ngươi và xin vào thì sẽ hiện ở đây.')}</div>`);
 }
