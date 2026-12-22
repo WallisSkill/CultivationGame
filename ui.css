@@ -803,6 +803,9 @@ body:not(.field-on) :is(#hudMini, #hudZone) { display: none; }
 .back-ring img { width: 100%; height: 100%; animation: ascend-turn 60s linear infinite; }
 .ascend-stage:has(.ascend-figure > canvas) > .back-ring { display: none; }
 .doll-frame .back-ring { left: 50%; top: 18.5%; bottom: auto; width: auto; height: 58%; filter: none; }
+.dp { display: grid; gap: 9px; }
+.dp-row { display: grid; grid-template-columns: minmax(0, 1fr) auto; align-items: center; gap: 12px; padding: 11px 14px; background: rgba(20, 11, 5, 0.55); border: 1px solid var(--g700); border-radius: 8px; }
+.dp-row p { margin: 3px 0 0; line-height: 1.45; color: var(--tx2); }
 .veil { display: grid; gap: 14px; }
 .veil p { margin: 4px 0 0; line-height: 1.5; color: var(--tx2); }
 .veil-now { display: grid; grid-template-columns: 96px minmax(0, 1fr); align-items: center; gap: 16px; }

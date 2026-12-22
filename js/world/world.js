@@ -67,6 +67,7 @@ function gearStatRealm(item) {
 
 function initWorldState() {
     state.location = state.location || 'thanh_thuy';
+    dongPhuMigrate();
     state.look = { ...defaultLook(), ...(state.look || {}) };
     state.mats = state.mats || {};
     state.flags = state.flags || {};
@@ -245,7 +246,8 @@ function advanceWorld(sec) {
         if (window._battleActive) return;
     }
     if (left > 0 && !state.activity && state.autoTrain) {
-        gainXP(getEstimatedXpPerSecond() * left);
+        gainXP(getEstimatedXpPerSecond() * dongPhuSeconds(left));
+        dongPhuTick();
     }
 }
 
@@ -355,7 +357,7 @@ function activityBarHTML() {
         const q = currentLocationQi();
         return state.autoTrain
             ? `<b>🧘 Đang bế quan</b> <span class="small">tại ${currentLocation().name} · linh khí x${q.toFixed(2)}${linhMachSeated() ? ` · ${linhMachText(state.location)}` : ''} · ${formatNumber(Math.floor(getEstimatedXpPerSecond()))} tu vi/giây</span>`
-            : `<b>🚶 Rảnh rỗi</b> <span class="small">— tới chỗ Bế quan${linhMachOf(state.location) ? `, hoặc ${linhMachText(state.location)} (dấu thoi trên bản đồ nhỏ),` : ''} ngồi xuống để tu luyện</span>`;
+            : `<b>🚶 Rảnh rỗi</b> <span class="small">${dongPhuAt() ? '— về động phủ ngồi bế quan (dấu thoi trên bản đồ nhỏ)' : linhMachOf(state.location) && dongPhuFits(currentLocation()) ? `— nơi này có ${linhMachText(state.location)} (dấu thoi trên bản đồ nhỏ), khai mở động phủ để bế quan` : '— bế quan cần động phủ hoặc tĩnh thất'}</span>`;
     }
     const remaining = activityRemaining();
     const pct = Math.max(0, Math.min(100, 100 * (1 - remaining / a.total)));
@@ -645,7 +647,6 @@ function roadBandit() {
         return unit;
     };
     const enemy = spawnEnemyPack(makeUnit, rollPackSize(0.15));
-    if (veilScares(enemy.realmIndex)) { log(`🏴 ${enemy.name} nhìn vòng sau lưng ngươi rồi lẳng lặng lùi vào bụi.`); return; }
     log(`🏴 ${enemy.name} chặn đường!`);
     showToast(`${enemy.name} chặn đường!`, 'warn');
     startEncounter(enemy);
@@ -2330,6 +2331,7 @@ function renderAppearancePanel() {
             <button onclick="equipForRealm()">Đúng cảnh giới</button>
             <button class="primary" onclick="equipAll()">Mặc đồ mạnh nhất</button>
             <button onclick="sellOutdatedGear()">Bán đồ cũ (${outdatedGear().length})</button>
+            <button onclick="openDongPhu()">Động phủ</button>
             <button onclick="openVeil()">${veilText() || 'Giấu tu vi'}</button>
         </div>
         <details class="ui-fold"><summary>${raceOf().name}, ${path.name}</summary>
