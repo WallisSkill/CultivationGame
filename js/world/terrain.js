@@ -281,6 +281,8 @@ function terrainDungeon(loc, spots, plaza, boss, rand) {
         link(joined[bj], left[bi]);
         joined.push(left.splice(bi, 1)[0]);
     }
+    /* Thế giới mở: cửa hầm thông thẳng ra đất ngoài ở mép nam */
+    if (owOn(loc)) corridors.push({ x: plaza.cx - 110, y: hall.y + hall.h - 60, w: 220, h: SCENE_H - hall.y - hall.h + 260 });
     const rects = [...all, ...corridors];
     const lanterns = [], traps = [], props = [];
     all.forEach((r, i) => {
@@ -309,6 +311,8 @@ function terrainDungeonIn(D, x, y, pad) {
 
 /* ---------- va chạm và tốc độ ---------- */
 function terrainActive() {
+    if (OpenWorld.painting) return null;
+    if (OpenWorld.pocket) return OpenWorld.pocket.T;
     return typeof sceneState !== 'undefined' && sceneState.terrain && sceneState.terrain.locId === sceneState.locId ? sceneState.terrain : null;
 }
 
@@ -355,6 +359,7 @@ function terrainSolid(x, y, pad = 0) {
 }
 
 function terrainSpeed(x, y) {
+    if (owOn() && OpenWorld.outside(x, y)) return OpenWorld.speed(x, y);
     const T = terrainActive();
     if (!T || T.dungeon) return null;
     for (const m of T.massifs) { const h = terrainMassifAt(m, x, y, 0); if (h && h.climb) return { mul: TERRAIN_SLOW.climb, climb: h.climb }; }
@@ -838,7 +843,10 @@ function terrainDrawLight(F, g, dpr, s) {
     const sg = terrainShade.getContext('2d');
     sg.globalCompositeOperation = 'source-over';
     sg.clearRect(0, 0, W, H);
-    sg.fillStyle = 'rgba(12,9,24,.7)';
+    /* Ra khỏi cửa hầm thì trời sáng dần */
+    const deep = OpenWorld.pocket || !owOn() ? 1 : Math.max(0, Math.min(1, (F.H - F.player.y + 60) / 420, (F.player.y + 200) / 400, (F.player.x + 200) / 400, (F.W + 200 - F.player.x) / 400));
+    if (deep <= 0) return;
+    sg.fillStyle = `rgba(12,9,24,${0.7 * deep})`;
     sg.fillRect(0, 0, W, H);
     sg.globalCompositeOperation = 'destination-out';
     const k = dpr * s;

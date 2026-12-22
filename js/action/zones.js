@@ -163,13 +163,14 @@ function zoneSpawnPoint(zone) {
 }
 
 function zoneBlocked(x, y) {
-    if (typeof SCENE_W !== 'undefined' && (x < 20 || y < 20 || x > SCENE_W - 20 || y > SCENE_H - 20)) return true;
+    if (typeof SCENE_W !== 'undefined' && !owOn() && (x < 20 || y < 20 || x > SCENE_W - 20 || y > SCENE_H - 20)) return true;
     if (typeof sceneDecorHit === 'function') return sceneDecorHit(x, y, ZONE_MONSTER_R - 8);
     if (typeof sceneState === 'undefined' || !sceneState.decor) return false;
     return sceneState.decor.some(d => Math.hypot(d.x - x, d.y - y) < d.r + ZONE_MONSTER_R - 8);
 }
 
 function zoneSpawn(zone, forceName = null) {
+    if (zone.wild) return OpenWild.spawn(zone);
     const loc = currentLocation();
     const spec = zoneRollSpecies(loc, forceName);
     if (zone.guard && !spec.order) spec.tier = ZONE_GUARD_TIERS[Math.floor(Math.random() * ZONE_GUARD_TIERS.length)];
@@ -219,7 +220,7 @@ function zoneEnsureQuestTargets() {
     const waiting = new Set(zoneState.respawns.map(r => r.zone));
     for (const zone of zoneState.zones) {
         if (need <= 0) break;
-        if (zone.guard || waiting.has(zone.id)) continue;
+        if (zone.guard || zone.wild || waiting.has(zone.id)) continue;
         const here = zoneState.monsters.filter(m => m.zone === zone.id);
         if (here.some(m => m.name === wanted.name || m.order || m.ent)) continue;
         here.forEach(zoneDiscard);
@@ -232,7 +233,7 @@ function zoneEnsureQuestTargets() {
 function zoneRemove(m) {
     zoneDiscard(m);
     zoneState.monsters = zoneState.monsters.filter(x => x !== m);
-    zoneState.respawns.push({ zone: m.zone, at: performance.now() + zoneRespawnDelay() * 1000, name: null });
+    zoneState.respawns.push({ zone: m.zone, at: performance.now() + zoneRespawnDelay() * 1000, name: null, wild: m.wild });
 }
 
 /* ---------- boss của nhiệm vụ ---------- */
@@ -385,6 +386,7 @@ function zoneScatter() {
 /* Quái thụ động: chỉ đi lang thang trong lãnh địa, không đuổi theo người chơi */
 const ZONE_NAV_WORLD = {
     navId: 'zone',
+    navOpen: () => false,
     blocked: (x, y) => zoneBlocked(x, y),
     get W() { return typeof SCENE_W !== 'undefined' ? SCENE_W : 0; },
     get H() { return typeof SCENE_H !== 'undefined' ? SCENE_H : 0; }
@@ -404,7 +406,7 @@ function zoneMoveMonster(m, zone, dt) {
     const dx = tx - m.x, dy = ty - m.y, len = Math.hypot(dx, dy) || 1;
     const step = Math.min(len, ZONE_WANDER_SPEED * dt);
     /* Vòng qua đá theo lưới A* thay vì húc thẳng vào */
-    const dir = typeof actionNavDir === 'function' ? actionNavDir(ZONE_NAV_WORLD, m, tx, ty, performance.now(), 0) : null;
+    const dir = typeof actionNavDir === 'function' && !zone.wild ? actionNavDir(ZONE_NAV_WORLD, m, tx, ty, performance.now(), 0) : null;
     const ux = dir ? dir.x : dx / len, uy = dir ? dir.y : dy / len;
     const nx = m.x + ux * step, ny = m.y + uy * step;
     m.moving = step > 0.01;

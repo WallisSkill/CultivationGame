@@ -37,7 +37,7 @@ function hudArenaRunning() {
 }
 
 function hudTravelOpen() {
-    return typeof actionTravel !== 'undefined' && !!actionTravel.open;
+    return (typeof actionTravel !== 'undefined' && !!actionTravel.open) || OpenMap.isOpen;
 }
 
 function hudTyping(target) {
@@ -355,7 +355,8 @@ function hudField() {
 function hudFieldWidgets() {
     const name = (typeof LOCATIONS !== 'undefined' && LOCATIONS[state.location]?.name) || '';
     const zone = document.getElementById('hudZone');
-    if (zone && zone.textContent !== name) zone.textContent = name;
+    const shown = OpenWorld.zoneName && OpenWorld.wild() ? OpenWorld.zoneName : name;
+    if (zone && zone.textContent !== shown) zone.textContent = shown;
     document.body.classList.toggle('pre-start', !hudStarted());
     hudPlaceFeed();
 }

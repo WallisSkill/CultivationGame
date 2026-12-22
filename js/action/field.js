@@ -507,6 +507,7 @@ const ActionField = Object.assign(Object.create(ActionArena), {
         this.W = SCENE_W;
         this.H = SCENE_H;
         this.top = FIELD_TOP;
+        OpenWorld.bounds(this);
         this.foes = [];
         this.allies = [];
         this.projectiles = [];
@@ -543,6 +544,7 @@ const ActionField = Object.assign(Object.create(ActionArena), {
         this.seen = new Set();
         this.chunks = new Map();
         if (typeof SceneryGround !== 'undefined') SceneryGround.reset();
+        if (owOn()) OpenGround.clear();
         this.npcEnts = new Map();
         this.peerEnts = new Map();
         this.bossEnts = new Map();
@@ -658,7 +660,7 @@ const ActionField = Object.assign(Object.create(ActionArena), {
 
     isPaused() {
         if (typeof ActionArena !== 'undefined' && ActionArena.running) return true;
-        if (typeof actionTravel !== 'undefined' && actionTravel.open) return true;
+        if (typeof actionTravel !== 'undefined' && actionTravel.open || OpenMap.isOpen) return true;
         if (typeof sceneState !== 'undefined' && sceneState.view === 'map') return true;
         return !this.canvas;
     },
@@ -725,6 +727,7 @@ const ActionField = Object.assign(Object.create(ActionArena), {
         ActionArena.step.call(this, now, dt);
         this.afterStep(now, dt);
         if (typeof FieldEvents !== 'undefined') FieldEvents.step(this, now, dt);
+        OpenWorld.step(this, now, dt);
         this.ctx.allFoes = this.foes;
     },
 
@@ -932,6 +935,7 @@ const ActionField = Object.assign(Object.create(ActionArena), {
     },
 
     respawn() {
+        if (OpenWorld.pocket) OpenWild.leave(this, true);
         const entry = typeof sceneEntry === 'function' ? sceneEntry() : { x: this.W / 2, y: this.H - 150 };
         sceneState.tx = sceneState.ty = null;
         this.deadAt = 0;
@@ -953,7 +957,7 @@ const ActionField = Object.assign(Object.create(ActionArena), {
         if (e.fieldEvent && typeof FieldEvents !== 'undefined') { FieldEvents.onKill(this, e); return; }
         if (e === this.player || e.side !== 'foe') return;
         const m = e.marker;
-        if (m) { m.engaged = false; if (!m.gone) zoneRemove(m); }
+        if (m) { m.engaged = false; if (!m.gone) zoneRemove(m); if (m.wild) OpenWild.onKill(this, m); }
         this.grantWin(e.enemy || e.ref, false);
     },
 
@@ -995,8 +999,14 @@ const ActionField = Object.assign(Object.create(ActionArena), {
     land() {
         const p = this.player;
         if (!p || !p.flying) return;
+        /* Đang trên mặt nước hay ngọn cây thì đáp xuống chỗ trống gần nhất */
         p.flying = false;
         p.flyState = null;
+        if (!owOn() || !this.blocked(p.x, p.y, p.r)) return;
+        for (let i = 1; i < 260; i++) {
+            const a = i * 2.4, d = 26 * Math.sqrt(i), x = p.x + Math.cos(a) * d, y = p.y + Math.sin(a) * d;
+            if (!this.blocked(x, y, p.r)) { p.x = p.px = x; p.y = p.py = y; this.syncPos(); return; }
+        }
     },
 
     queueRender() {
@@ -1110,7 +1120,8 @@ const ActionField = Object.assign(Object.create(ActionArena), {
         });
         zoneState.bosses.forEach(b => { if (!b.fighting) out.push({ x: b.x, y: b.y, label: `Khiêu chiến ${b.name}`, run: () => this.touchBoss(b), boss: b }); });
         if (typeof FieldEvents !== 'undefined') FieldEvents.candidates(this, out);
-        if (typeof terrainCandidates === 'function') terrainCandidates(out);
+        if (typeof terrainCandidates === 'function' && !OpenWorld.pocket && !owOn()) terrainCandidates(out);
+        OpenWild.candidates(this, out);
         return out;
     },
 
@@ -1196,9 +1207,10 @@ const ActionField = Object.assign(Object.create(ActionArena), {
         if (mx || my) { s.tx = s.ty = null; if (p.nav) p.nav.stuck = 0; }
         else if (s.tx != null) {
             /* Bấm chỗ để tới: đi theo đường A* vòng qua đá, kẹt lâu quá thì thôi */
-            const dir = p.flying ? null : actionNavDir(this, p, s.tx, s.ty, now, 8);
+            const dir = owOn() ? OpenWorld.steer(this, p, s.tx, s.ty, now) : p.flying ? null : actionNavDir(this, p, s.tx, s.ty, now, 8);
+            if (s.tx == null) { s.tx = p.x; s.ty = p.y; }
             const dx = s.tx - p.x, dy = s.ty - p.y, d = Math.hypot(dx, dy);
-            if (d < 8 || p.blockedFor > 0.6 && (p.flying || (p.nav?.stuck || 0) > 6)) { s.tx = s.ty = null; p.blockedFor = 0; if (p.nav) p.nav.stuck = 0; }
+            if (d < 8 || !OpenWorld.route && p.blockedFor > 0.6 && (p.flying || (p.nav?.stuck || 0) > 6)) { s.tx = s.ty = null; p.blockedFor = 0; if (p.nav) p.nav.stuck = 0; }
             else if (dir) { mx = dir.x; my = dir.y; }
             else { mx = dx / d; my = dy / d; }
         }
@@ -1217,7 +1229,7 @@ const ActionField = Object.assign(Object.create(ActionArena), {
         p.speed = actionSpeedOf(p, now);
         const calm = now - this.calmAt > FIELD_CALM_MS;
         let walk = calm ? Math.max(p.speed.move, SCENE_SPEED * (typeof renownWalkMult === 'function' ? renownWalkMult() : 1)) : p.speed.move;
-        if (p.flying) walk *= (this.flightMode() || FIELD_FLY.sword).speed;
+        if (p.flying) { const mode = this.flightMode() || FIELD_FLY.sword; walk *= OpenWorld.wild() ? OW.FLY[mode.state] : mode.speed; }
         walk *= this.holdMoveMul(p);
         /* Địa hình: leo thang, bậc đá, lội suối, sườn đá vụn thì đi chậm */
         const terr = !p.flying && typeof terrainSpeed === 'function' ? terrainSpeed(p.x, p.y) : null;
@@ -1284,8 +1296,22 @@ const ActionField = Object.assign(Object.create(ActionArena), {
         aim.y = keep.y;
     },
 
+    navOpen: () => owOn(),
+
+    /* Người chơi đang bay ngoài vùng hoang thì vượt được sông, cây, núi; kết giới và biển thì không */
+    moveEntity(e, now, dt) {
+        this.airborne = e === this.player && !!e.flying && OpenWorld.wild() && !OpenWorld.pocket;
+        this.walker = e === this.player;
+        ActionArena.moveEntity.call(this, e, now, dt);
+        this.airborne = this.walker = false;
+    },
+
     blocked(x, y, r) {
-        if (x < r || y < r || x > this.W - r || y > this.H - r) return true;
+        if (x < this.minX + r || y < this.minY + r || x > this.maxX - r || y > this.maxY - r) return true;
+        if (owOn() && OpenWorld.outside(x, y)) {
+            if (OpenWorld.barrier(x, y, r)) return true;
+            if (this.airborne) return OpenWorld.land().rim(...OpenWorld.world(x, y)) < 30;
+        }
         return typeof sceneDecorHit === 'function' && sceneDecorHit(x, y, Math.max(4, r - 8));
     },
 
@@ -1361,7 +1387,7 @@ const ActionField = Object.assign(Object.create(ActionArena), {
         let scale = ch / Math.min(FIELD_VIEW_H, Math.max(FIELD_VIEW_MIN, ch * 1.5));
         /* Màn dọc: lùi máy quay để bề ngang vẫn thấy đủ cảnh hai bên nhân vật */
         scale = Math.min(scale, cw / FIELD_VIEW_MIN_W);
-        scale = Math.max(scale, cw / this.W, ch / this.H);
+        if (!owOn()) scale = Math.max(scale, cw / this.W, ch / this.H);
         this.scale = scale;
         this.viewWorldW = cw / scale;
         this.viewWorldH = ch / scale;
@@ -1386,10 +1412,11 @@ const ActionField = Object.assign(Object.create(ActionArena), {
             lx = Math.cos(p.facing) * FIELD_CAM_LEAD_MAX * FIELD_CAM_LEAD * 0.6;
             ly = Math.sin(p.facing) * FIELD_CAM_LEAD_MAX * FIELD_CAM_LEAD * 0.6;
         }
-        const clampX = x => (vw >= this.W ? (this.W - vw) / 2 : Math.max(0, Math.min(this.W - vw, x)));
+        const open = owOn(), L0 = this.minX, T0 = this.minY, R0 = this.maxX, B0 = this.maxY;
+        const clampX = x => (open ? Math.max(L0, Math.min(R0 - vw, x)) : vw >= this.W ? (this.W - vw) / 2 : Math.max(0, Math.min(this.W - vw, x)));
         /* Mép dưới bản đồ được cuộn thêm đúng phần bị khung kỹ năng che, để người chơi đứng ở cổng khu vực luôn lộ ra */
         const cover = this.hudCover() / this.scale;
-        const clampY = y => (vh >= this.H + cover ? (this.H + cover - vh) / 2 : Math.max(0, Math.min(this.H + cover - vh, y)));
+        const clampY = y => (open ? Math.max(T0, Math.min(B0 + cover - vh, y)) : vh >= this.H + cover ? (this.H + cover - vh) / 2 : Math.max(0, Math.min(this.H + cover - vh, y)));
         const tx = clampX(p.x + lx - vw / 2), ty = clampY(p.y - 40 + ly - vh / 2);
         const cam = this.cam || { x: tx, y: ty };
         if (!this.camReady || Math.abs(tx - cam.x) + Math.abs(ty - cam.y) > FIELD_CAM_SNAP) {
@@ -1571,6 +1598,8 @@ const ActionField = Object.assign(Object.create(ActionArena), {
             fieldBlot(g, b.homeX, b.homeY, 150, 90, '10,10,12', 0.35);
             fieldBlot(g, b.x, b.y - 20, 110 + pulse * 20, 110 + pulse * 20, '150,40,30', 0.3 + pulse * 0.15);
         });
+        if (OpenWorld.pocket) return;
+        if (owOn()) { OpenGround.flow(this, g, now); OpenWild.ground(this, g, now); }
         this.drawSafeRings(g, now);
         if (typeof actionTravelDrawSceneGround === 'function') actionTravelDrawSceneGround(g, now);
         linhMachDrawGround(this, g, now);
@@ -1867,37 +1896,41 @@ const ActionField = Object.assign(Object.create(ActionArena), {
         linhMachUnits(this, units, now);
         (sceneState.decor || []).forEach(d => {
             if (d.kind === 'block' || !this.inView(d.x, d.y, Math.max(160, d.w || 0))) return;
-            units.push({ y: d.y + (d.w ? d.foot * 0.4 : 0), draw: g => {
-                /* Vật trong bố cục: bề ngang d.w, chân ảnh thấp hơn tâm va chạm d.foot */
-                const art = d.w && typeof sceneryScaled === 'function' ? sceneryScaled(d.kind, d.v ?? Math.floor(d.k * 40), d.w, this.scaleNow || 1, d.flip, d.f ?? sceneryFilter(d.kind, sceneryBiome(this.locId))) : null;
-                if (art) {
-                    const h = d.w * art.height / art.width, base = d.y + d.foot + d.r * 0.4;
-                    sceneryShadow(g, d.x + d.w * 0.07, base - d.w * 0.05, d.w * 1.3, d.w * 0.4, 0.5);
-                    /* Người chơi đứng khuất sau mái nhà, cổng: làm mờ vật để vẫn thấy nhân vật */
-                    const me = this.player, hidden = h > 110 && me && me.y < base - 8 && me.y > base - h + 14 && Math.abs(me.x - d.x) < d.w * 0.46;
-                    d.fade = (d.fade ?? 1) + ((hidden ? 0.42 : 1) - (d.fade ?? 1)) * 0.2;
-                    g.globalAlpha = d.fade;
-                    if (['pine', 'bamboo', 'plum', 'willow', 'fern', 'snowpine', 'spirittree'].includes(d.kind)) {
-                        const k = (Math.sin(now / 1300 + d.x * 0.013) * 0.03 + Math.sin(now / 520 + d.y * 0.02) * 0.008) * (d.kind === 'fern' ? 1.8 : d.kind === 'snowpine' || d.kind === 'spirittree' ? 0.4 : 1);
-                        g.save(); g.translate(d.x, base); g.transform(1, 0, k, 1, 0, 0); g.drawImage(art, -d.w / 2, -h, d.w, h); g.restore();
-                    } else {
-                        /* Vật đứng yên đặt đúng điểm ảnh màn hình để không nhòe */
-                        const s = this.scaleNow || 1, ox = this.cam.x, oy = this.cam.y;
-                        g.drawImage(art, Math.round((d.x - d.w / 2 - ox) * s) / s + ox, Math.round((base - h - oy) * s) / s + oy, art.width / s, art.height / s);
-                    }
-                    g.globalAlpha = 1;
-                    return;
-                }
-                if (d.w && !d.r) return;
-                const s = fieldDecorSprite(d), w = s.dw || s.width, h = s.dh || s.height, baseY = d.y + d.r * 0.45;
-                if (!s.sway) { g.drawImage(s, d.x - w / 2, baseY - h, w, h); return; }
-                /* Cây đung đưa nhẹ theo gió: lệch đỉnh, gốc đứng yên */
-                const k = Math.sin(now / 1300 + d.x * 0.013) * 0.035 + Math.sin(now / 520 + d.y * 0.02) * 0.008;
-                g.save(); g.translate(d.x, baseY); g.transform(1, 0, k, 1, 0, 0); g.drawImage(s, -w / 2, -h, w, h); g.restore();
-            } });
+            units.push({ y: d.y + (d.w ? d.foot * 0.4 : 0), draw: g => this.drawDecor(g, d, now) });
         });
+        OpenWild.units(this, units, now);
         if (typeof FieldEvents !== 'undefined') FieldEvents.units(this, units, now);
         return units;
+    },
+
+    /* Cây, đá, nhà: vật của bố cục có bề ngang d.w, vật rải ngẫu nhiên vẽ theo bán kính */
+    drawDecor(g, d, now) {
+        /* Vật trong bố cục: bề ngang d.w, chân ảnh thấp hơn tâm va chạm d.foot */
+        const art = d.w && typeof sceneryScaled === 'function' ? sceneryScaled(d.kind, d.v ?? Math.floor(d.k * 40), d.w, this.scaleNow || 1, d.flip, d.f ?? sceneryFilter(d.kind, sceneryBiome(this.locId))) : null;
+        if (art) {
+            const h = d.w * art.height / art.width, base = d.y + d.foot + d.r * 0.4;
+            sceneryShadow(g, d.x + d.w * 0.07, base - d.w * 0.05, d.w * 1.3, d.w * 0.4, 0.5);
+            /* Người chơi đứng khuất sau mái nhà, cổng: làm mờ vật để vẫn thấy nhân vật */
+            const me = this.player, hidden = h > 110 && me && me.y < base - 8 && me.y > base - h + 14 && Math.abs(me.x - d.x) < d.w * 0.46;
+            d.fade = (d.fade ?? 1) + ((hidden ? 0.42 : 1) - (d.fade ?? 1)) * 0.2;
+            g.globalAlpha = d.fade;
+            if (['pine', 'bamboo', 'plum', 'willow', 'fern', 'snowpine', 'spirittree'].includes(d.kind)) {
+                const k = (Math.sin(now / 1300 + d.x * 0.013) * 0.03 + Math.sin(now / 520 + d.y * 0.02) * 0.008) * (d.kind === 'fern' ? 1.8 : d.kind === 'snowpine' || d.kind === 'spirittree' ? 0.4 : 1);
+                g.save(); g.translate(d.x, base); g.transform(1, 0, k, 1, 0, 0); g.drawImage(art, -d.w / 2, -h, d.w, h); g.restore();
+            } else {
+                /* Vật đứng yên đặt đúng điểm ảnh màn hình để không nhòe */
+                const s = this.scaleNow || 1, ox = this.cam.x, oy = this.cam.y;
+                g.drawImage(art, Math.round((d.x - d.w / 2 - ox) * s) / s + ox, Math.round((base - h - oy) * s) / s + oy, art.width / s, art.height / s);
+            }
+            g.globalAlpha = 1;
+            return;
+        }
+        if (d.w && !d.r) return;
+        const s = fieldDecorSprite(d), w = s.dw || s.width, h = s.dh || s.height, baseY = d.y + d.r * 0.45;
+        if (!s.sway) { g.drawImage(s, d.x - w / 2, baseY - h, w, h); return; }
+        /* Cây đung đưa nhẹ theo gió: lệch đỉnh, gốc đứng yên */
+        const k = Math.sin(now / 1300 + d.x * 0.013) * 0.035 + Math.sin(now / 520 + d.y * 0.02) * 0.008;
+        g.save(); g.translate(d.x, baseY); g.transform(1, 0, k, 1, 0, 0); g.drawImage(s, -w / 2, -h, w, h); g.restore();
     },
 
     drawSelf(g, now) {
@@ -1993,6 +2026,7 @@ const ActionField = Object.assign(Object.create(ActionArena), {
         if (typeof ActionSkills !== 'undefined' && ActionSkills.draw) ActionSkills.draw(g, now);
         ThanThong.air(this, g, now);
         if (FX?.drawEffects) FX.drawEffects(g, now);
+        if (owOn()) { OpenGround.barrier(this, g, now); OpenMap.guide(this, g, now); }
         g.restore();
         if (typeof terrainDrawLight === 'function') terrainDrawLight(this, g, dpr, s);
         const hs = this.hudScale;
@@ -2037,6 +2071,7 @@ const ActionField = Object.assign(Object.create(ActionArena), {
         if (boss && (boss.boss || boss.worldBoss)) this.refillRelicsFor(boss);
         if (typeof FieldEvents !== 'undefined') FieldEvents.drawHud(this);
         this.drawMinimap(g);
+        if (owOn()) OpenMap.arrow(this, g);
         if (typeof CombatHud !== 'undefined') CombatHud.sync(this, now);
     },
 
@@ -2051,6 +2086,7 @@ const ActionField = Object.assign(Object.create(ActionArena), {
         const m = typeof hudMiniRing === 'function' ? hudMiniRing() : null;
         this.minimapRing = m;
         if (!m) { this.minimapRect = null; return; }
+        if (OpenWorld.active()) { OpenMap.drawMini(this, g, m); return; }
         const p0 = this.player, ratio = this.W / this.H, d = m.r * 2;
         const h = Math.max(d * 1.25, d * 1.9 / Math.max(1, ratio)), w = h * ratio;
         const slide = (c, len, at) => (len <= d ? c - len / 2 : Math.max(c + m.r - len, Math.min(c - m.r, c - at * len)));

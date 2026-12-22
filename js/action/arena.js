@@ -715,8 +715,8 @@ const ActionArena = {
         } else if (now < e.staggerUntil || now < e.stunUntil) {
             e.vx = 0; e.vy = 0;
         }
-        let nx = Math.max(e.r + ACTION_EDGE, Math.min(this.W - e.r - ACTION_EDGE, e.x + e.vx * dt));
-        let ny = Math.max(e.r + this.top, Math.min(this.H - e.r - ACTION_EDGE, e.y + e.vy * dt));
+        let nx = Math.max((this.minX || 0) + e.r + ACTION_EDGE, Math.min((this.maxX || this.W) - e.r - ACTION_EDGE, e.x + e.vx * dt));
+        let ny = Math.max((this.minY || 0) + e.r + this.top, Math.min((this.maxY || this.H) - e.r - ACTION_EDGE, e.y + e.vy * dt));
         if (this.blocked) {
             if (this.blocked(nx, e.y, e.r)) nx = e.x;
             if (this.blocked(nx, ny, e.r)) ny = e.y;
@@ -786,7 +786,7 @@ const ActionArena = {
             p.x += p.vx * dt;
             p.y += p.vy * dt;
             p.traveled += p.speed * dt;
-            if (p.traveled > p.range || p.x < -40 || p.y < -40 || p.x > this.W + 40 || p.y > this.H + 40) { p.dead = true; continue; }
+            if (p.traveled > p.range || p.x < (this.minX || 0) - 40 || p.y < (this.minY || 0) - 40 || p.x > (this.maxX || this.W) + 40 || p.y > (this.maxY || this.H) + 40) { p.dead = true; continue; }
             for (const t of opp[p.side] || []) {
                 if (t.state === 'dead' || p.hit.has(t.id) || !actionBodyHit(t, p.x, p.y, p.radius)) continue;
                 if (now < t.dodgeUntil || now < t.invulnUntil) continue;

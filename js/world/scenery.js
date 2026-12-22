@@ -531,6 +531,7 @@ const SceneryGround = {
 
     draw(F, g) {
         if (typeof MapArt === 'undefined' || typeof Path2D === 'undefined' ) return false;
+        if (OpenWorld.active()) return OpenGround.draw(F, g);
         const B = sceneryBiome(F.locId);
         const L = sceneState.decor?.layout;
         if (!L || ![this.ready(B), this.placeReady(L)].every(Boolean) || !this.begin(F)) return false;
@@ -916,6 +917,7 @@ const SceneryAir = {
 
     of(F) {
         if (!SceneryGround.layout || SceneryGround.id !== F.locId) return null;
+        if (OpenWorld.active()) return OpenGround.air(F);
         return SceneryGround.layout.biome.air;
     },
 

@@ -1433,7 +1433,7 @@ function onRealmChanged() {
 function questsOnLocation() {
     state.questActive.slice().forEach(rt => {
         const step = questStep(rt);
-        if (step && step.go === state.location) completeStep(rt);
+        if (step && step.go === state.location && OpenWorld.reached(step.go)) completeStep(rt);
     });
 }
 
@@ -1452,7 +1452,7 @@ function completeStep(rt) {
         advanceMainQuest();
     } else {
         const next = questStep(rt);
-        if (next.go === state.location || huVoStepEmpty(next.boss)) completeStep(rt);
+        if ((next.go === state.location && OpenWorld.reached(next.go)) || huVoStepEmpty(next.boss)) completeStep(rt);
     }
     renderAll();
 }

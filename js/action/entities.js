@@ -449,7 +449,10 @@ const ACTION_NAV_REACH = 14;
 const ACTION_NAV_CACHE = { sig: null, grids: new Map() };
 
 /* Lưới ô trống/đặc cho một thế giới (world: { navId, blocked(x,y,r), W, H }) và một bán kính */
-function actionNavGrid(world, r) {
+/* Thế giới mở rộng tới trăm nghìn đơn vị: lưới chỉ là một cửa sổ quanh người đi, gốc bám theo bước ACTION_NAV_SNAP ô */
+const ACTION_NAV_SNAP = 96;
+const ACTION_NAV_WIN = 288;
+function actionNavGrid(world, r, at = null) {
     const scene = typeof sceneState !== 'undefined' ? sceneState : null;
     const sig = scene ? scene.decorGrid : world;
     const terr = scene ? scene.terrain : null;
@@ -458,23 +461,28 @@ function actionNavGrid(world, r) {
         Object.assign(C, { sig, terr, W: world.W, H: world.H });
         C.grids.clear();
     }
-    const key = `${world.navId || 'w'}:${Math.round(r / 4) * 4}`;
+    const open = !!at && !!world.navOpen?.();
+    const base = v => (Math.floor(v / ACTION_NAV_CELL / ACTION_NAV_SNAP) - 1) * ACTION_NAV_SNAP;
+    const bx = open ? base(at.x) : 0, by = open ? base(at.y) : 0;
+    const key = `${world.navId || 'w'}:${Math.round(r / 4) * 4}${open ? `:${bx}:${by}` : ''}`;
     let g = C.grids.get(key);
     if (!g) {
-        const cols = Math.ceil(world.W / ACTION_NAV_CELL), rows = Math.ceil(world.H / ACTION_NAV_CELL);
-        g = { cols, rows, r, world, cell: new Uint8Array(cols * rows) };
+        const cols = open ? ACTION_NAV_WIN : Math.ceil(world.W / ACTION_NAV_CELL), rows = open ? ACTION_NAV_WIN : Math.ceil(world.H / ACTION_NAV_CELL);
+        g = { cols, rows, r, world, bx, by, cell: new Uint8Array(cols * rows) };
+        if (C.grids.size > 14) C.grids.delete(C.grids.keys().next().value);
         C.grids.set(key, g);
     }
     return g;
 }
 
 /* 0 = chưa xét, 1 = trống, 2 = đặc */
-function actionNavFree(g, cx, cy) {
+function actionNavFree(g, gx, gy) {
+    const cx = gx - g.bx, cy = gy - g.by;
     if (cx < 0 || cy < 0 || cx >= g.cols || cy >= g.rows) return false;
     const i = cy * g.cols + cx;
     let v = g.cell[i];
     if (!v) {
-        v = g.world.blocked((cx + 0.5) * ACTION_NAV_CELL, (cy + 0.5) * ACTION_NAV_CELL, g.r) ? 2 : 1;
+        v = g.world.blocked((gx + 0.5) * ACTION_NAV_CELL, (gy + 0.5) * ACTION_NAV_CELL, g.r) ? 2 : 1;
         g.cell[i] = v;
     }
     return v === 1;
@@ -516,6 +524,7 @@ function actionNavFind(g, x0, y0, x1, y1) {
     const s = actionNavNearestFree(g, actionNavCellOf(x0), actionNavCellOf(y0), 3);
     const t = actionNavNearestFree(g, actionNavCellOf(x1), actionNavCellOf(y1), 5);
     if (!s || !t) return null;
+    s[0] -= g.bx; s[1] -= g.by; t[0] -= g.bx; t[1] -= g.by;
     const cols = g.cols, start = s[1] * cols + s[0], goal = t[1] * cols + t[0];
     if (start === goal) return [{ x: x1, y: y1 }];
     const gScore = new Map([[start, 0]]), from = new Map(), closed = new Set();
@@ -554,8 +563,8 @@ function actionNavFind(g, x0, y0, x1, y1) {
         for (let dx = -1; dx <= 1; dx++) for (let dy = -1; dy <= 1; dy++) {
             if (!dx && !dy) continue;
             const nx = cx + dx, ny = cy + dy;
-            if (!actionNavFree(g, nx, ny)) continue;
-            if (dx && dy && (!actionNavFree(g, cx + dx, cy) || !actionNavFree(g, cx, cy + dy))) continue;
+            if (!actionNavFree(g, nx + g.bx, ny + g.by)) continue;
+            if (dx && dy && (!actionNavFree(g, nx + g.bx, cy + g.by) || !actionNavFree(g, cx + g.bx, ny + g.by))) continue;
             const ni = ny * cols + nx;
             if (closed.has(ni)) continue;
             const cost = base + (dx && dy ? 1.414 : 1);
@@ -569,7 +578,7 @@ function actionNavFind(g, x0, y0, x1, y1) {
     const cells = [];
     for (let i = goal; i !== undefined && i !== start; i = from.get(i)) cells.push(i);
     cells.reverse();
-    const pts = cells.map(i => ({ x: (i % cols + 0.5) * ACTION_NAV_CELL, y: (Math.floor(i / cols) + 0.5) * ACTION_NAV_CELL }));
+    const pts = cells.map(i => ({ x: (i % cols + g.bx + 0.5) * ACTION_NAV_CELL, y: (Math.floor(i / cols) + g.by + 0.5) * ACTION_NAV_CELL }));
     const last = pts[pts.length - 1];
     if (actionNavLine(g, last.x, last.y, x1, y1)) pts.push({ x: x1, y: y1 });
     /* Rút gọn: bỏ các điểm giữa khi có thể đi thẳng */
@@ -592,7 +601,7 @@ function actionNavDir(world, e, tx, ty, now, arrive = 8) {
     if (dist <= arrive) { if (e.nav) e.nav.path = null; return null; }
     if (!world || typeof world.blocked !== 'function' || !world.W) return { x: dx0 / dist, y: dy0 / dist };
     const n = e.nav || (e.nav = { path: null, gx: 0, gy: 0, repathAt: 0, losAt: 0, los: false, ax: e.x, ay: e.y, bestAt: now, lastAt: now, sideUntil: 0, side: 1 });
-    const g = actionNavGrid(world, e.r || 20);
+    const g = actionNavGrid(world, e.r || 20, e);
     /* Mục tiêu đổi chỗ nhiều thì bỏ đường cũ */
     const moved = Math.hypot(tx - n.gx, ty - n.gy);
     if (moved > Math.max(32, dist * 0.2)) { n.path = null; n.repathAt = 0; n.stuck = 0; }

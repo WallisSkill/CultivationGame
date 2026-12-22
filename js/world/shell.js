@@ -53,7 +53,7 @@ function closeGameWindow(name) {
 }
 
 function travelLayerOpen() {
-    return typeof actionTravel !== 'undefined' && !!actionTravel.open;
+    return (typeof actionTravel !== 'undefined' && !!actionTravel.open) || OpenMap.isOpen;
 }
 
 function toggleGameWindow(name) {

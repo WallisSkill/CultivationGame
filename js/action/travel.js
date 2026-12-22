@@ -145,6 +145,7 @@ function travelResolve(x, y, nx, ny, step) {
 
 /* ---------- mở / đóng Thiên Hạ Đồ ---------- */
 function actionTravelOpen(targetId = null) {
+    if (owOn()) return OpenMap.open(targetId);
     if (!requireFree()) return false;
     const here = currentLocation();
     if (!here.links.length && !travelTimedLinks(here.id).length) {
@@ -196,12 +197,18 @@ function actionTravelSetTarget(id) {
 /* Thay cho travelTo: chỉ đường trên Thiên Hạ Đồ rồi tự đi */
 function actionTravelTo(id) {
     if (!requireFree()) return;
-    if (id === state.location) return;
+    if (id === state.location && !(owOn() && !OpenWorld.reached(id))) return;
     if (!huVoMayGo(id)) { showToast('Đệ tử của Chủ chỉ rời Hư Vô Cung khi được giao việc tại nơi đó.', 'warn'); return; }
     if (huVoDescend(id)) return;
+    if (owOn() && LOCATIONS[id].world === currentLocation().world) {
+        if (OpenWorld.goTo(id)) { log(`🧭 Đặt mốc tới ${LOCATIONS[id].name}, tự đi theo đường mòn. Tự di chuyển thì thôi dẫn, mốc vẫn còn.`); showToast(`Đang đi tới ${LOCATIONS[id].name}`, 'info'); }
+        return;
+    }
     const route = findPath(state.location, id);
     if (!route) { showToast('Chưa có đường tới đó.', 'warn'); return; }
     const gate = route.path.find((p, i) => i < route.path.length - 1 && LOCATIONS[route.path[i + 1]].world !== LOCATIONS[p].world);
+    /* Cổng giới ở nơi khác cùng cõi: đi bộ tới đó trước */
+    if (owOn() && gate && (gate !== state.location || !OpenWorld.reached(gate))) { if (OpenWorld.goTo(gate)) log(`🧭 Đường tới ${LOCATIONS[id].name} qua cổng tại ${LOCATIONS[gate].name}.`); return; }
     if (gate === state.location) {
         const next = route.path[route.path.indexOf(gate) + 1];
         return actionTravelCrossGate(next);

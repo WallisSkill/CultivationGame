@@ -130,7 +130,8 @@ function sceneSpots(loc) {
     const vein = linhMachSpot(loc);
     if (vein) spots.push(vein);
     if (typeof actionTravelSceneSpots === 'function') spots.push(...actionTravelSceneSpots(loc).map(spot => sceneFromBottom(spot, plaza)));
-    spots.push({ icon: '🚪', label: 'Lên đường', id: 'exit', action: () => (typeof actionTravelOpen === 'function' ? actionTravelOpen() : setWorldView('map')), x: plaza.cx, y: SCENE_H - 60 });
+    if (owOn(loc)) spots.push({ icon: '🗺️', label: 'Bản đồ', id: 'exit', action: () => OpenMap.open(), x: plaza.cx + 210, y: SCENE_H - 90 });
+    else spots.push({ icon: '🚪', label: 'Lên đường', id: 'exit', action: () => (typeof actionTravelOpen === 'function' ? actionTravelOpen() : setWorldView('map')), x: plaza.cx, y: SCENE_H - 60 });
     return spots;
 }
 
@@ -204,17 +205,22 @@ function meditateSpot() {
     return vein || sceneState.spots.find(spot => spot.id === 'meditate');
 }
 
-function toggleMeditate(at = 'meditate') {
+function toggleMeditate(at = 'meditate', wild = null) {
     if (state.autoTrain) return standUp();
     if (window._battleActive) return;
     if (state.activity) { showToast(`Đang bận: ${state.activity.label}.`, 'warn'); return; }
     state.autoTrain = true;
     state.veinSeat = at === 'vein' ? state.location : null;
+    /* Ngoài vùng hoang thì ngồi ngay tại chỗ, không bị kéo về sân */
+    const outside = OpenWorld.wild();
+    if (wild) { const at = OpenWild.at([wild.x, wild.y]); state.veinWild = { id: wild.id, bonus: OpenWild.vein(wild).bonus }; sceneState.x = at.x; sceneState.y = at.y + 20; }
     const spot = meditateSpot();
-    sceneState.x = spot.x;
-    sceneState.y = spot.y + 46;
+    if (!outside) {
+        sceneState.x = spot.x;
+        sceneState.y = spot.y + 46;
+    }
     sceneState.tx = sceneState.ty = null;
-    log(`🧘 Ngồi xuống bế quan${linhMachSeated() ? ` trên ${linhMachText(state.location)}` : ''}. Tu vi tăng theo thời gian thực, kể cả khi đóng game.`);
+    log(`🧘 Ngồi xuống bế quan${linhMachSeated() ? ` trên ${linhMachText(state.location)}` : wild ? ` trên ${OpenWild.vein(wild).name}` : ''}. Tu vi tăng theo thời gian thực, kể cả khi đóng game.`);
     renderAll();
 }
 
@@ -222,6 +228,7 @@ function standUp() {
     if (!state.autoTrain) return;
     state.autoTrain = false;
     state.veinSeat = null;
+    state.veinWild = null;
     log('🚶 Đứng dậy, dừng bế quan.');
     renderAll();
 }
@@ -285,6 +292,7 @@ function sceneDecorIndex(decor) {
 }
 
 function sceneDecorHit(x, y, pad) {
+    if (OpenWorld.pocket || (OpenWorld.outside(x, y) && owOn())) return OpenWorld.hit(x, y, pad);
     if (typeof terrainSolid === 'function' && terrainSolid(x, y, pad)) return true;
     const grid = sceneState.decorGrid;
     if (!grid) return false;
@@ -301,7 +309,9 @@ function enterScene() {
     const loc = currentLocation();
     sceneApplySize(loc);
     sceneState.locId = loc.id;
-    const entry = scenePlaza(loc).entry;
+    const entry = scenePlaza(loc).entry, first = !sceneState.booted;
+    sceneState.booted = true;
+    if (!OpenWorld.moving) { OpenWorld.pocket = null; OpenWorld.inside = null; OpenWorld.zoneName = ''; OpenWorld.route = null; if (!owOn(loc)) OpenWorld.mark = null; OpenWild.reset(); }
     sceneState.x = entry.x;
     sceneState.y = entry.y;
     sceneState.tx = sceneState.ty = null;
@@ -311,8 +321,13 @@ function enterScene() {
     refreshSceneSpots();
     sceneState.decor = sceneDecor(loc.id, sceneState.spots);
     sceneState.decorGrid = sceneDecorIndex(sceneState.decor);
+    if (owOn(loc)) OpenWorld.openRoads(loc);
+    if (OpenWorld.moving) return;
+    /* Mở lại bản lưu ở vùng hoang thì đứng đúng chỗ cũ */
+    const back = first && owOn(loc) ? OpenWorld.savedSpot() : null;
+    if (back) { sceneState.x = back.x; sceneState.y = back.y; }
     const seat = meditateSpot();
-    if (state.autoTrain || trialActive()) {
+    if ((state.autoTrain && !(back && OpenWorld.outside(back.x, back.y))) || trialActive()) {
         sceneState.x = seat.x;
         sceneState.y = seat.y + 46;
     }
@@ -324,7 +339,7 @@ function refreshSceneSpots() {
 }
 
 function sceneBlocked(x, y) {
-    if (x < SCENE_PLAYER_R || y < SCENE_PLAYER_R || x > SCENE_W - SCENE_PLAYER_R || y > SCENE_H - SCENE_PLAYER_R) return true;
+    if (!owOn() && (x < SCENE_PLAYER_R || y < SCENE_PLAYER_R || x > SCENE_W - SCENE_PLAYER_R || y > SCENE_H - SCENE_PLAYER_R)) return true;
     return sceneDecorHit(x, y, SCENE_PLAYER_R - 6);
 }
 
@@ -697,6 +712,7 @@ function showSceneBubble(player, text) {
 
 /* ---------- khung & điều khiển ---------- */
 function setWorldView(view) {
+    if (view === 'map' && owOn() && !OpenMap.others) { OpenMap.open(); return; }
     sceneState.view = view;
     renderWorldViewTabs();
 }

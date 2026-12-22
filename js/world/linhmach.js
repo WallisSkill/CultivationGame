@@ -51,7 +51,7 @@ function linhMachSeated() {
 }
 
 function linhMachMult() {
-    return linhMachSeated() ? 1 + (linhMachOf(state.location)?.bonus || 0) : 1;
+    return linhMachSeated() ? 1 + (linhMachOf(state.location)?.bonus || 0) : linhMachWild() ? 1 + state.veinWild.bonus : 1;
 }
 
 /* Chọn chỗ một lần khi vào bản đồ, sau khi địa hình đã dựng: tránh núi, vực, suối, lãnh địa quái, boss và người */

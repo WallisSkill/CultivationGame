@@ -1612,8 +1612,8 @@ function asSegDist(px, py, ax, ay, bx, by) {
     return Math.hypot(px - ax - t * dx, py - ay - t * dy);
 }
 function asClamp(x, y, ctx) {
-    const W = ctx.W || 1400, H = ctx.H || 900;
-    return { x: Math.max(ACTION_SKILL_EDGE, Math.min(W - ACTION_SKILL_EDGE, x)), y: Math.max(ACTION_SKILL_EDGE, Math.min(H - ACTION_SKILL_EDGE, y)) };
+    const A = ctx.arena || {}, W = A.maxX || ctx.W || 1400, H = A.maxY || ctx.H || 900;
+    return { x: Math.max((A.minX || 0) + ACTION_SKILL_EDGE, Math.min(W - ACTION_SKILL_EDGE, x)), y: Math.max((A.minY || 0) + ACTION_SKILL_EDGE, Math.min(H - ACTION_SKILL_EDGE, y)) };
 }
 function asAfter(sec, fn) { AS_RT.timers.push({ at: AS_RT.clock + Math.max(0, sec), fn }); }
 

@@ -113,7 +113,7 @@ const ThanThong = (() => {
             let to = null;
             for (let d = want; d > 60 && !to; d -= 24) {
                 const x = p.x + Math.cos(a) * d, y = p.y + Math.sin(a) * d;
-                const edge = x < p.r + 20 || y < p.r + A.top || x > A.W - p.r - 20 || y > A.H - p.r - 20;
+                const edge = x < (A.minX || 0) + p.r + 20 || y < (A.minY || 0) + p.r + A.top || x > (A.maxX || A.W) - p.r - 20 || y > (A.maxY || A.H) - p.r - 20;
                 if (!edge && !(A.blocked && A.blocked(x, y, p.r))) to = { x, y };
             }
             if (!to) { A.say('Không gian phía trước bị khóa'); return false; }
