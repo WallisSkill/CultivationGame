@@ -296,6 +296,7 @@ dlMain('sat', {
         ['thich_thien@hon_the', 'thich_thien|Ngươi sợ à?', 'me|Ừ. Lần đầu tiên ta đi gặp một người mà không biết mình sẽ làm gì.']],
     m36: ['Cái Ngai Và Lọ Mực',
         ['go:chua_te', 'narr|Có một chỗ ngồi nhìn thấy hết mọi thế giới. Chỗ tựa tay bên phải mòn hơn bên trái. Người ngồi đây hẳn hay viết.'],
+        ['e:survive:chua_te:60:Đứng vững giữa những nét chữ sống dậy:Nét Bút Hóa Hình/spirit,Luật Cũ Đòi Mạng/golem', 'narr|Mỗi nét chữ mang một lưỡi dao, và nét nào cũng biết đúng chỗ hở của ngươi. Dĩ nhiên rồi. Chúng do tay ngươi viết ra.'],
         ['g:chua_te:12:Lau sạch chiếc bàn viết', 'narr|Dưới lớp bụi, trên mặt gỗ hằn vết của một câu đã viết đi viết lại nhiều lần trước khi chép ra giấy. Ngươi lấy than chà lên cho hiện chữ. "Kẻ mạnh thì đi lên." Rồi, nhỏ hơn, bị gạch đi: "...lên đây chơi với ta."']],
 
     /* ===== HỒI VII ===== */

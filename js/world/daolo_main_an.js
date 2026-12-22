@@ -305,6 +305,7 @@ dlMain('an', {
         ['thich_thien@hon_the', 'thich_thien|Ngươi nghe thấy chổi à? Ta nghe nó lâu rồi. Ta cứ nghĩ là gió.', 'me|Không phải gió đâu. Chưa bao giờ là gió.']],
     m36: ['Ngọn Núi Trên Cùng',
         ['go:chua_te', 'narr|Ở đây có một chỗ ngồi nhìn xuống được tất cả: Hỗn Độn, Thần Đình, Thánh Giới, và tận đáy là một ngọn núi có vườn sâm. Ngồi đây thì mọi tiếng đều nghe thấy, và không tiếng nào với tới được.'],
+        ['e:survive:chua_te:60:Để mọi tiếng gọi đi qua mà không bịt tai:Tiếng Gọi Lạc/spirit,Tiếng Khóc Không Chủ/spirit', 'narr|Chúng ập tới như bão. Ngươi không đánh cho chúng im. Ngươi đánh để có thời gian nghe từng tiếng một.'],
         ['g:chua_te:12:Ngồi trông vạn giới', 'narr|Ngươi hiểu ra người ở trên cùng không phải kẻ điếc. Kẻ ấy nghe hết. Và phía trên còn một chiếc ghế nữa, có người từng ngồi rồi đứng dậy bỏ đi.']],
 
     /* ===== HỒI VII ===== */

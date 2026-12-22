@@ -296,6 +296,7 @@ dlMain('tan', {
         ['vong_ky@dao_gia_am', 'vong_ky|Trên đó vẽ được không?', 'me|Vẽ gì cũng thành thật.', 'vong_ky|Vậy thì cẩn thận.']],
     m35: ['Vẽ Lại Nam Kha',
         ['go:co_thu', 'narr|Ngươi trải tờ giấy tím dưới gốc cây. A Bản mài mực. Nếu vẽ ở đây thì Nam Kha sẽ có thật: cầu, đèn, diều, cả người.', 'narr|Vẽ tới cánh cửa nhà nó, ngươi dừng bút. Người đàn bà trong nhà ấy sẽ là mẹ nó, hay là bức vẽ của mẹ nó?'],
+        ['e:defend:co_thu:5:Giữ tờ giấy tím cho A Bản vẽ nốt:Vệt Tẩy Trắng/spirit,Gió Xóa Đường/chaos:pillar', 'narr|Vệt trắng cuối cùng tan ra. Trên giấy, Nam Kha đã có cầu, có đèn, có diều. Chỉ còn một cánh cửa chưa tô.'],
         ['ly_khach@vo_cuong', 'ly_khach|Hỏi ta làm gì. Hỏi con bé.', 'tan_ban|...Vẽ cửa. Để mở. Không vẽ mẹ.', 'narr|Nó nói rất rõ. Giọng Nam Kha, líu lo như chim.'],
         ['thai_thanh@tu_tieu', 'thai_thanh|Đêm qua cả sáu chúng ta cùng mơ. Lần này trong mơ có tiếng gọi, và ta chạy vào ăn cơm ngay.', 'narr|Ngươi trao cho Hạo Thiên một sợi tử khí và một cái xẻng: "Mỏ tầng chín cần người dọn." Ông đứng dậy, cầm lấy cả hai.']],
     mc30_2: ['Tiếng Chổi Sau Lưng Bút',
