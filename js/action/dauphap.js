@@ -12,7 +12,7 @@ const DAU_PHAP = {
     lock: { base: 460, perRealm: 12, max: 760, pick: 130 },
     /* Hộ thể: độ dày tính theo sinh lực tối đa, gánh thay một phần sát thương (absorb). Quái thường không có.
        Gánh hết thì trận boss dài gấp bốn lần, nên chỉ gánh một phần */
-    ward: { player: 0.3, 'Tinh anh': 0.2, 'Thống lĩnh': 0.2, Boss: 0.05, absorb: 0.6, regenDelayMs: 4000, regen: 0.2 },
+    ward: { player: 0.3, 'Tinh anh': 0.2, 'Thống lĩnh': 0.2, Boss: 0.042, absorb: 0.6, regenDelayMs: 4000, regen: 0.2 },
     /* Lộ sơ hở: boss chỉ choáng nửa đầu, nửa sau vừa chịu đòn đau vừa đánh trả. bossHit: đòn thường của boss nặng hơn lối cũ */
     open: { foeMs: 2500, bossStun: 1300, bossHit: 1.5, playerMs: 1500, foeTaken: 1.6, playerTaken: 1.25, staggerMs: 350 },
     /* Dựng hộ thể (chạm) */
@@ -30,7 +30,7 @@ const DAU_PHAP = {
     /* Pháp tu: niệm chú ba bậc */
     chant: { stepMs: 600, power: [1, 1.9, 3.2], qi: [0, 0.04, 0.1], reach: 0.25, move: 0.55, breakAt: 0.05 },
     /* Kiếm tu: kiếm ý */
-    kiemY: { hits: 3, max: 9, fadeMs: 7000, fadeEveryMs: 1200, follow: 0.16, finale: 0.42 },
+    kiemY: { hits: 3, max: 9, fadeMs: 7000, fadeEveryMs: 1200, follow: 0.2, finale: 0.55 },
     basic: { out: 1500, back: 1900 },
     /* Cận chiến: ở gần thì chém hoặc đánh chưởng theo chuỗi */
     melee: { reach: 62, ward: 1.6, rushMax: 340, rushSpeed: 1500, rushPower: 1.5, rushWard: 2, clashMs: 4000, clashPush: 95 },
@@ -950,6 +950,7 @@ const DauPhap = (() => {
         livingFriends() { const more = sectOf(this.player).friends?.(this.player.dp); return more?.length ? [...B('livingFriends', this), ...more] : B('livingFriends', this); },
         livingFoes() { return trial ? (alive(trial.foe) ? [trial.foe] : []) : B('livingFoes', this); },
         opponentsOf(e) { return trial ? (e.side === 'foe' ? this.livingFriends().filter(q => q.side !== 'ally' || q.decoy) : e === this.player ? this.livingFoes() : []) : B('opponentsOf', this, [e]); },
+        anyEngaged() { return trial ? false : B('anyEngaged', this); },
         canFight() { return trial ? alive(this.player) : B('canFight', this); },
         bossNear(r) { return trial ? null : B('bossNear', this, r == null ? [] : [r]); },
         checkLoot() { if (!trial) B('checkLoot', this); },
@@ -1600,6 +1601,17 @@ if (typeof window !== 'undefined') Object.assign(window, { DauPhap, DAU_PHAP });
         window.hudVitals = function () {
             const p = typeof ActionField !== 'undefined' && ActionField.running && !(typeof ActionArena !== 'undefined' && ActionArena.running) ? ActionField.player : null;
             return withWard(p, base);
+        };
+    }
+    /* Điện thoại: thanh máu ngắn, bỏ số tối đa để số giáp không bị cắt */
+    if (typeof hudBars === 'function') {
+        const base = hudBars;
+        window.hudBars = function () {
+            base();
+            const p = typeof ActionField !== 'undefined' && ActionField.running ? ActionField.player : null;
+            if (!wardOf(p) || !document.body.classList.contains('phone')) return;
+            const em = document.querySelector('#hudStatus .hs-hp em');
+            if (em) em.textContent = `${hudNumber(Math.ceil(p.hp))} · Giáp ${hudNumber(Math.ceil(p.dp.ward + Math.max(0, p.shield || 0)))}`;
         };
     }
 
