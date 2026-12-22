@@ -54,7 +54,8 @@ function randomLook(look) {
 
 const Creator = (() => {
     const STEPS = ['Danh tính', 'Ngoại hình', 'Linh căn'];
-    const VIEWS = [['Trước', Math.PI / 2], ['Nghiêng', 0], ['Sau', -Math.PI / 2]];
+    /* Đứng yên thì không có dáng nghiêng hẳn, nên hình nghiêng bước tại chỗ */
+    const VIEWS = [['Trước', Math.PI / 2, 'idle'], ['Nghiêng', 0, 'walk'], ['Sau', -Math.PI / 2, 'idle']];
     const FRAME_MS = 50;
     const ART_WAIT_MS = 200;
     const esc = s => String(s ?? '').replace(/[&<>"']/g, c => `&#${c.charCodeAt(0)};`);
@@ -77,7 +78,7 @@ const Creator = (() => {
         const w = Math.round(box.width * dpr), h = Math.round(box.height * dpr);
         if (c.width !== w || c.height !== h) { c.width = w; c.height = h; }
         const g = c.getContext('2d'), look = previewLook();
-        const pose = { state: 'idle', facing: VIEWS[view][1], t: performance.now() / 1000, force: true, rim: '' };
+        const pose = { state: VIEWS[view][2], facing: VIEWS[view][1], t: performance.now() / 1000, force: true, rim: '' };
         const tall = ActionPainter.frame(look, pose).height;
         const scale = Math.max(1, Math.floor(h * 0.8 / tall));
         g.clearRect(0, 0, w, h);
