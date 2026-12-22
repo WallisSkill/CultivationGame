@@ -1348,7 +1348,7 @@ function feDrawTower(g, e, now) {
 /* ---------- phần sống của bản đồ ---------- */
 function feAmbientNpcs(F, rand) {
     const loc = LOCATIONS[F.locId];
-    if (!loc || loc.seatOnly || (typeof EMPTY_WORLDS !== 'undefined' && EMPTY_WORLDS.includes(loc.world))) return [];
+    if (!loc || loc.seatOnly || sceneState.room || (typeof EMPTY_WORLDS !== 'undefined' && EMPTY_WORLDS.includes(loc.world))) return [];
     const P = scenePlaza();
     const out = [];
     const make = (role, name, x, y, robe, extra = {}) => {
@@ -1432,7 +1432,7 @@ function feAmbientTick(F, A, dt) {
         e.vy = dir ? dir.y * FE_ROAM.speed : 0;
         if (Math.abs(e.vx) > 1) e.facing = e.vx < 0 ? Math.PI : 0;
     });
-    if (!loc || !(loc.enemies || []).length || NO_MONSTER_WORLDS.includes(loc.world) || loc.seatOnly) return;
+    if (!loc || !(loc.enemies || []).length || NO_MONSTER_WORLDS.includes(loc.world) || loc.seatOnly || sceneState.room) return;
     if (feRoom(F) < FE_AMBIENT.room) return;
     const realm = feRealm(F.locId);
     A.realm = realm.realm;
@@ -1612,7 +1612,7 @@ const FieldEvents = {
             if (kind.cands) kind.cands(F, E, out);
             return;
         }
-        if (!F.canFight()) return;
+        if (!F.canFight() || sceneState.room) return;
         this.pendingHere().forEach(({ rt, ev }) => {
             const label = `Khởi sự: ${fieldEventLabel(ev)}`;
             const run = () => fieldEventBegin(rt.id);

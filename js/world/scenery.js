@@ -156,7 +156,7 @@ function sceneryScaled(kind, v, w, scale, flip = false, filter = '') {
         const t = document.createElement('canvas'); t.width = px; t.height = c.height;
         const tg = t.getContext('2d'); tg.scale(px / 100, px / 100); tg.translate(50, 100 * paint.ratio); tg.lineJoin = tg.lineCap = 'round';
         sceneryThinInk(tg, Math.max(0.42, Math.min(1, 170 / w)));
-        paint.draw(tg, sceneryRand(v * 97 + 5)); if (w > 60) sceneryBrush(tg, px, c.height); g.drawImage(t, 0, 0);
+        paint.draw(tg, sceneryRand(v * 97 + 5)); if (w > 60) sceneryBrush(tg, px, c.height, paint.brush); g.drawImage(t, 0, 0);
     } else g.drawImage(im, 0, 0, px, c.height);
     if (sceneryScaledCache.size > sceneryQuality().sprites) sceneryScaledCache.clear();
     sceneryScaledCache.set(key, c);
@@ -197,8 +197,8 @@ function sceneryThinInk(g, k) {
     wrap('stroke'); wrap('strokeRect');
 }
 /* Lớp hoàn thiện cho vật vẽ bằng nét: sáng từ góc trên trái, khuất ở góc dưới phải, vệt cọ sáng tối theo khối */
-function sceneryBrush(g, w, h) {
-    const r = sceneryRand(w * 31 + h), n = Math.min(2600, Math.round(w * h / 70));
+function sceneryBrush(g, w, h, k0 = 1) {
+    const r = sceneryRand(w * 31 + h), n = Math.min(2600, Math.round(w * h / 70)) * k0;
     g.setTransform(1, 0, 0, 1, 0, 0); g.shadowBlur = 0; g.globalAlpha = 1; g.globalCompositeOperation = 'source-atop';
     const d = g.createLinearGradient(0, 0, w, h); d.addColorStop(0, 'rgba(255,244,206,.26)'); d.addColorStop(0.45, 'rgba(255,240,210,0)'); d.addColorStop(1, 'rgba(26,20,52,.36)');
     g.fillStyle = d; g.fillRect(0, 0, w, h); const k = Math.max(1, w / 260);
@@ -569,6 +569,7 @@ const SceneryGround = {
     paint(g, ci, cj) {
         const B = this.layout.biome;
         if (this.layout.dungeon) { this.paintDungeon(g, ci * SCENERY_CELL, cj * SCENERY_CELL, SCENERY_CELL, B); return; }
+        if (this.layout.paint) { this.layout.paint(this, g, ci * SCENERY_CELL, cj * SCENERY_CELL, SCENERY_CELL); return; }
         if (this.layout.hall) { this.paintHall(g, ci * SCENERY_CELL, cj * SCENERY_CELL, SCENERY_CELL, B); return; }
         const S = SCENERY_CELL, X = ci * S, Y = cj * S, hit = b => b[0] < X + S + 60 && b[2] > X - 60 && b[1] < Y + S + 60 && b[3] > Y - 60;
         g.fillStyle = sceneryTile(g, B, 'ground'); g.fillRect(X, Y, S, S);
@@ -869,6 +870,7 @@ const SceneryGround = {
 
     /* Ảnh thu nhỏ có màu của địa hình thật, dùng cho minimap */
     paintMini(g, F) {
+        if (sceneState.decor?.layout?.paintMini) { sceneState.decor.layout.paintMini(g, F); return; }
         const B = sceneryBiome(F.locId), M = B.mini, W = F.W, H = F.H, T = terrainActive(), r = sceneryRand(hashText(F.locId));
         g.fillStyle = M.ground; g.fillRect(0, 0, W, H);
         for (let i = 0; i < 70; i++) fieldBlot(g, r() * W, r() * H, W * (0.03 + r() * 0.08), H * (0.03 + r() * 0.08), i % 2 ? B.light : B.dark, 0.28);

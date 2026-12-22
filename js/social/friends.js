@@ -202,6 +202,10 @@ function inviteFriendToPvP(friendId, friendName) {
         return;
     }
 
+    /* Trong động phủ thì theo quyền tỷ thí của chủ nhà */
+    const barred = PhuKhach.pvpBar(friendId);
+    if (barred) { showToast(barred, 'warn'); return; }
+
     coopGate(`Thách đấu ${friendName}`, () => {
         const myProfile = buildPublicProfile();
         wsSend({
@@ -354,6 +358,12 @@ function handleFriendsMessage(msg) {
                 return;
             }
             
+            if (PhuKhach.pvpBar(from)) {
+                wsSend({ type: 'pvp_decline', to: from, from: buildPublicProfile().id, reason: 'dong_phu' });
+                log(`🕊️ ${sectEscape(fromName)} thách đấu, nhưng ${PhuKhach.pvpBar(from).toLowerCase()}`);
+                return;
+            }
+
             // 🆕 Kiểm tra đối phương có đủ cảnh giới không
             if (fromProfile && fromProfile.realmIndex < 1) {
                 wsSend({
@@ -374,7 +384,7 @@ function handleFriendsMessage(msg) {
                     { text: 'Chiến!', value: true, variant: 'primary' }
                 ]
             }).then(accepted => {
-                if (accepted) {
+                if (accepted && !PhuKhach.pvpBar(from)) {
                     const myProfile = buildPublicProfile();
                     wsSend({
                         type: 'pvp_accept',
@@ -399,6 +409,12 @@ function handleFriendsMessage(msg) {
         case 'pvp_accept': {
             // 🆕 Người kia chấp nhận lời mời PvP
             const { from, fromName, fromProfile } = msg;
+            /* Lời mời gửi từ trước, giờ đã ở trong động phủ không cho tỷ thí */
+            if (PhuKhach.pvpBar(from)) {
+                wsSend({ type: 'pvp_relay', to: from, sessionId: deriveSessionId(state.profileId, from), kind: 'end', data: { result: 'forfeit' } });
+                showToast(PhuKhach.pvpBar(from), 'warn');
+                return;
+            }
             log(`✅ ${fromName} chấp nhận thách đấu!`);
             showToast(`${fromName} chấp nhận thách đấu!`, 'info');
             
@@ -416,6 +432,8 @@ function handleFriendsMessage(msg) {
             if (reason === 'low_realm') {
                 log(`❌ ${name} chưa đủ cảnh giới để thách đấu (cần Trúc Cơ).`);
                 showToast(`${name} chưa đủ Trúc Cơ!`, 'warn');
+            } else if (reason === 'dong_phu') {
+                showToast(`${name} đang ở trong động phủ, không tỷ thí được`, 'warn');
             } else if (reason === 'opponent_low_realm') {
                 log(`❌ Ngươi chưa đủ cảnh giới để thách đấu ${name}.`);
                 showToast('Ngươi chưa đủ Trúc Cơ!', 'warn');
@@ -439,7 +457,7 @@ function setupFriendsEventListeners() {
 
         if (msg.type === 'info' && msg.message === 'Đã đăng ký hồ sơ.') return;
         if (msg.type === 'friend_online') noteProfile(msg.profile);
-        if (msg.type === 'friend_offline') onlinePlayers.delete(msg.profileId);
+        if (msg.type === 'friend_offline') { onlinePlayers.delete(msg.profileId); PhuKhach.gone(msg.profileId); }
         if (msg.type?.startsWith('huvo_')) {
             handleHuVoMessage(msg);
             return;
@@ -468,6 +486,11 @@ function setupFriendsEventListeners() {
             return;
         }
 
+        if (msg.type === 'pvp_relay' && msg.sessionId === PHU_SESSION) {
+            PhuKhach.receive(msg);
+            return;
+        }
+
         if (msg.type === 'pvp_relay' && msg.sessionId === CHAT_SESSION) {
             handleChatRelay(msg);
             return;
@@ -492,6 +515,7 @@ function setupFriendsEventListeners() {
 
 // 🆕 Callback khi WebSocket kết nối
 window.onFriendsWSConnected = function() {
+    PhuKhach.connected();
     renderFriendsUI();
     flushPendingChat();
     sendPresence();

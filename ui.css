@@ -808,6 +808,56 @@ body:not(.field-on) :is(#hudMini, #hudZone) { display: none; }
 .dp-row p { margin: 3px 0 0; line-height: 1.45; color: var(--tx2); }
 .dp-row > small { color: var(--g300); white-space: nowrap; }
 .dp-row.next { border-style: dashed; opacity: 0.75; }
+.dp-acts { display: flex; flex-wrap: wrap; justify-content: flex-end; gap: 8px; }
+.dp-wide { grid-template-columns: minmax(0, 1fr); }
+.phu-who { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 8px; }
+.phu-who .filter-chip { min-height: 44px; margin: 0; }
+.phu-hot { color: #ff9c84; }
+/* Thanh nút khi ở trong động phủ, bảng bày trí, thẻ xin vào */
+#phuBar, #phuBay, #phuTool, #phuAsk { font-family: var(--f-body); }
+#phuBar { position: fixed; inset: 0; z-index: 40; pointer-events: none; }
+.phu-acts { position: absolute; right: calc(18px + var(--sr)); top: calc(12px + var(--st) + 266px * var(--k)); display: grid; gap: 8px; pointer-events: auto; }
+.phu-acts .ui-btn { min-width: 112px; }
+.phu-pvp { position: absolute; left: 50%; bottom: calc(172px * var(--k) + var(--sb)); transform: translateX(-50%); white-space: nowrap; display: grid; justify-items: center; gap: 2px; padding: 7px 22px 8px; color: #ffe1d6; background: rgba(122, 26, 18, 0.94); border: 1.5px solid #ffb39d; border-radius: 6px; box-shadow: 0 3px 10px rgba(0, 0, 0, 0.45); }
+.phu-pvp b { font: 700 16px/1.2 var(--f-head); }
+.phu-pvp span { font-size: 13px; }
+#phuAsk { position: fixed; left: 50%; top: calc(76px + var(--st)); z-index: 9000; transform: translateX(-50%); display: grid; gap: 8px; width: min(560px, calc(100vw - 20px)); }
+#phuAsk > div { display: flex; align-items: center; gap: 8px; padding: 10px 14px; color: var(--tx); background: var(--win); border: 1.5px solid var(--g500); border-radius: 8px; box-shadow: 0 6px 18px rgba(0, 0, 0, 0.5); }
+#phuAsk p { flex: 1; margin: 0; font-size: 15px; line-height: 1.4; }
+#phuAsk small { display: block; font-size: 13px; color: var(--tx2); }
+.phu-edit :is(#hudLayer, #combatHud, #phuBar) { visibility: hidden !important; }
+.phu-edit :is(#hudLayer, #combatHud, #phuBar) * { visibility: hidden !important; pointer-events: none !important; }
+.phu-edit #actionFieldCanvas { cursor: grab; }
+#phuTool { position: fixed; z-index: 41; display: flex; align-items: center; gap: 6px; transform: translate(-50%, -100%); white-space: nowrap; }
+#phuTool.drag { opacity: 0.35; pointer-events: none; }
+#phuTool span { padding: 5px 10px; font: 600 13px/1.2 var(--f-body); color: var(--g200); background: rgba(20, 11, 5, 0.86); border-radius: 5px; }
+#phuTool .ui-btn { padding: 0 14px; }
+#phuBay { position: fixed; left: 50%; bottom: calc(10px + var(--sb)); z-index: 42; transform: translateX(-50%); display: grid; gap: 8px; box-sizing: border-box; width: min(1120px, calc(100vw - 20px)); padding: 10px 14px 12px; color: var(--tx); background: var(--win); border: 2px solid var(--g500); border-radius: 10px; box-shadow: 0 -4px 22px rgba(0, 0, 0, 0.5); }
+.pb-head { display: flex; align-items: center; gap: 12px; }
+.pb-head > b { font: 700 19px/1 var(--f-head); color: var(--g300); }
+.pb-head > span { flex: 1; min-width: 0; font-size: 14px; line-height: 1.35; color: var(--tx2); }
+.pb-tabs { display: flex; gap: 4px; overflow-x: auto; scrollbar-width: none; }
+.pb-tabs button { flex: none; min-height: 40px; margin: 0; padding: 0 16px; font: 600 14px/1 var(--f-body); color: var(--tx2); background: none; border: 0; border-bottom: 3px solid transparent; border-radius: 0; box-shadow: none; cursor: pointer; }
+.pb-tabs button.on { color: var(--g200); border-bottom-color: var(--g300); }
+.pb-list { display: flex; gap: 8px; overflow-x: auto; padding-bottom: 4px; overscroll-behavior: contain; touch-action: pan-x; }
+.pb-item { flex: none; display: grid; grid-template-rows: 74px auto auto; justify-items: center; gap: 3px; width: 138px; margin: 0; padding: 7px 7px 9px; color: var(--tx); background: rgba(20, 11, 5, 0.5); border: 1.5px solid var(--g700); border-radius: 7px; box-shadow: none; cursor: pointer; }
+.pb-item:hover, .pb-item.on { border-color: var(--g300); }
+.pb-item > img, .pb-item > i { width: 94px; height: 74px; object-fit: contain; }
+.pb-skin > i { border-radius: 5px; border: 1px solid rgba(0, 0, 0, 0.5); }
+.pb-item > b { font: 600 13.5px/1.25 var(--f-body); text-align: center; }
+.pb-item > span { font-size: 12.5px; line-height: 1.35; text-align: center; color: var(--tx2); }
+.pb-item em { display: block; font-style: normal; color: #a9ecca; }
+.pb-item .pb-have { color: var(--g300); }
+.pb-item.far { opacity: 0.62; }
+.phone .phu-acts { gap: 5px; }
+.phone .phu-acts .ui-btn { min-width: 0; min-height: 40px; padding: 0 12px; font-size: 14px; }
+.phone #phuBay { padding: 6px 8px 8px; gap: 5px; }
+.phone .pb-item { width: 116px; grid-template-rows: 58px auto auto; }
+.phone .pb-item > img, .phone .pb-item > i { width: 76px; height: 58px; }
+.phone .phu-who { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+.phone .pb-tabs button { padding: 0 12px; }
+@media (orientation: landscape) { .phone .phu-acts { right: calc(178px + var(--sr)); top: calc(62px + var(--st)); grid-auto-flow: column; } .phone .pb-item { grid-template-rows: 40px auto; } .phone .pb-item > img, .phone .pb-item > i { height: 40px; } .phone .pb-item > span { display: none; } .phone .pb-head > span { font-size: 12px; } .phone #phuBay { gap: 3px; } .phone .pb-tabs button { min-height: 34px; } }
+@media (orientation: portrait) { .phone .phu-pvp { bottom: 38dvh; } .phone .phu-acts { right: auto; left: calc(8px + var(--sl)); top: calc(192px + var(--st)); } .phone .pb-head { flex-wrap: wrap; } .phone .pb-head > span { order: 3; flex-basis: 100%; font-size: 13px; } .phone .pb-head > b { flex: 1; } .phone #phuAsk > div { flex-wrap: wrap; } .phone #phuAsk p { flex-basis: 100%; } }
 .ascend-gift { display: grid; gap: 3px; margin-top: 14px; padding: 10px 14px; line-height: 1.45; color: var(--tx2); background: rgba(0, 0, 0, 0.35); border-left: 3px solid var(--g300); }
 .ascend-gift b { font-size: 18px; color: var(--g300); }
 .veil { display: grid; gap: 14px; }

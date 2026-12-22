@@ -100,7 +100,7 @@ function fieldLootFree(p, loc, list, clear) {
 
 function fieldLootPlace(locId) {
     const loc = LOCATIONS[locId];
-    if (!loc || loc.seatOnly || locId !== state.location) return [];
+    if (!loc || loc.seatOnly || sceneState.room || locId !== state.location) return [];
     const bucket = fieldLootBucket();
     const key = `${locId}|${bucket}|${SCENE_W}x${SCENE_H}`;
     if (fieldLootCache.has(key)) return fieldLootCache.get(key);
@@ -191,6 +191,7 @@ function fieldGrantLoot(item, loc) {
         say(`🎁 Mở bảo rương: +${fieldFmt(gold)} linh thạch, ${got}.`);
         if (Math.random() < 0.6 && typeof grantLinhBaoDrop === 'function') grantLinhBaoDrop({ source: 'Bảo rương' });
         if (Math.random() < 0.5 && typeof grantGemDrop === 'function') grantGemDrop({ source: 'Bảo rương' });
+        phuDrop('chest');
         return '🎁';
     }
     const gold = fieldGrantGold(realm, 0.4 + Math.random() * 0.6);
@@ -716,6 +717,7 @@ const ActionField = Object.assign(Object.create(ActionArena), {
     fieldStep(now, dt) {
         this.stepCount++;
         this.syncFromScene();
+        if (sceneState.room) PhuTrong.step(this, now);
         if (typeof sceneRevealNpcs === 'function' && this.player) sceneRevealNpcs(this.player.x, this.player.y);
         actionZonesUpdate(dt, true);
         this.wakeMonsters(dt);
@@ -1126,6 +1128,7 @@ const ActionField = Object.assign(Object.create(ActionArena), {
 
     /* Tự đi tới NPC rồi mới mở hội thoại; người chơi tự bấm di chuyển thì huỷ */
     goTalk(key) {
+        if (sceneState.room && !this.npcTarget(key)) PhuTrong.leave();
         const t = this.npcTarget(key);
         if (!this.running || !t) return false;
         const p = this.player;
@@ -1373,7 +1376,8 @@ const ActionField = Object.assign(Object.create(ActionArena), {
 
     /* Camera trượt theo người chơi, nhích trước về phía đang ngắm, không ra ngoài bản đồ */
     updateCamera() {
-        const p = this.player;
+        /* Đang bày trí động phủ thì máy quay theo tay kéo, không theo người */
+        const p = sceneState.room?.look || this.player;
         const vw = this.viewWorldW, vh = this.viewWorldH;
         const real = actionNow();
         const dt = Math.min(0.1, (real - (this.camAt || real)) / 1000);
@@ -1575,7 +1579,7 @@ const ActionField = Object.assign(Object.create(ActionArena), {
         if (typeof actionTravelDrawSceneGround === 'function') actionTravelDrawSceneGround(g, now);
         linhMachDrawGround(this, g, now);
         sceneState.spots.forEach(spot => {
-            if (spot.npc || spot.seatOf || spot.anchor || !this.inView(spot.x, spot.y, 80)) return;
+            if (spot.npc || spot.seatOf || spot.anchor || spot.bare || !this.inView(spot.x, spot.y, 80)) return;
             this.drawSpot(g, spot, this.near?.spot === spot);
         });
         this.loot.forEach(item => {
@@ -1852,7 +1856,7 @@ const ActionField = Object.assign(Object.create(ActionArena), {
             const prev = this.peerEnts.get(pl.id);
             const facing = moving ? Math.atan2(pl.ty - pl.y, pl.tx - pl.x) : prev?.facing ?? Math.PI / 2;
             const seat = sceneState.spots.find(spot => spot.seatOf === pl.id && Math.hypot(spot.x - pl.x, spot.y + 46 - pl.y) < SEAT_NEAR);
-            const e = fieldPseudo(this.peerEnts, pl.id, { x: seat ? seat.x : pl.x, y: seat ? seat.y + 10 : pl.y, look: peerLook(pl) || (typeof defaultLook === 'function' ? defaultLook() : null), name: pl.name, state: seat ? 'cast' : moving ? 'run' : 'idle', facing });
+            const e = fieldPseudo(this.peerEnts, pl.id, { x: seat ? seat.x : pl.x, y: seat ? seat.y + 10 : pl.y, look: peerLook(pl) || (typeof defaultLook === 'function' ? defaultLook() : null), name: pl.name, state: seat || pl.sit && !moving ? 'cast' : moving ? 'run' : 'idle', facing });
             ink(e, g => {
                 this.label(g, pl.name, e.x, e.y - 84, '#a8d8c0', 13, true);
                 if (pl.bubble && Date.now() < pl.bubbleUntil) this.bubble(g, e.x, e.y - 92, pl.bubble);
@@ -2081,6 +2085,7 @@ const ActionField = Object.assign(Object.create(ActionArena), {
         if (typeof FieldEvents !== 'undefined') FieldEvents.drawMinimap(this, g, dot, x, y, sx, sy);
         if (typeof playersHere === 'function') playersHere().forEach(pl => { if (pl.x != null) dot(pl.x, pl.y, '#7fd0b0', 2.2); });
         if (sceneState.vein?.locId === this.locId) linhMachDrawMini(g, x + sceneState.vein.x * sx, y + sceneState.vein.y * sy);
+        dongPhuDrawMini(g, x, y, sx, sy);
         const p = this.player;
         g.strokeStyle = 'rgba(232,220,196,.45)';
         g.lineWidth = 1;

@@ -45,11 +45,12 @@ function sceneSizeFor(loc) {
 }
 
 function sceneApplySize(loc) {
-    [SCENE_W, SCENE_H] = sceneSizeFor(loc);
+    [SCENE_W, SCENE_H] = sceneState.room ? PhuTrong.size() : sceneSizeFor(loc);
 }
 
+/* Đang ở gian trong động phủ (sceneState.room, dongphu_trong.js) thì không phải ngoài trời */
 function sceneIsField(loc = currentLocation()) {
-    return !!loc && !loc.seatOnly;
+    return !!loc && !loc.seatOnly && !sceneState.room;
 }
 
 /* Quảng trường: nơi đặt các công trình và NPC, lối vào ở mép dưới bản đồ */
@@ -82,6 +83,7 @@ function sceneSeatSpot() {
 }
 
 function sceneSpots(loc) {
+    if (sceneState.room) return PhuTrong.spots();
     syncHiddenSaints();
     const spots = [];
     const add = (icon, label, action, available = true, id = null) => { if (available) spots.push({ icon, label, action, id }); };
@@ -130,7 +132,12 @@ function sceneSpots(loc) {
     wild.forEach(spot => sceneScatterNpc(spot, loc, plaza));
     if (loc.seat) Object.assign(spots[0], sceneSeatSpot());
     const vein = linhMachSpot(loc);
-    if (vein) spots.push(vein);
+    if (vein) {
+        /* Người đứng trùng linh nhãn thì bước sang bên, nhường chỗ cho bệ đá và cửa động */
+        wild.forEach(spot => { if (Math.hypot(spot.x - vein.x, spot.y - vein.y) < 260) spot.x += spot.x < vein.x ? -280 : 280; });
+        spots.push(vein);
+    }
+    spots.push(...phuDoorSpots());
     if (typeof actionTravelSceneSpots === 'function') spots.push(...actionTravelSceneSpots(loc).map(spot => sceneFromBottom(spot, plaza)));
     spots.push({ icon: '🚪', label: 'Lên đường', id: 'exit', action: () => (typeof actionTravelOpen === 'function' ? actionTravelOpen() : setWorldView('map')), x: plaza.cx, y: SCENE_H - 60 });
     return spots;
@@ -200,10 +207,10 @@ function sceneRevealNpcs(x, y) {
     });
 }
 
-/* Đang ngồi trên linh nhãn thì chỗ ngồi là linh mạch; độ kiếp luôn ở chỗ bế quan của sân */
+/* Trong động phủ thì ngồi ngay chỗ đang đứng; ở ngoài thì có một chỗ của sân */
 function meditateSpot() {
-    const vein = linhMachSeated() && !trialActive() && sceneState.spots.find(spot => spot.id === 'vein');
-    return vein || sceneState.spots.find(spot => spot.id === 'meditate');
+    if (sceneState.room) return { x: sceneState.x, y: sceneState.y - 46 };
+    return sceneState.spots.find(spot => spot.id === 'meditate');
 }
 
 function toggleMeditate(at = null) {
@@ -211,18 +218,20 @@ function toggleMeditate(at = null) {
     if (window._battleActive) return;
     if (state.activity) { showToast(`Đang bận: ${state.activity.label}.`, 'warn'); return; }
     /* Không chỉ rõ thì ngồi chỗ tốt nhất mình có ở đây; chưa có chỗ nào thì mở bảng động phủ */
-    if (at !== 'meditate' || !tinhThatHere()) at = dongPhuSeat();
+    const room = sceneState.room;
+    if (room) at = 'home';
+    else if (at !== 'meditate' || !tinhThatHere()) at = dongPhuSeat();
     if (!at) return;
-    /* Còn ở xa thì tự đi về động phủ trước đã */
-    const vein = at === 'vein' && sceneState.spots.find(s => s.id === 'vein');
-    if (vein && Math.hypot(vein.x - sceneState.x, vein.y - sceneState.y) > 220) { goDongPhu(state.location); return; }
+    /* Còn ở ngoài thì tự đi về động phủ, vào trong rồi mới ngồi */
+    if (at === 'home' && !room) { goDongPhu(state.location, true); return; }
     state.autoTrain = true;
-    state.veinSeat = at === 'vein' ? state.location : null;
+    state.veinSeat = room?.own ? state.location : null;
+    state.phuKhach = !!room && !room.own;
     const spot = meditateSpot();
     sceneState.x = spot.x;
     sceneState.y = spot.y + 46;
     sceneState.tx = sceneState.ty = null;
-    log(`🧘 Ngồi xuống bế quan${linhMachSeated() ? ` trong động phủ, trên ${linhMachText(state.location)}` : ' trong tĩnh thất'}. Tu vi tăng theo thời gian thực, kể cả khi đóng game.`);
+    log(`🧘 Ngồi xuống bế quan ${room ? `trong động phủ${room.own ? '' : ` của ${sectEscape(room.name)}`}, ${dongPhuRate(dongPhuMult())}` : 'trong tĩnh thất'}. ${room && !room.own ? 'Tu vi tăng trong lúc ngươi còn ở đây.' : 'Tu vi tăng theo thời gian thực, kể cả khi đóng game.'}`);
     renderAll();
 }
 
@@ -230,6 +239,7 @@ function standUp() {
     if (!state.autoTrain) return;
     state.autoTrain = false;
     state.veinSeat = null;
+    state.phuKhach = false;
     log('🚶 Đứng dậy, dừng bế quan.');
     renderAll();
 }
@@ -293,6 +303,7 @@ function sceneDecorIndex(decor) {
 }
 
 function sceneDecorHit(x, y, pad) {
+    if (sceneState.room) return PhuTrong.solid(x, y, pad);
     if (typeof terrainSolid === 'function' && terrainSolid(x, y, pad)) return true;
     const grid = sceneState.decorGrid;
     if (!grid) return false;
@@ -307,6 +318,11 @@ function sceneDecorHit(x, y, pad) {
 
 function enterScene() {
     const loc = currentLocation();
+    if (PhuTrong.scene(loc)) return;
+    /* Cửa động của người chơi thay đổi theo lúc, không được làm lệch địa hình và cảnh vật cố định */
+    const fixed = () => sceneState.spots.filter(spot => spot.id !== 'phu');
+    /* Linh mạch của lần trước không được chen vào lúc dựng địa hình, nếu không mỗi lần vào ra một kiểu núi */
+    sceneState.vein = null;
     sceneApplySize(loc);
     sceneState.locId = loc.id;
     const entry = scenePlaza(loc).entry;
@@ -314,11 +330,12 @@ function enterScene() {
     sceneState.y = entry.y;
     sceneState.tx = sceneState.ty = null;
     refreshSceneSpots();
-    sceneState.terrain = typeof terrainEnter === 'function' ? terrainEnter(loc, sceneState.spots) : null;
+    sceneState.terrain = typeof terrainEnter === 'function' ? terrainEnter(loc, fixed()) : null;
     linhMachPlace(loc);
     refreshSceneSpots();
-    sceneState.decor = sceneDecor(loc.id, sceneState.spots);
+    sceneState.decor = sceneDecor(loc.id, fixed());
     sceneState.decorGrid = sceneDecorIndex(sceneState.decor);
+    phuClearDecor();
     const seat = meditateSpot();
     if (state.autoTrain || trialActive()) {
         sceneState.x = seat.x;
@@ -391,14 +408,15 @@ function sceneInteract() {
 }
 
 function openPlayerCard(id) {
-    const p = onlinePlayers.get(id);
+    const p = onlinePlayers.get(id) || PhuKhach.people.get(id);
     if (!p) return;
     const isFriend = friendsState.friends.some(f => f.id === id);
     openWorldModal('playerCardModal', sectEscape(p.name), `<div class="small">${peerRealmText(p)}</div>
         <div class="loc-actions">
             ${isFriend ? `<button onclick="openChat('${id}')">💬 Chat</button>` : `<button id="playerFriendBtn">🤝 Kết bạn</button>`}
-            <button onclick="inviteFriendToPvP('${id}', document.querySelector('#playerCardModal b').textContent)">⚔️ Thách đấu</button>
-        </div>`);
+            ${PhuKhach.pvpBar(id) ? '' : `<button onclick="inviteFriendToPvP('${id}', document.querySelector('#playerCardModal b').textContent)">⚔️ Thách đấu</button>`}
+            ${sceneState.room?.own && PhuKhach.guests.has(id) ? `<button onclick="PhuKhach.kick('${id}');document.getElementById('playerCardModal').style.display='none'">Mời ra ngoài</button>` : ''}
+        </div>${PhuKhach.pvpBar(id) ? `<p class="small">${PhuKhach.pvpBar(id)}</p>` : ''}`);
     const btn = document.getElementById('playerFriendBtn');
     if (btn) btn.onclick = () => { sendFriendRequest(id, p.name); document.getElementById('playerCardModal').style.display = 'none'; };
 }
