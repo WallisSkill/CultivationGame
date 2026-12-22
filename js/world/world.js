@@ -2323,7 +2323,7 @@ function renderAppearancePanel() {
     const path = DAO_PATHS[state.daoPath];
     const countered = Object.keys(HANH_KHAC).find(h => HANH_KHAC[h] === path.hanh);
     const html = `<div class="doll"><div class="doll-side">${GEAR_SLOT_IDS.slice(0, half).map(cell).join('')}</div>
-            <div class="doll-frame">${heroFigureHTML()}</div>
+            <div class="doll-frame">${LinhQuang.html()}${heroFigureHTML()}</div>
             <div class="doll-side">${GEAR_SLOT_IDS.slice(half).map(cell).join('')}</div></div>
         <div class="loc-actions">
             <button onclick="equipForRealm()">Đúng cảnh giới</button>

@@ -1,9 +1,10 @@
 /* ===========================================================
    LINH QUANG — vầng sáng trắng sau lưng: quầng mềm, vòng trận mảnh, tia sáng tỏa ra
-   và tám lưỡi quang nhận màu linh căn. Từ Nguyên Anh thì luôn hiện, càng lên cao càng rõ;
+   và tám lưỡi quang nhận màu linh căn. Cảnh giới nào cũng hiện, càng lên cao càng rõ, từ Nguyên Anh
+   thì có thêm tám lưỡi quang;
    độ kiếp và lúc vừa đột phá thì bừng sáng. Popup đột phá dùng đúng bộ hình này.
 =========================================================== */
-const LINH_QUANG = { realm: 3, base: 0.72, perRealm: 0.012, max: 1, sit: 0.85, fight: 0.6, r: 96, flashMs: 12000 };
+const LINH_QUANG = { realm: 3, base: 0.68, perRealm: 0.03, max: 1, sit: 0.9, fight: 0.65, r: 96, flashMs: 12000 };
 const LINH_QUANG_EL = { 'Kim': '255,226,140', 'Mộc': '96,226,150', 'Thủy': '120,204,255', 'Hỏa': '255,150,96', 'Thổ': '226,190,120' };
 
 const LinhQuang = (() => {
@@ -107,9 +108,9 @@ const LinhQuang = (() => {
         const flash = Math.max(0, 1 - (now - flashAt) / Q.flashMs);
         if (typeof trialActive === 'function' && trialActive()) return { k: 1, full: true };
         if (flash > 0) return { k: Math.min(1, 0.4 + flash * 1.4), full: true };
-        const own = realm < Q.realm ? 0 : Math.min(Q.max, Q.base + (realm - Q.realm) * Q.perRealm);
-        if (state.autoTrain) return { k: Math.max(own, Q.sit), full: false };
-        return { k: fighting ? own * Q.fight : own, full: false };
+        const own = Math.min(Q.max, Q.base + realm * Q.perRealm), full = realm >= Q.realm && !fighting;
+        if (state.autoTrain) return { k: Math.max(own, Q.sit), full };
+        return { k: fighting ? own * Q.fight : own, full };
     }
 
     function behind(g, p, now, fighting) {
@@ -119,9 +120,9 @@ const LinhQuang = (() => {
         draw(g, p.x, p.y - 40, LINH_QUANG.r * (full ? 1.15 : 0.88), now, k, full);
     }
 
-    /* Popup: cùng bộ hình, xếp lớp bằng ảnh để CSS xoay */
+    /* Popup đột phá và khung nhân vật: cùng bộ hình, xếp lớp bằng ảnh để CSS xoay */
     function html() {
-        const img = (c, cls) => `<img class="${cls}" src="${c.toDataURL()}" alt="" draggable="false">`;
+        const img = (c, cls) => `<img class="${cls}" src="${c.url || (c.url = c.toDataURL())}" alt="" draggable="false">`;
         return `<i class="ascend-halo" aria-hidden="true">${img(glow(), 'lq-glow')}${img(rays(), 'lq-rays')}${img(ring(), 'lq-ring')}${img(blades(tintNow()), 'lq-blades')}</i>`;
     }
 
