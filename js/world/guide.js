@@ -41,6 +41,7 @@ const GUIDE_SECTIONS = [
     {
         title: '🧘 Tu luyện và trang bị',
         items: [
+            ['Đại Thần Thông', 'Từ Hóa Thần trở đi mỗi vài cảnh giới lĩnh ngộ một phép. Chọn phép mang theo trong bảng Kỹ năng, bấm V (hoặc ô chữ vàng trên điện thoại) để thi triển.'],
             ['Bế quan', 'Ngồi xuống ở chỗ Bế quan trong khu vực. Linh khí nơi đó càng cao tu vi tăng càng nhanh. Mỗi bản đồ còn có một linh mạch (dấu thoi trên bản đồ nhỏ): ngồi trên đó tu vi tăng thêm 15% tới 80% tùy phẩm.'],
             ['Điều khiển trận', (touchUI()
                 ? 'Kéo cần bên trái để đi, chạm quái để chọn mục tiêu, các nút bên phải để đánh, né, đỡ và thi triển chiêu. '

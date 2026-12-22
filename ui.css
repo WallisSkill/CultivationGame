@@ -177,6 +177,14 @@ body:not(.field-on) :is(#hudMini, #hudZone) { display: none; }
 .ch-lb { position: absolute; left: 50%; top: calc(100% + 4px); transform: translateX(-50%); font: 600 14px/1.2 var(--f-body); text-shadow: var(--glow); white-space: nowrap; pointer-events: none; }
 .ch-dodge, .ch-parry { --z: calc(46px * var(--k)); margin-bottom: calc(9px * var(--k)); }
 :is(.ch-dodge, .ch-parry) .ch-lb { display: none; }
+.tt-seal { display: grid; place-items: center; width: 100%; height: 100%; font: 700 calc(30px * var(--k, 1))/1 'Noto Serif TC', 'Noto Serif SC', 'SimSun', serif; color: #fff8dc; background: radial-gradient(circle at 50% 42%, rgba(var(--tt), 0.95), rgba(var(--tt), 0.3) 56%, #1a0f08 84%); border-radius: 8px; text-shadow: 0 0 8px rgb(var(--tt)), 0 2px 3px #000; }
+.tt-rows { display: grid; gap: 8px; }
+.tt-row { display: grid; grid-template-columns: 54px minmax(0, 1fr) auto; align-items: center; gap: 12px; padding: 9px 12px; background: rgba(20, 11, 5, 0.55); border: 1px solid var(--g700); border-radius: 8px; }
+.tt-row.on { border-color: var(--g300); }
+.tt-row > .tt-seal { height: 54px; font-size: 30px; }
+.tt-row p { margin: 3px 0; font-size: 14px; line-height: 1.45; color: var(--tx2); }
+.tt-row small { font-size: 13px; color: var(--g300); }
+.tt-row.locked > * { opacity: 0.6; }
 .ch-pas { display: flex; gap: calc(6px * var(--k)); margin: 0 calc(4px * var(--k)) calc(15px * var(--k)); }
 .ch-p { width: calc(38px * var(--k)); height: calc(38px * var(--k)); box-sizing: border-box; display: grid; place-items: center; overflow: hidden; background: #2a180c; border: 2px solid var(--g500); border-radius: 50%; box-shadow: 0 0 0 2px var(--w950); }
 .ch-p img { width: 112%; height: 112%; }
@@ -227,6 +235,7 @@ body:not(.field-on) :is(#hudMini, #hudZone) { display: none; }
 .touch .ch-dodge { --z: calc(54px * var(--c)); --x: 160px; --y: 45px; }
 .touch .ch-parry { --z: calc(54px * var(--c)); --x: 133px; --y: 131px; }
 .touch .ch-sr { --x: 45px; --y: 160px; }
+.touch .ch-tt { --x: 45px; --y: 292px; }
 .touch .ch-s1 { --x: 224px; --y: 38px; }
 .touch .ch-s2 { --x: 219px; --y: 102px; }
 .touch .ch-s3 { --x: 186px; --y: 170px; }

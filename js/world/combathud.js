@@ -56,6 +56,7 @@ const CombatHud = (() => {
                 ${[1, 2, 3, 4, 5].map(i => slotHtml(i, i)).join('')}
                 <div class="ch-pas">${[0, 1, 2, 3].map(i => `<button type="button" class="ch-p" data-act="passive:${i}"></button>`).join('')}</div>
                 ${slotHtml('r', 'R')}
+                <button type="button" class="ch-slot ch-tt" data-act="thanthong" aria-label="Đại Thần Thông" hidden><span class="ch-art"></span><i class="ch-cd"></i><b class="ch-n"></b><kbd>V</kbd></button>
                 ${roundHtml('ch-attack', 'attack', 'attack', 'Đánh', '')}
             </div>
             ${roundHtml('ch-fly', 'fly', 'fly', 'Phi kiếm', 'Q')}${roundHtml('ch-auto', 'auto', 'auto', 'Tự đánh', '')}
@@ -64,7 +65,7 @@ const CombatHud = (() => {
         const q = s => root.querySelector(s);
         hudState.els = {
             root, boss: q('.ch-boss'), event: q('.ch-event'), info: q('.ch-info'), vit: q('.ch-vit'), msg: q('.ch-msg'), hint: q('.ch-hint'), prompt: q('.ch-prompt'),
-            stick: q('.ch-stick'), knob: q('.ch-stick i'), st: q('.ch-st i'), slots: [1, 2, 3, 4, 5].map(i => q(`.ch-s${i}`)), relic: q('.ch-sr'),
+            stick: q('.ch-stick'), knob: q('.ch-stick i'), st: q('.ch-st i'), slots: [1, 2, 3, 4, 5].map(i => q(`.ch-s${i}`)), relic: q('.ch-sr'), tt: q('.ch-tt'),
             pas: [...root.querySelectorAll('.ch-p')], dodge: q('.ch-dodge'), parry: q('.ch-parry'), fly: q('.ch-fly'), auto: q('.ch-auto'), fps: q('.ch-fps')
         };
         root.addEventListener('pointerdown', onDown);
@@ -97,7 +98,7 @@ const CombatHud = (() => {
         const act = btn.dataset.act;
         if (act === 'attack') { A.input.attackId = ev.pointerId; A.input.attackHeld = true; }
         else if (act.startsWith('skill:') || act === 'relic') A.pushSlotAction(act, ev.pointerId);
-        else if (act === 'dodge' || act === 'parry') A.input.queue.push(act);
+        else if (act === 'dodge' || act === 'parry' || act === 'thanthong') A.input.queue.push(act);
         else tapAction(act, A);
     }
 
@@ -113,7 +114,7 @@ const CombatHud = (() => {
         if (!btn || !A || ev.detail !== 0) return;
         const act = btn.dataset.act;
         if (act.startsWith('skill:')) A.input.queue.push(act.replace('skill:', 'skilldown:'), act.replace('skill:', 'skillup:'));
-        else if (['relic', 'dodge', 'parry'].includes(act)) A.input.queue.push(act);
+        else if (['relic', 'dodge', 'parry', 'thanthong'].includes(act)) A.input.queue.push(act);
         else tapAction(act, A);
     }
 
@@ -294,6 +295,16 @@ const CombatHud = (() => {
         const raw = A.relicData(), r = raw && !raw.empty ? raw : null;
         drawSlot(E.relic, r ? { ...r, locked: false, rarity: 4 } : { locked: false }, { qi: 0, have: 1, badge: r && r.charges != null ? `${r.charges}/${r.maxCharges ?? r.charges}` : '' }, refresh);
         put(E.relic, '.off', !(r && r.usable && (r.charges ?? 1) > 0));
+        const tt = typeof ThanThong !== 'undefined' ? ThanThong.hud(A) : null;
+        put(E.tt, 'hidden', !tt);
+        if (tt) {
+            put(E.tt.firstElementChild, 'html', `<span class="tt-seal" style="--tt:${tt.color}">${tt.glyph}</span>`);
+            put(E.tt.querySelector('.ch-n'), 'text', cooldown(E.tt, tt.left, tt.total) > 0 ? String(Math.ceil(tt.left)) : '');
+            put(E.tt, '.poor', tt.poor);
+            put(E.tt, '.off', tt.pvp);
+            put(E.tt, '.charging', tt.on);
+            E.tt.title = `${tt.name} (V)`;
+        }
         if (refresh) E.pas.forEach((el, i) => {
             const s = hud.passive[i], url = s && !s.locked && s.def && typeof ActionIcons !== 'undefined' ? ActionIcons.dataUrl(s.def, 64) : '';
             put(el, 'html', url ? `<img src="${url}" alt="" draggable="false">` : s ? UiIcons.svg('lock') : '');

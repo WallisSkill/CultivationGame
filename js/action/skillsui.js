@@ -374,6 +374,9 @@ function renderActionSkillsModal() {
         <div class="ask-rows">${rows.join('')}</div>
         <div class="ask-h">Tuyệt kỹ${touchUI() ? '' : ' (phím R)'}</div>
         <div class="ask-rows">${actionUiUltHTML()}</div>
+        <div class="ask-h">Đại Thần Thông${touchUI() ? '' : ' (phím V)'}</div>
+        <div class="ask-hint">Mang theo một phép, đổi lúc không giao chiến. Tỷ thí với người thật thì cấm dùng.</div>
+        <div class="tt-rows">${ThanThong.rowsHTML()}</div>
         <div class="ask-h">Hợp chiêu${touchUI() ? '' : ' (Alt + phím)'}</div>
         <div class="ask-rows">${actionUiPairsHTML()}</div>
         <div class="ask-h">Liên kết</div>

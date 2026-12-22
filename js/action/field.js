@@ -1239,6 +1239,7 @@ const ActionField = Object.assign(Object.create(ActionArena), {
             if (!this.readyToFight(fight)) continue;
             this.land();
             if (action === 'relic') this.playerRelic();
+            else if (action === 'thanthong') ThanThong.cast(this);
             else if (action.startsWith('link:')) this.playerLink(Number(action.slice(5)));
             else if (action.startsWith('skill')) this.skillAction(action, now);
         }
@@ -1427,6 +1428,7 @@ const ActionField = Object.assign(Object.create(ActionArena), {
             if (code === 'Space') ev.preventDefault();
         } else if (code === 'KeyF') { if (!ev.repeat) inp.queue.push('parry'); }
         else if (code === 'KeyR') { if (!ev.repeat) inp.queue.push('relic'); }
+        else if (code === 'KeyV') { if (!ev.repeat) inp.queue.push('thanthong'); }
         else if (code === 'KeyE') { if (!ev.repeat) this.interact(); }
         else if (code === 'KeyQ') { if (!ev.repeat) this.toggleFlight(); }
         else if (/^(Digit|Numpad)[1-5]$/.test(code)) { if (!ev.repeat) this.pressSlot(Number(code.slice(-1)) - 1, code); }
@@ -1796,8 +1798,9 @@ const ActionField = Object.assign(Object.create(ActionArena), {
 
     drawEnt(g, e, now) {
         if (e.structure && typeof FieldEvents !== 'undefined') { FieldEvents.drawStructure(this, g, e, now); return; }
-        if (typeof ActionFx !== 'undefined' && ActionFx.drawEntity) ActionFx.drawEntity(g, e, now);
-        else this.drawEntityFallback(g, e, now);
+        const paint = () => (typeof ActionFx !== 'undefined' && ActionFx.drawEntity ? ActionFx.drawEntity(g, e, now) : this.drawEntityFallback(g, e, now));
+        if (e === this.player) ThanThong.self(this, g, now, paint);
+        else ThanThong.foe(g, e, paint);
     },
 
     collectUnits(now) {
@@ -1933,7 +1936,7 @@ const ActionField = Object.assign(Object.create(ActionArena), {
     },
 
     foeLabel(g, e) {
-        if (e.state === 'dead') return;
+        if (e.state === 'dead' || e.ttHide) return;
         const m = e.marker;
         const wanted = this.wanted;
         const bounty = state.bounty && state.bounty.loc === state.location && state.bounty.name === e.name;
@@ -1982,11 +1985,13 @@ const ActionField = Object.assign(Object.create(ActionArena), {
         if (typeof FieldEvents !== 'undefined') FieldEvents.drawGround(this, g, now);
         for (const a of this.areas) if (this.inView(a.x, a.y, (a.radius || 80) + (a.length || 0))) (FX?.drawArea ? FX.drawArea(g, a, now) : this.drawAreaFallback(g, a));
         if (typeof SceneryAir !== 'undefined') SceneryAir.ground(this, g, now);
+        ThanThong.ground(this, g, now);
         this.collectUnits(now).sort((a, b) => a.y - b.y).forEach(u => u.draw(g));
         if (typeof SceneryAir !== 'undefined') SceneryAir.air(this, g, now);
         this.drawHoldBars(g, [this.player, ...this.foes.filter(e => e.castHold && this.inView(e.x, e.y))], now);
         for (const p of this.projectiles) if (this.inView(p.x, p.y, 60)) (FX?.drawProjectile ? FX.drawProjectile(g, p, now) : this.drawProjectileFallback(g, p));
         if (typeof ActionSkills !== 'undefined' && ActionSkills.draw) ActionSkills.draw(g, now);
+        ThanThong.air(this, g, now);
         if (FX?.drawEffects) FX.drawEffects(g, now);
         g.restore();
         if (typeof terrainDrawLight === 'function') terrainDrawLight(this, g, dpr, s);
@@ -2007,7 +2012,7 @@ const ActionField = Object.assign(Object.create(ActionArena), {
 
     hintText() {
         return this.input.touch ? 'Kéo bên trái để đi · Chạm quái để chọn'
-            : 'WASD di chuyển · Chuột đánh · Shift né · F đỡ · 1-5 kỹ năng · R thánh bảo · E tương tác · Q ngự kiếm';
+            : 'WASD di chuyển · Chuột đánh · Shift né · F đỡ · 1-5 kỹ năng · R thánh bảo · V thần thông · E tương tác · Q ngự kiếm';
     },
 
     /* Thánh bảo nạp đầy mỗi trận boss mới: lúc boss vào trận hoặc thanh máu boss hiện lên */
