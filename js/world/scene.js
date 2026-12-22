@@ -189,7 +189,7 @@ function sceneScatterNpc(spot, loc, plaza) {
 function sceneRevealNpcs(x, y) {
     const loc = currentLocation();
     sceneState.spots.forEach(spot => {
-        if (!spot.hidden || Math.hypot(spot.x - x, spot.y - y) > SCENE_NPC_REVEAL_R) return;
+        if (!spot.hidden || Math.hypot(spot.x - x, spot.y - y) > SCENE_NPC_REVEAL_R * (1 + thienPhu().sight)) return;
         spot.hidden = false;
         state.npcFound = state.npcFound || {};
         state.npcFound[`${loc.id}:${spot.npc}`] = true;

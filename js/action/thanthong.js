@@ -171,7 +171,8 @@ const ThanThong = (() => {
         A.ctx.fx.shake?.(9);
     }
 
-    const spend = t => { store().cd[t.id] = Date.now() + t.cd * 1000; };
+    const waitOf = t => Math.round(t.cd * (1 - thienPhu().art));
+    const spend = t => { store().cd[t.id] = Date.now() + waitOf(t) * 1000; };
 
     function cast(A) {
         bind(A);
@@ -624,7 +625,7 @@ const ThanThong = (() => {
         const t = current();
         if (!t) return null;
         const left = leftOf(t.id);
-        return { id: t.id, name: t.name, glyph: t.glyph, color: t.color, left, total: t.cd, poor: A.player.qi < A.player.qiMax * t.qi, on: !!running(t.id), pvp: A.foes.some(f => f.remote) };
+        return { id: t.id, name: t.name, glyph: t.glyph, color: t.color, left, total: waitOf(t), poor: A.player.qi < A.player.qiMax * t.qi, on: !!running(t.id), pvp: A.foes.some(f => f.remote) };
     }
 
     function equip(id) {
@@ -642,7 +643,7 @@ const ThanThong = (() => {
             const ok = open(t.id), rule = t.id === 'dao_vuc' && DAO_VUC_RULE[state.daoPath];
             return `<div class="tt-row${ok ? '' : ' locked'}${on === t.id ? ' on' : ''}"><span class="tt-seal" style="--tt:${t.color}">${t.glyph}</span>
                 <div><b>${t.name}</b><p>${t.desc}${rule ? ` Của ngươi là ${rule.name}: ${rule.text}.` : ''}</p>
-                <small>${ok ? `Hồi ${t.cd} giây · tốn ${Math.round(t.qi * 100)}% linh lực` : `Lĩnh ngộ ở ${REALMS[t.realm]}`}</small></div>
+                <small>${ok ? `Hồi ${waitOf(t)} giây · tốn ${Math.round(t.qi * 100)}% linh lực` : `Lĩnh ngộ ở ${REALMS[t.realm]}`}</small></div>
                 ${ok ? `<button class="ask-btn" ${on === t.id ? 'disabled' : `onclick="ThanThong.equip('${t.id}');renderActionSkillsModal()"`}>${on === t.id ? 'Đang dùng' : 'Chọn'}</button>` : ''}</div>`;
         }).join('');
     }

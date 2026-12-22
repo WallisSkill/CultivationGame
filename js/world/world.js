@@ -2331,6 +2331,7 @@ function renderAppearancePanel() {
             <button onclick="equipForRealm()">Đúng cảnh giới</button>
             <button class="primary" onclick="equipAll()">Mặc đồ mạnh nhất</button>
             <button onclick="sellOutdatedGear()">Bán đồ cũ (${outdatedGear().length})</button>
+            <button onclick="openThienPhu()">Khả năng cảnh giới</button>
             <button onclick="openDongPhu()">Động phủ</button>
             <button onclick="openVeil()">${veilText() || 'Giấu tu vi'}</button>
         </div>

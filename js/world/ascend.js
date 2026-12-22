@@ -42,6 +42,7 @@ const Ascend = (() => {
                     ${info.from ? `<div class="ascend-from">${esc(info.from)}</div>` : ''}
                     <h2>${esc(info.name)}</h2>
                     ${(info.lines || []).map(line => `<p>${esc(line)}</p>`).join('')}
+                    ${info.gift ? `<div class="ascend-gift"><b>Mở ra: ${esc(info.gift.name)}</b><span>${esc(info.gift.text)}</span></div>` : ''}
                     ${info.gains?.length ? `<dl>${info.gains.map(([label, value]) => `<div><dt>${esc(label)}</dt><dd>${esc(value)}</dd></div>`).join('')}</dl>` : ''}
                     ${info.flaw ? `<p class="ascend-flaw">Nhược điểm: ${esc(info.flaw)}</p>` : ''}
                     <div class="ascend-foot">${touchUI() ? 'Chạm để tiếp tục' : 'Bấm để tiếp tục'}</div>
@@ -71,7 +72,7 @@ const Ascend = (() => {
         LinhQuang.flash();
         const num = value => typeof formatNumber === 'function' ? formatNumber(value) : String(value);
         show({
-            kind: 'realm', title: 'Đột phá', from: `Từ ${REALMS[prevRealm]} bước vào`, name: REALMS[newRealm], lines: plainLines(story?.story || []),
+            kind: 'realm', title: 'Đột phá', from: `Từ ${REALMS[prevRealm]} bước vào`, name: REALMS[newRealm], lines: plainLines(story?.story || []), gift: THIEN_PHU[newRealm] && { name: THIEN_PHU[newRealm].name, text: thienPhuText(newRealm) },
             gains: [['Công lực', `+${num(gain.powInc)}`], ['Sinh lực', `+${num(gain.hpInc)}`], ['Phòng ngự', `+${num(gain.defInc)}`], ['Tuổi thọ', `+${num(gain.ageInc)} năm`]]
         });
     }

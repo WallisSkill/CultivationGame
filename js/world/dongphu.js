@@ -50,7 +50,7 @@ function tinhThatHere() {
 function dongPhuMult() {
     if (!state.autoTrain) return 1;
     const here = dongPhuAt();
-    if (linhMachSeated() && here) return 1 + (linhMachOf(state.location)?.bonus || 0) + DONG_PHU[here.grade].bonus;
+    if (linhMachSeated() && here) return 1 + (linhMachOf(state.location)?.bonus || 0) * (1 + thienPhu().vein) + DONG_PHU[here.grade].bonus;
     const room = tinhThatHere();
     return room === 'rent' ? TINH_THAT.rate : room === 'sect' ? TINH_THAT.sect : 1;
 }
@@ -139,7 +139,7 @@ function openDongPhu() {
     const rows = [];
     if (here) {
         const g = DONG_PHU[here.grade], next = here.kind === 'sect' ? null : DONG_PHU[here.grade + 1];
-        rows.push(row(`${g.name}${here.kind === 'sect' ? ' trong sơn môn' : ''}`, `${g.desc[0].toUpperCase()}${g.desc.slice(1)}, trên ${linhMachText(loc.id)}. Ngồi ở đây ${dongPhuRate(1 + vein.bonus + g.bonus)}.`,
+        rows.push(row(`${g.name}${here.kind === 'sect' ? ' trong sơn môn' : ''}`, `${g.desc[0].toUpperCase()}${g.desc.slice(1)}, trên ${linhMachText(loc.id)}. Ngồi ở đây ${dongPhuRate(1 + vein.bonus * (1 + thienPhu().vein) + g.bonus)}.`,
             `<button class="primary" onclick="goDongPhu('${loc.id}')">Về chỗ ngồi</button>`));
         if (next) rows.push(row(`Nâng lên ${next.name}`, `${next.desc[0].toUpperCase()}${next.desc.slice(1)}. Tu vi thêm ${Math.round(next.bonus * 100)}% thay cho ${Math.round(g.bonus * 100)}%.`, `<button onclick="dongPhuUpgrade()">${price(next.refs)}</button>`));
     } else if (dongPhuFits(loc)) {

@@ -1071,7 +1071,7 @@ const ActionField = Object.assign(Object.create(ActionArena), {
             const d = Math.hypot(item.x - p.x, item.y - p.y);
             if (!this.seen.has(item.id)) {
                 const onScreen = Math.abs(item.x - p.x) < vw / 2 && Math.abs(item.y - p.y) < vh / 2;
-                if (item.hidden ? d < FIELD_LOOT_SEE_R : onScreen) this.seen.add(item.id);
+                if (item.hidden ? d < FIELD_LOOT_SEE_R * (1 + thienPhu().sight) : onScreen) this.seen.add(item.id);
             }
             if (!item.chest && d < FIELD_LOOT_PICK_R) this.pick(item);
         }
