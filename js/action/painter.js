@@ -189,6 +189,21 @@ const ActionPainter = (() => {
         return 'out_' + r.outfit;
     }
 
+    /* Phần ngoại hình người chơi tự chọn (look.custom); phần không chọn giữ nguyên dáng của hệ tu.
+       look của người khác đến qua mạng nên giá trị lạ bị bỏ */
+    const CUSTOM_PARTS = { hairStyle: 7, face: 3, eyeShape: 3, brow: 3, beard: 3 };
+    const CUSTOM_COLORS = ['hair', 'skin', 'eyes', 'robe'];
+    function customLook(l) {
+        const on = l.custom, out = {};
+        if (!on || typeof on !== 'object') return null;
+        const picked = k => k in on && on[k] != null && on[k] !== false;
+        for (const k in CUSTOM_PARTS) if (picked(k) && Number.isInteger(l[k]) && l[k] >= 0 && l[k] < CUSTOM_PARTS[k]) out[k] = l[k];
+        /* Màu lấy từ lựa chọn: look.robe có thể đang mang màu của giáp */
+        CUSTOM_COLORS.forEach(k => { const c = picked(k) && [on[k], l[k]].find(v => /^#[0-9a-f]{6}$/i.test(v)); if (c) out[k] = c; });
+        out.key = Object.entries(out).join();
+        return out.key ? out : null;
+    }
+
     function resolve(look) {
         if (look && look.__painted) return look;
         if (look && typeof look === 'object') {
@@ -213,6 +228,7 @@ const ActionPainter = (() => {
             sprite: typeof l.sprite === 'string' && !l.special ? l.sprite : null,
             pixelHelm: l.crown === 'huvo' ? 'huvo' : l.helmStyle || null
         };
+        r.custom = customLook(l);
         (Array.isArray(l.props) ? l.props : []).forEach(p => { if (PROPS[p]) r.props[p] = 1; });
         r.size = (r.special && SPECIALS[r.special].size) || clamp(Number(l.size) || 1, 0.5, 1.6);
         r.snake = r.special === 'snake_tail';
@@ -3219,13 +3235,17 @@ const ActionPainter = (() => {
     const PIXEL_INK = [30, 22, 34];
     const rgbOf = c => [1, 3, 5].map(i => parseInt(c.slice(i, i + 2), 16));
     const clampByte = v => Math.trunc(Math.max(0, Math.min(255, v)));
-    function clothRamp(c) {
+    function clothRamp(c, spread = 1) {
         const q = rgbOf(c).map(v => v / 255), m = 0.3 * q[0] + 0.59 * q[1] + 0.11 * q[2], b = q.map(v => m + (v - m) * 0.86), mid = 4 * 0.58;
         return [0, 1, 2, 3, 4].map(i => {
-            const t = (i - mid) / mid, to = t < 0 ? [0.16, 0.10, 0.24] : [1, 0.96, 0.86], f = 0.62 * Math.abs(t);
+            const t = (i - mid) / mid * spread, to = t < 0 ? [0.16, 0.10, 0.24] : [1, 0.96, 0.86], f = 0.62 * Math.abs(t);
             return b.map((v, k) => Math.trunc(255 * Math.max(0, Math.min(1, v * (1 - f) + to[k] * f))));
         });
     }
+    const faceRamp = c => {
+        const b = rgbOf(c);
+        return [b.map((v, k) => v * 0.58 + [60, 10, 40][k] * 0.42), b.map((v, k) => v * 0.76 + [120, 40, 60][k] * 0.24), b.map((v, k) => v * 0.92 + [200, 110, 100][k] * 0.08), b, b.map(v => v * 0.5 + 127)].map(q => q.map(clampByte));
+    };
     function hairRamp(c) {
         const o = rgbOf(c), L = (o[0] + o[1] + o[2]) / 3, dark = L < 110, b = o.map(v => v * (L < 60 ? 0.86 : 1));
         const hi = b.map((v, k) => dark ? v * 0.55 + [140, 158, 205][k] * 0.45 : v * 0.4 + [255, 250, 245][k] * 0.6);
@@ -3267,6 +3287,121 @@ const ActionPainter = (() => {
     const PIXEL_ANIM = { run: 'walk', dodge: 'walk', climb: 'walk', parry: 'attack', cast_lunge: 'attack', cast_thrust: 'attack', death: 'hit' };
     const lastPixel = new Map();
     let blankCell = null;
+
+    /* ---------- Ngoại hình tự chọn: ghép thân, tóc, mặt, đồ trang sức từ các lớp (charkit/parts.py) ----------
+       Tấm k_<bộ> có thân không đầu và tóc, trang sức, mặt riêng của hệ tu; _hair_m, _hair_f, _face dùng chung.
+       Hai bit thấp của mỗi màu ghi lớp trước sau (z) và chất liệu, nhờ vậy tóc nào cũng chen đúng chỗ và đổi được màu */
+    /* Da sẫm: phần sáng của mặt chỉ nhích nhẹ, không bị bạc như công thức dành cho da trắng */
+    const skinRamp = c => { const r = faceRamp(c), b = rgbOf(c); return (b[0] + b[1] + b[2]) / 3 > 200 ? r : [...r.slice(0, 4), b.map(v => clampByte(v + (255 - v) * 0.2))]; };
+    const PART_RAMPS = [null, ['robe', clothRamp], ['body', c => clothRamp(c, 0.8)], ['hair', hairRamp], ['eye', c => clothRamp(c, 0.9)], ['trim', clothRamp], ['sash', clothRamp], ['skin', faceRamp, skinRamp]];
+    const inkEdge = q => q.map((v, n) => Math.trunc(v * 0.45 + PIXEL_INK[n] * 0.55));
+    const partMaps = new Map();
+    function partMap(ref, to) {
+        const key = JSON.stringify([ref, to]);
+        let map = partMaps.get(key);
+        if (map) return map;
+        map = new Map();
+        PART_RAMPS.forEach((P, m) => {
+            if (!P || !ref[P[0]]) return;
+            const a = P[1](ref[P[0]]), b = to[P[0]] && to[P[0]] !== ref[P[0]] ? (P[2] || P[1])(to[P[0]]) : a;
+            const put = (x, y) => { const id = m << 18 | x[0] >> 2 << 12 | x[1] >> 2 << 6 | x[2] >> 2; if (!map.has(id)) map.set(id, y); };
+            a.forEach((c, i) => put(c, b[i]));
+            a.forEach((c, i) => put(inkEdge(c), inkEdge(b[i])));
+        });
+        if (partMaps.size > 200) partMaps.clear();
+        partMaps.set(key, map);
+        return map;
+    }
+    /* Ghép một khung tốn khoảng 1 ms: đông người thì mỗi lượt vẽ chỉ ghép vài khung, còn lại tạm giữ khung trước */
+    const PART_TURN_MS = 12, PART_PER_TURN = 4;
+    let partTurn = 0, partDone = 0;
+    function partTurnFull() {
+        const now = performance.now();
+        if (now - partTurn > PART_TURN_MS) { partTurn = now; partDone = 0; }
+        return ++partDone > PART_PER_TURN;
+    }
+    let partC = null;
+    /* Đọc một ô: gọi each(x, y, r, g, b, z) cho từng điểm có màu, màu đã đổi theo lựa chọn */
+    function readPart(img, D, index, map, each) {
+        if (!partC || partC.width !== D.cw || partC.height !== D.ch) partC = canvasOf(D.cw, D.ch);
+        const g = partC.getContext('2d', { willReadFrequently: true });
+        g.clearRect(0, 0, D.cw, D.ch);
+        g.drawImage(img.im, (index % D.cols) * D.cw, img.y, D.cw, D.ch, 0, 0, D.cw, D.ch);
+        const q = g.getImageData(0, 0, D.cw, D.ch).data;
+        for (let i = 0; i < q.length; i += 4) {
+            if (!q[i + 3]) continue;
+            const r = q[i], gr = q[i + 1], b = q[i + 2], mat = (gr >> 1 & 1) | (b & 3) << 1, z = (r & 3) | (gr & 1) << 2;
+            const to = mat && map.get(mat << 18 | r >> 2 << 12 | gr >> 2 << 6 | b >> 2), n = i >> 2;
+            if (to) each(n % D.cw, n / D.cw | 0, to[0], to[1], to[2], z);
+            else each(n % D.cw, n / D.cw | 0, r & 252 | 2, gr & 252 | 2, b & 252 | 2, z);
+        }
+    }
+    /* Danh sách ô cần cho một khung: [tấm, ô, vai trò] */
+    function partCells(L, K, cell, view, him) {
+        const c = L.custom, M = atlas.defs._parts, vi = view === 'side' ? 1 : view === 'back' ? 2 : 0, sway = vi * 5 + Number(M.sway[cell]), shut = M.shut[cell] === '1' ? 1 : 0;
+        const id = 'k_' + L.sprite, sex = L.fem ? '_hair_f' : '_hair_m', n = atlas.defs[sex].n, g = L.fem ? atlas.defs._face.n : 0;
+        const newHair = c.hairStyle != null, newFace = c.face != null || c.eyeShape != null || c.brow != null, own = K.own, out = [[id, cell, 'body']];
+        out.push(newHair ? [sex, c.hairStyle * 15 + sway, 'back'] : [id, own + sway, 'back']);
+        if (newFace) {
+            out.push(['_face', g + (c.face ?? K.face[0]) * 3 + vi, 'head']);
+            if (vi < 2) out.push(['_face', g + 9 + (shut ? 3 : c.eyeShape ?? K.face[1]) * 2 + vi, 'head'], ['_face', g + 17 + (c.brow ?? K.face[2]) * 2 + vi, 'head']);
+            if (!vi) out.push([id, own + 50, 'head']);
+        } else out.push([id, own + 45 + (vi === 2 ? 4 : vi * 2 + shut), 'head']);
+        if (c.beard && vi < 2) out.push(['_face', g + 23 + (c.beard - 1) * 2 + vi, 'head']);
+        if (newHair) {
+            out.push([sex, n + c.hairStyle * 15 + sway, 'head']);
+            if (!him) out.push([sex, 2 * n + c.hairStyle * 15 + sway, 'head']);
+            out.push([id, own + 30 + sway, 'head']);
+        } else out.push([id, own + 15 + sway, 'head']);
+        return out;
+    }
+    /* Ghép một khung vào canvas c; trả về false nếu còn tấm đang tải */
+    function partCompose(c, L, D, K, cell, view, him) {
+        const list = partCells(L, K, cell, view, him), pick = L.custom, need = list.map(([id, i]) => atlasRow(id, { ...D, ...atlas.defs[id] }, i / D.cols | 0));
+        if (need.some(q => !q)) return false;
+        const W = D.cw, H = D.ch, zz = new Uint8Array(W * H), head = new Uint8Array(W * H), img = new ImageData(W, H), q = img.data, tinted = !!D.tint, ref = K.ref;
+        const to = {
+            robe: tinted ? L.robe : pick.robe || ref.robe, trim: tinted ? L.trim : ref.trim, sash: tinted ? L.sash : ref.sash,
+            hair: pick.hair || (tinted ? L.hair : ref.hair), skin: pick.skin || ref.skin, body: pick.skin || ref.body, eye: pick.eyes || ref.eye
+        };
+        const back = view === 'back', [dx, dy] = D.heads[cell] || [0, 0];
+        const Z = { back: back ? 10 : 4, head: 6 };
+        const set = (n, r, g, b, z) => { q[n * 4] = r; q[n * 4 + 1] = g; q[n * 4 + 2] = b; q[n * 4 + 3] = 255; zz[n] = z; };
+        const dim = n => { for (let k = 0; k < 3; k++) q[n * 4 + k] = Math.trunc(q[n * 4 + k] * 0.45 + PIXEL_INK[k] * 0.55); };
+        const round = (n, x, y, hit) => (x > 0 && hit(n - 1)) || (x < W - 1 && hit(n + 1)) || (y > 0 && hit(n - W)) || (y < H - 1 && hit(n + W));
+        const lay = role => list.forEach(([id, i, what], k) => {
+            if (what !== role) return;
+            const from = atlas.defs[id].ref;
+            readPart(need[k], D, i, partMap(from.body ? from : { ...from, body: from.skin }, to), role === 'body'
+                ? (x, y, r, g, b, z) => set(y * W + x, r, g, b, z * 2 + 1)
+                : (x, y, r, g, b) => {
+                    x += dx; y += dy;
+                    if (x < 0 || y < 0 || x >= W || y >= Math.min(H, 93)) return;
+                    const n = y * W + x;
+                    if (role === 'head') head[n] = 1;
+                    if (!zz[n] || zz[n] <= Z[role]) set(n, r, g, b, Z[role]);
+                });
+        });
+        /* Đường tách tối nơi lớp trên đè lên lớp dưới, giống bộ vẽ gốc */
+        const seams = (mine, under) => {
+            const hits = [];
+            for (let n = 0, y = 0; y < H; y++) for (let x = 0; x < W; x++, n++) if (mine(n, y) && round(n, x, y, under)) hits.push(n);
+            hits.forEach(dim);
+        };
+        lay('body');
+        if (!back) { lay('back'); seams(n => zz[n] === 5, n => zz[n] === 4); }
+        const body = zz.slice();
+        lay('head');
+        seams(n => zz[n] === 6, n => body[n] && body[n] < 7 && !head[n]);
+        if (back) { lay('back'); seams((n, y) => zz[n] === 10 && y >= 40 + dy, n => zz[n] && zz[n] < 10); }
+        /* Viền ngoài một điểm ảnh; vệt kiếm và ánh sáng nằm ngoài viền */
+        const solid = n => zz[n] > 1 && zz[n] < 15, rim = [];
+        for (let n = 0, y = 0; y < H; y++) for (let x = 0; x < W; x++, n++) if (zz[n] < 2 && round(n, x, y, solid)) rim.push(n);
+        rim.forEach(n => set(n, ...PIXEL_INK, 16));
+        c.getContext('2d').putImageData(img, 0, 0);
+        return true;
+    }
+
     function pixelFrame(L, D, name, v, o) {
         const view = name === 'meditate' ? 'front' : name === 'climb' ? 'back' : v.view === 'side' ? 'side' : ATLAS_VIEW[v.view] === 'back' ? 'back' : 'front';
         const blade = name.startsWith('cast_') && BLADE_POSES[name.slice(5)];
@@ -3285,26 +3420,30 @@ const ActionPainter = (() => {
         const him = hi >= 0 && !broken.has('_helms');
         const hc = him ? hi * 3 + (view === 'side' ? 1 : view === 'back' ? 2 : 0) : 0;
         const row = cell / D.cols | 0;
-        const key = 'P:' + L.sprite + '#' + cell + (D.tint ? L.robe + L.hair + L.sash + L.trim : '') + (him ? '^' + L.pixelHelm : '');
-        let c = frames.get(key);
-        const im = c ? null : atlasRow(L.sprite, D, row), hm = c || !him ? null : atlasRow('_helms', { ...D, ...H }, hc / D.cols | 0);
+        /* Người tự chọn ngoại hình thì ghép từ các lớp; thiếu tấm nào thì dùng bộ tranh sẵn của hệ tu */
+        const K = L.custom && atlas.defs._parts && atlas.defs['k_' + L.sprite], parts = !!K && !['k_' + L.sprite, '_face', L.fem ? '_hair_f' : '_hair_m'].some(id => broken.has(id));
+        const who = L.sprite + (parts ? '|' + L.custom.key : '');
+        const key = 'P:' + who + '#' + cell + (D.tint ? L.robe + L.hair + L.sash + L.trim : '') + (him ? '^' + L.pixelHelm : '');
+        let c = frames.get(key), made = null;
+        if (!c && parts && ((!o.force && frames.has(lastPixel.get(who)) && partTurnFull()) || !partCompose(made = canvasOf(D.cw, D.ch), L, D, K, cell, view, him))) made = null;
+        const im = c ? null : parts ? made : atlasRow(L.sprite, D, row), hm = c || !him ? null : atlasRow('_helms', { ...D, ...H }, hc / D.cols | 0);
         if (!c && (!im || (him && !hm))) {
             /* Tranh đang tải: tạm hiện tư thế gần nhất của người này, chưa có thì để trống (bóng dưới chân vẫn vẽ) */
-            const last = lastPixel.get(L.sprite);
+            const last = lastPixel.get(who);
             c = last && frames.get(last) || (blankCell && blankCell.width === D.cw ? blankCell : (blankCell = canvasOf(D.cw, D.ch)));
         } else if (!c) {
-            c = canvasOf(D.cw, D.ch);
-            const g = c.getContext('2d', D.tint ? { willReadFrequently: true } : undefined);
+            c = made || canvasOf(D.cw, D.ch);
+            const g = c.getContext('2d', D.tint && !made ? { willReadFrequently: true } : undefined);
             g.imageSmoothingEnabled = false;
-            g.drawImage(im.im, (cell % D.cols) * D.cw, im.y, D.cw, D.ch, 0, 0, D.cw, D.ch);
-            if (D.tint) tintCell(g, D.cw, D.ch, tintMap(D.tint, L));
+            if (!made) g.drawImage(im.im, (cell % D.cols) * D.cw, im.y, D.cw, D.ch, 0, 0, D.cw, D.ch);
+            if (D.tint && !made) tintCell(g, D.cw, D.ch, tintMap(D.tint, L));
             if (him) {
                 const [dx, dy] = D.heads[cell] || [0, 0];
                 g.drawImage(hm.im, (hc % D.cols) * D.cw, hm.y, D.cw, D.ch, dx, dy, D.cw, D.ch);
             }
             keepFrame(key, c);
-            lastPixel.set(L.sprite, key);
-        } else { frames.delete(key); frames.set(key, c); lastPixel.set(L.sprite, key); }
+            lastPixel.set(who, key);
+        } else { frames.delete(key); frames.set(key, c); lastPixel.set(who, key); }
         const k = (D.sh || SPRITE_H) / D.fh * L.size;
         return { canvas: c, key, flip: v.flip, view: v.view, state: name, index: i, fw: D.cw * k, fh: D.ch * k, ax: D.ax * k, ay: D.ay * k, height: D.fh * k, aura: L.aura, atlas: true, pixel: 2, pax: D.ax, pay: D.ay, n: S0.n };
     }
