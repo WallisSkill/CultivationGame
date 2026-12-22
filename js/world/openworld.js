@@ -7,13 +7,13 @@
    - Sông, dãy núi, rừng, đầm chạy theo ranh giới tự nhiên giữa các vùng; đường mòn chỉ để dẫn hướng.
    File này: hình thế của cõi, va chạm, tìm đường, đổi khung. Vẽ: openground.js. Cây đá, quái, kỳ ẩn: openwild.js. Bản đồ: openmap.js.
 =========================================================== */
-const OW = { K: 96, SNAP: 1536, CHUNK: 1536, GRID: 384, NAV: 256, HASH: 512, HYST: 250, RIVER_W: 156, STEP: 34, FLY: { fly_sword: 3.2, fly: 5.2 }, SAVE_MS: 4000 };
-const OPEN_WORLDS = new Set(['pham']);
+/* K, bề rộng sông, tốc độ bay... theo từng cõi: openrealms.js */
+const OW = { get K() { return owRealm().K; }, SNAP: 1536, CHUNK: 1536, GRID: 384, NAV: 256, HASH: 512, HYST: 250, STEP: 34, SAVE_MS: 4000 };
 
 /* Không truyền gì: người chơi có đang đứng trên đất mở không (trong gian động phủ thì không). Truyền một nơi: nơi đó có thuộc cõi mở không */
 function owOn(loc = null) {
     if (!loc) { if (sceneState.room) return false; loc = currentLocation(); }
-    return !!loc && !loc.seatOnly && OPEN_WORLDS.has(loc.world);
+    return !!loc && !loc.seatOnly && !!OW_REALMS[loc.world];
 }
 
 function owHash(x, y, s = 0) {
@@ -38,11 +38,12 @@ function owMeasure(L) {
 class OpenLand {
     constructor(id) {
         const tier = WORLD_TIERS.find(w => w.id === id);
+        const K = (this.R = owRealm(id)).K;
         this.id = id; this.seed = hashText(`open:${id}`) % 100000;
-        this.W = (tier.mapW || MAP_W) * OW.K; this.H = (tier.mapH || MAP_H) * OW.K;
+        this.W = (tier.mapW || MAP_W) * K; this.H = (tier.mapH || MAP_H) * K;
         this.places = Object.values(LOCATIONS).filter(l => l.world === id && !l.seatOnly).map((loc, i) => {
             const [w, h] = sceneSizeFor(loc), snap = v => Math.round(v / OW.SNAP) * OW.SNAP;
-            const x0 = snap(loc.x * OW.K - w / 2), y0 = snap(loc.y * OW.K - h / 2);
+            const x0 = snap(loc.x * K - w / 2), y0 = snap(loc.y * K - h / 2);
             return { i, id: loc.id, loc, w, h, x0, y0, x1: x0 + w, y1: y0 + h, cx: x0 + w / 2, cy: y0 + h / 2, exits: [], biome: sceneryBiome(loc.id) };
         });
         this.byId = Object.fromEntries(this.places.map(p => [p.id, p]));
@@ -113,7 +114,7 @@ class OpenLand {
         const at = v => [(v % W - 0.5) * G, (Math.floor(v / W) - 0.5) * G], ends = new Map(), rivers = [];
         [...pairs.entries()].sort((a, b) => a[0] - b[0]).forEach(([k, m]) => {
             const a = this.places[k >> 8], b = this.places[k & 255], h = owHash(k, 1, this.seed), hard = B => !!(B.snowy || B.lava || B.bare);
-            const type = h < (hard(a.biome) || hard(b.biome) ? 0.34 : 0.5) ? 'river' : h < 0.74 ? 'ridge' : h < 0.89 ? 'forest' : 'marsh';
+            const type = this.R.belt(h, hard(a.biome) || hard(b.biome));
             while (m.size) {
                 /* Bắt đầu từ đầu mút, hết đầu mút thì là vòng kín */
                 let v = [...m.keys()].find(q => m.get(q).length === 1) ?? m.keys().next().value; const chain = [v];
@@ -136,7 +137,7 @@ class OpenLand {
             while (b > a && this.rim(...L.pts[b]) < -260) b--;
             if (b - a < 24) return;
             const cutA = a > 0, cutB = b < L.pts.length - 1;
-            L.pts = L.pts.slice(a, b + 1); L.w = OW.RIVER_W * (0.86 + owHash(L.key, 5, this.seed) * 0.4); L.bridges = []; L.s = (L.key % 97) / 7; owMeasure(L);
+            L.pts = L.pts.slice(a, b + 1); L.w = this.R.riverW * (0.86 + owHash(L.key, 5, this.seed) * 0.4); L.bridges = []; L.s = (L.key % 97) / 7; owMeasure(L);
             [[cutA, L.ends[0], L.pts[0]], [cutB, L.ends[1], L.pts[L.pts.length - 1]]].forEach(([cut, e, p]) => { if (!cut && ends.get(e) === 1 && this.rim(...p) > 700) this.lakes.push({ t: 'lake', x: p[0], y: p[1], rx: 470 + owHash(e, 2, 7) * 150, ry: 260 + owHash(e, 3, 7) * 70, s: e % 9 }); });
             this.rivers.push(L); this.index('river', L);
         });
@@ -492,8 +493,8 @@ const OpenWorld = {
         return this.nameOf(p, q);
     },
     nameOf(p, q) {
-        const B = Object.keys(SCENERY_BIOMES).find(k => SCENERY_BIOMES[k] === p.biome) || 'meadow', T = OW_NAMES[B] || OW_NAMES.meadow, i = p.i * 4 + q;
-        return `${OW_NAMES.head[(i * 7 + 3) % OW_NAMES.head.length]} ${T[(i * 5 + q) % T.length]}`;
+        const B = Object.keys(SCENERY_BIOMES).find(k => SCENERY_BIOMES[k] === p.biome) || 'meadow', R = owRealm(p.loc.world), N = R.names, T = N[B] || N[R.fallback], i = p.i * 4 + q;
+        return `${N.head[(i * 7 + 3) % N.head.length]} ${T[(i * 5 + q) % T.length]}`;
     },
 
     banner(name, sub) {
@@ -506,7 +507,8 @@ const OpenWorld = {
     /* ---------- tìm đường xa ---------- */
     /* Trong một nơi: A* trên lưới 60 theo vật chặn thật */
     innerPath(x0, y0, x1, y1, pad = 22) {
-        const G = 60, C = Math.ceil(SCENE_W / G) + 2, R = Math.ceil(SCENE_H / G) + 2, seen = new Int32Array(C * R).fill(-2), cell = (x, y) => [Math.max(0, Math.min(C - 1, Math.floor(x / G) + 1)), Math.max(0, Math.min(R - 1, Math.floor(y / G) + 1))];
+        /* Hầm ngục lối hẹp: lưới mịn hơn mới không bỏ sót khe */
+        const G = currentLocation().type === 'dungeon' ? 30 : 60, C = Math.ceil(SCENE_W / G) + 2, R = Math.ceil(SCENE_H / G) + 2, seen = new Int32Array(C * R).fill(-2), cell = (x, y) => [Math.max(0, Math.min(C - 1, Math.floor(x / G) + 1)), Math.max(0, Math.min(R - 1, Math.floor(y / G) + 1))];
         const mid = (i, j) => [(i - 0.5) * G, (j - 0.5) * G], known = new Uint8Array(C * R), free = (i, j) => { const k = j * C + i; if (!known[k]) { const [x, y] = mid(i, j); known[k] = sceneDecorHit(Math.max(4, Math.min(SCENE_W - 4, x)), Math.max(4, Math.min(SCENE_H - 4, y)), pad) ? 2 : 1; } return known[k] === 1; };
         const s = cell(x0, y0), t = cell(x1, y1), g = new Float32Array(C * R).fill(1e9), heap = [], h = (i, j) => Math.hypot(i - t[0], j - t[1]);
         const push = (f, k) => { heap.push([f, k]); let a = heap.length - 1; while (a) { const p = (a - 1) >> 1; if (heap[p][0] <= heap[a][0]) break; [heap[p], heap[a]] = [heap[a], heap[p]]; a = p; } };
@@ -594,7 +596,7 @@ const OpenWorld = {
         const P = this.here();
         if (typeof standUp === 'function') standUp();
         if (this.pocket) { showToast('Hãy ra khỏi đây trước.', 'info'); return false; }
-        this.mark = { x: X, y: Y, label, id }; this.route = null;
+        this.mark = { x: X, y: Y, label, id, w: currentLocation().world }; this.route = null;
         sceneState.tx = X - P.x0; sceneState.ty = Y - P.y0;
         if (typeof setWorldView === 'function') setWorldView('scene');
         return true;
@@ -612,6 +614,7 @@ const OW_NAMES = {
 
 if (typeof window !== 'undefined') {
     Object.assign(window, { OpenWorld, OpenLand, owOn });
+    owDefine('pham', { names: OW_NAMES });
     const style = document.createElement('style');
     style.textContent = `#owBanner{position:fixed;left:50%;top:15%;transform:translateX(-50%);z-index:40;pointer-events:none;text-align:center;opacity:0;padding:10px 54px 12px;
 background:linear-gradient(90deg,rgba(24,14,8,0),rgba(24,14,8,.74) 22%,rgba(24,14,8,.74) 78%,rgba(24,14,8,0));border-image:linear-gradient(90deg,transparent,#d9b25a,transparent) 1;border-width:1px 0;border-style:solid}

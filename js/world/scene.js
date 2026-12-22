@@ -134,7 +134,7 @@ function sceneSpots(loc) {
     const vein = linhMachSpot(loc);
     if (vein) {
         /* Người đứng trùng linh nhãn thì bước sang bên, nhường chỗ cho bệ đá và cửa động */
-        wild.forEach(spot => { if (Math.hypot(spot.x - vein.x, spot.y - vein.y) < 260) spot.x += spot.x < vein.x ? -280 : 280; });
+        if (loc.type !== 'dungeon') wild.forEach(spot => { if (Math.hypot(spot.x - vein.x, spot.y - vein.y) < 260) spot.x += spot.x < vein.x ? -280 : 280; });
         spots.push(vein);
     }
     spots.push(...phuDoorSpots());
@@ -276,8 +276,8 @@ function sceneDecor(locId, spots) {
             && (d.y < plaza.cy || Math.abs(d.x - plaza.cx) > 90)
             && !(typeof terrainSolid === 'function' && terrainSolid(d.x, d.y, d.r + 24))
             && !(typeof terrainKeepClear === 'function' && terrainKeepClear(d.x, d.y, d.r));
-        /* Trong hầm ngục chỉ có đá, thưa hơn ngoài trời */
-        if (clear && loc.type === 'dungeon') { if (rand() < 0.7) continue; d.k *= 0.5; }
+        /* Trong hầm ngục chỉ có đá, thưa hơn ngoài trời; hành lang hẹp thì chừa trống cho lọt người */
+        if (clear && loc.type === 'dungeon') { if (rand() < 0.7 || terrainActive()?.dungeon?.corridors.some(q => d.x > q.x - d.r && d.x < q.x + q.w + d.r && d.y > q.y - d.r && d.y < q.y + q.h + d.r)) continue; d.k *= 0.5; }
         if (clear) out.push(d);
     }
     const wild = sceneIsWild(loc);
@@ -341,7 +341,7 @@ function enterScene() {
     sceneState.locId = loc.id;
     const entry = scenePlaza(loc).entry, first = !sceneState.booted;
     sceneState.booted = true;
-    if (!OpenWorld.moving) { OpenWorld.pocket = null; OpenWorld.inside = null; OpenWorld.zoneName = ''; OpenWorld.route = null; if (!owOn(loc)) OpenWorld.mark = null; OpenWild.reset(); }
+    if (!OpenWorld.moving) { OpenWorld.pocket = null; OpenWorld.inside = null; OpenWorld.zoneName = ''; OpenWorld.route = null; if (OpenWorld.mark?.w !== loc.world) OpenWorld.mark = null; OpenWild.reset(); }
     sceneState.x = entry.x;
     sceneState.y = entry.y;
     sceneState.tx = sceneState.ty = null;

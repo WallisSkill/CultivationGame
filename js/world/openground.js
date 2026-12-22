@@ -104,6 +104,7 @@ const WildGround = Object.assign(Object.create(SceneryGround), {
             g.beginPath(); r.pts.forEach((p, i) => { const o = r.w * k; (i ? g.lineTo : g.moveTo).call(g, p[0] + r.nm[i][0] * o, p[1] + r.nm[i][1] * o); }); g.stroke();
         }));
         g.setLineDash([]); g.lineDashOffset = 0;
+        const mark = this.land.R.road?.mark; if (mark) roads.forEach(r => mark(g, r, B));
     },
     /* Cỏ hoa vẽ ở lượt sau để một ô chia được ra nhiều khung hình */
     scatter(g, ci, cj, B, X, Y) { if (this.later) this.later.push([ci, cj, B, X, Y]); else SceneryGround.scatter.call(this, g, ci, cj, B, X, Y); },
@@ -111,10 +112,11 @@ const WildGround = Object.assign(Object.create(SceneryGround), {
 
     site(g, f, B, r, hit) {
         if (f.t === 'owwater') { this.waters(g, B); return; }
+        if (f.t === 'bridge' && this.land.R.bridge) { owBridge(g, f, B, this.land.R.bridge); return; }
         SceneryGround.site.call(this, g, f, B, r, hit);
     },
 
-    lakeWater(g, l, B) { const L = this.land; if (l.home == null) l.home = L.region(l.x, l.y).a; return sceneryTile(g, L.places[l.home].biome, 'water') || sceneryTile(g, B, 'water'); },
+    lakeWater(g, l, B) { const L = this.land; if (l.home == null) l.home = L.region(l.x, l.y).a; return owWater(g, L.places[l.home].biome) || owWater(g, B); },
 
     seaPath(k, grow) {
         const L = this.land, S = OW_CELL, { x: X, y: Y } = this.flatsNow[0], p = new Path2D(), horiz = k > 1, a = (horiz ? X : Y) - 260, b = a + S + 520; let first = true;
@@ -126,9 +128,11 @@ const WildGround = Object.assign(Object.create(SceneryGround), {
     /* Nước: mọi hình gộp làm một, viền ngoài kẻ trước rồi tô đè nên cửa sông không có nét cắt ngang */
     waters(g, B) {
         const W = this.water, shapes = (grow, rough) => [...W.runs.map(q => this.ribbon(q, q.L.w + grow * 2, rough, q.L.s)), ...W.lakes.map(l => sceneryBlob(l.x, l.y, l.rx + grow, l.ry + grow * 0.9, l.s, 0.07, 56)), ...W.sea.map(k => this.seaPath(k, grow))];
+        const R = this.land.R, fords = () => W.runs.forEach(q => q.L.bridges.forEach(b => { if (b.ford) owFord(this, g, b, q.L.w, B, R.ford); }));
+        if (R.gulf) { const o = this.flatsNow[0]; owGulf(this, g, shapes, B, R, o.x, o.y, OW_CELL, this.land.seed); fords(); return; }
         const shore = shapes(20, 9), water = shapes(0, 7), all = new Path2D(); g.lineJoin = 'round';
         g.strokeStyle = `rgba(${B.ink},.4)`; g.lineWidth = 5; shore.forEach(p => g.stroke(p)); g.fillStyle = sceneryTile(g, B, 'road'); shore.forEach(p => g.fill(p));
-        g.strokeStyle = `rgba(${B.ink},.95)`; g.lineWidth = 6.4; water.forEach(p => g.stroke(p)); g.fillStyle = sceneryTile(g, B, 'water'); water.forEach(p => { g.fill(p); all.addPath(p); });
+        g.strokeStyle = `rgba(${B.ink},.95)`; g.lineWidth = 6.4; water.forEach(p => g.stroke(p)); g.fillStyle = owWater(g, B); water.forEach(p => { g.fill(p); all.addPath(p); });
         /* Khúc sông đã nằm trong hồ hoặc biển thì thôi kẻ bờ */
         const drown = p => this.land.rim(p[0], p[1]) < 6 || W.lakes.some(l => Math.hypot((p[0] - l.x) / l.rx, (p[1] - l.y) / l.ry) < 0.99);
         const foam = B.lava ? '255,236,150' : '244,253,251', edge = B === SCENERY_BASE ? '18,58,66' : B.ink;
@@ -145,9 +149,9 @@ const WildGround = Object.assign(Object.create(SceneryGround), {
             /* Mỗi hồ một màu nước, theo vùng ở giữa hồ, dù bờ hồ nằm vắt qua hai vùng */
             W.lakes.forEach((l, i) => { g.fillStyle = this.lakeWater(g, l, B); g.fill(water[W.runs.length + i]); });
             for (const [w, col] of [[60, `rgba(${foam},.10)`], [30, `rgba(${foam},.16)`], [9, `rgba(${foam},.55)`]]) { g.strokeStyle = col; g.lineWidth = w; still.forEach(p => g.stroke(p)); }
-            g.restore(); g.save(); g.clip(all); g.fillStyle = sceneryTile(g, B, 'water'); g.globalAlpha = 0.85;
+            g.restore(); g.save(); g.clip(all); g.fillStyle = owWater(g, B); g.globalAlpha = 0.85;
             W.runs.forEach(q => { for (const e of [q.a, q.b]) if (e === 0 || e === q.L.pts.length - 1) {
-                const p = q.L.pts[e], lake = W.lakes.find(l => Math.hypot((p[0] - l.x) / l.rx, (p[1] - l.y) / l.ry) < 1), step = e ? -1 : 1; g.fillStyle = g.strokeStyle = lake ? this.lakeWater(g, lake, B) : sceneryTile(g, B, 'water');
+                const p = q.L.pts[e], lake = W.lakes.find(l => Math.hypot((p[0] - l.x) / l.rx, (p[1] - l.y) / l.ry) < 1), step = e ? -1 : 1; g.fillStyle = g.strokeStyle = lake ? this.lakeWater(g, lake, B) : owWater(g, B);
                 g.globalAlpha = 0.9; g.beginPath(); g.ellipse(p[0], p[1], q.L.w * 0.9, q.L.w * 0.9, 0, 0, SCENERY_TAU); g.fill(); if (!lake) continue;
                 /* Màu nước hồ loang dần ngược dòng */
                 let out = e; while (q.L.pts[out + step] && Math.hypot((q.L.pts[out][0] - lake.x) / lake.rx, (q.L.pts[out][1] - lake.y) / lake.ry) < 1.02) out += step;
@@ -157,10 +161,11 @@ const WildGround = Object.assign(Object.create(SceneryGround), {
         }
         /* Bãi đá lội */
         W.runs.forEach(q => q.L.bridges.forEach(b => {
-            if (!b.ford) return; const nx = -Math.sin(b.a), ny = Math.cos(b.a), w = q.L.w, r = sceneryRand(b.x + b.y);
+            if (!b.ford || R.ford !== 'slab') return; const nx = -Math.sin(b.a), ny = Math.cos(b.a), w = q.L.w, r = sceneryRand(b.x + b.y);
             g.save(); g.translate(b.x, b.y); g.rotate(b.a); g.globalAlpha = 0.5; g.fillStyle = sceneryTile(g, B, 'road'); g.fill(sceneryBlob(0, 0, b.half + 16, w / 2 + 14, 2, 0.12)); g.restore(); g.globalAlpha = 1;
             for (let o = -w / 2 - 14; o <= w / 2 + 14; o += 27) for (const s of [-1, 0, 1]) this.slab(g, b.x + nx * o + Math.cos(b.a) * s * 36 + (r() - 0.5) * 12, b.y + ny * o + Math.sin(b.a) * s * 36 + (r() - 0.5) * 8, 15 + r() * 6, 9 + r() * 4, r);
         }));
+        if (R.ford !== 'slab') fords();
         /* Đá và bụi men bờ */
         const put = [];
         W.runs.forEach(q => { for (let i = q.a; i <= q.b; i++) for (const s of [-1, 1]) {
@@ -259,7 +264,7 @@ const OpenGround = {
             if (MapArt.pats.size > 22) [...MapArt.pats].filter(([, p]) => p.at && performance.now() - p.at > 45000).sort((a, b) => a[1].at - b[1].at).slice(0, MapArt.pats.size - 18).forEach(([q]) => MapArt.pats.delete(q));
             sceneryBeat++;
         }
-        for (const [B, slot, w] of this.warmList) { if (!B[`${slot}Ramp`]) continue; const j = MapArt.gradeJob(g, B[slot], w, B[`${slot}Ramp`], { road: 0.5, ground: 0.82 }[slot] || 1); if (j && !j.done) { j.step(ms); return true; } }
+        for (const [B, slot, w] of this.warmList) { const own = slot === 'water' && owRealm().waterRamp, ramp = own || B[`${slot}Ramp`]; if (!ramp || slot === 'water' && owRealm().gulf) continue; const j = MapArt.gradeJob(g, own ? 'water' : B[slot], w, ramp, { road: 0.5, ground: 0.82 }[slot] || 1); if (j && !j.done) { j.step(ms); return true; } }
         return false;
     },
 
@@ -299,18 +304,21 @@ const OpenGround = {
     flow(F, g, now) {
         const L = OpenWorld.land(), P = OpenWorld.here(), seen = new Set(), H = OW.HASH, x = F.cam.x + P.x0, y = F.cam.y + P.y0;
         if (!sceneryQuality().ripple || OpenWorld.pocket) return;
-        g.strokeStyle = 'rgba(236,250,246,.55)'; g.lineWidth = 1.6; g.lineCap = 'round';
+        const U = L.R.gulf; g.strokeStyle = 'rgba(236,250,246,.55)'; g.lineWidth = 1.6; g.lineCap = 'round';
         for (let i = Math.floor(x / H); i <= Math.floor((x + F.viewWorldW) / H); i++) for (let j = Math.floor(y / H); j <= Math.floor((y + F.viewWorldH) / H); j++) for (const r of L.hash.river.get(i * 4096 + j) || []) for (let n = r.i0; n < r.i1; n++) {
             const k = r.L.key * 5000 + n; if (n % 2 || seen.has(k)) continue; seen.add(k); const a = r.L.pts[n], b = r.L.pts[Math.min(r.L.pts.length - 1, n + 2)], t = (now / 1500 + n * 0.37) % 1, off = Math.sin(n * 2.4) * r.L.w * 0.32, dx = b[0] - a[0], dy = b[1] - a[1], d = Math.hypot(dx, dy) || 1, px = a[0] + dx * t - dy / d * off - P.x0, py = a[1] + dy * t + dx / d * off - P.y0;
+            if (U) { if (n % 6) continue; const s = (now / 9000 + n * 0.37) % 1, w = 190 + (n * 37) % 120; g.globalAlpha = U.drift * Math.sin(s * Math.PI); g.drawImage(SceneryAir.puff(U.mist), a[0] - P.x0 + dx / d * (s - 0.5) * 320 - w / 2, a[1] - P.y0 + 16 + dy / d * (s - 0.5) * 320 - w * 0.2, w, w * 0.4); continue; }
             g.globalAlpha = Math.sin(t * Math.PI); g.beginPath(); g.moveTo(px - dx / d * 13, py - dy / d * 13); g.quadraticCurveTo(px - dy / d * 5, py + dx / d * 5, px + dx / d * 13, py + dy / d * 13); g.stroke();
         }
         g.globalAlpha = 1;
     },
 
+    sky(R, B) { if (!R.air) return B.air; const m = R.sky = R.sky || new Map(); if (!m.has(B)) m.set(B, { ...B.air, ...R.air }); return m.get(B); },
+
     /* Ánh sáng, hạt bay theo quần xã đang đứng, đổi dần khi sang vùng khác */
     air(F) {
         if (OpenWorld.pocket) return OpenWorld.pocket.biome.air;
-        const L = OpenWorld.land(), [X, Y] = OpenWorld.world(F.player.x, F.player.y), inside = !OpenWorld.outside(F.player.x, F.player.y), want = inside ? SceneryGround.layout.biome.air : L.places[L.region(X, Y).a].biome.air, now = performance.now();
+        const L = OpenWorld.land(), [X, Y] = OpenWorld.world(F.player.x, F.player.y), inside = !OpenWorld.outside(F.player.x, F.player.y), want = inside ? SceneryGround.layout.biome.air : this.sky(L.R, L.places[L.region(X, Y).a].biome), now = performance.now();
         if (!this.airTo) { this.airTo = this.airFrom = want; this.airAt = -1e9; }
         if (want !== this.airTo) { this.airFrom = this.airMix || this.airTo; this.airTo = want; this.airAt = now; }
         const t = Math.min(1, (now - this.airAt) / 2600); if (t >= 1) return (this.airMix = this.airTo);

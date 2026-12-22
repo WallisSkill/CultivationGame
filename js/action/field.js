@@ -1232,7 +1232,7 @@ const ActionField = Object.assign(Object.create(ActionArena), {
         p.speed = actionSpeedOf(p, now);
         const calm = now - this.calmAt > FIELD_CALM_MS;
         let walk = calm ? Math.max(p.speed.move, SCENE_SPEED * (typeof renownWalkMult === 'function' ? renownWalkMult() : 1)) : p.speed.move;
-        if (p.flying) { const mode = this.flightMode() || FIELD_FLY.sword; walk *= OpenWorld.highAir(p.x, p.y) ? OW.FLY[mode.state] : mode.speed; }
+        if (p.flying) { const mode = this.flightMode() || FIELD_FLY.sword; walk *= OpenWorld.highAir(p.x, p.y) ? owRealm().fly[mode.state] : mode.speed; }
         walk *= this.holdMoveMul(p);
         /* Địa hình: leo thang, bậc đá, lội suối, sườn đá vụn thì đi chậm */
         const terr = !p.flying && typeof terrainSpeed === 'function' ? terrainSpeed(p.x, p.y) : null;
@@ -1912,8 +1912,8 @@ const ActionField = Object.assign(Object.create(ActionArena), {
         /* Vật trong bố cục: bề ngang d.w, chân ảnh thấp hơn tâm va chạm d.foot */
         const art = d.w && typeof sceneryScaled === 'function' ? sceneryScaled(d.kind, d.v ?? Math.floor(d.k * 40), d.w, this.scaleNow || 1, d.flip, d.f ?? sceneryFilter(d.kind, sceneryBiome(this.locId))) : null;
         if (art) {
-            const h = d.w * art.height / art.width, base = d.y + d.foot + d.r * 0.4;
-            sceneryShadow(g, d.x + d.w * 0.07, base - d.w * 0.05, d.w * 1.3, d.w * 0.4, 0.5);
+            const h = d.w * art.height / art.width, ground = d.y + d.foot + d.r * 0.4, base = d.hover ? ground - d.hover - Math.sin(now / 1500 + d.x * 0.01) * 9 : ground;
+            sceneryShadow(g, d.x + d.w * 0.07, ground - d.w * 0.05, d.w * 1.3, d.w * 0.4, 0.5);
             /* Người chơi đứng khuất sau mái nhà, cổng: làm mờ vật để vẫn thấy nhân vật */
             const me = this.player, hidden = h > 110 && me && me.y < base - 8 && me.y > base - h + 14 && Math.abs(me.x - d.x) < d.w * 0.46;
             d.fade = (d.fade ?? 1) + ((hidden ? 0.42 : 1) - (d.fade ?? 1)) * 0.2;

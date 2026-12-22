@@ -5,9 +5,6 @@
    Kỳ ẩn đã thấy và đã mở ghi ở state.owFound; hang động và bí cảnh là một khoảng đất riêng, bước vào không cần tải.
 =========================================================== */
 const OW_KEEP = 3;
-const OW_LAIRS = 3;
-const OW_SPOT_RATE = 0.46;
-const OW_KING_RATE = 0.075;
 const OW_KING_MS = 600000;
 const OW_SEE_R = 520;
 const OW_SPRING_MS = 300000;
@@ -93,9 +90,9 @@ const OpenWild = {
         L.spots = L.spots || new Map();
         const key = cx * 4096 + cy; if (L.spots.has(key)) return L.spots.get(key);
         const S = OW.CHUNK, s = L.seed; let out = null;
-        if (owHash(cx, cy, s + 40) < OW_SPOT_RATE) {
-            const total = Object.values(OW_SPOTS).reduce((n, o) => n + o.w, 0); let q = owHash(cx, cy, s + 41) * total, kind = 'stele';
-            for (const [k, o] of Object.entries(OW_SPOTS)) { q -= o.w; if (q <= 0) { kind = k; break; } }
+        if (owHash(cx, cy, s + 40) < L.R.spotRate) {
+            const list = L.R.spots ? Object.entries(L.R.spots) : Object.entries(OW_SPOTS).filter(([, o]) => o.w).map(([k, o]) => [k, o.w]), total = list.reduce((n, o) => n + o[1], 0); let q = owHash(cx, cy, s + 41) * total, kind = list[0][0];
+            for (const [k, w] of list) { q -= w; if (q <= 0) { kind = k; break; } }
             for (let i = 0; i < 9 && !out; i++) {
                 const x = (cx + 0.2 + owHash(cx * 13 + i, cy, s + 42) * 0.6) * S, y = (cy + 0.2 + owHash(cx, cy * 13 + i, s + 43) * 0.6) * S;
                 if (this.clear(L, x, y, OW_SPOTS[kind].r, 60)) out = { id: `${cx}.${cy}`, kind, x: Math.round(x), y: Math.round(y), k: owHash(cx, cy, s + 44), base: L.places[L.region(x, y).a].id };
@@ -123,7 +120,7 @@ const OpenWild = {
         if (L.places.some(p => p.x0 <= X0 && p.y0 <= Y0 && p.x1 >= X0 + S && p.y1 >= Y0 + S) || L.rim(X0 + S / 2, Y0 + S / 2) < -900) return C;
         const put = (kind, x, y, r, w, o = {}) => {
             const B = o.B || this.biomeAt(L, x, y, 1); if (B.snowy) kind = { pine: 'snowpine', plum: 'icetree', willow: 'snowpine', fern: 'shrub' }[kind] || kind;
-            C.items.push({ x: x - P.x0, y: y - P.y0, r, k: rand(), kind, w, v: o.v ?? Math.floor(rand() * 6), flip: rand() < 0.5, f: o.f ?? sceneryFilter(kind, B), foot: o.foot || 0, layout: true, part: o.part });
+            C.items.push({ x: x - P.x0, y: y - P.y0, r, k: rand(), kind, w, v: o.v ?? Math.floor(rand() * 6), flip: rand() < 0.5, f: o.f ?? sceneryFilter(kind, B), foot: o.foot || 0, layout: true, part: o.part, hover: o.hover || 0 });
             if (r) block(x, y, r); (o.blocks || []).forEach(b => block(x + b[0], y + b[1], b[2]));
         };
         const spot = C.spot = this.spotOf(L, cx, cy);
@@ -131,8 +128,8 @@ const OpenWild = {
         const apart = (x, y, r) => (!spot || Math.hypot(spot.x - x, spot.y - y) > r + OW_SPOTS[spot.kind].r) && C.lairs.every(z => Math.hypot(z.x - x, z.y - y) > r + z.r);
         const inside = () => [X0 + rand() * S, Y0 + rand() * S];
         /* Lãnh địa quái, thỉnh thoảng có thú vương đi một vùng rộng */
-        const mid = L.region(X0 + S / 2, Y0 + S / 2), king = rand() < OW_KING_RATE;
-        for (let n = 0; n < OW_LAIRS; n++) for (let t = 0; t < 6; t++) {
+        const mid = L.region(X0 + S / 2, Y0 + S / 2), king = rand() < L.R.kingRate, wildLairs = NO_MONSTER_WORLDS.includes(L.id) ? 0 : L.R.lairs;
+        for (let n = 0; n < wildLairs; n++) for (let t = 0; t < 6; t++) {
             const [x, y] = inside(), r = 95 + rand() * 45; if (!this.clear(L, x, y, r, 20) || !apart(x, y, r + 210)) continue;
             const isKing = king && !C.lairs.length;
             C.lairs.push({ id: `ow${cx}.${cy}.${n}`, x, y, r: isKing ? 240 : r, size: 1, wild: true, camp: false, base: L.places[L.region(x, y).a].id, king: isKing, elite: rand() < 0.14, solo: rand(), far: L.region(x, y).da }); break;
@@ -145,9 +142,9 @@ const OpenWild = {
         /* Núi cao đứng dọc dãy núi, thưa hơn ở nơi khác */
         for (let i = 0; i < 15; i++) {
             const [x, y] = inside(), r = L.region(x, y), belt = this.beltAt(L, r) === 'ridge';
-            if (rand() > (belt ? 0.8 : 0.045) || !free(x, y, 130, 90)) continue;
+            if (rand() > (belt ? 0.8 : L.R.peakRate) || !free(x, y, 130, 90)) continue;
             const B = this.biomeAt(L, x, y, rand()), w = belt ? 430 + rand() * 260 : 330 + rand() * 130, q = Math.round(w / 40) * 40;
-            put(`peak_${sceneryPeakOf(B)}`, x, y, q * 0.17, q, { B, f: '', foot: q * 0.05, v: Math.floor(rand() * 3), blocks: [[-q * 0.24, 4, q * 0.13], [q * 0.24, 4, q * 0.13]] });
+            put(L.R.peak?.(B, rand) || `peak_${sceneryPeakOf(B)}`, x, y, q * 0.17, q, { B, f: '', foot: q * 0.05, v: Math.floor(rand() * 3), blocks: [[-q * 0.24, 4, q * 0.13], [q * 0.24, 4, q * 0.13]] });
         }
         /* Đầm và ao */
         for (let i = 0; i < 5; i++) {
@@ -159,7 +156,7 @@ const OpenWild = {
         const tries = 96;
         for (let i = 0; i < tries; i++) {
             const [x, y] = inside(), reg = L.region(x, y), belt = this.beltAt(L, reg), D = owNoise(x / 2300, y / 2300, L.seed + 20) * 0.8 + owNoise(x / 700, y / 700, L.seed + 21) * 0.5, want = belt === 'forest' ? 0.92 : belt === 'ridge' ? 0.36 : Math.max(0.05, D * 1.15 - 0.36);
-            if (rand() > want) continue;
+            if (rand() > want * L.R.trees) continue;
             const B = this.biomeAt(L, x, y, rand()), K = sceneryKinds(B), trees = belt === 'forest' && !B.bare && !B.snowy ? [...K.trees, 'pine', 'willow'] : K.trees, rock = rand() < 0.14;
             /* Cây đứng ngay trước mặt kỳ ẩn thì che mất nó */
             if (spot && y > spot.y && y < spot.y + 330 && Math.abs(x - spot.x) < 190) continue;
@@ -172,6 +169,10 @@ const OpenWild = {
             put(K.rocks[Math.floor(rand() * K.rocks.length)], x, y, w * 0.26, w, { B });
         }
         for (let i = 0; i < 26; i++) { const [x, y] = inside(); C.flats.push({ t: rand() < 0.6 ? 'bush' : 'rock', x, y, w: 20 + rand() * 32, s: rand() * 9 }); }
+        /* Vật riêng của cõi: [loại, số lần thử, bề ngang nhỏ, lớn, bán kính, tùy chọn] */
+        L.R.extra.forEach(([kind, n, w0, w1, r, o = {}]) => { for (let i = 0; i < n; i++) { const [x, y] = inside(), w = Math.round((w0 + rand() * (w1 - w0)) / 10) * 10; if (rand() < (o.p ?? 1) && (!o.hover || apart(x, y - o.hover - w * 0.4, w * 0.5)) && free(x, y, Math.max(r, w * 0.24)) && (!o.belt || this.beltAt(L, L.region(x, y)) === o.belt)) put(kind, x, y, r, w, { B: this.biomeAt(L, x, y, 1), f: '', foot: w * 0.05, ...o }); } });
+        /* Đèn hoặc trụ dọc đường mòn */
+        if (L.R.road?.lamp) L.trails.forEach((T, ti) => { for (let i = 9; i < T.pts.length - 9; i += L.R.road.every) { const p = T.pts[i]; if (p[0] < X0 - 90 || p[1] < Y0 - 90 || p[0] > X0 + S + 90 || p[1] > Y0 + S + 90) continue; const nm = T.nm || (T.nm = sceneryNormals(T.pts)), s = (i / L.R.road.every | 0) % 2 ? 1 : -1, x = p[0] + nm[i][0] * s * (T.w / 2 + 30), y = p[1] + nm[i][1] * s * (T.w / 2 + 30); if (x < X0 || y < Y0 || x >= X0 + S || y >= Y0 + S || L.near('river', x, y)?.d < 170 || L.places.some(q => L.rectDist(q, x, y) < 60) || C.items.some(d => Math.hypot(d.x + P.x0 - x, d.y + P.y0 - y) < 90)) continue; put(L.R.road.lamp, x, y, 9, L.R.road.w || 60, { B: this.biomeAt(L, x, y, 1), f: '', foot: 5, v: ti }); } });
         for (let i = 0; i < 2; i++) { const [x, y] = inside(); if (free(x, y, 26, 0)) C.loot.push({ id: `w${cx}.${cy}.${i}`, kind: ['herb', 'ore', 'herb', 'gold', 'ore', 'gem', 'lore'][Math.floor(rand() * 7)], x: x - P.x0, y: y - P.y0, hidden: rand() < 0.3, wild: true }); }
         /* Cửa động của người chơi: cây đá chỗ đó dọn đi (lọc sau cùng để hạt giống của mảnh không lệch) */
         phuNearDoors().forEach(d => {
@@ -201,6 +202,7 @@ const OpenWild = {
         else if (kind === 'vein') { for (let i = 0; i < 7; i++) { const a = Math.PI * (1.02 + i / 6 * 0.96); put('crystal', x + Math.cos(a) * 120, y + Math.sin(a) * 74, 16, 50 + (i % 3) * 16, { B, foot: 6 }); } s.act = [x, y]; }
         else if (kind === 'spring') { C.flats.push({ t: 'pond', x, y: y - 20, rx: 92, ry: 50, s: rand() * 9 }); put(K.rocks[0], x, y - 82, 34, 150, { B }); both(q => put('lotusbig', x + q * 128, y - 22, 14, 62, { B, f: '', foot: 6 })); [[-46, -20], [0, -20], [46, -20]].forEach(b => put('block', x + b[0], y + b[1], 34, 1, { B })); s.act = [x, y + 52]; }
         else if (kind === 'tower') { flat('clear', 130, 66, 20); put('tower', x, y, 46, 170, { B, foot: 16 }); s.act = [x, y + 60]; }
+        else if (OW_SPOTS[kind].art) OW_SPOTS[kind].art({ s, x, y, B, K, put, flat, both, rand, C, L: OpenWorld.land() });
         else if (kind === 'shrine') { flat('clear', 120, 62, 24); put('owshrine', x, y, 40, 130, { B, foot: 14 }); both(q => put('lantern', x + q * 86, y + 26, 10, 40, { B })); s.act = [x, y + 54]; }
     },
 
@@ -231,9 +233,10 @@ const OpenWild = {
     step(F, now, dt) {
         const n = F.stepCount;
         if (OpenWorld.pocket) { if (n % 6 === 0) this.checkSpots(F); return; }
+        this.lead(F, dt);
         if (n % 20 === 0) this.sync(F);
         if (n % 6 === 3) { this.checkSpots(F); this.checkLoot(F); }
-        void dt; void now;
+        void now;
     },
 
     sync(F) {
@@ -257,7 +260,7 @@ const OpenWild = {
             };
             C.lairs.forEach(z => add(z));
             /* Kẻ canh linh dược, bảo rương */
-            const s = C.spot; if (s?.guard && this.status(s.id) < 2) add({ id: `ow${s.id}.g`, x: s.x, y: s.y + 40, r: 120, size: s.guard, wild: true, guard: s.id, base: s.base, elite: s.kind === 'herb', solo: s.k, far: 900 });
+            const s = C.spot; if (s?.guard && !NO_MONSTER_WORLDS.includes(currentLocation().world) && this.status(s.id) < 2) add({ id: `ow${s.id}.g`, x: s.x, y: s.y + 40, r: 120, size: s.guard, wild: true, guard: s.id, base: s.base, elite: s.kind === 'herb', solo: s.k, far: 900 });
         }
         this.chunks.forEach((C, key) => { if (Math.abs(C.cx - cx) > OW_KEEP || Math.abs(C.cy - cy) > OW_KEEP) this.drop(key, C); });
     },
@@ -266,10 +269,10 @@ const OpenWild = {
     spec(z) {
         const loc = LOCATIONS[z.base] || currentLocation(), wanted = z.base === state.location ? zoneWanted(loc) : null, order = z.base === state.location ? zoneOrder(loc, wanted) : null;
         if (order && !z.king && z.solo < 0.35) return { name: order.name, kind: (loc.enemies || []).find(e => e.name === order.name)?.kind, realmIndex: order.realm, realmStage: order.stage, tier: rollEnemyTier(), order: true };
-        const fauna = OW_FAUNA[Object.keys(SCENERY_BIOMES).find(k => SCENERY_BIOMES[k] === sceneryBiome(z.base))] || OW_FAUNA.meadow, own = loc.enemies || [], roll = rollLocationRealm(loc), top = enemyRealmRange(loc)[1];
+        const R = owRealm(loc.world), fauna = R.fauna[Object.keys(SCENERY_BIOMES).find(k => SCENERY_BIOMES[k] === sceneryBiome(z.base))] || R.fauna[R.fallback] || [], own = loc.enemies || [], roll = rollLocationRealm(loc), top = enemyRealmRange(loc)[1];
         const local = own.length && (z.solo < 0.45 || !fauna.length), pick = wanted && !z.king && z.solo < 0.5 ? { name: wanted.name, kind: own.find(e => e.name === wanted.name)?.kind } : local ? own[Math.floor(z.solo * 997) % own.length] : { name: fauna[Math.floor(z.solo * 991) % fauna.length][0], kind: fauna[Math.floor(z.solo * 991) % fauna.length][1] };
         const steps = Math.min((top + 1) * 4 + 3, roll.realmIndex * 4 + roll.realmStage + Math.floor((z.far || 0) / 1300) + (z.king ? 3 : 0) + (z.deep || 0));
-        return { name: z.king ? `Thú Vương ${pick.name}` : pick.name, kind: pick.kind, realmIndex: Math.floor(steps / 4), realmStage: steps % 4, tier: z.king || z.boss ? 'Thống lĩnh' : z.elite ? 'Tinh anh' : rollEnemyTier(), order: false };
+        return { name: z.king ? `${owRealm(loc.world).king || 'Thú Vương'} ${pick.name}` : pick.name, kind: pick.kind, realmIndex: Math.floor(steps / 4), realmStage: steps % 4, tier: z.king || z.boss ? 'Thống lĩnh' : z.elite ? 'Tinh anh' : rollEnemyTier(), order: false };
     },
     spawn(zone) {
         const p = zoneSpawnPoint(zone);
@@ -320,11 +323,13 @@ const OpenWild = {
     },
     done(s) { this.found()[s.id] = 2; if (typeof OpenMap !== 'undefined') OpenMap.dirty = true; if (typeof saveProgress === 'function') saveProgress(true); ActionField.queueRender?.(); },
     title(s) {
-        if (s.kind === 'stele') return OW_STELES[Math.floor(s.k * OW_STELES.length)][0];
-        if (s.kind === 'hermit') return OW_HERMITS[Math.floor(s.k * OW_HERMITS.length)][0];
-        if (s.kind === 'cave' || s.kind === 'grotto' || s.kind === 'tomb' || s.kind === 'tower') { const h = OW_NAMES.head[Math.floor(s.k * 997) % OW_NAMES.head.length]; return `${h} ${{ cave: 'Động', grotto: 'Bí Cảnh', tomb: 'Cổ Mộ', tower: 'Vọng Đài' }[s.kind]}`; }
+        const T = this.teller(s); if (T) return T[0]; const N = owRealm().names;
+        if (s.kind === 'cave' || s.kind === 'grotto' || s.kind === 'tomb' || s.kind === 'tower') { const h = N.head[Math.floor(s.k * 997) % N.head.length]; return `${h} ${{ cave: 'Động', grotto: 'Bí Cảnh', tomb: 'Cổ Mộ', tower: 'Vọng Đài' }[s.kind]}`; }
         return OW_SPOTS[s.kind].name;
     },
+
+    /* Người kể hoặc bài bia của chỗ này: mỗi cõi một bộ */
+    teller(s) { const l = s.kind === 'stele' ? owRealm().steles : s.kind === 'hermit' ? owRealm().hermits : OW_SPOTS[s.kind].tale; return l ? l[Math.floor(s.k * l.length)] : null; },
 
     candidates(F, out) {
         if (!OpenWorld.active()) return;
@@ -339,11 +344,13 @@ const OpenWild = {
             const st = this.status(s.id), add = (p, label, run) => { const q = this.at(p); out.push({ x: q.x, y: q.y, label, run, secret: s }); };
             if (s.kind === 'ruins') { const bits = this.bits(s); s.parts.forEach((p, i) => { if (st < 2 && !(bits & (1 << i))) add(p, 'Lục tìm trong gạch vụn', () => this.searchRuin(F, s, i)); }); return; }
             if (s.kind === 'array') { if (st >= 2) return; if (!s.order) add(s.act, 'Khởi động cổ trận', () => this.startArray(F, s)); else s.parts.forEach((p, i) => add([p[0], p[1] + 26], 'Truyền linh lực vào trận nhãn', () => this.touchArray(F, s, i))); return; }
-            if (st >= 2 && ['herb', 'chest', 'tomb'].includes(s.kind)) return;
+            if (st >= 2 && (['herb', 'chest', 'tomb'].includes(s.kind) || OW_SPOTS[s.kind].guide)) return;
+            if (s.trip) return;
             add(s.act, this.verb(s, st), () => this.use(F, s));
         });
     },
     verb(s, st) {
+        const D = OW_SPOTS[s.kind]; if (D.verb) return typeof D.verb === 'function' ? D.verb(s, st) : `${D.verb}${D.named ? ` ${this.title(s)}` : ''}`;
         return { cave: `Vào ${this.title(s)}${st >= 2 ? ' (đã lấy rương)' : ''}`, grotto: `Bước vào ${this.title(s)}${st >= 2 ? ' (đã lấy rương)' : ''}`, tomb: `Xem ${this.title(s)}`, herb: 'Hái linh dược', chest: 'Mở bảo rương', hermit: `Bái kiến ${this.title(s)}`, stele: `Đọc ${this.title(s)}`, vein: linhMachWild() && state.veinWild?.id === s.id ? 'Đứng dậy' : `${this.vein(s).name} · tu vi +${Math.round(this.vein(s).bonus * 100)}%`, spring: 'Uống nước linh tuyền', tower: `Leo lên ${this.title(s)}`, shrine: 'Thắp hương Thổ địa' }[s.kind];
     },
     vein(s) { return OW_VEINS[Math.min(OW_VEINS.length - 1, Math.floor(s.k * OW_VEINS.length))]; },
@@ -354,6 +361,8 @@ const OpenWild = {
         this.discover(s, false);
         const st = this.status(s.id), loc = LOCATIONS[s.base] || currentLocation();
         if (s.kind === 'cave' || s.kind === 'grotto') return this.enter(F, s);
+        if (OW_SPOTS[s.kind].guide) return this.follow(F, s);
+        if (OW_SPOTS[s.kind].tale) return this.tell(s, st);
         if (s.kind === 'herb' || s.kind === 'chest') {
             const left = this.guards(s); if (left) { F.say(s.kind === 'herb' ? 'Linh thú đang canh gốc linh dược' : `Còn ${left} kẻ canh giữ bảo rương`); return; }
             const text = s.kind === 'chest' ? fieldGrantLoot({ kind: 'chest' }, loc) : fieldGrantLoot({ kind: 'ore' }, loc);
@@ -361,7 +370,7 @@ const OpenWild = {
             F.ctx.fx.number?.(F.player.x, F.player.y - 60, text, 'heal'); this.done(s); this.rebuild(s); return;
         }
         if (s.kind === 'stele') {
-            const [name, text] = OW_STELES[Math.floor(s.k * OW_STELES.length)];
+            const [name, text] = this.teller(s);
             openWorldModal('owSpotModal', name, `<p style="line-height:1.7">${text}</p>`); if (st < 2) { this.gain('read', `ngẫm ${name}`); this.done(s); } return;
         }
         if (s.kind === 'hermit') return this.hermit(s, st);
@@ -390,7 +399,7 @@ const OpenWild = {
     },
 
     hermit(s, st) {
-        const [name, text] = OW_HERMITS[Math.floor(s.k * OW_HERMITS.length)]; let gift = '';
+        const [name, text] = this.teller(s); let gift = '';
         if (st < 2) {
             const q = Math.floor(s.k * 7919) % 4;
             if (q === 0) { this.gain('big', `${name} chỉ điểm`); gift = 'Vài câu nói bâng quơ, đi một quãng mới thấy ngấm. Tu vi tăng thêm.'; }
@@ -407,8 +416,43 @@ const OpenWild = {
         this.done(s);
         if (!dig) { this.gain('mid', 'lòng an, khí thuận'); if (s.k < 0.4) this.hint(s.x, s.y, 9000, 1); F.say('Gió lặng. Có tiếng ai cảm ơn rất khẽ'); return; }
         fieldGrantLoot({ kind: 'chest' }, LOCATIONS[s.base] || currentLocation());
-        const P = OpenWorld.here(), zone = { id: `ow${id}.t`, x: s.x - P.x0, y: s.y - P.y0 + 60, r: 90, size: 1, wild: true, guard: id, base: s.base, elite: true, solo: 0.9, far: 1800, cx: Math.floor(s.x / OW.CHUNK), cy: Math.floor(s.y / OW.CHUNK) };
-        zoneState.zones.push(zone); const e = this.spawn(zone); Object.assign(e, { name: 'Thủ Mộ Thi', kind: 'spirit', tier: 'Tinh anh' }); F.wake(e); F.engage(e); F.say('Đất nứt ra, kẻ giữ mộ đứng dậy!');
+        this.ambush(F, s, 'Thủ Mộ Thi/spirit'); F.say('Đất nứt ra, kẻ giữ mộ đứng dậy!');
+    },
+
+    /* Một kẻ hiện ra ngay cạnh và đánh luôn. who: 'tên/loài' */
+    ambush(F, s, who) {
+        if (NO_MONSTER_WORLDS.includes(currentLocation().world)) return;
+        const [name, kind] = who.split('/'), P = OpenWorld.here(), zone = { id: `ow${s.id}.t`, x: s.x - P.x0, y: s.y - P.y0 + 60, r: 90, size: 1, wild: true, guard: s.id, base: s.base, elite: true, solo: 0.9, far: 1800, cx: Math.floor(s.x / OW.CHUNK), cy: Math.floor(s.y / OW.CHUNK) };
+        zoneState.zones.push(zone); const e = this.spawn(zone); Object.assign(e, { name, kind, tier: 'Tinh anh' }); F.wake(e); F.engage(e);
+    },
+
+    /* ---------- chuyện kể có lựa chọn ---------- */
+    tell(s, st) {
+        const T = this.teller(s), [name, text, asks, after] = T, esc = sectEscape;
+        const acts = st >= 2 ? `<p class="small" style="line-height:1.6">${esc(after || 'Chuyện ở đây đã xong. Gió vẫn thổi như cũ.')}</p>` : `<div class="loc-actions">${asks.map((a, i) => `<button onclick="OpenWild.answer('${s.id}',${i})">${esc(a[0])}</button>`).join('')}</div>`;
+        openWorldModal('owSpotModal', esc(name), `<p style="line-height:1.7">${esc(text)}</p>${acts}`);
+    },
+    answer(id, i) {
+        const s = this.byId(id), F = ActionField; if (!s || this.status(id) >= 2) return; const T = this.teller(s), a = T[2][i]; if (!a) return;
+        const cost = a[2].match(/pay:(\d+)/); if (cost && !dongPhuPay(Number(cost[1]), T[0])) return;
+        this.done(s); const got = owTaleDo(F, s, a[2].replace(/pay:\d+/, '').trim());
+        openWorldModal('owSpotModal', sectEscape(T[0]), `<p style="line-height:1.7">${sectEscape(a[1])}</p>${got ? `<p class="small">Nhận được: ${sectEscape(got)}.</p>` : ''}`);
+    },
+
+    /* ---------- linh vật dẫn đường: theo kịp tới cuối thì được của ---------- */
+    follow(F, s) {
+        const L = OpenWorld.land(), D = OW_SPOTS[s.kind]; let to = null;
+        for (let i = 0; i < 40 && !to; i++) { const a = owHash(i, Math.floor(s.k * 1e5), 91) * SCENERY_TAU, d = 1300 + owHash(i, Math.floor(s.k * 1e5), 92) * 900, x = s.x + Math.cos(a) * d, y = s.y + Math.sin(a) * d; if (this.clear(L, x, y, 70, 0) && !OpenWorld.barrier(x - OpenWorld.here().x0, y - OpenWorld.here().y0, 100)) to = [x, y]; }
+        if (!to) { this.done(s); this.gain('small', D.name); return; }
+        s.trip = { x: s.x, y: s.y, to, at: performance.now() }; F.say(D.guide.start);
+    },
+    lead(F, dt) {
+        this.chunks.forEach(C => { const s = C.spot, T = s?.trip; if (!T) return;
+            const D = OW_SPOTS[s.kind], P = OpenWorld.here(), p = F.player, dx = T.to[0] - T.x, dy = T.to[1] - T.y, d = Math.hypot(dx, dy), gap = Math.hypot(T.x - P.x0 - p.x, T.y - P.y0 - p.y);
+            if (gap > 1500) { s.trip = null; F.say(D.guide.lost); return; }
+            if (d < 30) { if (gap < 170) { s.trip = null; this.done(s); const text = fieldGrantLoot({ kind: 'chest' }, LOCATIONS[s.base] || currentLocation()); if (s.k > 0.4) grantLinhBaoDrop({ source: D.name }); this.gain('mid', D.name); F.ctx.fx.number?.(p.x, p.y - 60, text, 'heal'); F.say(D.guide.end); } return; }
+            if (gap > 380) return; const v = 235 * (p.flying ? 1.8 : 1) * dt; T.x += dx / d * Math.min(v, d); T.y += dy / d * Math.min(v, d); T.flip = dx < 0;
+        });
     },
 
     searchRuin(F, s, i) {
@@ -443,7 +487,7 @@ const OpenWild = {
         const [hx, hy] = mid(hall), [bx, by] = mid(bossRoom), B = sceneryBiome(s.base), K = { id: s.id, spot: s, name: this.title(s), biome: { ...B, air: { ...B.air, bits: 'mote', colors: ['#ffe2a0', '#fff6d8'], n: 20, cloud: null, sunA: 0 } }, dark: sceneryDark(B), exit: { x: hx, y: hall.y + hall.h - 40 }, chest: { x: bx, y: by - 120 }, opened: this.status(s.id) >= 2, back: { x: F.player.x, y: F.player.y }, T: { massifs: [], ravines: [], streams: [], scree: [], caves: [], dungeon: D } };
         F.cancelHold?.(); F.disengageAll();
         OpenWorld.pocket = K; OpenWorld.bounds(F); SceneryGround.dropPocket?.();
-        const zones = (rich ? [a, b, bossRoom] : rooms.slice(1)).map((q, i, l) => ({ id: `owp${s.id}.${i}`, x: mid(q)[0], y: mid(q)[1] + (q === bossRoom ? 60 : 0), r: q === bossRoom ? 150 : 130, size: q === bossRoom ? 1 : rich ? 2 : 1, wild: true, pocket: true, base: s.base, elite: q === bossRoom && !rich, boss: q === bossRoom && rich, solo: (s.k * 13 + i * 0.37) % 1, far: 1400, deep: i + (rich ? 1 : 0), last: i === l.length - 1 }));
+        const zones = NO_MONSTER_WORLDS.includes(currentLocation().world) ? [] : (rich ? [a, b, bossRoom] : rooms.slice(1)).map((q, i, l) => ({ id: `owp${s.id}.${i}`, x: mid(q)[0], y: mid(q)[1] + (q === bossRoom ? 60 : 0), r: q === bossRoom ? 150 : 130, size: q === bossRoom ? 1 : rich ? 2 : 1, wild: true, pocket: true, base: s.base, elite: q === bossRoom && !rich, boss: q === bossRoom && rich, solo: (s.k * 13 + i * 0.37) % 1, far: 1400, deep: i + (rich ? 1 : 0), last: i === l.length - 1 }));
         this.place(F, hx, hy + 60); fieldTeleportFx(K.name);
         zoneState.zones.push(...zones); if (!K.opened) zones.forEach(z => { for (let k = 0; k < z.size; k++) this.spawn(z); });
     },
@@ -465,15 +509,17 @@ const OpenWild = {
         if (!OpenWorld.active()) return;
         const K = OpenWorld.pocket;
         if (K) { const c = K.chest; units.push({ y: c.y, draw: g => this.sprite(F, g, K.opened ? 'owchest2' : 'owchest', c.x, c.y, 88) }); units.push({ y: K.exit.y - 40, draw: g => { g.globalAlpha = 0.5 + 0.2 * Math.sin(now / 500); g.drawImage(SceneryAir.puff('255,236,180'), K.exit.x - 80, K.exit.y - 50, 160, 90); g.globalAlpha = 1; F.label(g, 'Lối ra', K.exit.x, K.exit.y - 22, '#f2e2b0', 14, true); } }); return; }
-        const near = F.near?.secret;
+        const near = F.near?.secret; owGhosts(F, units, now);
         this.visible(F, 380, C => {
             C.items.forEach(d => { if (d.kind !== 'block' && F.inView(d.x, d.y, Math.max(160, d.w || 0))) units.push({ y: d.y + (d.w ? d.foot * 0.4 : 0), draw: g => F.drawDecor(g, d, now) }); });
             const s = C.spot; if (!s) return; const st = this.status(s.id), q = this.at(s.act || [s.x, s.y]); if (!F.inView(q.x, q.y, 260)) return;
+            const D = OW_SPOTS[s.kind];
+            if (D.guide && st < 2) { const T = s.trip, P = OpenWorld.here(), X = (T?.x ?? s.x) - P.x0, Y = (T?.y ?? s.y) - P.y0; units.push({ y: Y + 1, draw: g => { const lift = D.guide.lift + Math.sin(now / 420) * 7; g.globalAlpha = D.guide.alpha || 1; this.sprite(F, g, D.guide.kind, X, Y - lift, D.guide.w, 0, !!T?.flip); g.globalAlpha = 1; this.sparkle(g, X, Y - lift - 20, now, D.rgb); if (!T) F.label(g, D.name, X, Y - lift - D.guide.w - 10, '#f2e8c0', 13, true); } }); }
             if (s.kind === 'hermit') {
                 const look = this.look(s), e = fieldPseudo(F.npcEnts, `ow${s.id}`, { x: q.x, y: q.y, look, name: this.title(s), isNpc: true, facing: Math.hypot(F.player.x - q.x, F.player.y - q.y) < 220 ? Math.atan2(F.player.y - q.y, F.player.x - q.x) : Math.PI / 2 });
                 units.push({ y: q.y, draw: g => { F.drawEnt(g, e, now); F.label(g, this.title(s), q.x, q.y - 84, '#d8f0c8', 13, true); if (st < 2) F.label(g, '!', q.x, q.y - 102, '#ffd040', 26, true); } });
             }
-            if (s.kind === 'vein' || (st < 2 && ['grotto', 'herb', 'chest', 'cave', 'array', 'tomb', 'ruins'].includes(s.kind)) || s.kind === 'spring') units.push({ y: q.y + 1, draw: g => this.sparkle(g, q.x, q.y - 14, now, s.kind === 'vein' ? this.vein(s).rgb : { grotto: '180,160,255', herb: '150,255,180', cave: '255,206,130', tomb: '190,220,255', spring: '140,236,226' }[s.kind] || '255,226,140') });
+            if (s.kind === 'vein' || (st < 2 && (D.rgb && !D.guide || ['grotto', 'herb', 'chest', 'cave', 'array', 'tomb', 'ruins'].includes(s.kind))) || s.kind === 'spring') units.push({ y: q.y + 1, draw: g => this.sparkle(g, q.x, q.y - 14, now, s.kind === 'vein' ? this.vein(s).rgb : D.rgb || { grotto: '180,160,255', herb: '150,255,180', cave: '255,206,130', tomb: '190,220,255', spring: '140,236,226' }[s.kind] || '255,226,140') });
             if (s.order) s.parts.forEach((p, i) => { const a = this.at(p), k = now - (s.showAt - performance.now() + now), show = Math.floor(k / 620), lit = (k >= 0 && show < 5 && s.order[show] === i && k % 620 < 460) || (s.lit?.i === i && performance.now() < s.lit.until) || (k > 3100 && s.order.indexOf(i) < s.step); if (lit) units.push({ y: a.y + 2, draw: g => { g.globalCompositeOperation = 'lighter'; g.globalAlpha = 0.95; g.drawImage(SceneryAir.puff('130,220,255'), a.x - 70, a.y - 130, 140, 150); g.globalAlpha = 1; g.globalCompositeOperation = 'source-over'; } }); });
             void near;
         });
@@ -484,7 +530,7 @@ const OpenWild = {
         const woman = /Bà|Cô/.test(this.title(s)); if (woman) pickLook(look, 'body', 'f'); one('hair', ['#c9c9d6', '#f0e6c8', '#e9e2f0']); pickLook(look, 'robe', LOOK_OPTIONS.robe[Math.floor(h(3) * 8)]); if (/Tăng|Hòa Thượng/.test(this.title(s))) pickLook(look, 'hairStyle', 5); else if (!woman && !/Đồng Tử/.test(this.title(s))) pickLook(look, 'beard', 2);
         return (s.look = look);
     },
-    sprite(F, g, kind, x, y, w, v = 0) { const im = sceneryScaled(kind, v, w, F.scaleNow || 1); if (!im) return; const h = w * im.height / im.width; sceneryShadow(g, x + 4, y, w * 1.2, w * 0.36, 0.5); g.drawImage(im, x - w / 2, y + 8 - h, w, h); },
+    sprite(F, g, kind, x, y, w, v = 0, flip = false) { const im = sceneryScaled(kind, v, w, F.scaleNow || 1, flip); if (!im) return; const h = w * im.height / im.width; sceneryShadow(g, x + 4, y, w * 1.2, w * 0.36, 0.5); g.drawImage(im, x - w / 2, y + 8 - h, w, h); },
     sparkle(g, x, y, now, rgb) {
         const t = now / 1000; g.globalCompositeOperation = 'lighter'; g.globalAlpha = 0.3 + 0.1 * Math.sin(t * 2); g.drawImage(SceneryAir.puff(rgb), x - 90, y - 60, 180, 110);
         for (let i = 0; i < 6; i++) { const k = (t * 0.32 + i / 6) % 1, a = i * 2.4 + t * 0.4; g.globalAlpha = Math.sin(k * Math.PI) * 0.9; g.fillStyle = `rgb(${rgb})`; g.beginPath(); g.arc(x + Math.cos(a) * (18 + i * 8), y + Math.sin(a) * 14 - k * 70, 2.2, 0, SCENERY_TAU); g.fill(); }
@@ -507,4 +553,16 @@ function sceneryKinds(B) {
     return (B.kinds2 = { trees: trees.length ? trees : ['shrub'], rocks: rocks.length ? rocks : ['crag'] });
 }
 
-if (typeof window !== 'undefined') Object.assign(window, { OpenWild, linhMachWild });
+/* Bóng ma dật dờ: chỉ để nhìn, trôi quanh chỗ của mình */
+function owGhosts(F, units, now) {
+    const R = owRealm(); if (!R.ghosts || !OpenWorld.active() || OpenWorld.pocket) return; const L = OpenWorld.land(), P = OpenWorld.here(), G = 760;
+    for (let i = Math.floor((F.cam.x + P.x0) / G); i <= Math.floor((F.cam.x + P.x0 + F.viewWorldW) / G); i++) for (let j = Math.floor((F.cam.y + P.y0) / G); j <= Math.floor((F.cam.y + P.y0 + F.viewWorldH) / G); j++) {
+        if (owHash(i, j, L.seed + 70) > R.ghosts) continue; const a = owHash(i, j, 71) * 9 + now / 5200, X = (i + 0.5) * G + Math.cos(a) * 170, Y = (j + 0.5) * G + Math.sin(a * 0.7) * 110; if (L.places.some(p => L.rectDist(p, X, Y) < 60)) continue;
+        const x = X - P.x0, y = Y - P.y0, d = Math.hypot(x - F.player.x, y - F.player.y), al = 0.42 * Math.min(1, Math.max(0, (d - 70) / 220)); if (al > 0.02) units.push({ y, draw: g => { g.globalAlpha = al * (0.8 + 0.2 * Math.sin(now / 700 + i)); const im = sceneryScaled('owghost', Math.floor(owHash(i, j, 72) * 3), 70, F.scaleNow || 1, Math.sin(a) > 0), h = im ? 70 * im.height / im.width : 0; if (im) g.drawImage(im, x - 35, y - h - 8 - Math.sin(now / 600 + j) * 6, 70, h); g.globalAlpha = 1; } });
+    }
+}
+
+if (typeof window !== 'undefined') {
+    owDefine('pham', { names: OW_NAMES, fauna: OW_FAUNA, steles: OW_STELES, hermits: OW_HERMITS });
+    Object.assign(window, { OpenWild, linhMachWild });
+}
