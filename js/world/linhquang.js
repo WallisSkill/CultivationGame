@@ -1,10 +1,9 @@
 /* ===========================================================
-   LINH QUANG — vầng sáng trắng sau lưng: quầng mềm, vòng trận mảnh, tia sáng tỏa ra
-   và tám lưỡi quang nhận màu linh căn. Cảnh giới nào cũng hiện, càng lên cao càng rõ, từ Nguyên Anh
-   thì có thêm tám lưỡi quang;
+   LINH QUANG — vầng sáng trắng sau lưng: quầng mềm, vòng trận mảnh và tia sáng tỏa ra.
+   Cảnh giới nào cũng hiện, càng lên cao càng rõ;
    độ kiếp và lúc vừa đột phá thì bừng sáng. Popup đột phá dùng đúng bộ hình này.
 =========================================================== */
-const LINH_QUANG = { realm: 3, base: 0.68, perRealm: 0.03, max: 1, sit: 0.9, fight: 0.65, r: 96, flashMs: 12000 };
+const LINH_QUANG = { base: 0.68, perRealm: 0.03, max: 1, sit: 0.9, fight: 0.65, r: 96, flashMs: 12000 };
 const LINH_QUANG_EL = { 'Kim': '255,226,140', 'Mộc': '96,226,150', 'Thủy': '120,204,255', 'Hỏa': '255,150,96', 'Thổ': '226,190,120' };
 
 const LinhQuang = (() => {
@@ -64,28 +63,7 @@ const LinhQuang = (() => {
         }
     });
 
-    const blades = tint => sheet(`blades${tint}`, g => {
-        for (let i = 0; i < 8; i++) {
-            g.save();
-            g.rotate(i / 8 * TAU);
-            g.shadowColor = `rgb(${tint})`;
-            g.shadowBlur = 10;
-            g.fillStyle = `rgba(${tint},.92)`;
-            g.beginPath();
-            g.moveTo(248, 0); g.lineTo(196, 5.5); g.lineTo(126, 4); g.lineTo(118, 0); g.lineTo(126, -4); g.lineTo(196, -5.5);
-            g.closePath();
-            g.fill();
-            g.fillRect(132, -10, 4, 20);
-            g.shadowBlur = 0;
-            g.fillStyle = 'rgba(255,255,255,.9)';
-            g.fillRect(138, -0.9, 98, 1.8);
-            g.restore();
-        }
-    });
-
-    const tintNow = () => LINH_QUANG_EL[state.root?.elements?.[0]] || LINH_QUANG_EL['Kim'];
-
-    /* k: độ sáng 0..1; full: hiện cả quang nhận */
+    /* k: độ sáng 0..1; full: vòng lớn, sáng nhất (độ kiếp, vừa đột phá) */
     function draw(g, x, y, r, now, k, full) {
         const put = (c, turn, a, s = 1) => {
             const d = r * s * SIZE / 184;
@@ -100,7 +78,6 @@ const LinhQuang = (() => {
         put(glow(), 0, k * (full ? 1 : 0.85), beat);
         put(rays(), now / 16000, k, beat);
         put(ring(), -now / 9000, k);
-        if (full) put(blades(tintNow()), now / 5200, k);
     }
 
     function level(p, fighting) {
@@ -108,9 +85,9 @@ const LinhQuang = (() => {
         const flash = Math.max(0, 1 - (now - flashAt) / Q.flashMs);
         if (typeof trialActive === 'function' && trialActive()) return { k: 1, full: true };
         if (flash > 0) return { k: Math.min(1, 0.4 + flash * 1.4), full: true };
-        const own = Math.min(Q.max, Q.base + realm * Q.perRealm), full = realm >= Q.realm && !fighting;
-        if (state.autoTrain) return { k: Math.max(own, Q.sit), full };
-        return { k: fighting ? own * Q.fight : own, full };
+        const own = Math.min(Q.max, Q.base + realm * Q.perRealm);
+        if (state.autoTrain) return { k: Math.max(own, Q.sit), full: false };
+        return { k: fighting ? own * Q.fight : own, full: false };
     }
 
     function behind(g, p, now, fighting) {
@@ -123,7 +100,7 @@ const LinhQuang = (() => {
     /* Popup đột phá và khung nhân vật: cùng bộ hình, xếp lớp bằng ảnh để CSS xoay */
     function html() {
         const img = (c, cls) => `<img class="${cls}" src="${c.url || (c.url = c.toDataURL())}" alt="" draggable="false">`;
-        return `<i class="ascend-halo" aria-hidden="true">${img(glow(), 'lq-glow')}${img(rays(), 'lq-rays')}${img(ring(), 'lq-ring')}${img(blades(tintNow()), 'lq-blades')}</i>`;
+        return `<i class="ascend-halo" aria-hidden="true">${img(glow(), 'lq-glow')}${img(rays(), 'lq-rays')}${img(ring(), 'lq-ring')}</i>`;
     }
 
     return { behind, draw, html, flash() { flashAt = performance.now(); } };

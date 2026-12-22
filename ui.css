@@ -802,7 +802,6 @@ body:not(.field-on) :is(#hudMini, #hudZone) { display: none; }
 .ascend-halo .lq-glow { opacity: 0.85; animation: lq-beat 2.6s ease-in-out infinite; }
 .ascend-halo .lq-rays { animation: ascend-turn 60s linear infinite; }
 .ascend-halo .lq-ring { animation: ascend-turn 36s linear infinite reverse; }
-.ascend-halo .lq-blades { opacity: 0.9; animation: ascend-turn 24s linear infinite; }
 .doll-frame .ascend-halo { top: 44%; bottom: auto; width: 128%; height: auto; transform: translate(-50%, -50%); filter: none; opacity: 0.9; }
 @keyframes lq-beat { 50% { transform: scale(1.05); } }
 .hs-dans { position: absolute; left: calc(62px * var(--k)); top: 100%; display: flex; gap: 4px; white-space: nowrap; }
