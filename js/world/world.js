@@ -56,7 +56,7 @@ function currentLocation() {
 }
 
 function currentLocationQi() {
-    return (currentLocation().qi || 1) * sectLocationQiMult(state.location) * renownQiMult() * linhMachMult();
+    return (currentLocation().qi || 1) * sectLocationQiMult(state.location) * renownQiMult() * (typeof wayVeinMult === 'function' ? wayVeinMult() : linhMachMult());
 }
 
 /* Đồ vượt cấp mang chỉ số của cảnh giới trong tên, cao hơn cảnh giới yêu cầu */
@@ -67,6 +67,7 @@ function gearStatRealm(item) {
 
 function initWorldState() {
     state.location = state.location || 'thanh_thuy';
+    dongPhuMigrate();
     state.look = { ...defaultLook(), ...(state.look || {}) };
     state.mats = state.mats || {};
     state.flags = state.flags || {};
@@ -245,7 +246,8 @@ function advanceWorld(sec) {
         if (window._battleActive) return;
     }
     if (left > 0 && !state.activity && state.autoTrain) {
-        gainXP(getEstimatedXpPerSecond() * left);
+        gainXP(getEstimatedXpPerSecond() * dongPhuSeconds(left));
+        dongPhuTick();
     }
 }
 
@@ -355,7 +357,7 @@ function activityBarHTML() {
         const q = currentLocationQi();
         return state.autoTrain
             ? `<b>🧘 Đang bế quan</b> <span class="small">tại ${currentLocation().name} · linh khí x${q.toFixed(2)}${linhMachSeated() ? ` · ${linhMachText(state.location)}` : ''} · ${formatNumber(Math.floor(getEstimatedXpPerSecond()))} tu vi/giây</span>`
-            : `<b>🚶 Rảnh rỗi</b> <span class="small">— tới chỗ Bế quan${linhMachOf(state.location) ? `, hoặc ${linhMachText(state.location)} (dấu thoi trên bản đồ nhỏ),` : ''} ngồi xuống để tu luyện</span>`;
+            : `<b>🚶 Rảnh rỗi</b> <span class="small">${dongPhuAt() ? '— về động phủ ngồi bế quan (dấu thoi trên bản đồ nhỏ)' : linhMachOf(state.location) && dongPhuFits(currentLocation()) ? `— nơi này có ${linhMachText(state.location)} (dấu thoi trên bản đồ nhỏ), khai mở động phủ để bế quan` : '— bế quan cần động phủ hoặc tĩnh thất'}</span>`;
     }
     const remaining = activityRemaining();
     const pct = Math.max(0, Math.min(100, 100 * (1 - remaining / a.total)));
@@ -465,7 +467,8 @@ function teleportLockReason(id) {
     if (minRealm == null) return '';
     if ((state.realmIndex || 0) >= Math.max(minRealm, OVERSEER_REALM)) return '';
     const missing = [];
-    if (!state.sect) missing.push('nhập tông môn');
+    /* Sát đạo và tán tu không có tông môn thì tự nhớ trận dịch chuyển */
+    if (!state.sect && !(typeof wayIs === 'function' && !wayInSect())) missing.push('nhập tông môn');
     if ((state.realmIndex || 0) < minRealm) missing.push(`đạt ${REALMS[minRealm]}`);
     return missing.length ? `Dịch chuyển trong ${tier.name}: cần ${missing.join(' và ')}.` : '';
 }
@@ -2322,12 +2325,15 @@ function renderAppearancePanel() {
     const path = DAO_PATHS[state.daoPath];
     const countered = Object.keys(HANH_KHAC).find(h => HANH_KHAC[h] === path.hanh);
     const html = `<div class="doll"><div class="doll-side">${GEAR_SLOT_IDS.slice(0, half).map(cell).join('')}</div>
-            <div class="doll-frame">${heroFigureHTML()}</div>
+            <div class="doll-frame">${state.heroView === 'nhan' ? '' : LinhQuang.html()}${heroFigureHTML()}</div>
             <div class="doll-side">${GEAR_SLOT_IDS.slice(half).map(cell).join('')}</div></div>
         <div class="loc-actions">
             <button onclick="equipForRealm()">Đúng cảnh giới</button>
             <button class="primary" onclick="equipAll()">Mặc đồ mạnh nhất</button>
             <button onclick="sellOutdatedGear()">Bán đồ cũ (${outdatedGear().length})</button>
+            <button onclick="openThienPhu()">Khả năng cảnh giới</button>
+            <button onclick="openDongPhu()">Động phủ</button>
+            <button onclick="openVeil()">${veilText() || 'Giấu tu vi'}</button>
         </div>
         <details class="ui-fold"><summary>${raceOf().name}, ${path.name}</summary>
         <p>${raceOf().desc}</p><p>${path.desc}</p>

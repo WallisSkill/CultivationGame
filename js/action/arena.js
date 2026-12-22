@@ -442,7 +442,7 @@ const ActionArena = {
 
     /* ---------- sát thương ---------- */
     dealDamage(source, target, power, opts = {}) {
-        if (!source || !target || target.state === 'dead' || !(power > 0)) return 0;
+        if (!source || !target || target.state === 'dead' || target.ttHide || !(power > 0)) return 0;
         const now = this.now;
         const fx = this.ctx.fx;
         if (now < target.dodgeUntil || now < target.invulnUntil) {
@@ -481,7 +481,7 @@ const ActionArena = {
         const pure = Math.min(1, source.trueDmg || 0);
         if (pure > 0) dmg = dmg * (1 - pure) + mitigated(0) * pure;
         dmg *= 1 + actionStatusValue(target, 'vulnerable', now);
-        dmg *= 1 - Math.min(0.9, target.dmgReduce || 0);
+        dmg *= 1 - Math.min(0.9, (target.dmgReduce || 0) + (target.ttGuard || 0));
         if (target.guardProc > 0 && Math.random() < target.guardProc) {
             dmg *= 0.5;
             fx.number?.(target.x, target.y - target.r - 24, 'Kim Cương', 'parry');
@@ -568,6 +568,8 @@ const ActionArena = {
         if (target === this.player && dmg > 0) this.ctx.fx.shake?.(Math.min(8, 2 + dmg / Math.max(1, target.maxHp) * 40));
         if (target === this.player && target.charge && dmg >= target.maxHp * ACTION_HEAVY_HIT_FRAC) this.cancelHold('Bị trọng kích, tụ lực tan biến');
         if (target.hp <= 0 && target === this.player && typeof ActionSkills !== 'undefined' && typeof ActionSkills.relicSave === 'function' && ActionSkills.relicSave(target, this.ctx)) return dmg;
+        if (target.hp <= 0 && target === this.player && typeof ThanThong !== 'undefined' && ThanThong.save(this, target)) return dmg;
+        if (target.hp <= 0 && target === this.player && typeof thienPhuSave === 'function' && thienPhuSave(this, target)) return dmg;
         if (target.hp <= 0) this.kill(target);
         return dmg;
     },
@@ -688,6 +690,9 @@ const ActionArena = {
         }
         if (typeof ActionFx !== 'undefined' && typeof ActionFx.update === 'function') ActionFx.update(dt, now);
         this.regenResources(now, dt);
+        if (typeof ThanThong !== 'undefined') ThanThong.step(this, now, dt);
+        if (typeof thienPhuTick === 'function') thienPhuTick(this, this.player, now, dt);
+        if (this === ActionArena && typeof danTick === 'function') danTick(this.player, dt);
         this.floats = this.floats.filter(f => now - f.born < ACTION_FLOAT_MS);
         if (this.stub && typeof coopBattleTick === 'function') { try { coopBattleTick(this.stub); } catch (err) { console.warn(err); } }
         this.checkEnd(now);
@@ -743,7 +748,8 @@ const ActionArena = {
     },
 
     separate(list) {
-        const alive = list.filter(e => e.state !== 'dead');
+        /* Quái đang bị thu vào tay áo (thần thông) không chen đẩy ai */
+        const alive = list.filter(e => e.state !== 'dead' && !e.ttHide && !(e.ttShrink < 1));
         for (let i = 0; i < alive.length; i++) {
             for (let j = i + 1; j < alive.length; j++) {
                 const a = alive[i], b = alive[j];
@@ -994,6 +1000,7 @@ const ActionArena = {
             if (action === 'dodge') this.playerDodge(now, mx, my);
             else if (action === 'parry') this.playerParry(now);
             else if (action === 'relic') this.playerRelic();
+            else if (action === 'thanthong') ThanThong.cast(this);
             else if (action.startsWith('link:')) this.playerLink(Number(action.slice(5)));
             else if (action.startsWith('skill')) this.skillAction(action, now);
         }
@@ -1438,6 +1445,7 @@ const ActionArena = {
         else if (code === 'ShiftLeft' || code === 'ShiftRight' || code === 'Space') { if (!ev.repeat) this.input.queue.push('dodge'); }
         else if (code === 'KeyF') { if (!ev.repeat) this.input.queue.push('parry'); }
         else if (code === 'KeyR') { if (!ev.repeat) this.input.queue.push('relic'); }
+        else if (code === 'KeyV') { if (!ev.repeat) this.input.queue.push('thanthong'); }
         else if (code === 'AltLeft' || code === 'AltRight') { }
         else if (ev.altKey && /^(Digit|Numpad)[1-5]$/.test(code)) { if (!ev.repeat) this.input.queue.push(`link:${Number(code.slice(-1)) - 1}`); }
         else if (/^(Digit|Numpad)[1-5]$/.test(code)) { if (!ev.repeat) this.pressSlot(Number(code.slice(-1)) - 1, code); }
@@ -1603,14 +1611,19 @@ const ActionArena = {
         g.save();
         if (FX?.applyShake) FX.applyShake(g);
         for (const a of this.areas) FX?.drawArea ? FX.drawArea(g, a, now) : this.drawAreaFallback(g, a);
+        if (typeof ThanThong !== 'undefined') ThanThong.ground(this, g, now);
         const units = [...this.foes, ...this.allies, this.player].sort((a, b) => a.y - b.y);
         for (const e of units) {
             if (e.state === 'dead' && now - e.deadAt > 1500) continue;
-            FX?.drawEntity ? FX.drawEntity(g, e, now) : this.drawEntityFallback(g, e, now);
+            const paint = () => (FX?.drawEntity ? FX.drawEntity(g, e, now) : this.drawEntityFallback(g, e, now));
+            if (typeof ThanThong === 'undefined') paint();
+            else if (e === this.player) ThanThong.self(this, g, now, paint);
+            else ThanThong.foe(g, e, paint);
         }
         this.drawHoldBars(g, units, now);
         for (const p of this.projectiles) FX?.drawProjectile ? FX.drawProjectile(g, p, now) : this.drawProjectileFallback(g, p);
         if (typeof ActionSkills !== 'undefined' && ActionSkills.draw) ActionSkills.draw(g, now);
+        if (typeof ThanThong !== 'undefined') ThanThong.air(this, g, now);
         if (FX?.drawEffects) FX.drawEffects(g, now);
         this.drawFloats(g, now);
         g.restore();

@@ -193,7 +193,9 @@ const UiFigure = (() => {
         const H = ActionPainter.frame(rec.look, pose).height;
         g.clearRect(0, 0, c.width, c.height);
         g.imageSmoothingEnabled = false;
-        const f = ActionPainter.draw(g, rec.look, c.width / 2, rec.bust ? 34 + H * k : c.height - 28, pose);
+        const foot = rec.bust ? 34 + H * k : c.height - 28;
+        if (typeof LinhQuang !== 'undefined') LinhQuang.behind(g, rec.look, c.width / 2, foot, H * k, 0);
+        const f = ActionPainter.draw(g, rec.look, c.width / 2, foot, pose);
         rec.done = (!!f?.pixel && drawn(c)) || ++rec.tries > TRIES;
         c.__fig = rec.tries;
     }

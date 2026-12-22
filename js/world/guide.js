@@ -8,7 +8,7 @@ const GUIDE_SECTIONS = [
             ['Cảnh giới', '29 đại cảnh giới, mỗi cảnh có 4 tiểu kỳ: Sơ Kỳ, Trung Kỳ, Hậu Kỳ, Đại Viên Mãn. Đây là thứ quyết định sức mạnh nhiều nhất.'],
             ['Tu vi', 'Đầy thanh này thì lên tiểu kỳ tiếp theo. Có được từ bế quan, đánh quái và làm nhiệm vụ.'],
             ['Bình cảnh', 'Tu vi đầy nhưng chưa đủ điều kiện đột phá. Dòng cảnh báo ở thẻ Tu vi cho biết phải làm gì.'],
-            ['Độ kiếp', 'Lên đại cảnh giới mới không tự xảy ra. Tu vi viên mãn rồi thì phải tới đúng nơi (Trúc Cơ ở Thanh Vân Tông, Tán Tiên ở Phi Thăng Đài...), bấm Độ kiếp và ngồi chịu đủ số phút thật: lôi kiếp, chân hỏa, tuyết, sao rơi tùy cảnh giới. Lúc chịu kiếp không làm gì khác được, đứng dậy thì phải chịu lại từ đầu. Chịu đủ thì đột phá chắc chắn thành công.'],
+            ['Độ kiếp', 'Lên đại cảnh giới mới không tự xảy ra. Tu vi viên mãn rồi thì phải tới đúng nơi (Trúc Cơ tùy đạo lộ, Tán Tiên ở Phi Thăng Đài...), bấm Độ kiếp và ngồi chịu đủ số phút thật: lôi kiếp, chân hỏa, tuyết, sao rơi tùy cảnh giới. Lúc chịu kiếp không làm gì khác được, đứng dậy thì phải chịu lại từ đầu. Chịu đủ thì đột phá chắc chắn thành công.'],
             ['HP', 'Máu của ngươi, về 0 là thua trận. Số trong ngoặc là phần trang bị cộng thêm.'],
             ['Sức mạnh', 'Sát thương gốc, pháp bảo đánh càng mạnh khi chỉ số này càng cao.'],
             ['Phòng thủ', 'Giảm sát thương phải nhận.'],
@@ -41,7 +41,10 @@ const GUIDE_SECTIONS = [
     {
         title: '🧘 Tu luyện và trang bị',
         items: [
-            ['Bế quan', 'Ngồi xuống ở chỗ Bế quan trong khu vực. Linh khí nơi đó càng cao tu vi tăng càng nhanh. Mỗi bản đồ còn có một linh mạch (dấu thoi trên bản đồ nhỏ): ngồi trên đó tu vi tăng thêm 15% tới 80% tùy phẩm.'],
+            ['Đại Thần Thông', 'Từ Hóa Thần trở đi mỗi vài cảnh giới lĩnh ngộ một phép. Chọn phép mang theo trong bảng Kỹ năng, bấm V (hoặc ô chữ vàng trên điện thoại) để thi triển.'],
+            ['Đạo lộ', 'Hướng phát triển chọn lúc tạo nhân vật: Tông Môn, Ẩn Tu, Sát Đạo, Tán Tu, Khai Tông. Mỗi đường kể truyện khác nhau và có cách tăng tu vi riêng, xem ở nút Đạo lộ cạnh chỗ Bế quan hoặc trong sổ Nhiệm vụ. Phần tu vi riêng có hạn cho mỗi tiểu kỳ. Muốn đổi đường thì gặp Lão Mặc ở vài mốc truyện, và phải trả giá.'],
+            ['Khả năng cảnh giới', 'Mỗi đại cảnh giới mở một khả năng giữ mãi về sau: Kim Đan tự dựng hộ thuẫn lúc nguy, Nguyên Anh ngã xuống còn đứng dậy được... Xem trong cửa sổ Nhân vật.'],
+            ['Động phủ', 'Bế quan phải có chỗ. Tìm linh mạch của một nơi (dấu thoi trên bản đồ nhỏ) rồi khai mở động phủ ở đó: linh mạch phẩm càng cao, động phủ bậc càng lớn thì tu vi càng nhanh, kể cả khi tắt game. Mỗi Giới giữ được một động phủ. Chưa có thì dùng tĩnh thất của tông môn hoặc thuê ở thành trấn, nhưng chậm hơn.'],
             ['Điều khiển trận', (touchUI()
                 ? 'Kéo cần bên trái để đi, chạm quái để chọn mục tiêu, các nút bên phải để đánh, né, đỡ và thi triển chiêu. '
                 : 'WASD đi, chuột ngắm, chuột phải đánh thường, Shift lộn tránh, F đỡ gạt, phím 1-5 thi triển chiêu. ') + 'Né và đỡ tốn thể lực, chiêu tốn linh lực; cả hai tự hồi. Tốc độ quyết định nhịp ra đòn của cả hai bên.'],

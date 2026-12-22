@@ -9,7 +9,7 @@ const ItemIcons = (() => {
         'pill_heal', 'luck', 'root', 'gem_power', 'gem_haste', 'gem_leech', 'gem_guard', 'herb',
         'ore', 'stones', 'pouch', 'scroll', 'book', 'chest', 'relic'];
     const AT = Object.fromEntries(KEYS.map((k, i) => [k, i]));
-    const TYPE_KEY = { xp: 'pill_xp', power: 'pill_power', life: 'pill_life', defense: 'pill_def', consumable: 'pill_heal',
+    const TYPE_KEY = { xp: 'pill_xp', power: 'pill_power', life: 'pill_life', defense: 'pill_def', consumable: 'pill_heal', dan: 'pill_heal',
         heal: 'pill_heal', luck: 'luck', root: 'root', phys_stone: 'ore', phys_pill: 'pill_life', root_frag: 'root', relic: 'relic', linhbao: 'relic' };
     const LOOT_KEY = { herb: 'herb', ore: 'ore', gold: 'pouch', gem: 'gem_haste', scroll: 'scroll', lore: 'book', chest: 'chest', stones: 'stones' };
     const FALLBACK = { pill_xp: '📿', pill_power: '💊', pill_life: '🍑', pill_def: '🛡️', pill_heal: '🧪', luck: '🍀', root: '🌱',

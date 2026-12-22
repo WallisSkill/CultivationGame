@@ -172,6 +172,8 @@ function actionPlayerEntity(c = actionPlayerCombatant()) {
         ranged: ACTION_RANGED_PATHS.includes(c.path), ai: null,
         staminaAt: 0, ...actionResourceStats(c.realmIndex, c.realmStage)
     });
+    if (typeof danApply === 'function') danApply(e);
+    if (typeof thienPhuApply === 'function') thienPhuApply(e);
     return typeof physiqueApplyCombat === 'function' ? physiqueApplyCombat(e) : e;
 }
 

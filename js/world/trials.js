@@ -102,7 +102,8 @@ function trialBoltAtk(trial) {
 function trialBoltDamage(trial) {
     const atk = trialBoltAtk(trial);
     const def = state.totalDef || state.defense || 0;
-    return Math.max(1, Math.floor(atk * atk / (atk + def)));
+    const eased = typeof thienPhu === 'function' ? 1 - thienPhu().trial : 1;
+    return Math.max(1, Math.floor(atk * atk / (atk + def) * eased));
 }
 
 function trialStrike(a, seconds) {
@@ -148,6 +149,7 @@ function trialCardHTML() {
     return `<div class="quest-card main"><div class="small">⚡ Độ kiếp</div><b>${REALMS[trial.realm]}</b>
         <div class="small">${trialText(trial)}.${busy ? ' Đang chịu kiếp, đứng dậy là phải chịu lại từ đầu.' : ''}</div>
         <div class="small">${trialBolts(trial)} đạo lôi, mỗi đạo trừ ${formatNumber(hit)} máu, tổng ${formatNumber(total)} / máu hiện có ${formatNumber(Math.floor(state.hp || 0))}.${weak ? ' <b style="color:#ff7a7a">Không đủ máu chịu hết kiếp: rèn đồ, hồi máu trước.</b>' : ''}</div>
+        <div class="small">Trong lúc chịu kiếp thân thể không tự hồi máu. Đan dược và chiêu hồi đã bật từ trước vẫn có tác dụng.</div>
         ${busy ? '' : `<button class="mini-btn" onclick="startTrial()">${here ? 'Độ kiếp' : 'Đi ngay'}</button>`}</div>`;
 }
 

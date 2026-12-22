@@ -9,12 +9,12 @@ const REALM_TRUE_NAMES = [
     'Diệt Thiên Cảnh', 'Khai Thiên Cảnh', 'Toàn Thiên Cảnh', 'Cực Thiên Cảnh', 'Nghịch Thiên Cảnh', 'Sáng Thế Cảnh',
     'Hỗn Độn Đạo Giả', 'Hồng Mông Chúa Tể', 'Chung Nguyên Chí Cao', 'Hư Vô Chí Đạo'
 ];
-/* Tên các cảnh giới Thiên hiện theo tầm hiểu của người chơi: dưới Đại Thánh tưởng là Thánh mạnh hơn, Đại Thánh nghe tên Đại Đạo Chí Thượng, Đại Thánh Đại Viên Mãn mới biết tên thật Thiên Cảnh */
+/* Tên các cảnh giới Thiên hiện theo tầm hiểu của người chơi: dưới Đại Thánh người đời coi họ là các vị thần, Đại Thánh nghe tên Đại Đạo Chí Thượng, Đại Thánh Đại Viên Mãn mới biết tên thật Thiên Cảnh */
 const THIEN_NAME_FROM = 22;
 const THIEN_NAME_TO = 28;
 const THIEN_KNOW_REALM = 21;
-const THIEN_MASK_NAMES = ['Chí Thượng Thánh Cảnh', 'Đại Đạo Chí Thượng'];
-const THIEN_MASK_SHORT = ['Chí Thượng Thánh', 'Đại Đạo Chí Thượng'];
+const THIEN_MASK_NAMES = ['Thần Minh', 'Đại Đạo Chí Thượng'];
+const THIEN_MASK_SHORT = ['Thần', 'Đại Đạo Chí Thượng'];
 const THIEN_TEXT_HINT = /Thiên Cảnh|Sáng Thế Cảnh|Chuẩn Thiên|cảnh giới Thiên|cấp Thiên/;
 
 function realmMaskLevel() {
@@ -926,7 +926,7 @@ function recalculateStats() {
     const bonusDef = getEquippedDef();
 
     // Tổng hợp
-    const newTotalMaxHp = baseHp + bonusHp;
+    const newTotalMaxHp = Math.floor((baseHp + bonusHp) * danMult('hp'));
     const hpIncrease = newTotalMaxHp - (state.totalMaxHp || baseHp);
 
     state.totalPower = basePower + bonusAtk;
@@ -1479,6 +1479,8 @@ function showItemDetailModal(itemIndex) {
     } else if (item.type === 'relic') {
         statsHtml = `<div style="color:#9775fa;margin:8px 0;">💠 ${item.effect || 'Linh Bảo'}</div>`;
         statsHtml += `<div style="color:#ffa94d;margin:8px 0;">⏱️ Còn ${item.uses || 0} lần sử dụng</div>`;
+    } else if (item.type === 'dan') {
+        statsHtml = `<div style="color:#69db7c;margin:8px 0;">🧪 ${danText(item)}</div>`;
     } else if (item.type === 'consumable') {
         statsHtml = `<div style="color:#69db7c;margin:8px 0;">🧪 Hồi phục: ${item.heal || 0} HP</div>`;
     } else if (item.type === 'xp') {
@@ -1690,6 +1692,7 @@ function renderInventory() {
         else if (item.type === 'weapon' || item.type === 'armor') desc = `${typeof ItemIcons !== 'undefined' ? '' : GEAR_SLOTS[item.slot]?.icon || ''}${gearGateTier(item)?.icon || ''} (${gearStatText(item)})`;
         else if (item.type === 'defense') desc = `(maxDEF +${item.value})`;
         else if (item.type === 'relic') desc = `💠 Linh Bảo — ${item.effect} (${item.uses} lần)`;
+        else if (item.type === 'dan') desc = `(${danText(item)})`;
         else if (item.type === 'consumable') desc = `(Hồi ${Math.round((item.healPct || 0) * 100)}% HP)`;
         else if (item.type === 'luck') desc = `Tăng cường vận khí — +${item.value * 100}% vận may)`;
 

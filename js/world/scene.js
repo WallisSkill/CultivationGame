@@ -86,7 +86,9 @@ function sceneSpots(loc) {
     const spots = [];
     const add = (icon, label, action, available = true, id = null) => { if (available) spots.push({ icon, label, action, id }); };
     const huntable = (loc.enemies || []).length > 0;
-    add(loc.seat ? '🪑' : '🧘', state.autoTrain ? 'Đứng dậy' : loc.seat ? `Ngồi ${loc.seat}` : 'Ngồi bế quan', () => toggleMeditate(), true, 'meditate');
+    /* Tĩnh thất ở thành trấn và tông môn; vùng hoang không có, chỉ giữ chỗ cho lúc độ kiếp */
+    add(loc.seat ? '🪑' : '🧘', state.autoTrain && !linhMachSeated() ? 'Đứng dậy' : loc.seat ? `Ngồi ${loc.seat}` : 'Tĩnh thất', () => (loc.seat || state.autoTrain || tinhThatHere() ? toggleMeditate('meditate') : openDongPhu()), true, 'meditate');
+    spots[0].anchor = !loc.seatOnly && !loc.seat && loc.type !== 'town' && loc.type !== 'sect';
     if (loc.seatOnly) {
         const hall = huVoHallSpots(spots[0]);
         if (typeof actionTravelSceneSpots === 'function') hall.push(...actionTravelSceneSpots(loc));
@@ -187,7 +189,7 @@ function sceneScatterNpc(spot, loc, plaza) {
 function sceneRevealNpcs(x, y) {
     const loc = currentLocation();
     sceneState.spots.forEach(spot => {
-        if (!spot.hidden || Math.hypot(spot.x - x, spot.y - y) > SCENE_NPC_REVEAL_R) return;
+        if (!spot.hidden || Math.hypot(spot.x - x, spot.y - y) > SCENE_NPC_REVEAL_R * (1 + thienPhu().sight)) return;
         spot.hidden = false;
         state.npcFound = state.npcFound || {};
         state.npcFound[`${loc.id}:${spot.npc}`] = true;
@@ -204,17 +206,23 @@ function meditateSpot() {
     return vein || sceneState.spots.find(spot => spot.id === 'meditate');
 }
 
-function toggleMeditate(at = 'meditate') {
+function toggleMeditate(at = null) {
     if (state.autoTrain) return standUp();
     if (window._battleActive) return;
     if (state.activity) { showToast(`Đang bận: ${state.activity.label}.`, 'warn'); return; }
+    /* Không chỉ rõ thì ngồi chỗ tốt nhất mình có ở đây; chưa có chỗ nào thì mở bảng động phủ */
+    if (at !== 'meditate' || !tinhThatHere()) at = dongPhuSeat();
+    if (!at) return;
+    /* Còn ở xa thì tự đi về động phủ trước đã */
+    const vein = at === 'vein' && sceneState.spots.find(s => s.id === 'vein');
+    if (vein && Math.hypot(vein.x - sceneState.x, vein.y - sceneState.y) > 220) { goDongPhu(state.location); return; }
     state.autoTrain = true;
     state.veinSeat = at === 'vein' ? state.location : null;
     const spot = meditateSpot();
     sceneState.x = spot.x;
     sceneState.y = spot.y + 46;
     sceneState.tx = sceneState.ty = null;
-    log(`🧘 Ngồi xuống bế quan${linhMachSeated() ? ` trên ${linhMachText(state.location)}` : ''}. Tu vi tăng theo thời gian thực, kể cả khi đóng game.`);
+    log(`🧘 Ngồi xuống bế quan${linhMachSeated() ? ` trong động phủ, trên ${linhMachText(state.location)}` : ' trong tĩnh thất'}. Tu vi tăng theo thời gian thực, kể cả khi đóng game.`);
     renderAll();
 }
 
@@ -363,7 +371,7 @@ function sceneMove(dt) {
 function sceneNearest() {
     let best = null, bestDist = SCENE_INTERACT_R;
     sceneState.spots.forEach(spot => {
-        if (spot.hidden) return;
+        if (spot.hidden || spot.anchor) return;
         const dist = Math.hypot(spot.x - sceneState.x, spot.y - sceneState.y);
         if (dist < bestDist) { best = spot; bestDist = dist; }
     });
@@ -386,7 +394,7 @@ function openPlayerCard(id) {
     const p = onlinePlayers.get(id);
     if (!p) return;
     const isFriend = friendsState.friends.some(f => f.id === id);
-    openWorldModal('playerCardModal', sectEscape(p.name), `<div class="small">${REALMS[p.realmIndex] || ''} ${STAGES[p.realmStage] || ''}</div>
+    openWorldModal('playerCardModal', sectEscape(p.name), `<div class="small">${peerRealmText(p)}</div>
         <div class="loc-actions">
             ${isFriend ? `<button onclick="openChat('${id}')">💬 Chat</button>` : `<button id="playerFriendBtn">🤝 Kết bạn</button>`}
             <button onclick="inviteFriendToPvP('${id}', document.querySelector('#playerCardModal b').textContent)">⚔️ Thách đấu</button>

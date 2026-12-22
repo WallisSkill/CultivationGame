@@ -11,6 +11,15 @@ const ELEMENT_BEATS = { Kim: 'Mộc', Mộc: 'Thủy', Thủy: 'Hỏa', Hỏa: '
 
 const GUIDE_QUESTS = [
     {
+        id: 'hd_dong_phu', title: 'Chỉ dẫn: Khai Mở Động Phủ', needs: [0, 0],
+        intro: [['narr', 'Bế quan phải có chỗ. Ngồi giữa đường mà thở thì chỉ hít bụi. Tu sĩ tìm linh mạch, đục đá làm động phủ rồi mới dám nhắm mắt.'],
+            ['narr', 'Nơi nào ngoài trời cũng có một linh mạch, là dấu thoi trên bản đồ nhỏ. Động phủ đầu tiên ở mỗi Giới không tốn linh thạch.']],
+        steps: [
+            { task: 'dong_phu', label: 'Tới linh mạch, khai mở động phủ', check: () => !!dongPhuAt() || Object.keys(state.dongPhu || {}).length > 0, act: () => openDongPhu() },
+            { task: 'dong_phu_sit', label: 'Ngồi bế quan trong động phủ', check: () => linhMachSeated(), act: () => toggleMeditate(), say: [['narr', 'Linh khí theo mạch đất dồn về dưới chỗ ngồi. Từ giờ ngươi có một nơi để về.']] }
+        ]
+    },
+    {
         id: 'hd_tran_phap', title: 'Chỉ dẫn: Trận Pháp Và Thành Thạo', needs: [0, 0],
         intro: [['narr', GUIDE_BY_TOUCH
             ? 'Trong trận, kéo cần bên trái để đi, chạm quái để chọn mục tiêu, nút hai thanh kiếm để đánh thường. Nút gió để né, nút khiên đỡ gạt đúng lúc thì hóa giải đòn và làm kẻ địch choáng. Né và đỡ tốn thể lực.'
@@ -55,7 +64,7 @@ const GUIDE_QUESTS = [
     },
     {
         id: 'hd_dich_chuyen', title: 'Chỉ dẫn: Dịch Chuyển', needs: [2, 1],
-        intro: [['narr', 'Đi bộ tốn thời gian thật. Đã nhập một tông môn và đạt Kim Đan thì ở Phàm Giới có thể dịch chuyển tức thì tới mọi nơi trong Giới đó.'],
+        intro: [['narr', 'Đi bộ tốn thời gian thật. Đã nhập một tông môn (kẻ đi Sát Đạo hay Tán Tu thì không cần) và đạt Kim Đan thì ở Phàm Giới có thể dịch chuyển tức thì tới mọi nơi trong Giới đó.'],
             ['narr', 'Mở Thiên Hạ Đồ, chọn một nơi rồi bấm Dịch chuyển. Mỗi Giới cao hơn cần cảnh giới cao hơn mới mở được.']],
         steps: [{ task: 'teleport', label: 'Dịch chuyển một lần trên Thiên Hạ Đồ', act: () => setWorldView('map') }]
     },
