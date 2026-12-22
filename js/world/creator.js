@@ -1,6 +1,6 @@
 /* ===========================================================
-   TẠO NHÂN VẬT — ba bước: danh tính, ngoại hình, khai mở linh căn
-   - Linh căn và thể chất chỉ tung ở bước ba; trước đó quay lại sửa gì cũng được.
+   TẠO NHÂN VẬT — bốn bước: danh tính, ngoại hình, đạo lộ, khai mở linh căn
+   - Linh căn và thể chất chỉ tung ở bước bốn; trước đó quay lại sửa gì cũng được.
    - look.custom chỉ ghi phần người chơi tự chọn (khóa → giá trị); thiếu khóa nghĩa là "Theo phái".
    - state.lookLocked: ngoại hình đã chốt. Save cũ chưa có cờ này nên còn đúng một lượt đổi.
 =========================================================== */
@@ -53,7 +53,8 @@ function randomLook(look) {
 }
 
 const Creator = (() => {
-    const STEPS = ['Danh tính', 'Ngoại hình', 'Linh căn'];
+    const STEPS = ['Danh tính', 'Ngoại hình', 'Đạo lộ', 'Linh căn'];
+    const LAST = STEPS.length - 1;
     /* Đứng yên thì không có dáng nghiêng hẳn, nên hình nghiêng bước tại chỗ */
     const VIEWS = [['Trước', Math.PI / 2, 'idle'], ['Nghiêng', 0, 'walk'], ['Sau', -Math.PI / 2, 'idle']];
     const FRAME_MS = 50;
@@ -136,10 +137,15 @@ const Creator = (() => {
             <div class="race-grid path-grid">${paths.map(id => `<button type="button" class="race-card ${state.startPath === id ? 'active' : ''}" aria-pressed="${state.startPath === id}" onclick="Creator.path('${id}')"><b>${DAO_PATHS[id].icon} ${DAO_PATHS[id].name}</b><span class="small">${RANGE_LABELS[DAO_PATHS[id].range]} · ${DAO_PATHS[id].role}</span></button>`).join('')}</div>`;
     }
 
-    /* --------- bước 3: khai mở --------- */
+    /* --------- bước 3: đạo lộ --------- */
+    function waySide() {
+        return `<div class="way-grid">${Object.keys(WAYS).map(id => wayCardHTML(id, state.way === id, `Creator.way('${id}')`)).join('')}</div>`;
+    }
+
+    /* --------- bước 4: khai mở --------- */
     function awakenSide() {
         const picked = LOOK_ROWS.filter(row => draft.custom && row.key in draft.custom).length;
-        const rows = [['Đạo danh', esc(name)], ['Chủng tộc', RACES[state.race].name], ['Môn phái', DAO_PATHS[state.startPath].name], ['Ngoại hình', `${draft.body === 'f' ? 'Nữ' : 'Nam'}, ${picked ? `tự chọn ${picked} nét` : 'theo phái'}`]];
+        const rows = [['Đạo danh', esc(name)], ['Chủng tộc', RACES[state.race].name], ['Môn phái', DAO_PATHS[state.startPath].name], ['Đạo lộ', WAYS[state.way].name], ['Ngoại hình', `${draft.body === 'f' ? 'Nữ' : 'Nam'}, ${picked ? `tự chọn ${picked} nét` : 'theo phái'}`]];
         return `<dl class="cc-sum">${rows.map(([k, v]) => `<div><dt>${k}</dt><dd>${v}</dd></div>`).join('')}</dl>
             <p>Linh căn và thể chất do trời định, chỉ tung một lần khi ngươi khai mở. Từ lúc đó đạo danh và ngoại hình không đổi được nữa.</p>
             <p>Muốn sửa gì thì quay lại bây giờ.</p>`;
@@ -152,9 +158,9 @@ const Creator = (() => {
         host.dataset.step = step;
         host.innerHTML = `<ol class="cc-steps">${STEPS.map((label, i) => `<li><button type="button" class="${i === step ? 'on' : i < step ? 'done' : ''}" ${i === step ? 'aria-current="step"' : ''} ${i > reached ? 'disabled' : ''} onclick="Creator.go(${i})"><i>${i + 1}</i>${label}</button></li>`).join('')}</ol>
             <div class="cc-main"><div class="cc-stage">${step === 0 ? identityStage() : figureHTML()}</div>
-            <div class="cc-side">${[identitySide, editorHTML, awakenSide][step]()}</div></div>
+            <div class="cc-side">${[identitySide, editorHTML, waySide, awakenSide][step]()}</div></div>
             <div class="cc-foot">${step ? `<button type="button" class="cc-back" onclick="Creator.go(${step - 1})">Quay lại</button>` : ''}
-            <button type="button" class="cc-next" ${step === 2 ? 'id="startBtn"' : ''} onclick="Creator.next()">${['Chọn ngoại hình', 'Tiếp tục', 'Khai mở linh căn'][step]}</button></div>`;
+            <button type="button" class="cc-next" ${step === LAST ? 'id="startBtn"' : ''} onclick="Creator.next()">${['Chọn ngoại hình', 'Chọn đạo lộ', 'Tiếp tục', 'Khai mở linh căn'][step]}</button></div>`;
         host.querySelector('.cc-side').scrollTop = keepScroll;
         animate();
         if (step === 0 && !host.querySelector('.cc-frame img')) setTimeout(() => {
@@ -179,6 +185,7 @@ const Creator = (() => {
         state.race = state.race || 'nhan';
         state.startPath = pathsOfRace(state.race).includes(state.startPath) ? state.startPath : pathsOfRace(state.race)[0];
         draft = state.look = { ...defaultLook(), ...(state.look || {}) };
+        state.way = WAYS[state.way] ? state.way : 'mon';
         render();
     }
 
@@ -196,10 +203,11 @@ const Creator = (() => {
 
     async function next() {
         if (busy) return;
-        if (step < 2) { go(step + 1); return; }
+        if (step < LAST) { go(step + 1); return; }
         busy = true;
         state.look = draft;
         state.lookLocked = true;
+        setWay(state.way, { quiet: true });
         const script = awakenRoot(name.trim());
         if (script) {
             host.dataset.step = 'story';
@@ -262,6 +270,7 @@ const Creator = (() => {
         rename: value => { name = value; },
         race: id => { state.race = id; state.startPath = pathsOfRace(id)[0]; render(); },
         path: id => { state.startPath = id; render(); },
+        way: id => { if (busy) return; state.way = id; render(); },
         pick: (key, value) => { if (busy) return; pickLook(draft, key, value); refresh(); },
         random: () => { randomLook(draft); refresh(); },
         reset: () => { LOOK_ROWS.forEach(row => pickLook(draft, row.key, null)); refresh(); },

@@ -56,7 +56,7 @@ function currentLocation() {
 }
 
 function currentLocationQi() {
-    return (currentLocation().qi || 1) * sectLocationQiMult(state.location) * renownQiMult() * linhMachMult();
+    return (currentLocation().qi || 1) * sectLocationQiMult(state.location) * renownQiMult() * (typeof wayVeinMult === 'function' ? wayVeinMult() : linhMachMult());
 }
 
 /* Đồ vượt cấp mang chỉ số của cảnh giới trong tên, cao hơn cảnh giới yêu cầu */
@@ -465,7 +465,8 @@ function teleportLockReason(id) {
     if (minRealm == null) return '';
     if ((state.realmIndex || 0) >= Math.max(minRealm, OVERSEER_REALM)) return '';
     const missing = [];
-    if (!state.sect) missing.push('nhập tông môn');
+    /* Sát đạo và tán tu không có tông môn thì tự nhớ trận dịch chuyển */
+    if (!state.sect && !(typeof wayIs === 'function' && !wayInSect())) missing.push('nhập tông môn');
     if ((state.realmIndex || 0) < minRealm) missing.push(`đạt ${REALMS[minRealm]}`);
     return missing.length ? `Dịch chuyển trong ${tier.name}: cần ${missing.join(' và ')}.` : '';
 }

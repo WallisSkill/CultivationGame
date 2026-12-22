@@ -8,11 +8,12 @@ const root = path.join(__dirname, '..');
 const ctx = { console, Math, Object, Array, JSON, Number, Infinity, performance, state: { name: 'x' }, log() { } };
 ctx.window = ctx;
 vm.createContext(ctx);
-['js/world/balance.js', 'js/base/physique.js', 'js/world/atlas.js', 'js/world/storyline.js', 'js/world/storychapters.js', 'js/world/tienarc.js', 'js/world/honghoang.js', 'js/world/sieges.js', 'js/world/mythic.js', 'js/world/storyscenes.js', 'js/world/storylore.js', 'js/world/storylore2.js', 'js/world/storylore3.js', 'js/world/storylore_side1.js', 'js/world/storylore_side2.js', 'js/world/avatar.js', 'js/world/rings.js', 'js/world/voices.js', 'js/world/tienvi.js', 'js/world/guides.js', 'js/world/trials.js', 'js/world/congduc.js', 'js/world/storychoices.js', 'js/world/storyarcs.js', 'js/world/storybeats.js', 'js/world/questchain.js', 'js/world/physiquearc.js', 'js/world/physiquequests.js', 'js/combat/bonus.js', 'js/combat/dmgCalculate.js', 'js/action/skills.js', 'js/action/entities.js', 'js/action/arena.js', 'js/action/cutscene.js'].forEach(f => {
+['js/world/balance.js', 'js/base/physique.js', 'js/world/atlas.js', 'js/world/storyline.js', 'js/world/storychapters.js', 'js/world/tienarc.js', 'js/world/honghoang.js', 'js/world/sieges.js', 'js/world/mythic.js', 'js/world/storyscenes.js', 'js/world/storylore.js', 'js/world/storylore2.js', 'js/world/storylore3.js', 'js/world/storylore_side1.js', 'js/world/storylore_side2.js', 'js/world/avatar.js', 'js/world/rings.js', 'js/world/voices.js', 'js/world/tienvi.js', 'js/world/guides.js', 'js/world/trials.js', 'js/world/congduc.js', 'js/world/storychoices.js', 'js/world/storyarcs.js', 'js/world/storybeats.js', 'js/world/questchain.js', 'js/world/physiquearc.js', 'js/world/physiquequests.js', 'js/world/daolo.js', 'js/world/daolo_an.js', 'js/world/daolo_sat.js', 'js/world/daolo_tan.js', 'js/world/daolo_khai.js', 'js/world/daolo_quests.js', 'js/world/daolo_lines.js', 'js/combat/bonus.js', 'js/combat/dmgCalculate.js', 'js/action/skills.js', 'js/action/entities.js', 'js/action/arena.js', 'js/action/cutscene.js'].forEach(f => {
     vm.runInContext(fs.readFileSync(path.join(root, f), 'utf8').replace(/\bconst (?=[A-Z_]+\b)/g, 'var '), ctx);
 });
 vm.runInContext(`
 var INFO = {
+  WAYS, wayDiligentSpeed, wayStoryProblems,
   courtPhase, courtTargets, COURT_PHASES, questAllSteps, STORY_FACTIONS, STORY_ARCS, ARC_NPCS, fieldEventOf, FIELD_EVENT_KINDS, FIELD_EVENT_COMBAT, FIELD_PUZZLE_MODES, RING_TALES, BREAKTHROUGH_TRIALS, STORY_AREA_UNLOCK, NPC_VOICES, RESIDENT_VOICES, ENEMY_RANGE_LINES, ORIGINS, ORIGIN_STORY, ENDINGS, LOCATION_NPCS, FREE_SERVICE_LOCATIONS, LOCATIONS, QUEST_INDEX, MAIN_QUESTS, SIDE_QUESTS, BOSSES, NPCS, WORLD_TIERS, GEAR_SLOT_IDS, LB_GRADE_POWER,
   actionTimeToKill, refStats, baseStatsFor, physiqueXpFactor, rollPhysique, PHYSIQUES, makeGearItem, enemyStatsFor, maxLinhBaoGradeForRealm, realmShare, computeDamage, GEAR_SUBS, GEAR_SUB_ROLL, GEAR_QUALITIES, gearSubFloor, GATE_TIERS, GATE_QUESTS, LB_GRADE_UNLOCK_REALM
 };`, ctx);
@@ -418,6 +419,23 @@ for (let r = 0; r < 32; r += 3) {
     const pct = tally.map(n => n / N * 100);
     console.log(`Tỷ lệ tung: Phàm ${pct[0].toFixed(2)}% · Dị ${pct[1].toFixed(2)}% · Linh ${pct[2].toFixed(2)}% · Thánh ${pct[3].toFixed(3)}% · ẩn ${(hidden / tally[0] * 100).toFixed(2)}% phàm thể`);
     if (pct[0] < 96.5 || pct[1] > 3 || pct[2] > 0.6 || pct[3] > 0.1 || tally[4]) fail.push('Tỷ lệ thể chất không còn hiếm');
+}
+
+/* Đạo lộ: người chơi chăm (hai giờ mỗi ngày) đi đường nào thì tốc độ tu vi cũng chênh không quá 15% */
+{
+    const ids = Object.keys(G.WAYS);
+    let worst = 0;
+    console.log(`\nĐạo lộ — tốc độ tu vi người chăm, linh mạch +30%: ${ids.join(' / ')}`);
+    for (let r = 0; r <= 31; r++) {
+        [0, 0.3, 0.6].forEach(vein => {
+            const v = ids.map(id => G.wayDiligentSpeed(id, r, vein)), gap = Math.max(...v) / Math.min(...v) - 1;
+            worst = Math.max(worst, gap);
+            if (gap > 0.15) fail.push(`đạo lộ cảnh ${r}, linh mạch +${vein * 100}%: chênh ${(gap * 100).toFixed(0)}% (${v.map(x => x.toFixed(2)).join(' / ')})`);
+            if (vein === 0.3 && r % 6 === 0) console.log(`cảnh ${String(r).padStart(2)}: ${v.map(x => x.toFixed(2)).join(' / ')}`);
+        });
+    }
+    console.log(`chênh lớn nhất ${(worst * 100).toFixed(1)}%`);
+    fail.push(...G.wayStoryProblems().map(x => `đạo lộ ${x}`));
 }
 
 if (fail.length) {
