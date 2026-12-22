@@ -395,7 +395,37 @@ const ActionIcons = (() => {
     }
 
     /* Tranh AI: phủ kín ô, nhuộm nhẹ theo hệ, viền tối để khung nổi */
+    /* Icon chuẩn mới: đồ vật đã tách nền (góc ảnh trong suốt) */
+    const cutMemo = new WeakMap();
+    function isCutout(im) {
+        if (cutMemo.has(im)) return cutMemo.get(im);
+        const t = document.createElement('canvas'); t.width = t.height = 1;
+        const q = t.getContext('2d'); q.drawImage(im, 0, 0, 1, 1, 0, 0, 1, 1);
+        const cut = q.getImageData(0, 0, 1, 1).data[3] < 128;
+        cutMemo.set(im, cut);
+        return cut;
+    }
+
+    /* Nền gỗ tối ấm, quầng sáng theo hệ, đồ vật nằm trọn trong khung */
+    function paintObject(g, im, light, dark, els) {
+        const bg = g.createRadialGradient(50, 46, 4, 50, 50, 72);
+        bg.addColorStop(0, mix('#6a4a2c', light, 0.45)); bg.addColorStop(0.55, mix('#3a2616', dark, 0.4)); bg.addColorStop(1, '#170e08');
+        g.fillStyle = bg; g.fillRect(0, 0, 100, 100);
+        if (els.length > 1) els.forEach((e, i) => {
+            const a = i * TAU / els.length - Math.PI / 4, x = 50 + Math.cos(a) * 38, y = 50 + Math.sin(a) * 38;
+            const gr = g.createRadialGradient(x, y, 0, x, y, 32);
+            gr.addColorStop(0, rgba(ELEMENT_BG[e][0], 0.45)); gr.addColorStop(1, rgba(ELEMENT_BG[e][0], 0));
+            g.fillStyle = gr; g.fillRect(0, 0, 100, 100);
+        });
+        g.save();
+        g.imageSmoothingQuality = 'high';
+        g.shadowColor = 'rgba(0,0,0,.55)'; g.shadowBlur = 4; g.shadowOffsetY = 2;
+        g.drawImage(im, 11, 11, 78, 78);
+        g.restore();
+    }
+
     function paintArt(g, im, light, dark, els, R) {
+        if (isCutout(im)) return paintObject(g, im, light, dark, els);
         const s = Math.min(im.width, im.height), crop = s * 0.86, ox = (im.width - crop) / 2, oy = (im.height - crop) / 2;
         g.drawImage(im, ox, oy, crop, crop, 0, 0, 100, 100);
         g.save();
@@ -524,7 +554,8 @@ const ActionIcons = (() => {
         const key = keyOf(def, size);
         let c = cache.get(key);
         if (c) return c;
-        c = paint(def, size);
+        /* vẽ gấp đôi cỡ yêu cầu để sắc nét trên màn hình mật độ cao; nơi dùng luôn truyền khổ hiển thị */
+        c = paint(def, size * 2);
         if (cache.size > ACTION_ICON_CAP) { cache.clear(); urls.clear(); }
         cache.set(key, c);
         return c;
