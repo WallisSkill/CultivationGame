@@ -3,11 +3,11 @@
    Thần thức khóa mục tiêu, pháp khí tự bay, hộ thể linh quang, độn thuật, phá chiêu khắc hệ, vận khí, ấn ngũ hành.
 
    File này không sửa lối đánh cũ: khi bật thì gắn các hàm trong HOOKS lên ActionField, khi tắt thì gỡ ra và
-   trả lại đúng hàm cũ. ActionArena (boss nhiệm vụ, PvP) và mười hệ tu còn lại luôn dùng lối đánh cũ.
+   trả lại đúng hàm cũ. ActionArena (boss nhiệm vụ, PvP) luôn dùng lối đánh cũ.
+   Cơ chế riêng của mười hai hệ tu nằm trong dauphap_phai.js (DAU_PHAP_SECTS), file này gọi chúng qua sectOf().
    Mọi trạng thái mới nằm trong e.dp của từng nhân vật (dữ liệu thuần) để sau này gửi qua mạng được.
 =========================================================== */
 const DAU_PHAP = {
-    paths: ['kiem', 'phap'],
     /* Thần thức: tầm khóa (điểm bản đồ) lớn dần theo đại cảnh giới */
     lock: { base: 460, perRealm: 12, max: 760, pick: 130 },
     /* Hộ thể: độ dày tính theo sinh lực tối đa, gánh thay một phần sát thương (absorb). Quái thường không có.
@@ -31,9 +31,9 @@ const DAU_PHAP = {
     chant: { stepMs: 600, power: [1, 1.9, 3.2], qi: [0, 0.04, 0.1], reach: 0.25, move: 0.55, breakAt: 0.05 },
     /* Kiếm tu: kiếm ý */
     kiemY: { hits: 3, max: 9, fadeMs: 7000, fadeEveryMs: 1200, follow: 0.16, finale: 0.42 },
-    basic: { kiem: 1.1, phap: 1, out: 1500, back: 1900, range: { kiem: 420, phap: 520 } },
-    /* Cận chiến: ở gần thì chém hoặc đánh chưởng theo chuỗi. every: sau mấy phát đánh xa thì tự lao vào */
-    melee: { reach: 62, power: { kiem: 1.25, phap: 1.1 }, ward: 1.6, rushMax: 340, rushSpeed: 1500, rushPower: 1.5, rushWard: 2, every: { kiem: 2, phap: 5 }, clashMs: 4000, clashPush: 95 },
+    basic: { out: 1500, back: 1900 },
+    /* Cận chiến: ở gần thì chém hoặc đánh chưởng theo chuỗi */
+    melee: { reach: 62, ward: 1.6, rushMax: 340, rushSpeed: 1500, rushPower: 1.5, rushWard: 2, clashMs: 4000, clashPush: 95 },
     /* Không chiến: hai tầng đất và trời. Bay hao linh lực, vỡ hộ thể thì rơi */
     air: { lift: 58, qi: 0.06, move: 1.25, follow: 1800, bossMs: 6000, bossEvery: 14000, diveMax: 340, divePower: 2.6, diveWard: 2.5 }
 };
@@ -50,6 +50,16 @@ const DauPhap = (() => {
     const CAST_FX = { 'Kim': ['thunder_cloud', 'sword'], 'Mộc': ['wood_vine', 'vine'], 'Thủy': ['frost_nova', 'ice'], 'Hỏa': ['flame_pillar', 'fire'], 'Thổ': ['earth_spike', 'earth'] };
     const TAU = Math.PI * 2;
 
+    /* Bảng khắc cũ của game (ELEMENT_MATRIX) lệch vòng ngũ hành cổ điển. Trong lối đánh mới, mỗi phép tính sát thương
+       mượn tạm vòng cổ điển rồi trả lại ngay, nên lối đánh cũ vẫn dùng bảng của nó */
+    const WHEEL = Object.fromEntries(EL.map(a => [a, Object.fromEntries(EL.map(b => [b, a === b ? 0 : KHAC[a] === b ? 20 : KHAC[b] === a ? -20 : SINH[a] === b ? -10 : 10]))]));
+    let wheelDepth = 0, wheelOld = null;
+    function onWheel(fn) {
+        if (typeof ELEMENT_MATRIX === 'undefined') return fn();
+        if (!wheelDepth++) { wheelOld = {}; EL.forEach(a => { wheelOld[a] = ELEMENT_MATRIX[a]; ELEMENT_MATRIX[a] = WHEEL[a]; }); }
+        try { return fn(); } finally { if (!--wheelDepth) EL.forEach(a => { ELEMENT_MATRIX[a] = wheelOld[a]; }); }
+    }
+
     let live = null;      /* { F, base, own } khi đang gắn */
     let hit = null;       /* đòn đang tính, để applyRaw biết hệ số phá hộ thể */
     let trial = null;     /* trận thử đang đánh */
@@ -62,11 +72,18 @@ const DauPhap = (() => {
 
     const clamp = (v, a, b) => Math.max(a, Math.min(b, v));
     const B = (name, F, args = []) => live.base[name].apply(F, args);
-    const pathOf = p => (C.paths.includes(p?.path) ? p.path : null);
+    const SECTS = DAU_PHAP_SECTS;
+    const pathOf = p => (SECTS[p?.path] ? p.path : null);
+    const sectOf = p => SECTS[p?.path] || SECTS.kiem;
+    /* Sức đánh thường, tầm, nhịp lao vào của phái lúc này (Thú tu hóa hình, Cầm tu trên không thì khác) */
+    const basicOf = p => { const S = sectOf(p); return { ...S.basic, ...(S.now?.(p, p.dp) || {}) }; };
+    const rangeOf = p => basicOf(p).range + (p.realmIndex || 0) * 6;
     const isPhap = p => pathOf(p) === 'phap';
+    const airOf = e => !!e?.dp?.air;
+    const liftOf = e => e?.dp?.lift || 0;
     const alive = e => !!e && e.state !== 'dead' && e.hp > 0;
     const lockRange = p => Math.min(C.lock.max, C.lock.base + (p.realmIndex || 0) * C.lock.perRealm);
-    const note = (F, e, text, kind = 'parry', up = 34) => F.ctx.fx.number?.(e.x, e.y - e.r - up, text, kind);
+    const note = (F, e, text, kind = 'parry', up = 34) => raise(e, () => F.ctx.fx.number?.(e.x, e.y - e.r - up, text, kind));
 
     /* ---------- trạng thái trên nhân vật ---------- */
     function initPlayer(p) {
@@ -78,6 +95,7 @@ const DauPhap = (() => {
             p.dp.fresh = false;
         }
         if (p.dp.ready !== p.id) { p.dp.ready = p.id; p.ranged = true; }
+        if (p.dp.sect !== p.path) { p.dp.sect = p.path; sectOf(p).init?.(p.dp, p); }
         return p.dp;
     }
 
@@ -96,9 +114,20 @@ const DauPhap = (() => {
         return true;
     }
 
+    /* Số và vệt trúng đòn của người đang bay hiện ở đúng độ cao của họ */
+    let fxUp = 0;
+    function raise(target, fn) { const was = fxUp; fxUp = liftOf(target); try { return fn(); } finally { fxUp = was; } }
+    function liftFx(ctx) {
+        if (!ctx || ctx.fx.__dp) return ctx;
+        const base = ctx.fx, fx = Object.create(base);
+        fx.__dp = base;
+        fx.number = (x, y, v, k) => base.number(x, y - fxUp, v, k);
+        fx.spawn = (kind, x, y, o) => base.spawn(kind, x, kind === 'hit' || kind === 'splash' ? y - fxUp : y, o);
+        ctx.fx = fx;
+        return ctx;
+    }
+
     /* ---------- hai tầng đất và trời ---------- */
-    const airOf = e => !!e?.dp?.air;
-    const liftOf = e => e?.dp?.lift || 0;
     let ghost = false;    /* đang dời một người trên không: đá, cây, nước không chặn */
 
     function fly(F, e, on) {
@@ -127,8 +156,11 @@ const DauPhap = (() => {
         p.dp.rush = { t, at: now + ms, power: o.power || C.melee.rushPower, ward: o.ward || C.melee.rushWard, dive: !!o.dive };
         p.cooldowns.basic = now + ms + 260;
         F.setAction(p, 'attack', ms + 160);
-        trails.push({ at: now, x: p.x, y: p.y - liftOf(p), ang: a, who: p, kind: pathOf(p) || 'kiem', el: p.elements?.[0] || 'Thủy', pts: [{ x: p.x, y: p.y - liftOf(p) }], rush: true });
+        trails.push({ at: now, x: p.x, y: p.y - liftOf(p), ang: a, who: p, kind: pathOf(p) || 'kiem', el: sectOf(p).element || p.elements?.[0] || 'Thủy', pts: [{ x: p.x, y: p.y - liftOf(p) }], rush: true });
     }
+
+    /* Bổ nhào: Cầm tu bay càng lâu thì lao xuống càng nặng */
+    function dive(F, t) { rush(F, t, { dive: true, ...(sectOf(F.player).dive?.(F, F.player, F.player.dp) || { power: C.air.divePower, ward: C.air.diveWard }) }); }
 
     function endRush(F) {
         const p = F.player, q = p.dp.rush, t = q.t;
@@ -161,18 +193,21 @@ const DauPhap = (() => {
     }
 
     function slash(F, target, power, k, ward) {
-        const p = F.player, path = pathOf(p) || 'kiem', el = p.elements?.[0] || 'Kim', a = actionAngle(p, target);
+        const p = F.player, S = sectOf(p), el = S.element || p.elements?.[0] || 'Kim', a = actionAngle(p, target);
         p.ranged = false;
         p.comboStep = k;
         p.facing = a;
-        F.setAction(p, 'attack', k === 2 ? 300 : 240);
+        /* Phái không cầm binh khí thì dùng dáng đẩy chưởng của bộ thế thi pháp */
+        F.setAction(p, S.pose ? 'cast' : 'attack', k === 2 ? 340 : 280);
+        if (S.pose) { p.castPose = S.pose[k % S.pose.length]; p.anim.pose = p.castPose; }
         const x = p.x + Math.cos(a) * 34, y = p.y + Math.sin(a) * 34 - liftOf(p);
-        if (path === 'kiem') F.ctx.fx.spawn?.('slash', x, y, { angle: a, radius: k === 2 ? 66 : 50, element: 'Kim' });
+        if (S.slash) F.ctx.fx.spawn?.('slash', x, y, { angle: a, radius: k === 2 ? 66 : 50, element: el });
         else F.ctx.fx.spawn?.('explosion', x + Math.cos(a) * 14, y - 22, { element: el, radius: k === 2 ? 40 : 24, shake: k === 2 ? 3 : 0 });
         for (const t of F.livingFoes()) {
             if (airOf(t) !== airOf(p) || (t.idleWander && t !== target) || !actionInCone(p, a, contact(p, t) - t.r, ACTION_COMBO.arc[k], t)) continue;
             F.dealDamage(p, t, ACTION_BALANCE.basicPower * power, { basic: true, melee: true, element: el, finisher: k === 2, knockback: ACTION_COMBO.knockback[k] * 0.5, dpWard: ward });
         }
+        S.strike?.(F, p, p.dp, target, k);
     }
 
     /* ---------- thần thức khóa mục tiêu ---------- */
@@ -269,8 +304,11 @@ const DauPhap = (() => {
     }
 
     /* ---------- tinh anh, boss tụ chiêu lộ hệ ---------- */
+    /* Địch nhắm vào ai: thường là người chơi, Hồ tu thì có thể là ảo ảnh */
+    const baitOf = (F, e) => sectOf(F.player).bait?.(F, F.player, F.player.dp, e) || F.player;
+
     function startCast(F, e) {
-        const d = e.dp, now = F.now, t = F.player, el = e.elements?.[0] || 'Hỏa', ms = C.cast.ms;
+        const d = e.dp, now = F.now, t = baitOf(F, e), el = e.elements?.[0] || 'Hỏa', ms = C.cast.ms;
         const c = d.cast = { el, at: now, until: now + ms, x: t.x, y: t.y, r: C.cast.r + e.r * 0.5, area: null };
         d.next = now + C.cast.everyMs;
         e.facing = actionAngle(e, t);
@@ -279,7 +317,7 @@ const DauPhap = (() => {
         /* Vòng tròn bám theo mục tiêu, tới lúc khóa điểm rơi thì đứng lại để người chơi né */
         actionSchedule(e, ms - C.cast.lockMs, () => {
             if (d.cast !== c) return;
-            const goal = alive(F.player) ? F.player : c;
+            const goal = alive(baitOf(F, e)) ? baitOf(F, e) : c;
             c.x = goal.x; c.y = goal.y;
             c.area = F.ctx.spawnArea({ owner: e, x: c.x, y: c.y, radius: c.r, delay: C.cast.lockMs / 1000, duration: 0.45, power: C.cast.power, telegraph: true, fx: actionFxId(...CAST_FX[el]), element: el });
             c.area.clashed = true;
@@ -325,7 +363,7 @@ const DauPhap = (() => {
     function foeAir(F, e, d, now) {
         const pd = F.player.dp, calm = !d.down && !d.cast && !actionBusy(e, now) && now >= e.staggerUntil;
         if (!d.air && calm) {
-            if (pd.air && now - pd.airAt > C.air.follow) { d.selfAir = 0; fly(F, e, true); }
+            if (pd.air && now - pd.airAt > (sectOf(F.player).airFollow || C.air.follow)) { d.selfAir = 0; fly(F, e, true); }
             else if (e.boss && d.phase > 0 && !pd.air && now > d.nextAir) { d.selfAir = now + C.air.bossMs; d.nextAir = now + C.air.bossEvery; fly(F, e, true); F.say(`${e.name} bay lên: bay theo, hoặc đánh xa cho vỡ hộ thể`); }
         } else if (d.air && calm && !pd.air && (d.selfAir ? now > d.selfAir : now - pd.landAt > 700)) fly(F, e, false);
     }
@@ -345,7 +383,7 @@ const DauPhap = (() => {
             /* Chỉ giữ một chiêu có báo hệ, không tung chiêu lặt vặt khác để người chơi đọc được */
             e.brain.nextSkill = Infinity;
             if (!d.next) d.next = now + C.cast.firstMs;
-            if (d.cast) { if (!d.cast.area && alive(F.player)) { d.cast.x = F.player.x; d.cast.y = F.player.y; } continue; }
+            if (d.cast) { if (!d.cast.area) { const t = baitOf(F, e); d.cast.x = t.x; d.cast.y = t.y; } continue; }
             const free = now >= e.staggerUntil && now >= e.stunUntil && !e.dash && !actionBusy(e, now);
             if (free && now >= d.next && alive(F.player) && actionDist(e, F.player) < 620) startCast(F, e);
         }
@@ -357,7 +395,7 @@ const DauPhap = (() => {
         const side = o.side ?? (Math.random() < 0.5 ? 1 : -1);
         const x = o.x ?? p.x + Math.cos(a0) * p.r, y = o.y ?? p.y - 26 - liftOf(p);
         arts.push({
-            x, y, ang: a0 + side * (o.curve ?? 0.45), target, power, element: o.element || p.elements?.[0] || 'Kim', kind: pathOf(p) || 'kiem', big: !!o.big, follow: !!o.follow, knockback: o.knockback || 0,
+            x, y, ang: a0 + side * (o.curve ?? 0.45), target, power, element: o.element || sectOf(p).element || p.elements?.[0] || 'Kim', art: o.art || sectOf(p).art, big: !!o.big, follow: !!o.follow, knockback: o.knockback || 0,
             phase: 'out', at: F.now + (o.delay || 0), t: 0, hit: new Set(), pts: [], range: o.range || 460, fx: p.x + Math.cos(a0) * (o.range || 460), fy: p.y - 26 + Math.sin(a0) * (o.range || 460)
         });
         if (arts.length > 40) arts.splice(0, arts.length - 40);
@@ -399,7 +437,7 @@ const DauPhap = (() => {
 
     function gainKiemY(F, opts) {
         const p = F.player, d = p.dp, now = F.now;
-        if (pathOf(p) !== 'kiem' || opts.dpFollow || opts.dpReact || opts.chained || opts.dot || now - d.gainAt < 90) return;
+        if (p.path !== 'kiem' || opts.dpFollow || opts.dpReact || opts.chained || opts.dot || now - d.gainAt < 90) return;
         d.gainAt = now;
         d.fadeAt = now + C.kiemY.fadeMs;
         if (d.swords >= C.kiemY.max) return;
@@ -421,7 +459,7 @@ const DauPhap = (() => {
     function ready(F, def) {
         const p = F.player;
         if (!def || cdLeft(p, def) > 0 || !asCanAct(p, F.ctx)) return false;
-        if (p.qi < def.qi) { F.say('Không đủ linh lực'); return false; }
+        if (p.qi < def.qi && !sectOf(p).blood?.(F, p, p.dp, false)) { F.say('Không đủ linh lực'); return false; }
         return true;
     }
 
@@ -438,14 +476,19 @@ const DauPhap = (() => {
         if (target) snapAim(F);
         if (!asCanAct(p, F.ctx) || cdLeft(p, base) > 0) return false;
         while (tier > 1 && p.qi < base.qi + p.qiMax * C.chant.qi[tier - 1]) tier--;
-        if (p.qi < base.qi) { F.say('Không đủ linh lực'); return false; }
-        const def = tierDef(base, tier);
+        /* Ma tu hết linh lực thì trả bằng máu */
+        const S = sectOf(p), blood = p.qi < base.qi && !!S.blood?.(F, p, p.dp, false);
+        if (p.qi < base.qi && !blood) { F.say('Không đủ linh lực'); return false; }
+        const def = { ...tierDef(base, tier) };
+        if (blood) def.power *= S.bloodPower;
         /* Mục tiêu đã nằm trong thần thức thì chiêu phải tới nơi */
         const dist = target ? actionDist(p, target) : 0;
         if (target && typeof def.params?.range === 'number' && def.params.range < dist + 70) def.params = { ...def.params, range: dist + 70 };
         const aim = { x: F.input.aim.x, y: F.input.aim.y };
         if (!asCastDef(p, def, aim, F.ctx, Math.floor(Math.random() * 1e9))) return false;
         noteCast(F, def);
+        if (blood) S.blood(F, p, p.dp, true);
+        S.cast?.(F, p, p.dp, def, target);
         p.qi = Math.max(0, p.qi - base.qi - p.qiMax * (C.chant.qi[tier - 1] + share));
         asGuard(F.ctx, p, def);
         if (item && !trial && typeof lbGainMasteryItem === 'function' && F.livingFoes().length) lbGainMasteryItem(item, ACTION_MASTERY_PER_CAST);
@@ -495,6 +538,7 @@ const DauPhap = (() => {
             const p = this.player;
             initPlayer(p);
             if (trial) { AS_RT.passives = []; this.calmAt = now; }
+            if (alive(p)) sectOf(p).step?.(this, p, p.dp, now, dt);
             tickFoes(this, now, dt);
             if (alive(p)) updateLock(this);
             B('fieldStep', this, [now, dt]);
@@ -512,8 +556,11 @@ const DauPhap = (() => {
             const p = this.player, d = initPlayer(p), h = this.input.dpHold;
             const canAct = now >= p.staggerUntil && now >= p.stunUntil;
             const want = !!h && now - h.at >= C.van.holdMs && canAct && !p.dash && !p.charge && now >= d.openUntil && alive(p) && !p.flying && !d.air;
-            if (want && !d.van) this.ctx.fx.spawn?.('cast', p.x, p.y, { element: p.elements?.[0], radius: 44 });
-            d.van = want;
+            /* Vài phái dùng nút giữ cho cơ chế riêng thay vì vận khí */
+            const own = !!h && now - h.at >= C.van.holdMs && canAct && !p.dash && alive(p) && !!sectOf(p).hold?.(this, p, d, now, dt, h);
+            const van = want && !own;
+            if (van && !d.van) this.ctx.fx.spawn?.('cast', p.x, p.y, { element: p.elements?.[0], radius: 44 });
+            d.van = van;
             if (d.van) { p.lockState = 'cast'; p.castType = 'meditate'; p.lockUntil = now + 60; sceneState.tx = sceneState.ty = null; }
             if (this.input.attackHeld && !d.van) acquire(this);
             const act = this.input.attackHeld || this.input.queue.some(a => a.startsWith('skill') || a === 'relic');
@@ -540,6 +587,7 @@ const DauPhap = (() => {
             const foe = lockOf(this);
             const angle = Math.hypot(mx, my) > 0.1 ? Math.atan2(my, mx) : foe ? actionAngle(foe, p) : p.facing;
             const into = foe && Math.hypot(mx, my) > 0.1 && airOf(foe) === airOf(p) && actionAngleDiff(angle, actionAngle(p, foe)) < 0.6 && actionDist(p, foe) > contact(p, foe) && actionDist(p, foe) < C.melee.rushMax;
+            if (sectOf(p).dodge?.(this, p, p.dp, now, angle, foe)) return;
             const v = C.dun.dist / C.dun.ms * 1000;
             p.dash = { vx: Math.cos(angle) * v, vy: Math.sin(angle) * v, until: now + C.dun.ms, dodge: true };
             Object.assign(p, { lockUntil: 0, lockState: null, combo: -1, dodgeUntil: now + C.dun.safeMs, state: 'dodge', anim: { name: 'dodge', t: 0 } });
@@ -548,7 +596,7 @@ const DauPhap = (() => {
             if (into) { rush(this, foe); p.dodgeUntil = now + C.dun.safeMs; return; }
             p.dp.dunUntil = now + C.dun.ms;
             p.dp.dunAng = angle;
-            trails.push({ at: now, x: p.x, y: p.y - liftOf(p), ang: angle, who: p, kind: pathOf(p) || 'kiem', el: p.elements?.[0] || 'Thủy', pts: [{ x: p.x, y: p.y - liftOf(p) }] });
+            trails.push({ at: now, x: p.x, y: p.y - liftOf(p), ang: angle, who: p, kind: pathOf(p) || 'kiem', el: sectOf(p).element || p.elements?.[0] || 'Thủy', pts: [{ x: p.x, y: p.y - liftOf(p) }] });
             this.ctx.fx.spawn?.('dodge', p.x, p.y, { angle, color: COLOR[p.elements?.[0]] });
         },
 
@@ -556,6 +604,7 @@ const DauPhap = (() => {
         playerParry(now) {
             const p = this.player, d = p.dp;
             if (now < (p.cooldowns.parry || 0)) return;
+            if (sectOf(p).tap?.(this, p, d, now)) return;
             if (now < d.openUntil) return this.say('Hộ thể vừa vỡ, chưa ngưng lại được');
             if (!pay(this, C.raise.qi, 'Dựng hộ thể')) return;
             dropChant(this);
@@ -571,9 +620,9 @@ const DauPhap = (() => {
         /* Đòn thường xen kẽ xa và gần: ở xa pháp khí rời tay bay ra, cuối chuỗi thì lao vào, ở sát thì chém hoặc đánh chưởng.
            Kéo cần (hoặc giữ phím) ra xa địch thì không tự lao vào */
         playerBasic(now) {
-            const p = this.player, d = p.dp, path = pathOf(p) || 'kiem', b = ACTION_BALANCE;
+            const p = this.player, d = p.dp, path = pathOf(p) || 'kiem', b = ACTION_BALANCE, S = sectOf(p), K = basicOf(p);
             const target = acquire(this);
-            const interval = b.basicIntervalMs / p.speed.rate;
+            const interval = b.basicIntervalMs / p.speed.rate * (K.pace || 1);
             p.combo = now - (p.comboAt || -1e9) < interval + ACTION_COMBO_WINDOW_MS ? ((p.combo ?? -1) + 1) % 3 : 0;
             p.comboAt = now;
             p.cooldowns.basic = now + interval * ACTION_COMBO.recover[p.combo];
@@ -586,23 +635,24 @@ const DauPhap = (() => {
                 if (dist <= contact(p, target)) {
                     d.chains = 0;
                     if (clash(this, target)) return;
-                    slash(this, target, M.power[path] * ACTION_COMBO.power[p.combo], p.combo, M.ward);
+                    slash(this, target, K.melee * ACTION_COMBO.power[p.combo], p.combo, M.ward * (K.wardMul || 1));
                     if (path === 'kiem' && d.swords) this.kiemYStrike(target, now);
                     return;
                 }
-                if (++d.chains > M.every[path] && !back && dist < M.rushMax && !target.dp?.cast?.area) { d.chains = 0; rush(this, target); return; }
+                if (++d.chains > K.every && !back && dist < (K.rushMax || M.rushMax) && !target.dp?.cast?.area) { d.chains = 0; rush(this, target); return; }
             }
             p.ranged = true;
             this.setAction(p, 'attack', 200);
-            const big = p.combo === 2, range = C.basic.range[path] + (p.realmIndex || 0) * 6;
+            const big = p.combo === 2, range = rangeOf(p);
             const near = target && actionDist(p, target) <= range + 60 ? target : null;
-            const power = b.basicPower * C.basic[path];
+            const power = b.basicPower * K.power;
+            if (S.shot?.(this, p, d, near, power * ACTION_COMBO.power[p.combo], p.combo, range)) return;
             throwArt(this, near, power * ACTION_COMBO.power[p.combo], { big, range, knockback: ACTION_COMBO.knockback[p.combo] * 0.6, side: p.combo % 2 ? 1 : -1 });
             if (path === 'kiem' && d.swords && near) this.kiemYStrike(near, now);
         },
 
         kiemYStrike(near, now) {
-            const p = this.player, d = p.dp, b = ACTION_BALANCE, range = C.basic.range.kiem + 200;
+            const p = this.player, d = p.dp, b = ACTION_BALANCE, range = SECTS.kiem.basic.range + 200;
             /* Kiếm ý: thường thì vài thanh đánh kèm, địch lộ sơ hở thì cả kiếm trận cùng lao xuống */
             const all = now < (near.dp?.openUntil || 0), n = all ? d.swords : Math.ceil(d.swords / 3);
             for (let i = 0; i < n; i++) {
@@ -625,15 +675,15 @@ const DauPhap = (() => {
             if (this.now < p.staggerUntil || this.now < d.openUntil || p.dash) return;
             stopVan(this);
             if (!d.air) {
-                if (p.qi < p.qiMax * 0.15) { this.say('Ngự kiếm cần 15% linh lực'); return; }
+                if (!sectOf(p).airFree && p.qi < p.qiMax * 0.15) { this.say('Ngự kiếm cần 15% linh lực'); return; }
                 fly(this, p, true);
                 return;
             }
             const t = lockOf(this);
-            if (t && !airOf(t) && actionDist(p, t) < C.air.diveMax) { dropChant(this); rush(this, t, { dive: true, power: C.air.divePower, ward: C.air.diveWard }); }
+            if (t && !airOf(t) && actionDist(p, t) < C.air.diveMax) { dropChant(this); dive(this, t); }
             else fly(this, p, false);
         },
-        flightMode() { return B('flightMode', this) || (trial ? FIELD_FLY.sword : null); },
+        flightMode() { return B('flightMode', this) || (trial || sectOf(this.player).airFree ? FIELD_FLY.sword : null); },
         blocked(x, y, r) { return ghost ? x < r || y < r || x > this.W - r || y > this.H - r : B('blocked', this, [x, y, r]); },
         moveEntity(e, now, dt) { ghost = airOf(e); try { return B('moveEntity', this, [e, now, dt]); } finally { ghost = false; } },
         barTop(e) { return B('barTop', this, [e]) - liftOf(e); },
@@ -702,7 +752,7 @@ const DauPhap = (() => {
         },
 
         holding(p) { return !!(p.dp?.van || p.charge) || B('holding', this, [p]); },
-        holdMoveMul(p) { return p.dp?.van ? 0 : p.charge ? C.chant.move : airOf(p) ? C.air.move : 1; },
+        holdMoveMul(p) { return p.dp?.van ? 0 : (p.charge ? C.chant.move : airOf(p) ? C.air.move : 1) * (basicOf(p).move || 1); },
         cancelHold(text) { if (this.player?.charge) dropChant(this, text ? 'Đứt chú' : ''); return B('cancelHold', this, [text]); },
 
         /* ---------- sát thương ---------- */
@@ -713,15 +763,21 @@ const DauPhap = (() => {
             let mul = 1, plan = null;
             /* Khác tầng: đứng dưới đất thì đòn tay không với tới người đang bay. Quái đang bay đánh xuống là bổ nhào nên đáp đất luôn */
             if (opts.melee && airOf(source) !== airOf(target)) {
-                if (!airOf(source)) { note(this, target, 'Không với tới', 'miss', 20 + liftOf(target)); return 0; }
-                if (source !== p) { source.dp.selfAir = 0; fly(this, source, false); }
+                if (!airOf(source)) {
+                    /* Cầm tu bay thấp để rỉa nên quái dưới đất vẫn quệt trúng, nhưng nhẹ */
+                    if (target === p && sectOf(p).lowFly) mul *= sectOf(p).lowFly;
+                    else { note(this, target, 'Không với tới', 'miss', 20); return 0; }
+                }
+                else if (source !== p) { source.dp.selfAir = 0; fly(this, source, false); }
             }
             const h = { target, ward: opts.dpWard || 1, heavy: !!opts.dpHeavy };
             if (d && now < d.openUntil) mul *= target === p ? C.open.playerTaken : C.open.foeTaken;
             if (target === p && d) {
                 if (d.van) mul *= C.van.taken;
                 if (now < d.guardUntil) mul *= C.raise.guardMul;
+                mul *= sectOf(p).guard?.(this, p, d, now, source) ?? 1;
             }
+            if (source === p) mul *= sectOf(p).out?.(this, p, p.dp, target, opts) ?? 1;
             const c = source === p && d && !opts.dot && !opts.dpReact && COLOR[el] ? p.dp?.casts[opts.skill] : null;
             if (c && d.seen[opts.skill] !== c.no) {
                 d.seen[opts.skill] = c.no;
@@ -731,18 +787,28 @@ const DauPhap = (() => {
             }
             hit = h;
             let dealt = 0;
-            try { dealt = B('dealDamage', this, [source, target, power * mul, opts]); } finally { hit = was; }
+            try { dealt = raise(target, () => onWheel(() => B('dealDamage', this, [source, target, power * mul, opts]))); } finally { hit = was; }
             if (!(dealt > 0) || source !== p || !live) return dealt;
             /* Chiêu phá phải tung ra sau khi địch bắt đầu tụ, không tính vùng đặt sẵn */
             const broke = !!c && alive(target) && !!d.cast && c.at >= d.cast.at - 300 && asOpts(opts).some(x => KHAC[x] === d.cast.el);
             if (broke) breakCast(this, target, el);
             if (plan) applyMark(this, target, el, plan, broke);
             gainKiemY(this, opts);
+            if (!opts.dpReact && !opts.dot) sectOf(p).hit?.(this, p, p.dp, target, dealt, opts);
             return dealt;
         },
+        resolveClashes(now) { onWheel(() => B('resolveClashes', this, [now])); },
 
         /* Hộ thể đỡ trước sinh lực */
         applyRaw(target, amount, kind = null) {
+            if (target?.decoy) { sectOf(this.player).popDecoy?.(this, this.player, this.player.dp, target); return 1; }
+            /* Phật tu đỡ thay một phần đòn của đồng đội đứng gần */
+            const cover = target && target.side === 'ally' && kind !== 'dot' ? sectOf(this.player).cover?.(this, this.player, target) || 0 : 0;
+            if (cover > 0) { this.applyRaw(this.player, amount * cover); amount *= 1 - cover; }
+            return raise(target, () => this.wardRaw(target, amount, kind));
+        },
+
+        wardRaw(target, amount, kind) {
             const d = target?.dp, now = this.now, p = this.player;
             if (!d || target.state === 'dead' || !(amount > 0)) return B('applyRaw', this, [target, amount, kind]);
             const raw = amount;
@@ -763,6 +829,7 @@ const DauPhap = (() => {
                 if (d.ward < 1) breakWard(this, target);
                 if (target === p) this.ctx.fx.shake?.(2);
             } else if (target === p) d.hitAt = now;
+            if (target === p && kind !== 'dot') sectOf(p).taken?.(this, p, d, raw, took);
             if (trial && target === p) {
                 trial.taken += raw;
                 if (amount >= target.hp + Math.max(0, target.shield || 0)) { this.kill(target); return took + amount; }
@@ -771,23 +838,25 @@ const DauPhap = (() => {
         },
 
         stagger(e, ms) {
+            if (e === this.player && this.now >= e.dp.openUntil && sectOf(e).steady?.(e, e.dp, this.now)) return;
             if (e?.dp?.cast) endCast(this, e);
             if (e === this.player) stopVan(this);
             return B('stagger', this, [e, ms]);
         },
 
-        /* Không còn thể lực: thanh thể lực cũ trên HUD dùng để hiện hộ thể */
+        /* Không còn thể lực. Hộ thể hiện ngay trên thanh máu (xem phần Giáp ở cuối file) */
         regenResources(now, dt) {
             const p = this.player, d = p.dp;
             if (p.state === 'dead' || !d) return;
             const base = Math.max(ACTION_QI_REGEN, p.qiMax * C.qi.share) * (1 + (p.qiRegen || 0));
-            p.qi = Math.min(p.qiMax, p.qi + (base + (d.van ? p.qiMax * C.van.qi : 0) - (d.air ? p.qiMax * C.air.qi : 0)) * dt);
-            if (d.air && p.qi <= 1) { p.qi = 0; fly(this, p, false); this.say('Cạn linh lực, phải hạ xuống'); }
+            p.qi = Math.min(p.qiMax, p.qi + (base + (d.van ? p.qiMax * C.van.qi : 0) - (d.air && !sectOf(p).airFree ? p.qiMax * C.air.qi : 0) + p.qiMax * (sectOf(p).qi?.(this, p, d, now) || 0)) * dt);
+            if (d.air && p.qi <= 1 && !sectOf(p).airFree) { p.qi = 0; fly(this, p, false); this.say('Cạn linh lực, phải hạ xuống'); }
             if (now > d.openUntil) {
                 if (d.van) d.ward = Math.min(d.wardMax, d.ward + d.wardMax * C.van.ward * dt);
                 if (now - d.hitAt > C.ward.regenDelayMs) d.ward = Math.min(d.wardMax, d.ward + d.wardMax * C.ward.regen * dt);
             }
-            p.stamina = p.staminaMax * d.ward / Math.max(1, d.wardMax);
+            p.qi = Math.max(0, p.qi);
+            p.stamina = p.staminaMax;
         },
 
         /* Chiêu bay về mục tiêu đang khóa */
@@ -851,15 +920,18 @@ const DauPhap = (() => {
             }
             if (me && now < e.dp.dunUntil) return;
             if (me) drawSwords(g, e, now);
+            const body = me && sectOf(e).body?.(g, this, e, e.dp, now);
             g.save();
             g.translate(0, -lift);
             if (lift > 8 && !(me && String(e.state).startsWith('fly'))) {
                 if (me) drawSword(g, e.x, e.y + 5, Math.cos(e.facing) < 0 ? Math.PI : 0, 84, COLOR.Kim);
                 else for (const q of [-1, 0, 1]) { g.globalAlpha = 0.5; drawOrb(g, e.x + q * e.r * 0.8, e.y + 4, e.r * 0.75, COLOR[e.elements?.[0]] || '#ffffff'); g.globalAlpha = 1; }
             }
-            B('drawEnt', this, [g, e, now]);
+            B('drawEnt', this, [g, body || e, now]);
             g.restore();
         },
+        drawGround(g, now) { B('drawGround', this, [g, now]); if (this.player?.dp) sectOf(this.player).ground?.(g, this, this.player, this.player.dp, now); },
+        makeCtx() { return liftFx(B('makeCtx', this)); },
         /* Người đang bay ở trên mọi cây, đá, mái nhà */
         collectUnits(now) {
             const units = B('collectUnits', this, [now]);
@@ -874,8 +946,9 @@ const DauPhap = (() => {
         },
 
         /* ---------- trận thử: không đụng tới quái thật, đồ rơi, người khác, file lưu ---------- */
+        livingFriends() { const more = sectOf(this.player).friends?.(this.player.dp); return more?.length ? [...B('livingFriends', this), ...more] : B('livingFriends', this); },
         livingFoes() { return trial ? (alive(trial.foe) ? [trial.foe] : []) : B('livingFoes', this); },
-        opponentsOf(e) { return trial ? (e.side === 'foe' ? (alive(this.player) ? [this.player] : []) : e === this.player ? this.livingFoes() : []) : B('opponentsOf', this, [e]); },
+        opponentsOf(e) { return trial ? (e.side === 'foe' ? this.livingFriends().filter(q => q.side !== 'ally' || q.decoy) : e === this.player ? this.livingFoes() : []) : B('opponentsOf', this, [e]); },
         canFight() { return trial ? alive(this.player) : B('canFight', this); },
         bossNear(r) { return trial ? null : B('bossNear', this, r == null ? [] : [r]); },
         checkLoot() { if (!trial) B('checkLoot', this); },
@@ -960,6 +1033,34 @@ const DauPhap = (() => {
 
     function drawOrb(g, x, y, r, color) { g.drawImage(sprite('orb', color), x - r, y - r, r * 2, r * 2); }
 
+    /* Hình đòn đánh xa của từng phái, mũi quay về bên phải */
+    const SHAPES = {
+        palm(g, c) { g.fillStyle = c; actionRoundRect(g, 26, 26, 34, 44, 12); g.fill(); [28, 38, 49, 60].forEach((y, i) => { actionRoundRect(g, 52, y, [24, 32, 31, 23][i], 9, 4); g.fill(); }); actionRoundRect(g, 34, 16, 22, 11, 5); g.fill(); g.fillStyle = 'rgba(255,255,255,.55)'; g.beginPath(); g.arc(44, 48, 9, 0, TAU); g.fill(); },
+        fist(g, c) { g.strokeStyle = c; [34, 24, 14].forEach((r, i) => { g.lineWidth = 7 - i * 2; g.globalAlpha = 0.5 + i * 0.25; g.beginPath(); g.arc(44, 48, r, -1.1, 1.1); g.stroke(); }); g.globalAlpha = 1; },
+        moon(g, c) { g.fillStyle = c; g.beginPath(); g.arc(40, 48, 36, -1.25, 1.25); g.quadraticCurveTo(64, 48, 40 + Math.cos(1.25) * 36, 48 - Math.sin(1.25) * 36); g.fill(); g.strokeStyle = 'rgba(255,255,255,.8)'; g.lineWidth = 2.5; g.beginPath(); g.arc(40, 48, 35, -1.1, 1.1); g.stroke(); },
+        talisman(g, c) { g.fillStyle = '#f6d873'; g.fillRect(16, 34, 64, 28); g.strokeStyle = '#a82a1c'; g.lineWidth = 3; g.strokeRect(19, 37, 58, 22); g.beginPath(); g.moveTo(28, 48); g.lineTo(68, 48); g.moveTo(38, 41); g.lineTo(38, 55); g.moveTo(52, 41); g.lineTo(60, 55); g.stroke(); g.strokeStyle = c; g.lineWidth = 2; g.strokeRect(14, 32, 68, 32); },
+        needle(g, c) { g.strokeStyle = c; g.lineWidth = 7; g.lineCap = 'round'; g.beginPath(); g.moveTo(10, 48); g.bezierCurveTo(26, 30, 40, 66, 60, 48); g.stroke(); g.fillStyle = c; g.beginPath(); g.moveTo(88, 48); g.lineTo(58, 38); g.lineTo(58, 58); g.fill(); g.fillStyle = '#fff'; g.beginPath(); g.arc(68, 45, 2.5, 0, TAU); g.fill(); },
+        claw(g, c) { g.strokeStyle = c; g.lineCap = 'round'; [-20, 0, 20].forEach((y, i) => { g.lineWidth = i === 1 ? 9 : 7; g.beginPath(); g.moveTo(16, 48 + y * 1.3); g.quadraticCurveTo(52, 38 + y, 82, 48 + y * 0.6); g.stroke(); }); },
+        feather(g, c) { g.fillStyle = c; g.beginPath(); g.moveTo(90, 48); g.quadraticCurveTo(52, 24, 18, 44); g.lineTo(26, 48); g.lineTo(18, 53); g.quadraticCurveTo(52, 70, 90, 48); g.fill(); g.strokeStyle = 'rgba(255,255,255,.85)'; g.lineWidth = 2.5; g.beginPath(); g.moveTo(6, 48); g.lineTo(84, 48); g.stroke(); },
+        flame(g, c) { const h = g.createLinearGradient(8, 0, 88, 0); h.addColorStop(0, 'rgba(255,255,255,0)'); h.addColorStop(0.5, c); h.addColorStop(1, '#ffffff'); g.fillStyle = h; g.beginPath(); g.moveTo(8, 48); g.quadraticCurveTo(44, 18, 74, 30); g.arc(72, 48, 18, -1.3, 1.3); g.quadraticCurveTo(44, 78, 8, 48); g.fill(); },
+        pill(g, c) { g.fillStyle = c; g.beginPath(); g.arc(48, 48, 24, 0, TAU); g.fill(); g.fillStyle = 'rgba(255,255,255,.75)'; g.beginPath(); g.arc(40, 38, 8, 0, TAU); g.fill(); g.strokeStyle = '#2a180c'; g.lineWidth = 3; g.beginPath(); g.arc(48, 48, 25, 0, TAU); g.stroke(); }
+    };
+    function drawArt(g, kind, x, y, ang, size, color) {
+        if (kind === 'sword') return drawSword(g, x, y, ang, size * 1.45, color);
+        if (!SHAPES[kind]) return drawOrb(g, x, y, size * 0.42, color);
+        const key = kind + '@' + color;
+        let c = sprites.get(key);
+        if (!c) {
+            c = document.createElement('canvas');
+            c.width = c.height = 96;
+            const q = c.getContext('2d');
+            q.shadowColor = color; q.shadowBlur = 9;
+            SHAPES[kind](q, color);
+            sprites.set(key, c);
+        }
+        g.save(); g.translate(x, y); g.rotate(ang); g.drawImage(c, -size / 2, -size / 2, size, size); g.restore();
+    }
+
     function swordSpot(p, i, n, now) {
         const a = -Math.PI / 2 + (i - (n - 1) / 2) * Math.min(0.42, 2.6 / Math.max(1, n));
         const r = 54 + Math.sin(now / 420 + i * 0.9) * 3;
@@ -999,7 +1100,7 @@ const DauPhap = (() => {
     }
 
     function drawLock(g, F, e, now) {
-        const p = F.player, r = e.r + 14, far = actionDist(p, e) > C.basic.range[pathOf(p) || 'kiem'] + (p.realmIndex || 0) * 6 + 60;
+        const p = F.player, r = e.r + 14, far = actionDist(p, e) > rangeOf(p) + 60;
         g.save();
         g.translate(e.x, e.y + e.r * 0.4);
         g.scale(1, 0.5);
@@ -1040,12 +1141,9 @@ const DauPhap = (() => {
 
     function drawFoe(g, F, e, now) {
         const d = e.dp, top = F.barTop(e);
-        const boss = e.boss, bw = (boss ? 64 : 42) * Math.min(1.4, clamp(e.r / 16, 0.75, 2.4)), named = boss || (e.tier && e.tier !== 'Thường');
+        const named = e.boss || (e.tier && e.tier !== 'Thường');
         if (d.wardMax && !e.idleWander) {
             drawBubble(g, e, now, COLOR[e.elements?.[0]] || '#bfe3f7');
-            g.fillStyle = 'rgba(10,12,14,.75)'; g.fillRect(e.x - bw / 2 - 1, top + 7, bw + 2, 5);
-            g.fillStyle = now < d.openUntil ? '#ffb347' : '#8fd6ff';
-            g.fillRect(e.x - bw / 2, top + 8, bw * (now < d.openUntil ? (d.openUntil - now) / C.open.foeMs : d.ward / d.wardMax), 3);
         }
         let y = top - (named ? 32 : 24 + 13 / (F.scale || 1));
         if (d.cast) {
@@ -1063,6 +1161,8 @@ const DauPhap = (() => {
             g.restore();
             y -= pill(g, F, e.x, y, `Tụ chiêu ${c.el} · ${counterOf(c.el)} phá`, COLOR[c.el], (now - c.at) / C.cast.ms) + 4;
         } else if (now < d.openUntil) y -= pill(g, F, e.x, y, 'LỘ SƠ HỞ', '#ffb347', (d.openUntil - now) / C.open.foeMs) + 4;
+        const own = sectOf(F.player).foeTag?.(e, d, now);
+        if (own) y -= pill(g, F, e.x, y, own.text, own.color, own.frac) + 4;
         if (d.mark) pill(g, F, e.x, y, `Ấn ${d.mark.el}${d.mark.n > 1 ? ` ×${d.mark.n}` : ''}`, COLOR[d.mark.el], (d.mark.until - now) / C.mark.ms);
     }
 
@@ -1088,7 +1188,11 @@ const DauPhap = (() => {
                 g.fillRect(x, y, w * (i === 0 ? 1 : clamp(t - (i - 1), 0, 1)), 7);
             }
             pill(g, F, p.x, y + 22, `Niệm ${el} · bậc ${tier}`, COLOR[el] || '#ffe08a');
+        } else {
+            const q = sectOf(p).gauge?.(p, d, now);
+            if (q) pill(g, F, p.x, p.y + p.r + 16, q.text, q.color, q.frac);
         }
+        sectOf(p).over?.(g, F, p, d, now);
     }
 
     function drawWorld(F, g, now) {
@@ -1102,7 +1206,7 @@ const DauPhap = (() => {
         for (const t of trails) {
             const on = t.who === p && (now < p.dp.dunUntil || (t.rush && p.dp.rush)) && t === trails[trails.length - 1];
             if (on) t.pts.push({ x: p.x, y: p.y - liftOf(p) });
-            const k = 1 - (now - t.at) / 420, c = t.kind === 'kiem' ? COLOR.Kim : COLOR[t.el];
+            const k = 1 - (now - t.at) / 420, c = SECTS[t.kind]?.art?.color || COLOR[t.el];
             const end = t.pts[t.pts.length - 1];
             g.globalAlpha = Math.max(0, k);
             g.strokeStyle = c; g.lineCap = 'round';
@@ -1114,15 +1218,14 @@ const DauPhap = (() => {
         }
         for (const a of arts) {
             if (now < a.at) continue;
-            const c = a.kind === 'kiem' ? COLOR.Kim : COLOR[a.element] || COLOR.Thủy;
+            const c = a.art?.color || COLOR[a.element] || COLOR.Thủy;
             strokeTrail(g, a.pts, c, a.big ? 13 : 8);
         }
         g.restore();
         for (const a of arts) {
             if (now < a.at) continue;
-            const c = a.kind === 'kiem' ? COLOR.Kim : COLOR[a.element] || COLOR.Thủy;
-            if (a.kind === 'kiem') drawSword(g, a.x, a.y, a.ang, a.follow && !a.big ? 44 : a.big ? 72 : 58, c);
-            else drawOrb(g, a.x, a.y, a.big ? 25 : 17, c);
+            const c = a.art?.color || COLOR[a.element] || COLOR.Thủy;
+            drawArt(g, a.art?.shape, a.x, a.y, a.ang, (a.follow && !a.big ? 30 : a.big ? 56 : 41) * (a.art?.size || 1), c);
         }
     }
 
@@ -1136,14 +1239,8 @@ const DauPhap = (() => {
 .dp-tag.khac { background: #a8381f; }
 .dp-tag.pha { background: #c8281a; box-shadow: 0 0 0 2px #ffe08a, 0 0 14px 4px rgba(255, 190, 80, .9); animation: dpPulse .45s infinite alternate; }
 @keyframes dpPulse { to { transform: scale(1.16); } }
-.dau-phap .ch-st { height: 15px; }
-.dau-phap:not(.touch) .ch-st { top: calc(-12px * var(--k)); }
-.dau-phap .ch-st::after { content: "Hộ thể"; position: absolute; inset: 0; font: 700 11px/11px var(--f-body); text-align: center; color: #fff; text-shadow: 0 0 3px #000, 0 1px 2px #000; }
+.dau-phap .ch-st { display: none; }
 .dp-trial .ch-pas, .dp-trial .ch-hint { display: none !important; }
-.dau-phap .ch-st > i { background-image: linear-gradient(#e6f8ff, #6fbfe8 50%, #2f6f9c) !important; }
-.dau-phap .ch-boss .dp-ward { height: 7px; margin-bottom: 4px; background: rgba(13, 6, 3, .85); border: 1px solid rgba(227, 191, 106, .6); border-radius: 3px; overflow: hidden; }
-.dp-ward > i { display: block; height: 100%; background: linear-gradient(#e6f8ff, #6fbfe8 50%, #2f6f9c); }
-.dp-ward.open > i { background: linear-gradient(#ffe2b0, #ffb347 50%, #b56414); }
 .dau-phap .ch-parry.on { border-color: #bfeaff; box-shadow: 0 0 0 2px var(--w950), 0 0 16px 4px rgba(127, 216, 255, .8); }
 #dpTrial { position: fixed; z-index: 32; left: 50%; bottom: calc(176px * var(--k) + var(--sb)); transform: translateX(-50%); box-sizing: border-box; max-width: min(560px, calc(100vw - 24px)); padding: 7px 12px; display: flex; flex-wrap: wrap; align-items: center; justify-content: center; gap: 6px 12px; font: 600 15px/1.35 var(--f-body); color: var(--tx); background: rgba(20, 11, 5, .86); border: 1px solid rgba(227, 191, 106, .6); border-radius: 6px; text-align: center; }
 #dpTrial b { font: 700 16px/1.2 var(--f-head); color: var(--g300); }
@@ -1168,8 +1265,7 @@ const DauPhap = (() => {
         hud.root = on ? root : null;
         hud.tags.forEach(t => t.remove());
         hud.tags = [];
-        root.querySelector('.dp-ward')?.remove();
-        const names = { '.ch-dodge': 'Độn thuật', '.ch-parry': 'Hộ thể, giữ để vận khí' };
+        const names = { '.ch-dodge': 'Độn thuật', '.ch-parry': `${sectOf(ActionField.player).tapName || 'Hộ thể'}, giữ để ${sectOf(ActionField.player).holdName || 'vận khí'}` };
         for (const [sel, label] of Object.entries(names)) {
             const el = root.querySelector(sel);
             if (!el) continue;
@@ -1180,8 +1276,6 @@ const DauPhap = (() => {
         }
         if (!on) return;
         hud.tags = [1, 2, 3, 4, 5].map(i => { const t = document.createElement('em'); t.className = 'dp-tag'; t.hidden = true; root.querySelector(`.ch-s${i}`).append(t); return t; });
-        /* CombatHud lấy thanh máu là phần tử cuối nên thanh hộ thể phải nằm trước nó */
-        root.querySelector('.ch-boss > .ui-bar').insertAdjacentHTML('beforebegin', '<div class="dp-ward"><i></i></div>');
         const btn = root.querySelector('.ch-parry');
         if (btn.__dp) return;
         /* Nút khiên: chạm và giữ là hai việc khác nhau nên tự nghe ngón tay; lúc tắt Đấu Pháp thì để nguyên cho CombatHud */
@@ -1203,17 +1297,10 @@ const DauPhap = (() => {
     function syncHud(F, now) {
         const root = document.getElementById('combatHud');
         if (!root) return;
-        if (hud.root !== root || !hud.tags.length) mountHud(true);
+        if (hud.root !== root || !hud.tags.length || hud.path !== F.player?.path) { hud.path = F.player?.path; mountHud(true); }
         const p = F.player, d = p?.dp, foe = lockOf(F), fd = foe?.dp;
         if (!d) return;
         root.querySelector('.ch-parry').classList.toggle('on', d.van);
-        const bar = root.querySelector('.dp-ward'), b = F.focusFoe();
-        if (b?.dp) {
-            bar.hidden = !b.dp.wardMax;
-            const open = now < b.dp.openUntil;
-            bar.classList.toggle('open', open);
-            bar.firstElementChild.style.width = `${(clamp(open ? (b.dp.openUntil - now) / C.open.foeMs : b.dp.ward / Math.max(1, b.dp.wardMax), 0, 1) * 100).toFixed(1)}%`;
-        }
         if (now - hud.at < 90 && now >= hud.at) return;
         hud.at = now;
         const cast = root.querySelector('.ch-dodge');
@@ -1238,25 +1325,21 @@ const DauPhap = (() => {
         if (d?.air && !p.dp.air) return `Địch đang bay: ${touch ? 'chạm nút phi kiếm' : 'nhấn Q'} bay theo, hoặc đánh xa cho vỡ hộ thể`;
         if (p.dp.air && foe && !d.air && actionDist(p, foe) < C.air.diveMax) return `Đang ở trên cao: ${touch ? 'chạm nút phi kiếm' : 'nhấn Q'} để bổ nhào`;
         if (d && now < d.openUntil) return pathOf(p) === 'kiem' && p.dp.swords ? 'Địch lộ sơ hở: đánh thường để thả hết kiếm ý, rồi dồn chiêu' : 'Địch lộ sơ hở: dồn chiêu mạnh nhất';
+        const own = sectOf(p).tip?.(F, p, p.dp, foe, now, touch);
+        if (own) return own;
         if (p.qi < p.qiMax * 0.25) return `Sắp cạn linh lực: lùi ra rồi giữ ${touch ? 'nút khiên' : 'F'} để vận khí`;
         if (d?.mark) return `Ấn ${d.mark.el}: ${at(SINH[d.mark.el])} nổ lan, ${at(counterOf(d.mark.el))} ${d.wardMax ? 'phá hộ thể' : 'đánh đau hơn'}`;
-        if (pathOf(p) === 'phap') return touch ? 'Giữ nút chiêu để niệm chú lên bậc, thả ra để phát' : 'Giữ phím 1-5 để niệm chú lên bậc, thả ra để phát';
-        return touch ? 'Giữ nút đánh cho phi kiếm bay ra, trúng đòn tích kiếm ý' : 'Giữ chuột cho phi kiếm bay ra, trúng đòn tích kiếm ý';
+        return sectOf(p).how(touch);
     }
 
     /* ===========================================================
        Trận thử
     =========================================================== */
-    const KITS = {
-        kiem: { slots: ['cuong_phong', 'liet_hoa', 'dia_thu_phu', 'phi_kiem', 'long_trao'], ult: 'van_kiem' },
-        phap: { slots: ['van_doc', 'liet_hoa', 'dia_thu_phu', 'loi_dinh', 'bang_thuat'], ult: 'can_khon' }
-    };
     const FOES = {
         thuong: { label: 'Quái thường', name: 'Yêu Lang', kind: 'beast', tier: 'Thường', el: 'Mộc' },
         tinhanh: { label: 'Tinh anh', name: 'Thanh Lân Mãng', kind: 'beast', tier: 'Tinh anh', el: 'Mộc' },
         boss: { label: 'Boss', name: 'Xích Diệm Hổ Vương', kind: 'beast', tier: 'Boss', el: 'Hỏa' }
     };
-    const PATH_NAME = { kiem: 'Kiếm tu', phap: 'Pháp tu' };
 
     /* Chiêu mượn cho trận thử: đúng mẫu chiêu của game, lực ngang mốc cân bằng của cảnh giới người chơi. Không bỏ vào túi */
     function kitDef(id, kind) {
@@ -1289,17 +1372,19 @@ const DauPhap = (() => {
     function startTrial(foeKey, path) {
         const F = ActionField, why = trial ? '' : trialBlock(), spec = FOES[foeKey];
         if (why) { showToast(why, 'warn'); return false; }
-        if (!spec || !KITS[path]) return false;
+        if (!spec || !SECTS[path]) return false;
         if (trial) stopTrial(F);
         mount(F);
         F.disengageAll();
         F.cancelHold();
         const old = F.player;
-        trial = { foeKey, path, spec, old, x: old.x, y: old.y, kit: KITS[path].slots.map(id => kitDef(id, 'active')), ult: kitDef(KITS[path].ult, 'ult'), startAt: F.now, over: null, taken: 0, breaks: 0, lost: 0 };
+        trial = { foeKey, path, spec, old, x: old.x, y: old.y, kit: SECTS[path].kit.slots.map(id => kitDef(id, 'active')), ult: kitDef(SECTS[path].kit.ult, 'ult'), startAt: F.now, over: null, taken: 0, breaks: 0, lost: 0 };
         trial.ult.qi = 0;
         const c = actionPlayerCombatant();
         c.path = path;
         c.dmgType = pathRole(path).dmg;
+        /* Mặc bộ tranh của phái đang thử để thấy đúng người */
+        c.viewLook = { ...c.viewLook, sprite: `${path}_${c.viewLook?.body === 'f' ? 'f' : 'm'}` };
         const p = actionPlayerEntity(c);
         Object.assign(p, { x: old.x, y: old.y, hp: p.maxHp, facing: 0 });
         F.player = F.ctx.player = p;
@@ -1317,7 +1402,7 @@ const DauPhap = (() => {
         F.input.queue = [];
         ActionSkills.reset(p);
         trialPanel();
-        F.say(`Thử Đấu Pháp: ${spec.label}, ${PATH_NAME[path]}`);
+        F.say(`Thử Đấu Pháp: ${spec.label}, ${SECTS[path].name}`);
         return true;
     }
 
@@ -1378,9 +1463,9 @@ const DauPhap = (() => {
         const t = trial, done = !!t.shown;
         document.body.classList.add('dp-trial');
         el.classList.toggle('done', done);
-        if (!done) { el.innerHTML = `<b>${PATH_NAME[t.path]} · ${t.spec.label}</b><span></span><button type="button" class="ui-btn" data-dp="quit">Thoát</button>`; return; }
+        if (!done) { el.innerHTML = `<b>${SECTS[t.path].name} · ${t.spec.label}</b><span></span><button type="button" class="ui-btn" data-dp="quit">Thoát</button>`; return; }
         const next = { thuong: 'tinhanh', tinhanh: 'boss' }[t.foeKey];
-        el.innerHTML = `<b>${t.over === 'win' ? 'Đắc thắng' : 'Bại trận'}</b><span>${PATH_NAME[t.path]} đấu ${t.spec.label.toLowerCase()}: ${t.secs.toFixed(1)} giây${t.foeKey === 'thuong' ? '' : ` · phá chiêu ${t.breaks} lần`}${t.path === 'phap' ? ` · đứt chú ${t.lost} lần` : ''}</span>
+        el.innerHTML = `<b>${t.over === 'win' ? 'Đắc thắng' : 'Bại trận'}</b><span>${SECTS[t.path].name} đấu ${t.spec.label.toLowerCase()}: ${t.secs.toFixed(1)} giây${t.foeKey === 'thuong' ? '' : ` · phá chiêu ${t.breaks} lần`}${t.path === 'phap' ? ` · đứt chú ${t.lost} lần` : ''}</span>
             <button type="button" class="ui-btn" data-dp="again">Đánh lại</button>${next && t.over === 'win' ? `<button type="button" class="ui-btn" data-dp="${next}">Thử ${FOES[next].label.toLowerCase()}</button>` : ''}<button type="button" class="ui-btn" data-dp="quit">Thoát</button>`;
     }
 
@@ -1395,6 +1480,7 @@ const DauPhap = (() => {
             live.own[name] = Object.prototype.hasOwnProperty.call(F, name);
             F[name] = HOOKS[name];
         }
+        liftFx(F.ctx);
         if (F.player) { F.cancelHold(); initPlayer(F.player); }
         mountHud(true);
     }
@@ -1408,6 +1494,7 @@ const DauPhap = (() => {
             if (own[name]) F[name] = base[name];
             else delete F[name];
         }
+        if (F.ctx?.fx.__dp) F.ctx.fx = F.ctx.fx.__dp;
         live = null;
         arts = [];
         trails = [];
@@ -1417,11 +1504,11 @@ const DauPhap = (() => {
         if (F.running && F.player && F.player.state !== 'dead') { F.replacePlayer(F.buildPlayer()); F.player.stamina = F.player.staminaMax; }
     }
 
-    /* Bật khi công tắc bật và nhân vật là Kiếm tu hoặc Pháp tu; trận thử thì luôn bật */
+    /* Bật khi công tắc bật; trận thử thì luôn bật */
     function refresh() {
         const F = typeof ActionField !== 'undefined' ? ActionField : null;
         if (!F) return;
-        const want = !!trial || (enabled && F.running && !!F.player && C.paths.includes(state?.daoPath));
+        const want = !!trial || (enabled && F.running && !!F.player && !!SECTS[state?.daoPath]);
         if (want && !live) mount(F);
         else if (!want && live) unmount();
     }
@@ -1445,11 +1532,12 @@ const DauPhap = (() => {
         if (!document.getElementById('dauPhapCss')) { const st = document.createElement('style'); st.id = 'dauPhapCss'; st.textContent = CSS; document.head.append(st); }
         let path = null;
         const render = () => {
-            path = path || (state?.daoPath === 'phap' ? 'phap' : 'kiem');
+            path = path || (SECTS[state?.daoPath] ? state.daoPath : 'kiem');
             row.innerHTML = `<b>Đấu Pháp (bản thử)</b>
-                <label><input type="checkbox" ${enabled ? 'checked' : ''}> Dùng Đấu Pháp khi đi săn, chỉ cho Kiếm tu và Pháp tu</label>
-                <div>${Object.keys(KITS).map(k => `<button type="button" class="filter-chip ${k === path ? 'active' : ''}" data-path="${k}" aria-pressed="${k === path}">${PATH_NAME[k]}</button>`).join('')}</div>
+                <label><input type="checkbox" ${enabled ? 'checked' : ''}> Dùng Đấu Pháp khi đi săn</label>
+                <div>${Object.keys(SECTS).map(k => `<button type="button" class="filter-chip ${k === path ? 'active' : ''}" data-path="${k}" aria-pressed="${k === path}">${SECTS[k].name}</button>`).join('')}</div>
                 <div>${Object.entries(FOES).map(([k, f]) => `<button type="button" class="ui-btn" data-foe="${k}">Thử: ${f.label}</button>`).join('')}</div>
+                <p>${SECTS[path].about}</p>
                 <p>Trận thử diễn ra ngay chỗ đang đứng, hệ nào cũng thử được, không có thưởng và không đổi file lưu.</p>`;
         };
         row.classList.add('dp-row');
@@ -1467,10 +1555,100 @@ const DauPhap = (() => {
 
     if (typeof document !== 'undefined' && typeof window !== 'undefined') { buildRow(); setWatch(); }
 
+    /* Đồ nghề cho dauphap_phai.js */
+    const grade = p => p.atk * (typeof actionGradeScale === 'function' ? actionGradeScale(p.realmIndex || 0) : 1);
+    const api = {
+        C, EL, COLOR, SINH, KHAC, TAU, clamp, alive, airOf, liftOf, note, pay, fly, rush, dive, slash, throwArt, lockOf, acquire, drainWard, contact, stopVan, dropChant, drawArt, drawOrb, drawSword, pill, trails: () => trails,
+        /* Đòn riêng của phái: power tính theo công nhân giai pháp bảo, không đặt ấn, không nối phản ứng */
+        blow(F, t, power, o = {}) { return F.dealDamage(F.player, t, grade(F.player) * power, { flat: true, dpReact: true, element: sectOf(F.player).element || F.player.elements?.[0], ...o }); },
+        blast(F, x, y, r, power, o = {}) {
+            F.ctx.fx.spawn?.('explosion', x, y, { element: o.element || sectOf(F.player).element || F.player.elements?.[0], radius: r, shake: o.shake ?? 4 });
+            const got = F.livingFoes().filter(t => actionBodyHit(t, x, y, r));
+            got.forEach(t => api.blow(F, t, power, { aoe: true, ...o }));
+            return got;
+        },
+        ward(F, share) { const d = F.player.dp; if (F.now < d.openUntil) return; d.ward = Math.min(d.wardMax, d.ward + d.wardMax * share); d.down = false; },
+        push(e, ang, dist, s = 0.18) { AS_RT.pushes.push({ e, vx: Math.cos(ang) * dist / s, vy: Math.sin(ang) * dist / s, t: s }); }
+    };
+
     return {
-        config: C, setEnabled, startTrial, stopTrial: () => stopTrial(ActionField), hooks: Object.keys(HOOKS),
+        config: C, api, setEnabled, startTrial, stopTrial: () => stopTrial(ActionField), hooks: Object.keys(HOOKS),
         get enabled() { return enabled; }, get mounted() { return !!live; }, get trial() { return trial; }, get arts() { return arts; }
     };
 })();
 
 if (typeof window !== 'undefined') Object.assign(window, { DauPhap, DAU_PHAP });
+
+/* ===========================================================
+   GIÁP TRÊN THANH MÁU — chỉ là phần hiển thị, dùng cho cả hai lối đánh: hộ thể và hộ thuẫn vẽ nối ngay trên thanh máu
+   của người chơi (góc trái), của quái trên đầu và của thanh boss. Nối từ ngoài vào nên không sửa hud.js, fx.js, combathud.js
+=========================================================== */
+(() => {
+    if (typeof document === 'undefined') return;
+    const ARMOR = '#ffd97a';
+    const armorOf = e => Math.max(0, e?.shield || 0) + Math.max(0, e?.dp?.ward || 0);
+    const fmt = n => (typeof actionFmt === 'function' ? actionFmt(n) : String(Math.round(n)));
+    const st = document.createElement('style');
+    st.textContent = `
+.ch-boss .ui-bar > em.giap { place-items: center end; padding-right: 8px; font-size: 12px; color: #fff; }
+.phone .ch-boss .ui-bar > em.giap { font-size: 11px; padding-right: 5px; }
+.phone .ch-boss .ui-bar.has-giap > span { place-items: center start; padding-left: 7px; }`;
+    document.head.append(st);
+
+    /* Thanh góc trái: hud.js đã biết vẽ hộ thuẫn, chỉ cần báo thêm phần hộ thể */
+    if (typeof hudVitals === 'function') {
+        const base = hudVitals;
+        window.hudVitals = function () {
+            const v = base();
+            const p = (typeof ActionArena !== 'undefined' && ActionArena.running && ActionArena.player) || (typeof ActionField !== 'undefined' && ActionField.running && ActionField.player) || null;
+            if (p?.dp?.ward > 0) v.shield += p.dp.ward;
+            return v;
+        };
+    }
+
+    /* Thanh boss */
+    if (typeof CombatHud !== 'undefined') {
+        const sync = CombatHud.sync;
+        let strip = null, label = null, sig = '';
+        CombatHud.sync = function (A, now) {
+            sync.call(this, A, now);
+            const bar = document.querySelector('#combatHud .ch-boss > .ui-bar');
+            if (!bar) return;
+            if (!strip || strip.parentNode !== bar) {
+                strip = document.createElement('s');
+                label = document.createElement('em');
+                label.className = 'giap';
+                bar.append(strip, label);
+                sig = '';
+            }
+            const b = typeof A.focusFoe === 'function' ? A.focusFoe() : A.pvp ? A.foes[0] : A.foes.find(f => f.boss && f.state !== 'dead') || A.foes.find(f => f.boss);
+            const a = b && b.state !== 'dead' ? armorOf(b) : 0, max = Math.max(1, b?.maxHp || 1), w = Math.min(1, a / max), x = Math.max(0, Math.min(1 - w, (b?.hp || 0) / max));
+            const next = `${(x * 100).toFixed(1)}|${(w * 100).toFixed(1)}|${a >= 1 ? `Giáp ${fmt(a)}` : ''}`;
+            if (next === sig) return;
+            sig = next;
+            strip.style.left = `${(x * 100).toFixed(1)}%`;
+            strip.style.width = `${(w * 100).toFixed(1)}%`;
+            label.textContent = next.split('|')[2];
+            bar.classList.toggle('has-giap', a >= 1);
+        };
+    }
+
+    /* Thanh nhỏ trên đầu quái: bắt đúng chỗ fx.js vừa vẽ thanh máu rồi đè phần giáp lên */
+    if (typeof ActionFx !== 'undefined') {
+        const draw = ActionFx.drawEntity;
+        ActionFx.drawEntity = function (g, e, now) {
+            const a = e && e.state !== 'dead' && (e.side !== 'player' || e.showBar) ? armorOf(e) : 0;
+            if (a < 1) return draw.apply(this, arguments);
+            const boss = !!(e.boss || e.isBoss || e.bossId || e.tier === 'Boss'), scale = Math.max(0.75, Math.min(2.4, (e.r || 16) / 16)) * (boss ? 1.15 : 1), w = (boss ? 64 : 42) * Math.min(1.4, scale);
+            const own = Object.prototype.hasOwnProperty.call(g, 'fillRect'), fill = g.fillRect;
+            let at = null;
+            g.fillRect = function (x, y, ww, hh) { if (!at && Math.abs(ww - w - 2) < 0.01 && hh <= 7) at = { x: x + 1, y: y + 1, h: hh - 2 }; return fill.apply(this, arguments); };
+            try { draw.apply(this, arguments); } finally { if (own) g.fillRect = fill; else delete g.fillRect; }
+            if (!at) return;
+            const max = Math.max(1, e.maxHp || 1), k = Math.min(1, a / max), x = at.x + w * Math.max(0, Math.min(1 - k, e.hp / max));
+            g.fillStyle = 'rgba(30,16,6,.9)'; g.fillRect(x - 1, at.y - 1, w * k + 2, at.h + 2);
+            g.fillStyle = ARMOR; g.fillRect(x, at.y, w * k, at.h);
+            g.fillStyle = 'rgba(255,255,255,.55)'; g.fillRect(x, at.y, w * k, 1);
+        };
+    }
+})();
