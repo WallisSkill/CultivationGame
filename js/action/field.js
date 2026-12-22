@@ -1140,7 +1140,7 @@ const ActionField = Object.assign(Object.create(ActionArena), {
         const t = this.npcTarget(key);
         if (!this.running || !t) return false;
         const p = this.player;
-        if (Math.hypot(t.x - p.x, t.y - p.y) <= FIELD_INTERACT_R) { t.run(); return true; }
+        if (Math.hypot(t.x - p.x, t.y - p.y) <= FIELD_INTERACT_R) { this.arrive = null; t.run(); return true; }
         sceneState.tx = t.x; sceneState.ty = t.y + 12;
         this.arrive = { x: t.x, y: t.y, run: t.run };
         this.say(`Đi tới gặp ${t.label}...`);

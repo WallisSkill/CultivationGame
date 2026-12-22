@@ -496,13 +496,13 @@ const OpenWorld = {
     /* Đường từ người chơi tới đích (tọa độ khung) */
     plan(p, tx, ty) {
         const L = this.land(), P = this.here(), tr = (a, b) => [a + P.x0, b + P.y0], [X, Y] = tr(p.x, p.y), [TX, TY] = tr(tx, ty), inP = !this.outside(p.x, p.y), out = [];
-        if (inP && !this.outside(tx, ty)) return this.innerPath(p.x, p.y, tx, ty).pts.map(q => ({ x: q[0], y: q[1] }));
+        if (inP && !this.outside(tx, ty)) return this.innerPath(p.x, p.y, tx, ty).pts.filter((q, i, l) => i % 4 === 3 || i === l.length - 1).map(q => ({ x: q[0], y: q[1] }));
         const Q = L.places.find(q => L.rectDist(q, TX, TY) === 0), free = (x, y) => { let c = L.cellOf(x, y); for (let r = 0; r < 5; r++) for (let i = -r; i <= r; i++) for (let j = -r; j <= r; j++) { const k = L.cellOf(x + i * OW.NAV, y + j * OW.NAV); if (k >= 0 && L.nav[k]) return k; } return c; };
         const gates = q => q.exits.map(e => ({ e, c: free(e.x + e.nx * 330, e.y + e.ny * 330) })), A = inP ? gates(P) : [{ c: free(X, Y) }], B = Q ? gates(Q) : [{ c: free(TX, TY) }];
         const path = L.search(A.map(o => [o.c, o.e ? Math.hypot(o.e.x - X, o.e.y - Y) / OW.NAV : 0]), B.map(o => [o.c, o.e ? Math.hypot(o.e.x - TX, o.e.y - TY) / OW.NAV : 0]), i => L.nav[i], [TX / OW.NAV, TY / OW.NAV, Q ? Math.max(Q.w, Q.h) / OW.NAV * 0.6 : 2]);
         if (!path) return null;
         const first = A.find(o => o.c === path[0])?.e, last = B.find(o => o.c === path[path.length - 1])?.e;
-        if (first) { this.innerPath(p.x, p.y, first.x - P.x0 - first.nx * 50, first.y - P.y0 - first.ny * 50).pts.forEach(q => out.push([q[0] + P.x0, q[1] + P.y0])); out.push([first.x + first.nx * 190, first.y + first.ny * 190]); }
+        if (first) { this.innerPath(p.x, p.y, first.x - P.x0 - first.nx * 50, first.y - P.y0 - first.ny * 50).pts.filter((q, i, l) => i % 4 === 3 || i === l.length - 1).forEach(q => out.push([q[0] + P.x0, q[1] + P.y0])); out.push([first.x + first.nx * 190, first.y + first.ny * 190]); }
         let prev = null;
         for (let i = 0; i < path.length; i++) {
             const c = path[i], b = L.span.get(c), at = L.cellAt(c);

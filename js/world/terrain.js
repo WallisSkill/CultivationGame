@@ -81,29 +81,43 @@ const MapArt = {
     },
     /* Như tile nhưng đổi sắc theo độ sáng: ramp là dãy màu từ tối tới sáng. Trình duyệt chặn đọc điểm ảnh thì dùng ảnh gốc */
     graded(g, n, world, ramp, contrast = 1) {
-        const key = `ramp|${n}|${world}|${ramp.join()}|${contrast}`;
-        let p = this.pats.get(key);
-        if (p) return p;
+        const job = this.gradeJob(g, n, world, ramp, contrast);
+        if (!job || job.done) return job && job.done;
+        while (!job.step(1e9)) { /* làm trọn một lần */ }
+        return job.done;
+    },
+    /* Việc nhuộm một mẫu nền, chia được thành nhiều khung hình (step nhận số ms cho phép). done: mẫu đã xong */
+    jobs: new Map(),
+    gradeJob(g, n, world, ramp, contrast = 1) {
+        const key = `ramp|${n}|${world}|${ramp.join()}|${contrast}`, have = this.pats.get(key);
+        if (have) { have.at = performance.now(); return { done: have }; }
+        if (this.jobs.has(key)) return this.jobs.get(key);
         const im = this.get(n);
         if (!im) return null;
-        const c = document.createElement('canvas'), S = Math.min(typeof sceneryQuality === 'function' && sceneryQuality().light ? 512 : 1024, im.naturalWidth); c.width = c.height = S;
-        const cg = c.getContext('2d', { willReadFrequently: true }); cg.imageSmoothingQuality = 'high'; cg.drawImage(im, 0, 0, S, S);
-        try {
-            const d = cg.getImageData(0, 0, S, S), a = d.data, hist = new Uint32Array(256);
-            for (let i = 0; i < a.length; i += 16) if (a[i + 3] > 128) hist[(a[i] * 77 + a[i + 1] * 151 + a[i + 2] * 28) >> 8]++;
-            const tot = hist.reduce((x, y) => x + y, 0); let lo = 0, hi = 255, q = 0;
-            while (lo < 254 && (q += hist[lo]) < tot * 0.02) lo++;
-            q = 0; while (hi > lo + 8 && (q += hist[hi]) < tot * 0.02) hi--;
-            const cols = ramp.map(h => [1, 3, 5].map(k => parseInt(h.slice(k, k + 2), 16))), lut = new Uint8Array(768);
-            for (let v = 0; v < 256; v++) { const t = (0.5 + (Math.max(0, Math.min(1, (v - lo) / (hi - lo))) - 0.5) * contrast) * (cols.length - 1), k = Math.min(cols.length - 2, Math.floor(t)), f = t - k; for (let e = 0; e < 3; e++) lut[v * 3 + e] = cols[k][e] + (cols[k + 1][e] - cols[k][e]) * f; }
-            for (let i = 0; i < a.length; i += 4) { const v = ((a[i] * 77 + a[i + 1] * 151 + a[i + 2] * 28) >> 8) * 3; a[i] = lut[v]; a[i + 1] = lut[v + 1]; a[i + 2] = lut[v + 2]; }
-            cg.putImageData(d, 0, 0);
-        } catch (e) { /* mở bằng file:// */ }
-        const out = document.createElement('canvas'); out.width = out.height = S; out.getContext('2d').drawImage(c, 0, 0);
-        p = g.createPattern(out, 'repeat');
-        p.setTransform(new DOMMatrix().scale(world / S));
-        this.pats.set(key, p);
-        return p;
+        const S = Math.min(typeof sceneryQuality === 'function' && sceneryQuality().light ? 512 : 1024, im.naturalWidth), draw = (q, w) => { const c = document.createElement('canvas'); c.width = c.height = w; const cg = c.getContext('2d', { willReadFrequently: true }); cg.imageSmoothingQuality = 'high'; cg.drawImage(im, 0, 0, w, w); return cg; };
+        let cg = null, lut = null, y = 0; const R = 48;
+        const job = { done: null, step: ms => {
+            const from = performance.now();
+            if (!cg) { cg = draw(im, S); if (ms < 1e6) return false; }
+            if (!lut) try {
+                const a = draw(im, 192).getImageData(0, 0, 192, 192).data, hist = new Uint32Array(256);
+                for (let i = 0; i < a.length; i += 4) if (a[i + 3] > 128) hist[(a[i] * 77 + a[i + 1] * 151 + a[i + 2] * 28) >> 8]++;
+                const tot = hist.reduce((x, v) => x + v, 0); let lo = 0, hi = 255, q = 0;
+                while (lo < 254 && (q += hist[lo]) < tot * 0.012) lo++;
+                q = 0; while (hi > lo + 8 && (q += hist[hi]) < tot * 0.012) hi--;
+                const cols = ramp.map(h => [1, 3, 5].map(k => parseInt(h.slice(k, k + 2), 16))); lut = new Uint8Array(768);
+                for (let v = 0; v < 256; v++) { const t = (0.5 + (Math.max(0, Math.min(1, (v - lo) / (hi - lo))) - 0.5) * contrast) * (cols.length - 1), k = Math.min(cols.length - 2, Math.floor(t)), f = t - k; for (let c = 0; c < 3; c++) lut[v * 3 + c] = Math.round(cols[k][c] + (cols[k + 1][c] - cols[k][c]) * f); }
+            } catch (e) { y = S; /* mở bằng file:// */ }
+            while (y < S) {
+                const d = cg.getImageData(0, y, S, Math.min(R, S - y)), a = d.data;
+                for (let i = 0; i < a.length; i += 4) { const v = ((a[i] * 77 + a[i + 1] * 151 + a[i + 2] * 28) >> 8) * 3; a[i] = lut[v]; a[i + 1] = lut[v + 1]; a[i + 2] = lut[v + 2]; }
+                cg.putImageData(d, 0, y); y += R; if (performance.now() - from > ms) return false;
+            }
+            const out = document.createElement('canvas'); out.width = out.height = S; out.getContext('2d').drawImage(cg.canvas, 0, 0);
+            const p = g.createPattern(out, 'repeat'); p.setTransform(new DOMMatrix().scale(world / S)); p.at = performance.now(); this.pats.set(key, p); this.jobs.delete(key); job.done = p; return true;
+        } };
+        this.jobs.set(key, job);
+        return job;
     },
     /* Mẫu lặp đã nhuộm (multiply) theo màu; scale = cỡ ô so với ảnh gốc 512 */
     pattern(g, n, tint = null, amount = 1, scale = 1) {

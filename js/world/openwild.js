@@ -159,6 +159,8 @@ const OpenWild = {
             const [x, y] = inside(), reg = L.region(x, y), belt = this.beltAt(L, reg), D = owNoise(x / 2300, y / 2300, L.seed + 20) * 0.8 + owNoise(x / 700, y / 700, L.seed + 21) * 0.5, want = belt === 'forest' ? 0.92 : belt === 'ridge' ? 0.36 : Math.max(0.05, D * 1.15 - 0.36);
             if (rand() > want) continue;
             const B = this.biomeAt(L, x, y, rand()), K = sceneryKinds(B), trees = belt === 'forest' && !B.bare && !B.snowy ? [...K.trees, 'pine', 'willow'] : K.trees, rock = rand() < 0.14;
+            /* Cây đứng ngay trước mặt kỳ ẩn thì che mất nó */
+            if (spot && y > spot.y && y < spot.y + 330 && Math.abs(x - spot.x) < 190) continue;
             const kind = rock ? K.rocks[Math.floor(rand() * K.rocks.length)] : trees[Math.floor(rand() * trees.length)], w = rock ? 76 + rand() * 80 : 150 + rand() * 90, r = rock ? w * 0.26 : 22;
             if (!free(x, y, r + 6)) continue;
             put(kind, x, y, r, Math.round(w / 12) * 12, { B });

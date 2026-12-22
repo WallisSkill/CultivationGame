@@ -141,12 +141,13 @@ const SCENERY_LAKES = new Set(['bac_minh', 'luan_hoi', 'vong_xuyen', 'huyet_hai'
 
 /* Ảnh thu sẵn đúng cỡ điểm ảnh màn hình, mỗi cỡ làm một lần: nét hơn và rẻ hơn thu nhỏ lại mỗi khung hình */
 const sceneryScaledCache = new Map();
+let sceneryBeat = 0; /* tăng thưa thớt, để đánh dấu ảnh còn dùng mà không phải xếp lại mỗi khung */
 function sceneryScaled(kind, v, w, scale, flip = false, filter = '') {
     const paint = SCENERY_PAINT[kind], im = paint ? null : MapArt.sprite(kind, v);
     if (!im && !paint) return null;
     const px = Math.max(1, Math.round(w * scale)), key = `${paint ? kind + v % 3 : im.src}|${px}|${flip ? 1 : 0}|${filter}`;
     let c = sceneryScaledCache.get(key);
-    if (c) return c;
+    if (c) { if (c.at !== sceneryBeat) { c.at = sceneryBeat; sceneryScaledCache.delete(key); sceneryScaledCache.set(key, c); } return c; }
     c = document.createElement('canvas'); c.width = px; c.height = Math.max(1, Math.round(px * (paint ? paint.ratio : im.naturalHeight / im.naturalWidth)));
     const g = c.getContext('2d'); g.imageSmoothingQuality = 'high';
     if (flip) { g.translate(px, 0); g.scale(-1, 1); }
@@ -158,7 +159,9 @@ function sceneryScaled(kind, v, w, scale, flip = false, filter = '') {
         sceneryThinInk(tg, Math.max(0.42, Math.min(1, 170 / w)));
         paint.draw(tg, sceneryRand(v * 97 + 5)); if (w > 60) sceneryBrush(tg, px, c.height); g.drawImage(t, 0, 0);
     } else g.drawImage(im, 0, 0, px, c.height);
-    if (sceneryScaledCache.size > sceneryQuality().sprites) sceneryScaledCache.clear();
+    /* Đầy thì bỏ ảnh lâu không dùng, không xóa sạch: đi đường dài mà xóa sạch thì cả màn cây phải thu lại cùng lúc */
+    while (sceneryScaledCache.size > sceneryQuality().sprites) sceneryScaledCache.delete(sceneryScaledCache.keys().next().value);
+    c.at = sceneryBeat;
     sceneryScaledCache.set(key, c);
     return c;
 }
@@ -486,8 +489,8 @@ const SceneryGround = {
         if (this.key === key) return true;
         this.cells.clear(); this.key = key; this.layout = L; this.mini = null;
         /* Đổi nơi thì bỏ mẫu nền và ảnh thu sẵn của nơi cũ */
-        if (MapArt.pats.size > 14) MapArt.pats.clear();
-        sceneryScaledCache.clear();
+        if (MapArt.pats.size > 14 && !owOn()) MapArt.pats.clear();
+        if (!owOn()) sceneryScaledCache.clear();
         this.id = F.locId;
         this.seed = hashText(F.locId);
         const roads = L.roads.map(r => ({ ...r }));

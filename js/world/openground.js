@@ -105,6 +105,8 @@ const WildGround = Object.assign(Object.create(SceneryGround), {
         }));
         g.setLineDash([]); g.lineDashOffset = 0;
     },
+    /* Cỏ hoa vẽ ở lượt sau để một ô chia được ra nhiều khung hình */
+    scatter(g, ci, cj, B, X, Y) { if (this.later) this.later.push([ci, cj, B, X, Y]); else SceneryGround.scatter.call(this, g, ci, cj, B, X, Y); },
     fringe(g, roads, B, X, Y) { roads.forEach(q => SceneryGround.fringe.call(this, g, [q], B, X, Y)); },
 
     site(g, f, B, r, hit) {
@@ -177,56 +179,77 @@ const OpenGround = {
 
     ready(B) { return SceneryGround.ready(B) && ['shrub1', 'shrub2', 'shrub3', 'shrub4'].map(n => MapArt.settled(n)).every(Boolean); },
 
-    wildLayer(g, L, place, ci, cj, k) {
-        const S = OW_CELL, X = ci * S, Y = cj * S; WildGround.layout = { biome: place.biome, flats: WildGround.flatsNow, solids: [], wild: true }; WildGround.id = place.id; WildGround.seed = L.seed; WildGround.res = this.res;
-        g.setTransform(k, 0, 0, k, -X * k, -Y * k); g.save(); g.beginPath(); g.rect(X, Y, S, S); g.clip(); WildGround.paint(g, ci, cj); g.restore();
-    },
+    wildSet(L, place) { WildGround.layout = { biome: place.biome, flats: WildGround.flatsNow, solids: [], wild: true }; WildGround.id = place.id; WildGround.seed = L.seed; WildGround.res = this.res; },
 
-    bake(ci, cj) {
-        const S = OW_CELL, size = Math.round(S * this.res), k = size / S, X = ci * S, Y = cj * S, [out, g] = this.canvas(0, size), K = OpenWorld.pocket, P = OpenWorld.here();
-        OpenWorld.painting = true;
-        try {
-            if (K) {
-                const x = X - P.x0, y = Y - P.y0, W = WildGround; W.layout = { biome: K.biome, dark: K.dark, flats: [], dungeon: true }; W.fakeD = K.T.dungeon; W.id = K.spot.base; W.seed = 7; W.res = this.res;
-                g.setTransform(k, 0, 0, k, -x * k, -y * k); W.paintDungeon(g, x, y, S, K.biome); return out;
+    /* Nướng một ô theo từng chặng; mỗi lần yield là nhường khung hình. Kết quả ở canvas của công việc */
+    *stages(ci, cj, job) {
+        const S = OW_CELL, size = Math.round(S * this.res), k = size / S, X = ci * S, Y = cj * S, K = OpenWorld.pocket, P = OpenWorld.here(), [out, g] = this.canvas(job.n, size), W = WildGround;
+        if (K) {
+            const x = X - P.x0, y = Y - P.y0; W.layout = { biome: K.biome, dark: K.dark, flats: [], dungeon: true }; W.fakeD = K.T.dungeon; W.id = K.spot.base; W.seed = 7; W.res = this.res;
+            g.setTransform(k, 0, 0, k, -x * k, -y * k); W.paintDungeon(g, x, y, S, K.biome); W.fakeD = null; job.out = out; return;
+        }
+        const L = OpenWorld.land(), inset = Math.min(X - P.x0, Y - P.y0, P.x1 - X - S, P.y1 - Y - S), touch = X < P.x1 + 110 && X + S > P.x0 - 110 && Y < P.y1 + 110 && Y + S > P.y0 - 110, clipped = (c, fn, ox = X, oy = Y) => { c.setTransform(k, 0, 0, k, -ox * k, -oy * k); c.save(); c.beginPath(); c.rect(ox, oy, S, S); c.clip(); fn(); c.restore(); };
+        const layer = function* (c, place) {
+            const later = []; W.gather(L, ci, cj); this.wildSet(L, place); W.later = later; try { clipped(c, () => W.paint(c, ci, cj)); } finally { W.later = null; }
+            for (let i = 0; i < later.length; i += 3) { yield; W.gather(L, ci, cj); this.wildSet(L, place); clipped(c, () => later.slice(i, i + 3).forEach(a => SceneryGround.scatter.call(W, c, ...a))); }
+        }.bind(this);
+        if (inset < 130) {
+            /* Các quần xã có mặt trong ô */
+            const at = (x, y) => { const r = L.region(x, y), t = (r.db - r.da) / 2, w = t < 340 ? 0.5 - t / 680 : 0; return [r.a, r.b, w]; }, set = new Map();
+            for (let i = 0; i <= 4; i++) for (let j = 0; j <= 4; j++) { const [a, b, w] = at(X + i * S / 4, Y + j * S / 4); for (const n of w > 0 ? [a, b] : [a]) { const p = L.places[n], o = set.get(p.biome); if (!o || p.i < o.i) set.set(p.biome, p); } }
+            const list = [...set.values()].sort((a, b) => a.i - b.i), use = list.filter(p => this.ready(p.biome)); job.stale = use.length < list.length; if (!use.length) use.push(P);
+            yield* layer(g, use[0]);
+            for (let n = 1; n < use.length; n++) {
+                yield; const [c2, g2] = this.canvas(job.n + 1, size), kinds = use.slice(0, n + 1).map(p => p.biome); yield* layer(g2, use[n]);
+                g2.setTransform(1, 0, 0, 1, 0, 0); g2.globalCompositeOperation = 'destination-in'; g2.imageSmoothingQuality = 'high';
+                g2.drawImage(this.mask(X, Y, (x, y) => { const [a, b, w] = at(x, y), A = L.places[a].biome, B = L.places[b].biome, mine = (A === use[n].biome ? 1 - w : 0) + (B === use[n].biome ? w : 0), all = (kinds.includes(A) ? 1 - w : 0) + (kinds.includes(B) ? w : 0); return all > 0 ? mine / all : 0; }), -size / 8, -size / 8, size * 10 / 8, size * 10 / 8);
+                g.setTransform(1, 0, 0, 1, 0, 0); g.drawImage(c2, 0, 0);
             }
-            const L = OpenWorld.land(), inset = Math.min(X - P.x0, Y - P.y0, P.x1 - X - S, P.y1 - Y - S), touch = X < P.x1 + 110 && X + S > P.x0 - 110 && Y < P.y1 + 110 && Y + S > P.y0 - 110;
-            if (inset < 130) {
-                /* Các quần xã có mặt trong ô */
-                const at = (x, y) => { const r = L.region(x, y), t = (r.db - r.da) / 2, w = t < 340 ? 0.5 - t / 680 : 0; return [r.a, r.b, w]; }, set = new Map();
-                for (let i = 0; i <= 4; i++) for (let j = 0; j <= 4; j++) { const [a, b, w] = at(X + i * S / 4, Y + j * S / 4); for (const n of w > 0 ? [a, b] : [a]) { const p = L.places[n], o = set.get(p.biome); if (!o || p.i < o.i) set.set(p.biome, p); } }
-                const list = [...set.values()].sort((a, b) => a.i - b.i); this.stale = !list.map(p => this.ready(p.biome)).every(Boolean); const use = list.filter(p => this.ready(p.biome)); if (!use.length) use.push(P);
-                WildGround.gather(L, ci, cj);
-                this.wildLayer(g, L, use[0], ci, cj, k);
-                for (let n = 1; n < use.length; n++) {
-                    const [c2, g2] = this.canvas(1, size), kinds = use.slice(0, n + 1).map(p => p.biome); this.wildLayer(g2, L, use[n], ci, cj, k);
-                    g2.setTransform(1, 0, 0, 1, 0, 0); g2.globalCompositeOperation = 'destination-in'; g2.imageSmoothingQuality = 'high';
-                    g2.drawImage(this.mask(X, Y, (x, y) => { const [a, b, w] = at(x, y), A = L.places[a].biome, B = L.places[b].biome, mine = (A === use[n].biome ? 1 - w : 0) + (B === use[n].biome ? w : 0), all = (kinds.includes(A) ? 1 - w : 0) + (kinds.includes(B) ? w : 0); return all > 0 ? mine / all : 0; }), -size / 8, -size / 8, size * 10 / 8, size * 10 / 8);
-                    g.setTransform(1, 0, 0, 1, 0, 0); g.drawImage(c2, 0, 0);
-                }
+        }
+        if (touch) {
+            if (inset < 130) yield;
+            const x = X - P.x0, y = Y - P.y0, whole = inset >= 130, [c2, g2] = whole ? [out, g] : this.canvas(job.n + 1, size);
+            OpenWorld.painting = false; SceneryGround.res = this.res; clipped(g2, () => SceneryGround.paint(g2, ci - P.x0 / S, cj - P.y0 / S), x, y);
+            if (!whole) {
+                g2.setTransform(1, 0, 0, 1, 0, 0); g2.globalCompositeOperation = 'destination-in'; g2.imageSmoothingQuality = 'high'; const hard = P.loc.type === 'dungeon' ? 50 : 150;
+                g2.drawImage(this.mask(X, Y, (a, b) => (Math.min(a - P.x0, P.x1 - a, b - P.y0, P.y1 - b) + 20 + (owNoise(a / 130, b / 130, 5) - 0.5) * 150) / hard), -size / 8, -size / 8, size * 10 / 8, size * 10 / 8);
+                g.setTransform(1, 0, 0, 1, 0, 0); g.drawImage(c2, 0, 0);
             }
-            if (touch) {
-                const x = X - P.x0, y = Y - P.y0, whole = inset >= 130, [c2, g2] = whole ? [out, g] : this.canvas(1, size), i = ci - P.x0 / S, j = cj - P.y0 / S;
-                OpenWorld.painting = false; SceneryGround.res = this.res;
-                g2.setTransform(k, 0, 0, k, -x * k, -y * k); g2.save(); g2.beginPath(); g2.rect(x, y, S, S); g2.clip(); SceneryGround.paint(g2, i, j); g2.restore();
-                if (!whole) {
-                    g2.setTransform(1, 0, 0, 1, 0, 0); g2.globalCompositeOperation = 'destination-in'; g2.imageSmoothingQuality = 'high'; const hard = P.loc.type === 'dungeon' ? 50 : 150;
-                    g2.drawImage(this.mask(X, Y, (a, b) => (Math.min(a - P.x0, P.x1 - a, b - P.y0, P.y1 - b) + 20 + (owNoise(a / 130, b / 130, 5) - 0.5) * 150) / hard), -size / 8, -size / 8, size * 10 / 8, size * 10 / 8);
-                    g.setTransform(1, 0, 0, 1, 0, 0); g.drawImage(c2, 0, 0);
-                }
-            }
-        } finally { OpenWorld.painting = false; WildGround.fakeD = null; }
-        return out;
+        }
+        job.out = out;
+    },
+    /* Chạy tiếp một công việc trong ms cho phép; xong thì cất vào bộ nhớ ô */
+    advance(job, ms) {
+        const from = performance.now(); OpenWorld.painting = true;
+        try { do { OpenWorld.painting = true; if (job.it.next().done) { this.keep(job); return true; } } while (performance.now() - from < ms); } finally { OpenWorld.painting = false; }
+        return false;
+    },
+    start(ci, cj, n) { const job = { key: ci * 65536 + cj, ci, cj, n, sig: `${this.sig}|${state.location}|${this.res}`, stale: false }; job.it = this.stages(ci, cj, job); return job; },
+    keep(job) {
+        const src = job.out; let c = null; this.cells.delete(job.key);
+        while (this.cells.size >= (this.room || 24)) { const old = this.cells.keys().next().value; c = this.cells.get(old); this.cells.delete(old); }
+        if (!c || c.width !== src.width) { c = document.createElement('canvas'); c.width = c.height = src.width; }
+        c.getContext('2d', { alpha: false }).drawImage(src, 0, 0); c.stale = job.stale; c.at = performance.now(); this.cells.set(job.key, c); return c;
     },
 
     cell(ci, cj) {
-        const key = ci * 65536 + cj; let c = this.cells.get(key);
+        const key = ci * 65536 + cj, c = this.cells.get(key);
         if (c && !(c.stale && c.at + 900 < performance.now())) { this.cells.delete(key); this.cells.set(key, c); return c; }
-        this.stale = false; const src = this.bake(ci, cj); this.cells.delete(key);
-        while (this.cells.size >= (this.room || 24)) { const old = this.cells.keys().next().value; c = this.cells.get(old); this.cells.delete(old); }
-        if (!c || c.width !== src.width) { c = document.createElement('canvas'); c.width = c.height = src.width; }
-        c.getContext('2d', { alpha: false }).drawImage(src, 0, 0); c.stale = this.stale; c.at = performance.now(); this.cells.set(key, c);
-        return c;
+        /* Ô đang nướng dở ở nền thì làm nốt, không vẽ lại từ đầu */
+        const job = this.job?.key === key ? this.job : this.start(ci, cj, 0); if (job === this.job) this.job = null;
+        this.advance(job, 1e9); return this.cells.get(key);
+    },
+
+    /* Nhuộm sẵn nền của các quần xã gần đây, từng chút một; bỏ mẫu lâu không dùng */
+    warm(L, x, y, g, ms) {
+        if (!this.warmList || performance.now() - this.warmAt > 1500) {
+            this.warmAt = performance.now(); const near = L.places.map(p => [L.rectDist(p, x, y), p]).sort((a, b) => a[0] - b[0]).slice(0, 4);
+            this.warmList = [...new Set(near.map(q => q[1].biome))].flatMap(B => [['ground', 768], ['road', 768], ['water', 768]].map(([slot, w]) => [B, slot, w]));
+            if (MapArt.pats.size > 22) [...MapArt.pats].filter(([, p]) => p.at && performance.now() - p.at > 45000).sort((a, b) => a[1].at - b[1].at).slice(0, MapArt.pats.size - 18).forEach(([q]) => MapArt.pats.delete(q));
+            sceneryBeat++;
+        }
+        for (const [B, slot, w] of this.warmList) { if (!B[`${slot}Ramp`]) continue; const j = MapArt.gradeJob(g, B[slot], w, B[`${slot}Ramp`], { road: 0.5, ground: 0.82 }[slot] || 1); if (j && !j.done) { j.step(ms); return true; } }
+        return false;
     },
 
     /* Trả false khi ảnh nền chưa về: cánh đồng dùng nét vẽ cũ */
@@ -236,7 +259,7 @@ const OpenGround = {
         if (!layout || ![this.ready(P.biome), SceneryGround.placeReady(layout)].every(Boolean)) return false;
         const before = SceneryGround.key; if (!SceneryGround.begin(F)) return false;
         const S = OW_CELL, Q = sceneryQuality(), res = Math.min(2.5, Math.max(0.5, Math.ceil((F.scaleNow || 1) * 4 - 0.2) / 4)), sig = `${OpenWorld.locked().map(p => p.id).join()}|${!!OpenWorld.pocket}`;
-        if (res !== this.res || sig !== this.sig || L !== this.land) { this.res = res; this.sig = sig; this.land = L; this.clear(); }
+        if (res !== this.res || sig !== this.sig || L !== this.land) { this.res = res; this.sig = sig; this.land = L; this.job = null; this.clear(); }
         /* Cảnh của nơi đang đứng vừa đổi (lộ đường ra ổ quái...): bỏ các ô thuộc nơi đó */
         if (before !== SceneryGround.key && before) [...this.cells.keys()].forEach(q => { const i = Math.round(q / 65536), j = q - i * 65536; if (i * S < P.x1 + 110 && i * S + S > P.x0 - 110 && j * S < P.y1 + 110 && j * S + S > P.y0 - 110) this.cells.delete(q); });
         const cx = F.cam.x + P.x0, cy = F.cam.y + P.y0, x0 = Math.floor((cx - 4) / S), y0 = Math.floor((cy - 4) / S), x1 = Math.floor((cx + F.viewWorldW + 4) / S), y1 = Math.floor((cy + F.viewWorldH + 4) / S);
@@ -250,11 +273,13 @@ const OpenGround = {
         }
         this.late = late;
         /* Nướng trước ô viền, ưu tiên phía đang đi tới */
-        this.beat = ((this.beat || 0) + 1) % (F.player.flying ? 2 : Q.ahead);
-        if (!this.beat && performance.now() - from < budget * 0.5) {
+        const calm = performance.now() - from < budget * 0.35, slice = Q.light ? 4 : 5;
+        if (this.job && this.job.sig !== `${sig}|${state.location}|${res}`) this.job = null;
+        if (calm && this.job) { if (this.advance(this.job, slice)) this.job = null; }
+        else if (calm && !this.warm(L, cx + F.viewWorldW / 2, cy + F.viewWorldH / 2, g, slice) || calm && F.player.flying) {
             const vx = Math.sign(Math.round(F.player.vx / 60)), vy = Math.sign(Math.round(F.player.vy / 60)); let best = null, bs = -1e9;
             for (let i = x0 - 1; i <= x1 + 1; i++) for (let j = y0 - 1; j <= y1 + 1; j++) { if (has(i, j)) continue; const s = (i < x0 ? -vx : i > x1 ? vx : 0) + (j < y0 ? -vy : j > y1 ? vy : 0); if (s > bs) { bs = s; best = [i, j]; } }
-            if (best) this.cell(best[0], best[1]);
+            if (best) this.job = this.start(best[0], best[1], 2);
         }
         return true;
     },
