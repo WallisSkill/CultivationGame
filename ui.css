@@ -180,7 +180,11 @@ body:not(.field-on) :is(#hudMini, #hudZone) { display: none; }
 .ch-pas { display: flex; gap: calc(6px * var(--k)); margin: 0 calc(4px * var(--k)) calc(15px * var(--k)); }
 .ch-p { width: calc(38px * var(--k)); height: calc(38px * var(--k)); box-sizing: border-box; display: grid; place-items: center; overflow: hidden; background: #2a180c; border: 2px solid var(--g500); border-radius: 50%; box-shadow: 0 0 0 2px var(--w950); }
 .ch-p img { width: 112%; height: 112%; }
-.ch-p.empty { border-color: var(--g700); }
+.ch-p { position: relative; min-width: 0; min-height: 0; margin: 0; padding: 0; cursor: pointer; }
+.ch-p.empty { border-color: var(--g700); cursor: default; }
+.ch-p.off { border-color: var(--g700); }
+.ch-p.off img { filter: grayscale(1) brightness(0.45); }
+.ch-p.off::after { content: ''; position: absolute; inset: 0; background: linear-gradient(45deg, transparent 46%, #e06a50 46% 54%, transparent 54%); }
 .ch-p .ui-ic { width: 58%; height: 58%; opacity: 0.8; }
 .ch-attack, .ch-stick { display: none; }
 .ch-fly, .ch-auto { position: absolute !important; bottom: calc(42px + var(--sb)); }

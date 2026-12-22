@@ -17,6 +17,8 @@ const FIELD_SLEEP_R = 1600;
 const FIELD_TARGET_R = 700;
 const FIELD_NOTICE_R = 290;
 const FIELD_LEASH = 320;
+/* Vùng an toàn: sân chung quanh lối vào (bao cả các điểm chức năng) và từng điểm lẻ ở xa. Quái tới gần vòng thì quên đuổi */
+const FIELD_SAFE = { rx: 880, ry: 540, up: 555, spotR: 230, flat: 0.62, edge: 45, restMs: 1500, seeR: 420 };
 const FIELD_BUILD_PER_STEP = 3;
 const FIELD_CORPSE_MS = 1500;
 const FIELD_RESPAWN_MS = 1800;
@@ -530,6 +532,8 @@ const ActionField = Object.assign(Object.create(ActionArena), {
         this.ctx = this.makeCtx();
         this.syncPos();
         this.syncedHp = state.hp;
+        this.syncedMax = state.totalMaxHp;
+        this.safeCache = null;
         this.deadAt = 0;
         this.calmAt = -Infinity;
         this.pendingRewards = 0;
@@ -592,7 +596,8 @@ const ActionField = Object.assign(Object.create(ActionArena), {
         const old = this.player;
         if (old) this.cancelHold();
         if (old) {
-            Object.assign(next, { x: old.x, y: old.y, facing: old.facing, qi: Math.min(next.qiMax, old.qi), stamina: Math.min(next.staminaMax, old.stamina), cooldowns: old.cooldowns, statuses: old.statuses.filter(s => s.until > this.now), flying: old.flying, flyState: old.flyState });
+            const share = old.maxHp > 0 ? old.hp / old.maxHp : 1;
+            Object.assign(next, { x: old.x, y: old.y, facing: old.facing, hp: Math.max(1, Math.min(next.maxHp, Math.round(next.maxHp * share))), shield: old.shield, shieldUntil: old.shieldUntil, qi: Math.min(next.qiMax, old.qi), stamina: Math.min(next.staminaMax, old.stamina), cooldowns: old.cooldowns, statuses: old.statuses.filter(s => s.until > this.now), flying: old.flying, flyState: old.flyState });
         }
         this.player = next;
         if (this.ctx) this.ctx.player = next;
@@ -619,8 +624,13 @@ const ActionField = Object.assign(Object.create(ActionArena), {
             this.camReady = false;
             this.disengageAll();
         }
+        /* Mức tối đa vừa đổi (mặc, tháo đồ, đột phá): giữ tỉ lệ máu đang có, đầy thì vẫn đầy; mức mới nhận ở afterStep */
+        const newMax = this.syncedMax != null && state.totalMaxHp !== this.syncedMax;
+        this.syncedMax = state.totalMaxHp;
+        if (newMax) this.sigAt = -Infinity;
         if (state.hp !== this.syncedHp && p.state !== 'dead' && !this.deadAt) {
-            p.hp = Math.max(1, Math.min(p.maxHp, state.hp || 1));
+            if (!newMax) p.hp = Math.max(1, Math.min(p.maxHp, state.hp || 1));
+            else if (state.hp >= state.totalMaxHp) p.hp = p.maxHp;
             this.syncedHp = state.hp;
         }
     },
@@ -726,9 +736,39 @@ const ActionField = Object.assign(Object.create(ActionArena), {
         return (zoneState.zones || []).find(z => z.id === m.zone) || null;
     },
 
+    /* Các vòng an toàn của nơi này; điểm chức năng ở xa sân chung có vòng nhỏ riêng */
+    safeRings() {
+        const key = `${this.locId}|${sceneState.spots.length}`;
+        if (this.safeCache?.key === key) return this.safeCache.rings;
+        const S = FIELD_SAFE, plaza = scenePlaza(), rings = [];
+        if (sceneIsField()) {
+            rings.push({ x: plaza.cx, y: this.H - S.up, rx: S.rx, ry: S.ry });
+            sceneState.spots.forEach(spot => {
+                if (spot.npc || spot.hidden || rings.some(r => this.ringDepth(r, spot.x, spot.y) < 1)) return;
+                rings.push({ x: spot.x, y: spot.y, rx: S.spotR, ry: S.spotR * S.flat });
+            });
+        }
+        this.safeCache = { key, rings };
+        return rings;
+    },
+
+    /* Nhỏ hơn 1 là ở trong vòng */
+    ringDepth(r, x, y, pad = 0) {
+        return Math.hypot((x - r.x) / (r.rx + pad), (y - r.y) / (r.ry + pad));
+    },
+
+    inSafe(x, y, pad = 0) {
+        return this.safeRings().some(r => this.ringDepth(r, x, y, pad) < 1);
+    },
+
     wakeMonsters(dt) {
         const p = this.player;
         const fight = this.canFight();
+        const safe = this.inSafe(p.x, p.y);
+        if (safe !== this.wasSafe) {
+            this.wasSafe = safe;
+            if (safe && this.anyEngaged()) this.say('Vào vùng an toàn, yêu thú không đuổi theo nữa');
+        }
         let built = 0;
         for (const m of zoneState.monsters) {
             const d = Math.hypot(m.x - p.x, m.y - p.y);
@@ -741,7 +781,9 @@ const ActionField = Object.assign(Object.create(ActionArena), {
             const zone = this.zoneOf(m);
             const inLeash = !zone || Math.hypot(p.x - zone.x, p.y - zone.y) < zone.r + FIELD_LEASH;
             if (m.engaged) {
-                if (!fight || d > FIELD_SLEEP_R || (!inLeash && d > FIELD_NOTICE_R)) this.disengage(m);
+                /* Quái chạm vòng an toàn, hoặc người chơi đã vào trong và thôi ra tay, thì nó quên đuổi */
+                const lost = this.inSafe(e.x, e.y, FIELD_SAFE.edge) || (safe && this.now - e.hitAt > FIELD_SAFE.restMs);
+                if (!fight || d > FIELD_SLEEP_R || (!inLeash && d > FIELD_NOTICE_R) || lost) this.disengage(m);
                 continue;
             }
             if (d > FIELD_SLEEP_R) { this.sleep(m); continue; }
@@ -839,7 +881,9 @@ const ActionField = Object.assign(Object.create(ActionArena), {
                 state.hp = Math.max(1, Math.floor(p.hp));
                 this.syncedHp = state.hp;
             }
-            if (calm && now - this.sigAt > FIELD_SIG_MS) {
+            /* Đổi đồ thì ăn chỉ số mới ngay, kể cả đang đánh; chỉ chờ xong chiêu đang giữ hoặc đang lướt */
+            const free = !p.charge && !p.dash && (p.channelSlot == null || p.channelSlot < 0) && p.state !== 'cast' && p.state !== 'attack';
+            if ((calm || free) && now - this.sigAt > FIELD_SIG_MS) {
                 this.sigAt = now;
                 if (this.statSig() !== this.sig) this.replacePlayer(this.buildPlayer());
             }
@@ -1523,6 +1567,7 @@ const ActionField = Object.assign(Object.create(ActionArena), {
             fieldBlot(g, b.homeX, b.homeY, 150, 90, '10,10,12', 0.35);
             fieldBlot(g, b.x, b.y - 20, 110 + pulse * 20, 110 + pulse * 20, '150,40,30', 0.3 + pulse * 0.15);
         });
+        this.drawSafeRings(g, now);
         if (typeof actionTravelDrawSceneGround === 'function') actionTravelDrawSceneGround(g, now);
         sceneState.spots.forEach(spot => {
             if (spot.npc || spot.seatOf || !this.inView(spot.x, spot.y, 80)) return;
@@ -1531,6 +1576,38 @@ const ActionField = Object.assign(Object.create(ActionArena), {
         this.loot.forEach(item => {
             if (!this.lootAlive(item) || !this.inView(item.x, item.y, 60)) return;
             this.drawLoot(g, item, now);
+        });
+    },
+
+    /* Vòng trận hộ sân: hai nét vàng ngọc và các mốc hình thoi, sáng lên khi người chơi ở gần mép */
+    drawSafeRings(g, now) {
+        const p = this.player;
+        this.safeRings().forEach(r => {
+            if (!this.inView(r.x, r.y, Math.max(r.rx, r.ry) + 40)) return;
+            const off = Math.abs(this.ringDepth(r, p.x, p.y) - 1) * Math.min(r.rx, r.ry);
+            const near = Math.max(0, 1 - off / FIELD_SAFE.seeR), a = 0.3 + near * 0.5;
+            const ring = (pad, width, color) => {
+                g.lineWidth = width;
+                g.strokeStyle = color;
+                g.beginPath();
+                g.ellipse(r.x, r.y, r.rx + pad, r.ry + pad, 0, 0, Math.PI * 2);
+                g.stroke();
+            };
+            g.save();
+            ring(-9, 18, `rgba(120,230,190,${(0.05 + near * 0.1).toFixed(3)})`);
+            ring(0, 2.5, `rgba(245,220,150,${a.toFixed(3)})`);
+            ring(-13, 1.2, `rgba(150,235,205,${(a * 0.8).toFixed(3)})`);
+            const n = Math.max(12, Math.round((r.rx + r.ry) / 45));
+            g.fillStyle = `rgba(255,236,180,${Math.min(1, a + 0.15).toFixed(3)})`;
+            for (let i = 0; i < n; i++) {
+                const t = i / n * Math.PI * 2 + now / 60000, x = r.x + Math.cos(t) * (r.rx - 6.5), y = r.y + Math.sin(t) * (r.ry - 6.5), s = i % 3 ? 4 : 7;
+                if (!this.inView(x, y, 20)) continue;
+                g.beginPath();
+                g.moveTo(x, y - s); g.lineTo(x + s * 0.8, y); g.lineTo(x, y + s); g.lineTo(x - s * 0.8, y);
+                g.closePath();
+                g.fill();
+            }
+            g.restore();
         });
     },
 
@@ -1985,6 +2062,9 @@ const ActionField = Object.assign(Object.create(ActionArena), {
             g.arc(x + px * sx, y + py * sy, r, 0, Math.PI * 2);
             g.fill();
         };
+        g.strokeStyle = 'rgba(245,220,150,.7)';
+        g.lineWidth = 1;
+        this.safeRings().forEach(r => { g.beginPath(); g.ellipse(x + r.x * sx, y + r.y * sy, r.rx * sx, r.ry * sy, 0, 0, Math.PI * 2); g.stroke(); });
         this.loot.forEach(item => { if (this.seen.has(item.id) && this.lootAlive(item)) dot(item.x, item.y, FIELD_LOOT_LOOK[item.kind].color, item.chest ? 3 : 1.8); });
         const wanted = this.wanted;
         zoneState.monsters.forEach(m => dot(m.x, m.y, m.engaged ? '#e06a50' : wanted && wanted.name === m.name ? '#d8a050' : 'rgba(170,80,70,.75)', m.engaged ? 2 : 1.3));

@@ -202,6 +202,10 @@ function actionUiSlotRow(item, i, size) {
     const icon = item ? (def ? actionUiIcon(def) : (typeof lbItemIcon === 'function' ? lbItemIcon(item) : '⚜️')) : '·';
     const acts = [];
     if (item) acts.push(`<button class="ask-btn" onclick="event.stopPropagation();actionUiUnequip(${i})">Gỡ</button>`);
+    if (item && kind === 'passive' && !reserve) {
+        const off = ActionSkills.passiveOff(passiveIdx);
+        acts.push(`<button class="ask-btn" onclick="event.stopPropagation();ActionSkills.togglePassive(${passiveIdx});renderActionSkillsModal()">${off ? 'Bật' : 'Tắt'}</button>`);
+    }
     if (item && kind === 'active') acts.push(pair ? `<button class="ask-btn" onclick="event.stopPropagation();actionUiUnpair(${i})">Tách hợp chiêu</button>` : `<button class="ask-btn" onclick="event.stopPropagation();actionUiPairStart(${i})">☯ Hợp chiêu</button>`);
     return `<div class="ask-row ${picked ? 'pick' : ''} ${reserve ? 'reserve' : ''} ${pair ? 'linked' : ''}" style="${def ? `border-left-color:${def.color}` : ''}" onclick="actionUiPickSlot(${i})">
         <span class="ask-key ${lab.cls}">${lab.key}</span><span class="ask-ic">${icon}</span>
