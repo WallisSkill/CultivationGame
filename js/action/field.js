@@ -1852,7 +1852,7 @@ const ActionField = Object.assign(Object.create(ActionArena), {
             const prev = this.peerEnts.get(pl.id);
             const facing = moving ? Math.atan2(pl.ty - pl.y, pl.tx - pl.x) : prev?.facing ?? Math.PI / 2;
             const seat = sceneState.spots.find(spot => spot.seatOf === pl.id && Math.hypot(spot.x - pl.x, spot.y + 46 - pl.y) < SEAT_NEAR);
-            const e = fieldPseudo(this.peerEnts, pl.id, { x: seat ? seat.x : pl.x, y: seat ? seat.y + 10 : pl.y, look: pl.look || (typeof defaultLook === 'function' ? defaultLook() : null), name: pl.name, state: seat ? 'cast' : moving ? 'run' : 'idle', facing });
+            const e = fieldPseudo(this.peerEnts, pl.id, { x: seat ? seat.x : pl.x, y: seat ? seat.y + 10 : pl.y, look: peerLook(pl) || (typeof defaultLook === 'function' ? defaultLook() : null), name: pl.name, state: seat ? 'cast' : moving ? 'run' : 'idle', facing });
             ink(e, g => {
                 this.label(g, pl.name, e.x, e.y - 84, '#a8d8c0', 13, true);
                 if (pl.bubble && Date.now() < pl.bubbleUntil) this.bubble(g, e.x, e.y - 92, pl.bubble);
@@ -1902,7 +1902,6 @@ const ActionField = Object.assign(Object.create(ActionArena), {
 
     drawSelf(g, now) {
         const p = this.player;
-        LinhQuang.behind(g, p, now, this.anyEngaged());
         const trial = typeof trialActive === 'function' ? trialActive() : null;
         if (trial && typeof drawTrialEffect === 'function' && typeof trialFor === 'function') {
             const t = trialFor(trial.realm);

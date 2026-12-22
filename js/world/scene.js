@@ -386,7 +386,7 @@ function openPlayerCard(id) {
     const p = onlinePlayers.get(id);
     if (!p) return;
     const isFriend = friendsState.friends.some(f => f.id === id);
-    openWorldModal('playerCardModal', sectEscape(p.name), `<div class="small">${REALMS[p.realmIndex] || ''} ${STAGES[p.realmStage] || ''}</div>
+    openWorldModal('playerCardModal', sectEscape(p.name), `<div class="small">${peerRealmText(p)}</div>
         <div class="loc-actions">
             ${isFriend ? `<button onclick="openChat('${id}')">💬 Chat</button>` : `<button id="playerFriendBtn">🤝 Kết bạn</button>`}
             <button onclick="inviteFriendToPvP('${id}', document.querySelector('#playerCardModal b').textContent)">⚔️ Thách đấu</button>

@@ -3474,6 +3474,12 @@ const ActionFx = (() => {
             if (due(m, now, 70)) emit(e.x + (Math.random() - 0.5) * w, e.y, 0, -70, 0.7, 2, col, K.GLOW, { drag: 0 });
         }
         Sp.shadow(g, e.x, e.y, 17 * scale * (e.state === 'dodge' ? 0.8 : 1), 6 * scale);
+        /* Vòng sau lưng theo cảnh giới: người chơi, NPC và địch hình người */
+        if (fig.type === 'char' && !dead && typeof LinhQuang !== 'undefined') {
+            const own = e.look || src.look, me = !own && e.side === 'player';
+            const known = me || own?.ringRealm != null || (foe && (src.shownRealm ?? src.realmIndex) != null);
+            if (known) LinhQuang.behind(g, fig.look, e.x, e.y - (e.state === 'cast' ? 3 : 0), h, now, me);
+        }
 
         if (e.state === 'dodge' || now - m.trailAt < 220) {
             if (e.state === 'dodge' && (!m.trail.length || now - m.trail[m.trail.length - 1].t > 28)) {

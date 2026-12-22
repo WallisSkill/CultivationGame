@@ -671,6 +671,7 @@ function playerLook() {
     }
     look.ringRealm = state.realmIndex || 0;
     look.ringStage = look.ringRealm === REALM_COUNT - 1 ? state.realmStage || 0 : 0;
+    if (typeof veilLook === 'function') veilLook(look);
     if ((state.realmIndex || 0) >= 9) look.wing = shadeColor(look.aura || '#ffffff', 0.2);
     if (armor?.huVo) Object.assign(look, { robe: HU_VO_VOID, trim: HU_VO_GLOW, sash: '#0d0520', motif: 'huvo' });
     if (boots?.huVo) look.boots = '#120726';

@@ -1613,7 +1613,6 @@ const ActionArena = {
         const units = [...this.foes, ...this.allies, this.player].sort((a, b) => a.y - b.y);
         for (const e of units) {
             if (e.state === 'dead' && now - e.deadAt > 1500) continue;
-            if (e === this.player && typeof LinhQuang !== 'undefined') LinhQuang.behind(g, e, now, true);
             const paint = () => (FX?.drawEntity ? FX.drawEntity(g, e, now) : this.drawEntityFallback(g, e, now));
             if (typeof ThanThong === 'undefined') paint();
             else if (e === this.player) ThanThong.self(this, g, now, paint);

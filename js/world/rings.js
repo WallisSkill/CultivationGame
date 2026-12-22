@@ -113,6 +113,27 @@ function ringBucket(npc, realm, stage = 0, key = null) {
     return theirs === mine ? 'even' : 'down';
 }
 
+/* Người đời dưới cụm Thiên Cảnh coi kẻ ở cụm đó là các vị thần; người quen có giọng riêng thì vẫn nói như cũ */
+const GOD_REALM = 22;
+const GOD_LINES = [
+    'Thần... là thần thật sao? Xin ngài đừng nhìn ta, ta quỳ ngay đây.',
+    'Ông bà ta kể trên trời có các vị thần, vòng vàng sau lưng sáng hơn mặt trời. Hóa ra không phải chuyện kể.',
+    'Ngài muốn gì cứ nói. Thần đã tới {loc} thì {loc} này là của ngài.',
+    'Ta từng cầu thần ba mươi năm. Giờ thần đứng trước mặt, ta lại quên mất mình định xin gì.'
+];
+const VEIL_LINES = {
+    hidden: [
+        'Sau lưng ngươi trống trơn, không một vòng. Phàm nhân thì đi đứng không như thế.',
+        'Ta nhìn không ra tu vi của ngươi. Người như vậy ta thường nói ít lại.',
+        'Giấu kỹ nhỉ. Yên tâm, ta không hỏi. Ai cũng có lý do.'
+    ],
+    caught: [
+        'Khí tức thu khéo đấy, nhưng với ta thì vẫn là {me}. Che ai chứ đừng che ta.',
+        'Ngươi khoác cho mình cái vỏ khác, ta nhìn một cái là thấy {me} bên trong.',
+        'Lớp sương quanh người ngươi mỏng quá. {me}, đúng không?'
+    ]
+};
+
 function capitalize(text) {
     return text[0].toUpperCase() + text.slice(1);
 }
@@ -125,9 +146,12 @@ function npcRealmRemarkHTML(key) {
         return `<div class="small">🔘 Không nhìn thấu cảnh giới</div><div class="small"><i>${RING_JUDGE.hidden[0]}</i></div>`;
     }
     const shown = npcShownRealm(npc, key);
-    const lines = npcVoice(key)[ringBucket(npc, realm, state.realmStage || 0, key)];
-    const ring = ringName(realm);
-    const words = { me: REALMS[realm], below: REALMS[Math.max(0, realm - 1)], npc: REALMS[shown.realm], ring, Ring: capitalize(ring), Me: REALMS[realm], loc: currentLocation().name };
+    /* NPC thấy mình ở cảnh giới nào: đang giấu hay giả tu vi thì chỉ người cao hơn mới nhìn thấu */
+    const seen = mySeenBy(npc.daoRealm), mine = seen ? seen.realm : null;
+    const special = !seen ? VEIL_LINES.hidden : seen.true ? VEIL_LINES.caught : mine >= GOD_REALM && npc.daoRealm < GOD_REALM && !NPC_VOICES[key] ? GOD_LINES : null;
+    const lines = special || npcVoice(key)[ringBucket(npc, mine, seen.stage, key)];
+    const ring = mine == null ? '' : ringName(mine);
+    const words = { me: REALMS[mine ?? realm], below: REALMS[Math.max(0, (mine ?? realm) - 1)], npc: REALMS[shown.realm], ring, Ring: ring && capitalize(ring), Me: REALMS[mine ?? realm], loc: currentLocation().name, veil: veilText().replace(/^Đang giả /, '') };
     const line = voiceText(lines[(NPC_SEED(key) + realm) % lines.length], words);
     return `<div class="small">🔘 ${REALMS[shown.realm]}${shown.stage != null ? ` ${STAGES[shown.stage]}` : ''} · ${ringName(shown.realm)}</div><div class="small"><i>“${line}”</i></div>`;
 }

@@ -645,6 +645,7 @@ function roadBandit() {
         return unit;
     };
     const enemy = spawnEnemyPack(makeUnit, rollPackSize(0.15));
+    if (veilScares(enemy.realmIndex)) { log(`🏴 ${enemy.name} nhìn vòng sau lưng ngươi rồi lẳng lặng lùi vào bụi.`); return; }
     log(`🏴 ${enemy.name} chặn đường!`);
     showToast(`${enemy.name} chặn đường!`, 'warn');
     startEncounter(enemy);
@@ -2323,12 +2324,13 @@ function renderAppearancePanel() {
     const path = DAO_PATHS[state.daoPath];
     const countered = Object.keys(HANH_KHAC).find(h => HANH_KHAC[h] === path.hanh);
     const html = `<div class="doll"><div class="doll-side">${GEAR_SLOT_IDS.slice(0, half).map(cell).join('')}</div>
-            <div class="doll-frame">${LinhQuang.html()}${heroFigureHTML()}</div>
+            <div class="doll-frame">${state.heroView === 'nhan' ? '' : LinhQuang.html()}${heroFigureHTML()}</div>
             <div class="doll-side">${GEAR_SLOT_IDS.slice(half).map(cell).join('')}</div></div>
         <div class="loc-actions">
             <button onclick="equipForRealm()">Đúng cảnh giới</button>
             <button class="primary" onclick="equipAll()">Mặc đồ mạnh nhất</button>
             <button onclick="sellOutdatedGear()">Bán đồ cũ (${outdatedGear().length})</button>
+            <button onclick="openVeil()">${veilText() || 'Giấu tu vi'}</button>
         </div>
         <details class="ui-fold"><summary>${raceOf().name}, ${path.name}</summary>
         <p>${raceOf().desc}</p><p>${path.desc}</p>
