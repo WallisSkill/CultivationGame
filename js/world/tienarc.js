@@ -464,15 +464,15 @@ extendQuest('mc14_0', {
         cao: {
             when: { rankMin: 6 }, tag: 'Linh căn thượng thừa',
             after: [
-                { go: 'bac_thien_mon', say: [['thai_bach', 'Bệ hạ nhìn tờ khai cũ của ngươi rồi. Linh căn như vậy, ngài ban hẳn chức Thiên Tướng, không phải Tiên Quan.'], ['me', 'Vì sao?'], ['thai_bach', 'Vì một thanh kiếm tốt thì phải treo trong nhà mình, kẻo người khác nhặt được.']] },
-                { hunt: { loc: 'bac_thien_mon', name: 'Huyền Vũ Vệ', n: 3 }, say: [['narr', 'Ấn Thiên Tướng nặng gấp đôi ấn Tiên Quan. Trên ấn có khắc tên ngươi, nét mực còn ướt như vừa viết hôm qua.'], ['van_nguyet', 'Hắn đã chuẩn bị ấn từ trước khi ngươi đóng mỏ. Hiểu chưa? Hắn biết ngươi sẽ thắng.']] }
+                { go: 'bac_thien_mon', say: [['thai_bach', 'Bệ hạ nhìn tờ khai cũ của ngươi rồi. Linh căn như vậy, ngài ban hẳn chức Tiên Khanh, trên Tiên Quan một bậc.'], ['me', 'Vì sao?'], ['thai_bach', 'Vì một thanh kiếm tốt thì phải treo trong nhà mình, kẻo người khác nhặt được.']] },
+                { hunt: { loc: 'bac_thien_mon', name: 'Huyền Vũ Vệ', n: 3 }, say: [['narr', 'Ấn Tiên Khanh nặng gấp đôi ấn Tiên Quan. Trên ấn không khắc Lục Tam Sinh mà khắc tên thật của ngươi, nét mực còn ướt như vừa viết hôm qua.'], ['van_nguyet', 'Hắn đã chuẩn bị ấn từ trước khi ngươi đóng mỏ. Hiểu chưa? Hắn biết ngươi sẽ thắng.']] }
             ]
         },
         thap: {
             when: { rankMax: 2 }, tag: 'Linh căn tầm thường',
             after: [
-                { go: 'bac_thien_mon', say: [['thai_bach', 'Chức của ngươi là Giám Mã, trông chuồng thiên mã ở Bắc Thiên Môn. Đừng giận, triều đình đọc tờ khai chứ không đọc chiến công.'], ['me', 'Ta không giận. Chuồng ngựa ở gần cổng.'], ['thai_bach', 'Ha. Ta sẽ coi như không nghe thấy câu đó.']] },
-                { gather: { loc: 'bac_thien_mon', hours: 1, label: 'Cho thiên mã ăn' }, say: [['narr', 'Thiên mã ăn cỏ từ tay ngươi. Lính gác cổng cười cợt, nhưng tối đó chúng kể với nhau rằng Giám Mã mới biết tên từng con ngựa.'], ['van_nguyet', 'Kẻ trông ngựa biết cổng mở lúc nào. Chức thấp nhất lại là chức có ích nhất.']] }
+                { go: 'bac_thien_mon', say: [['thai_bach', 'Ấn thì là ấn Tiên Quan, còn việc là Giám Mã, trông chuồng thiên mã ở Bắc Thiên Môn. Đừng giận, triều đình đọc tờ khai chứ không đọc chiến công.'], ['me', 'Ta không giận. Chuồng ngựa ở gần cổng.'], ['thai_bach', 'Ha. Ta sẽ coi như không nghe thấy câu đó.']] },
+                { gather: { loc: 'bac_thien_mon', hours: 1, label: 'Cho thiên mã ăn' }, say: [['narr', 'Thiên mã ăn cỏ từ tay ngươi. Lính gác cổng cười cợt, nhưng tối đó chúng kể với nhau rằng Giám Mã mới biết tên từng con ngựa.'], ['van_nguyet', 'Kẻ trông ngựa biết cổng mở lúc nào. Việc thấp nhất lại là việc có ích nhất.']] }
             ]
         }
     }

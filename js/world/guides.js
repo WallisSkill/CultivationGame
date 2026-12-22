@@ -74,9 +74,16 @@ const GUIDE_QUESTS = [
     {
         id: 'hd_thien_dinh', title: 'Chỉ dẫn: Lệnh Thiên Đình', needs: [9, 1],
         when: () => Object.values(LOCATIONS).some(l => l.world === 'tien' && (l.services || []).includes('board') && canEnterLocation(l.id)),
-        intro: [['narr', 'Ở Tiên Giới, Thiên Đình Điện giao lệnh diệt quái đúng tên, đúng cảnh giới. Đăng ký Tiên Vị rồi nhận cùng lúc tối đa 5 lệnh.'],
-            ['narr', 'Lệnh càng cao càng khó mà công lao càng lớn. Từ Huyền Tiên, ở đâu trong Giới cũng mở được Thiên Đình Điện.']],
-        steps: [{ task: 'court', label: 'Nhận một lệnh ở Thiên Đình Điện', check: () => (state.courtOrders || []).length > 0, act: () => setWorldView('scene') }]
+        get intro() {
+            const how = [['narr', `${courtWord('hall')} giao lệnh diệt quái đúng tên, đúng cảnh giới. Báo danh rồi nhận cùng lúc tối đa 5 lệnh; lệnh càng khó thì ${courtWord('merit')} càng lớn.`],
+                ['narr', `Đủ ${courtWord('merit')} thì thăng bậc, thiếu bậc thì không đột phá tiếp được. Từ Huyền Tiên, ở đâu trong Giới cũng mở được sổ nhận lệnh.`]];
+            if (courtPhase() !== 'court') return how;
+            return [['narr', 'Hết ca đêm, Bạch Lão Đầu nhét vào tay ngươi một tấm thẻ gỗ đã mòn cạnh.'],
+                ['tien_lai', `${COURT_ALIAS}, chết ca trước. Giám binh lười, chưa gạch tên nó. Cầm thẻ này lên Thiên Đình Điện mà báo danh.`],
+                ['me', 'Làm việc cho chúng?'],
+                ['tien_lai', 'Có tên trong sổ vàng thì chúng mới cho bước lên cao hơn. Mang tên người chết cho chắc, chúng có tra cũng chỉ tra xuống mồ.'], ...how];
+        },
+        steps: [{ task: 'court', label: () => `Nhận một lệnh ở ${courtWord('hall')}`, check: () => (state.courtOrders || []).length > 0, act: () => setWorldView('scene') }]
     }
 ];
 

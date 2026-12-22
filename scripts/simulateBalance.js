@@ -8,12 +8,12 @@ const root = path.join(__dirname, '..');
 const ctx = { console, Math, Object, Array, JSON, Number, Infinity, performance, state: { name: 'x' }, log() { } };
 ctx.window = ctx;
 vm.createContext(ctx);
-['js/world/balance.js', 'js/base/physique.js', 'js/world/atlas.js', 'js/world/storyline.js', 'js/world/storychapters.js', 'js/world/tienarc.js', 'js/world/honghoang.js', 'js/world/sieges.js', 'js/world/mythic.js', 'js/world/storyscenes.js', 'js/world/storylore.js', 'js/world/storylore2.js', 'js/world/storylore3.js', 'js/world/storylore_side1.js', 'js/world/storylore_side2.js', 'js/world/avatar.js', 'js/world/rings.js', 'js/world/voices.js', 'js/world/guides.js', 'js/world/trials.js', 'js/world/congduc.js', 'js/world/storychoices.js', 'js/world/storyarcs.js', 'js/world/storybeats.js', 'js/world/questchain.js', 'js/world/physiquearc.js', 'js/world/physiquequests.js', 'js/combat/bonus.js', 'js/combat/dmgCalculate.js', 'js/action/skills.js', 'js/action/entities.js', 'js/action/arena.js', 'js/action/cutscene.js'].forEach(f => {
+['js/world/balance.js', 'js/base/physique.js', 'js/world/atlas.js', 'js/world/storyline.js', 'js/world/storychapters.js', 'js/world/tienarc.js', 'js/world/honghoang.js', 'js/world/sieges.js', 'js/world/mythic.js', 'js/world/storyscenes.js', 'js/world/storylore.js', 'js/world/storylore2.js', 'js/world/storylore3.js', 'js/world/storylore_side1.js', 'js/world/storylore_side2.js', 'js/world/avatar.js', 'js/world/rings.js', 'js/world/voices.js', 'js/world/tienvi.js', 'js/world/guides.js', 'js/world/trials.js', 'js/world/congduc.js', 'js/world/storychoices.js', 'js/world/storyarcs.js', 'js/world/storybeats.js', 'js/world/questchain.js', 'js/world/physiquearc.js', 'js/world/physiquequests.js', 'js/combat/bonus.js', 'js/combat/dmgCalculate.js', 'js/action/skills.js', 'js/action/entities.js', 'js/action/arena.js', 'js/action/cutscene.js'].forEach(f => {
     vm.runInContext(fs.readFileSync(path.join(root, f), 'utf8').replace(/\bconst (?=[A-Z_]+\b)/g, 'var '), ctx);
 });
 vm.runInContext(`
 var INFO = {
-  questAllSteps, STORY_FACTIONS, STORY_ARCS, ARC_NPCS, fieldEventOf, FIELD_EVENT_KINDS, FIELD_EVENT_COMBAT, FIELD_PUZZLE_MODES, RING_TALES, BREAKTHROUGH_TRIALS, STORY_AREA_UNLOCK, NPC_VOICES, RESIDENT_VOICES, ENEMY_RANGE_LINES, ORIGINS, ORIGIN_STORY, ENDINGS, LOCATION_NPCS, FREE_SERVICE_LOCATIONS, LOCATIONS, QUEST_INDEX, MAIN_QUESTS, SIDE_QUESTS, BOSSES, NPCS, WORLD_TIERS, GEAR_SLOT_IDS, LB_GRADE_POWER,
+  courtPhase, courtTargets, COURT_PHASES, questAllSteps, STORY_FACTIONS, STORY_ARCS, ARC_NPCS, fieldEventOf, FIELD_EVENT_KINDS, FIELD_EVENT_COMBAT, FIELD_PUZZLE_MODES, RING_TALES, BREAKTHROUGH_TRIALS, STORY_AREA_UNLOCK, NPC_VOICES, RESIDENT_VOICES, ENEMY_RANGE_LINES, ORIGINS, ORIGIN_STORY, ENDINGS, LOCATION_NPCS, FREE_SERVICE_LOCATIONS, LOCATIONS, QUEST_INDEX, MAIN_QUESTS, SIDE_QUESTS, BOSSES, NPCS, WORLD_TIERS, GEAR_SLOT_IDS, LB_GRADE_POWER,
   actionTimeToKill, refStats, baseStatsFor, physiqueXpFactor, rollPhysique, PHYSIQUES, makeGearItem, enemyStatsFor, maxLinhBaoGradeForRealm, realmShare, computeDamage, GEAR_SUBS, GEAR_SUB_ROLL, GEAR_QUALITIES, gearSubFloor, GATE_TIERS, GATE_QUESTS, LB_GRADE_UNLOCK_REALM
 };`, ctx);
 const G = ctx.INFO;
@@ -145,6 +145,20 @@ for (const id of Object.keys(G.ORIGINS)) {
         if (s.hunt && !G.LOCATIONS[s.hunt.loc].enemies.some(e => e.name === s.hunt.name)) fail.push(`origin ${id}: ${s.hunt.name}`);
     });
 }
+/* ---- cấp bậc Tiên Giới: ba thời kỳ sổ công, thời kỳ nào cũng có lệnh để nhận và có lời hợp lệ ---- */
+[[], ['m16'], ['m16', 'm17']].forEach(done => {
+    ctx.state.questDone = done;
+    const phase = G.courtPhase();
+    const era = G.COURT_PHASES[phase];
+    ['hall', 'order', 'merit', 'rank', 'hint', 'join'].forEach(key => { if (!era[key]) fail.push(`sổ công ${phase}: thiếu ${key}`); });
+    speakers(`sổ công ${phase}`, [...era.join, ...(era.enter || [])]);
+    speakers(`chỉ dẫn lệnh ${phase}`, G.QUEST_INDEX.hd_thien_dinh.intro);
+    for (let realm = 9; realm < 19; realm++) {
+        const open = Object.values(G.LOCATIONS).filter(l => l.world === 'tien' && l.minR <= realm && G.courtTargets(l).length);
+        if (open.length < 5) fail.push(`sổ công ${phase}: cảnh ${realm} chỉ có ${open.length} nơi nhận lệnh`);
+    }
+});
+delete ctx.state.questDone;
 Object.entries(G.RING_TALES).forEach(([mark, lines]) => lines.forEach(([who]) => { if (who !== 'me' && who !== 'narr' && !G.NPCS[who]) fail.push(`vòng ${mark}: speaker ${who}`); }));
 const ABSOLUTE = ['hondon', 'hongmong', 'chungnguyen'];
 const WORLDS_WITHOUT_LIFE = [...ABSOLUTE, 'huvo'];

@@ -836,20 +836,20 @@ const ARC_QUESTS_TIEN = [
     /* Chiếu Giả Lăng Tiêu: âm mưu triều đình */
     {
         id: 'ar_cg_1', loc: 'lang_tieu', npc: 'manh_chieu', title: 'Một Nét Mực Thừa', needs: [15, 0], reward: { hours: 20, goldRefs: 40 },
-        intro: [['manh_chieu', 'A, vị tiên quan mới nổi danh. Kẻ hèn là Mạnh Chiêu, giữ bút Tư Lục phủ. Có một đạo chiếu điều quân Nam Thiên Môn mà bệ hạ chưa từng phê, mực đẹp như lụa, ấn thật như vàng. Kẻ hèn xin ngài tra giúp ai đã viết nó.']],
+        intro: [['narr', 'Trong đống thư xin hàng gửi ra từ Lăng Tiêu có một phong viết bằng mực rất đẹp, mời riêng ngươi, kèm thẻ qua cửa Tư Lục phủ.'], ['manh_chieu', 'A, vị Tiên Quan phản triều nổi danh. Kẻ hèn là Mạnh Chiêu, giữ bút Tư Lục phủ. Bút thì không theo phe nào, bút chỉ theo người còn mực.'], ['manh_chieu', 'Đêm ngài mở cổng Nam, có một đạo chiếu điều quân mà bệ hạ chưa từng phê, mực đẹp như lụa, ấn thật như vàng. Kẻ hèn xin ngài tra giúp ai đã viết nó.']],
         flagIntro: [
-            { flag: 'ar_nk_testify', intro: [['narr', 'Trước khi ngươi bước vào Tư Lục phủ, một tiểu lại dúi vào tay ngươi mảnh giấy, nét chữ run run của Tào Vô Ưu: "Kẻ viết chiếu giả chính là kẻ sẽ nhờ ngài tìm kẻ viết chiếu giả."'], ['manh_chieu', 'A, vị tiên quan mới nổi danh. Kẻ hèn là Mạnh Chiêu, giữ bút Tư Lục phủ. Có một đạo chiếu giả, kẻ hèn xin ngài tra giúp.']] },
-            { flag: 'ar_bt_surrender', intro: [['manh_chieu', 'Ồ, người đã nộp túi thư lậu ở Phi Thăng Trì! Tư Lục phủ nhớ ơn ngài lắm. Nay có đạo chiếu điều quân không rõ gốc gác, kẻ hèn chỉ dám tin người từng chứng tỏ lòng trung.']] }
+            { flag: 'ar_nk_testify', intro: [['narr', 'Trước khi ngươi bước vào Tư Lục phủ, một tiểu lại dúi vào tay ngươi mảnh giấy, nét chữ run run của Tào Vô Ưu: "Kẻ viết chiếu giả chính là kẻ sẽ nhờ ngài tìm kẻ viết chiếu giả."'], ['manh_chieu', 'A, vị Tiên Quan phản triều nổi danh. Kẻ hèn là Mạnh Chiêu, giữ bút Tư Lục phủ. Đêm ngài mở cổng Nam có một đạo chiếu giả, kẻ hèn xin ngài tra giúp.']] },
+            { flag: 'ar_bt_surrender', intro: [['manh_chieu', 'Ồ, người đã nộp túi thư lậu ở Phi Thăng Trì! Tư Lục phủ vẫn nhớ, dù nay ngài đứng bên kia thành. Đêm ngài mở cổng Nam có một đạo chiếu điều quân không rõ gốc gác, kẻ hèn chỉ dám nhờ người từng giúp mình.']] }
         ],
         steps: [
             { gather: { loc: 'lang_tieu', hours: 2, label: 'Đối chiếu ấn tín trong Tư Lục phủ' }, say: [['narr', 'Ấn trên chiếu giả là ấn thật. Chỉ ba người được giữ ấn ấy một canh giờ mỗi ngày. Một trong ba là Mạnh Chiêu.']] },
-            { talk: 'hoac_uy', loc: 'nam_thien_mon', say: [['hoac_uy', 'Chiếu đến, quân đi. Ta không đọc kỹ. Lính đọc kỹ thì trận đã thua.'], ['hoac_uy', 'Nhưng chiếu ấy điều ba ngàn thiên binh rời Nam Thiên Môn đúng đêm có kẻ đột nhập. Ta ngửi thấy mùi kẻ viết muốn cửa trống.']] },
-            { hunt: { loc: 'nam_thien_mon', name: 'Thiên Binh', n: 4 }, say: [['narr', 'Thiên binh điều đi theo chiếu giả không trở về đúng chỗ. Chúng canh một cửa ngách dẫn thẳng tới Tư Lục phủ.']] }
+            { talk: 'hoac_uy', loc: 'nam_thien_mon', say: [['hoac_uy', 'Cổng này ta thua ngươi, ta nhận. Hôm nay treo giáo, nói chuyện cái chiếu.'], ['hoac_uy', 'Chiếu đến, quân đi. Ta không đọc kỹ. Lính đọc kỹ thì trận đã thua.'], ['hoac_uy', 'Nhưng chiếu ấy điều ba ngàn thiên binh rời Nam Thiên Môn đúng đêm ngươi mở cổng. Không phải ngươi viết, ta nhìn mặt là biết. Vậy trong triều có kẻ cũng muốn cửa trống.']] },
+            { hunt: { loc: 'nam_thien_mon', name: 'Thiên Binh', n: 4 }, say: [['narr', 'Đám thiên binh điều đi theo chiếu giả không về với Hoắc Uy, cũng không ra hàng. Chúng canh một cửa ngách dẫn thẳng tới Tư Lục phủ.']] }
         ]
     },
     {
         id: 'ar_cg_2', loc: 'lang_tieu', npc: 'manh_chieu', title: 'Yến Bàn Đào', needs: [15, 1], after: 'ar_cg_1', reward: { hours: 20, goldRefs: 40 },
-        intro: [['manh_chieu', 'Yến bàn đào ở Dao Trì sắp mở. Các vị đều tới, ngài cũng tới, giữ mắt ở chén rượu. Ở Lăng Tiêu người ta không giết nhau bằng kiếm, mà bằng chỗ ngồi và chén rượu.']],
+        intro: [['manh_chieu', 'Yến bàn đào ở Dao Trì vẫn mở. Thánh Mẫu bảo ai muốn đánh nhau thì ra ngoài mà đánh, nên hai phe đều tới. Ngài cũng tới, giữ mắt ở chén rượu. Ở Lăng Tiêu người ta không giết nhau bằng kiếm, mà bằng chỗ ngồi và chén rượu.']],
         steps: [
             { hunt: { loc: 'dao_tri', name: 'Dao Trì Hộ Vệ', n: 4 }, say: [['narr', 'Mấy hộ vệ Dao Trì bị mua chuộc đổi chỗ ngồi trong yến tiệc. Chỗ của Hoắc Uy bị dời sát cột, nơi có một lỗ thông gió nhỏ.']] },
             { hidden: { loc: 'dao_tri', label: 'Tìm nơi khói bạc rò vào yến tiệc', clue: 'Lỗ thông gió sau cột thứ ba, nơi mùi rượu đào nhạt nhất.' }, say: [['narr', 'Rượu không độc. Lỗ thông gió mới có độc: một sợi khói bạc dẫn từ bếp, đủ làm người ngồi đó nói mê một đêm. Kẻ nói mê ở yến tiệc thì sáng hôm sau mất chức.']] },
@@ -858,7 +858,7 @@ const ARC_QUESTS_TIEN = [
     },
     {
         id: 'ar_cg_3', loc: 'nam_thien_mon', npc: 'hoac_uy', title: 'Ai Cầm Bút', needs: [15, 2], after: 'ar_cg_2', reward: { hours: 22, goldRefs: 44 },
-        intro: [['hoac_uy', 'Ta biết là hắn. Ngươi cũng biết. Nhưng Lăng Tiêu không xử theo cái biết, mà theo cái ghi. Hắn giữ bút. Ngươi muốn làm gì thì làm nhanh.']],
+        intro: [['hoac_uy', 'Ta biết là hắn. Ngươi cũng biết. Nhưng Lăng Tiêu không xử theo cái biết, mà theo cái ghi. Hắn giữ bút, và hắn đang đợi ngai trống. Ngươi muốn làm gì thì làm nhanh.']],
         steps: [
             {
                 talk: 'hoac_uy', loc: 'nam_thien_mon', choice: {

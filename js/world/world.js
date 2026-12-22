@@ -1979,7 +1979,7 @@ function renderQuestPanel() {
     }
     if (state.realmIndex >= SAINT_REALM) state.courtOrders = [];
     (state.courtOrders || []).forEach(c => {
-        cards.push(`<div class="quest-card"><div class="small">Lệnh Thiên Đình · ${courtGrade(LOCATIONS[c.loc], c.realm).name}</div><b>${c.name}</b><div class="small">${courtRankText(c)} · ${LOCATIONS[c.loc].name} (${c.done}/${c.need})</div><div class="small">🎁 ${courtRewardText(LOCATIONS[c.loc], c.realm)}</div></div>`);
+        cards.push(`<div class="quest-card"><div class="small">${courtWord('order')} · ${courtGrade(LOCATIONS[c.loc], c.realm).name}</div><b>${c.name}</b><div class="small">${courtRankText(c)} · ${LOCATIONS[c.loc].name} (${c.done}/${c.need})</div><div class="small">🎁 ${courtRewardText(LOCATIONS[c.loc], c.realm)}</div></div>`);
     });
     cards.push(congDucCardsHTML());
     if (state.bounty) {

@@ -1153,7 +1153,7 @@ function showStatDetails() {
                     <div>${raceOf().icon} Chủng tộc: <span style="color:#fff">${raceOf().name}</span> · ${raceOf().desc}</div>
                     <div>${path.icon} Hệ tu: <span style="color:#fff">${path.name}</span> (hành ${path.hanh}) · ${path.desc}</div>
                     <div>🎭 Lối đánh: <span style="color:#fff">${role.label}</span> · đòn thường ${role.range === 'ranged' ? 'bắn tầm xa' : 'chém cận chiến'}, sát thương ${DMG_TYPES[role.dmg].label.toLowerCase()}</div>
-                    <div>🏛️ Tiên vị: <span style="color:#fff">${tienViName()}</span>${tienViRegistered() ? ` · ${formatNumber(state.merit)} công lao` : ''}</div>
+                    <div>🏛️ ${courtWord('rank')}: <span style="color:#fff">${tienViName()}</span>${tienViRegistered() ? ` · ${formatNumber(state.merit)} ${courtWord('merit')}` : ''}</div>
                     ${typeof lucNguyenStatHTML === 'function' ? lucNguyenStatHTML() : ''}
                     ${typeof congDucStatHTML === 'function' ? congDucStatHTML() : ''}
                     <div>⛩️ Tông môn: <span style="color:#fff">${sectEscape(sectName() || 'chưa có')}</span></div>

@@ -1,17 +1,66 @@
 /* ===========================================================
-   TIÊN VỊ — từ Tiên Giới trở lên phải báo danh ở Thiên Đình Điện, lập công để thăng chức.
-   - Đột phá các cảnh giới cao cần đủ tiên vị.
-   - Công lao có từ lệnh Thiên Đình; đứng đầu bảng tranh công thì lệnh đáng giá hơn.
-   - Lệnh Thiên Đình cũng cộng điểm thiên kiêu, tính vào Thiên Hạ Bảng.
+   CẤP BẬC Ở TIÊN GIỚI — báo danh, nhận lệnh, lập công để thăng chức; đột phá các cảnh giới cao cần đủ bậc.
+   Một cuốn sổ công, ba thời kỳ theo cốt truyện, công cũ luôn được chép sang:
+   - Trước khi phá Nam Thiên Môn (m16): Thiên Đình Điện. Người chơi là nội ứng, mang thẻ tên của một tiên nô đã chết.
+   - Sau m16: Nghĩa Quân Đường của Tán Tiên Minh, quân vị thay tiên vị.
+   - Sau khi Tiên Đế ngã (m17): Tân Thiên Đình, Vân Nguyệt cầm sổ, vẫn dùng quân vị.
+   Đứng đầu bảng tranh công thì lệnh đáng giá hơn. Lệnh cũng cộng điểm thiên kiêu, tính vào Thiên Hạ Bảng.
 =========================================================== */
 const TIEN_VI = [
-    { name: 'Tiên Đinh', merit: 0, realm: 10 },
-    { name: 'Thiên Binh', merit: 30, realm: 11 },
-    { name: 'Thiên Tướng', merit: 90, realm: 12 },
-    { name: 'Tinh Quân', merit: 200, realm: 13 },
-    { name: 'Tiên Quan', merit: 400, realm: 14 },
-    { name: 'Đế Quân', merit: 700, realm: 15 }
+    { name: 'Tiên Đinh', minh: 'Minh Chúng', merit: 0, realm: 10 },
+    { name: 'Thiên Binh', minh: 'Kỳ Thủ', merit: 30, realm: 11 },
+    { name: 'Thiên Tướng', minh: 'Đà Chủ', merit: 90, realm: 12 },
+    { name: 'Tuần Thiên Sứ', minh: 'Đường Chủ', merit: 200, realm: 13 },
+    { name: 'Tiên Quan', minh: 'Tả Sứ', merit: 400, realm: 14 },
+    { name: 'Đế Quân', minh: 'Minh Soái', merit: 700, realm: 15 }
 ];
+/* Tên trên thẻ gỗ Bạch Lão Đầu đưa ở Vô Quang Tiên Khoáng */
+const COURT_ALIAS = 'Lục Tam Sinh';
+/* Thiên Đình không treo thưởng quân của mình; Tán Tiên Minh không săn đồng minh và người thoát xích */
+const COURT_OWN = /Thiên Binh|Giám Binh|Đốc Công|Kim Giáp|Cự Linh|Kim Ô Vệ|Bạch Hổ Vệ|Huyền Vũ Vệ|Dao Trì Hộ Vệ/;
+const MINH_ALLIES = /Đấu Nô|Dao Trì Hộ Vệ|Lang Tướng|Yêu Binh Thủ Quan|Sơn Quân|Yêu Đô Cấm Vệ|Cửu Vĩ Vệ|Hồ Mị|Mãng Tướng|Bán Long/;
+const COURT_PHASES = {
+    court: {
+        hall: 'Thiên Đình Điện', order: 'Lệnh Thiên Đình', merit: 'công lao', rank: 'Tiên vị', spare: COURT_OWN,
+        hint: 'Từ Tiên Giới trở lên, kẻ không có tên trong sổ vàng không được đột phá tiếp.',
+        join: [['narr', 'Một tiên lại không ngẩng đầu, chấm bút vào sổ vàng: "Tên, quê quán, tu vi."'], ['me', `${COURT_ALIAS}. Phi thăng từ phàm giới.`], ['narr', 'Đó là cái tên trên tấm thẻ gỗ của một tiên nô đã chết. Trong sổ chi chít những cái tên giẫm lên nhau để lập công, không ai để ý một cái tên đáng lẽ phải gạch đi.']]
+    },
+    minh: {
+        hall: 'Nghĩa Quân Đường', order: 'Lệnh Tán Tiên Minh', merit: 'nghĩa công', rank: 'Quân vị', spare: MINH_ALLIES,
+        hint: 'Muốn đứng ngang Tiên Đế thì sau lưng phải có quân. Ghi tên vào sổ Tán Tiên Minh để nhận quân vị.',
+        join: [['van_nguyet', 'Ghi tên thật vào đây. Sổ của Minh không nhận tên giả.'], ['me', 'Ghi rồi thì sao?'], ['van_nguyet', 'Thì có người đi theo ngươi, và có người trách ngươi. Cả hai đều cần.']],
+        enter: [['van_nguyet', `Bên kia gạch tên ${COURT_ALIAS} khỏi sổ vàng rồi. Bên này ta ghi tên thật của ngươi.`], ['me', 'Công cũ thì sao?'], ['van_nguyet', 'Từng lệnh ngươi lĩnh ta đều chép lại. Diệt yêu tà thì ở sổ nào cũng là công.'], ['van_nguyet', 'Lệnh của Minh khác lệnh của trời ở một chỗ: đọc xong được phép hỏi vì sao.']]
+    },
+    moi: {
+        hall: 'Lăng Tiêu Nghị Sự Đường', order: 'Lệnh Tân Thiên Đình', merit: 'nghĩa công', rank: 'Quân vị', spare: MINH_ALLIES,
+        hint: 'Lăng Tiêu đã đổi chủ. Ghi tên vào sổ mới để nhận quân vị.',
+        join: [['thai_bach', 'Ngài chưa có tên trong sổ mới. Vân cô nương dặn: ai cũng phải tự tay ghi, kể cả ngài.']],
+        enter: [['thai_bach', 'Lăng Tiêu đổi chủ, lão vẫn giữ sổ. Vân cô nương bắt lão đọc to từng khoản thu cho cả điện nghe.'], ['me', 'Lệnh bây giờ là lệnh gì?'], ['thai_bach', 'Dẹp yêu tà và tàn quân. Không còn tờ nào bắt người về mỏ.'], ['thai_bach', `Công cũ của ngài tính đủ. Kể cả phần của ${COURT_ALIAS}.`]]
+    }
+};
+
+function courtPhase() {
+    const done = (typeof state !== 'undefined' && state?.questDone) || [];
+    return done.includes('m17') ? 'moi' : done.includes('m16') ? 'minh' : 'court';
+}
+
+/* Chữ của thời kỳ hiện tại: hall, order, merit, rank */
+function courtWord(key) {
+    return COURT_PHASES[courtPhase()][key];
+}
+
+function tienViRankName(index) {
+    return courtPhase() === 'court' ? TIEN_VI[index].name : TIEN_VI[index].minh;
+}
+
+/* Lần đầu mở sổ sau khi đổi thời kỳ thì người giữ sổ mới có lời */
+function greetCourtPhase() {
+    const phase = courtPhase();
+    if (state.courtPhase === phase) return;
+    state.courtPhase = phase;
+    state.courtOffers = [];
+    if (tienViRegistered() && COURT_PHASES[phase].enter) playDialogue(COURT_PHASES[phase].enter);
+}
 const COURT_MERIT_BASE = 10;
 const COURT_MAX_ORDERS = 5;
 const COURT_OFFERS = 6;
@@ -46,14 +95,14 @@ function tienViIndex() {
 }
 
 function tienViName() {
-    return tienViRegistered() ? TIEN_VI[tienViIndex()].name : 'Chưa báo danh';
+    return tienViRegistered() ? tienViRankName(tienViIndex()) : 'Chưa báo danh';
 }
 
 function tienViGate(realm) {
     if (realm >= SAINT_REALM) return null;
     const need = TIEN_VI.reduce((best, rank, i) => realm >= rank.realm ? i : best, -1);
     if (need < 0 || tienViIndex() >= need) return null;
-    return { id: `tienvi_${need}`, title: `Đạt tiên vị ${TIEN_VI[need].name} ở Thiên Đình Điện` };
+    return { id: `tienvi_${need}`, title: `Đạt ${courtWord('rank').toLowerCase()} ${tienViRankName(need)} ở ${courtWord('hall')}` };
 }
 
 function courtRivals() {
@@ -65,7 +114,7 @@ function courtRivals() {
 }
 
 function courtBoard() {
-    return [...courtRivals(), { name: state.name, merit: state.merit || 0, isMe: true }].sort((a, b) => b.merit - a.merit);
+    return [...courtRivals(), { name: courtPhase() === 'court' ? `${COURT_ALIAS} (ngươi)` : state.name, merit: state.merit || 0, isMe: true }].sort((a, b) => b.merit - a.merit);
 }
 
 const LOCATION_BOSS_REALMS = {};
@@ -99,7 +148,12 @@ function courtRenownReward() {
 }
 
 function courtRewardText(loc, realm) {
-    return `+${formatNumber(courtMeritReward(loc, realm))} công lao · +${formatNumber(courtGoldReward(loc, realm))} linh thạch · +${formatNumber(courtRenownReward())} điểm thiên kiêu`;
+    return `+${formatNumber(courtMeritReward(loc, realm))} ${courtWord('merit')} · +${formatNumber(courtGoldReward(loc, realm))} linh thạch · +${formatNumber(courtRenownReward())} điểm thiên kiêu`;
+}
+
+/* Quái được phép ra lệnh diệt: không nhắm vào người của bên đang giao lệnh */
+function courtTargets(loc) {
+    return (loc.enemies || []).filter(e => !courtWord('spare').test(e.name));
 }
 
 function courtLocFits(loc) {
@@ -126,11 +180,14 @@ function courtRankText(order) {
 function courtOffers() {
     const world = currentLocation().world;
     const active = state.courtOrders.map(order => order.loc);
-    const offers = (state.courtOffers || []).filter(o => courtRankFits(o) && LOCATIONS[o.loc].world === world && !active.includes(o.loc));
+    const offers = (state.courtOffers || []).filter(o => courtRankFits(o) && !courtWord('spare').test(o.name) && LOCATIONS[o.loc].world === world && !active.includes(o.loc));
     if (offers.length) return state.courtOffers = offers;
-    const pool = Object.values(LOCATIONS).filter(l => l.world === world && (l.enemies || []).length && courtLocFits(l) && canEnterLocation(l.id) && !active.includes(l.id));
+    const pool = Object.values(LOCATIONS).filter(l => l.world === world && courtTargets(l).length && courtLocFits(l) && canEnterLocation(l.id) && !active.includes(l.id));
     state.courtOffers = pool.sort(() => Math.random() - 0.5).slice(0, COURT_OFFERS)
-        .map(l => ({ loc: l.id, name: l.enemies[Math.floor(Math.random() * l.enemies.length)].name, ...courtRollRank(l) }));
+        .map(l => {
+            const targets = courtTargets(l);
+            return { loc: l.id, name: targets[Math.floor(Math.random() * targets.length)].name, ...courtRollRank(l) };
+        });
     return state.courtOffers;
 }
 
@@ -145,8 +202,9 @@ function migrateCourtOrders() {
 function registerTienVi() {
     if (tienViRegistered() || !courtOpenHere()) return;
     state.merit = 0;
-    playDialogue([['narr', 'Một tiên lại không ngẩng đầu, chấm bút vào sổ vàng: "Tên, quê quán, tu vi. Từ nay ngươi là người có tên trên trời."'], ['narr', 'Trong sổ đã chi chít những cái tên đang giẫm lên nhau để lập công.']]);
-    log(`🏛️ Báo danh Thiên Đình: nhận tiên vị ${tienViName()}.`);
+    state.courtPhase = courtPhase();
+    playDialogue(courtWord('join'));
+    log(`🏛️ Báo danh ở ${courtWord('hall')}: nhận ${courtWord('rank').toLowerCase()} ${tienViName()}.`);
     openCourt();
     renderAll();
 }
@@ -159,7 +217,7 @@ function acceptCourtOrder(index) {
     const grade = courtGrade(loc, offer.realm);
     state.courtOrders.push({ loc: loc.id, name: offer.name, realm: offer.realm, stage: offer.stage, need: grade.kills, done: 0 });
     state.courtOffers.splice(index, 1);
-    log(`🏛️ Lệnh Thiên Đình (${grade.name}): diệt ${grade.kills} ${offer.name} ${courtRankText(offer)} tại ${loc.name}.`);
+    log(`🏛️ ${courtWord('order')} (${grade.name}): diệt ${grade.kills} ${offer.name} ${courtRankText(offer)} tại ${loc.name}.`);
     openCourt();
     renderAll();
 }
@@ -177,10 +235,11 @@ function noteCourtKill(unit) {
     state.gold += gold;
     state.courtOrders = state.courtOrders.filter(o => o !== order);
     grantRenown(state.location, courtRenownReward());
-    log(`🏛️ Hoàn thành lệnh Thiên Đình: +${merit} công lao, +${formatNumber(gold)} linh thạch.`);
+    log(`🏛️ Hoàn thành ${courtWord('order')}: +${merit} ${courtWord('merit')}, +${formatNumber(gold)} linh thạch.`);
     if (tienViIndex() > before) {
-        log(`🏛️ Thăng tiên vị: ${tienViName()}!`);
-        showToast(`Thăng tiên vị ${tienViName()}!`, 'info');
+        const rank = courtWord('rank').toLowerCase();
+        log(`🏛️ Thăng ${rank}: ${tienViName()}!`);
+        showToast(`Thăng ${rank} ${tienViName()}!`, 'info');
         delete state.bottleneckNotice;
         checkRealmProgress();
     }
@@ -188,15 +247,16 @@ function noteCourtKill(unit) {
 
 function openCourt() {
     if (!tienViRegistered()) {
-        openWorldModal('courtModal', '🏛️ Thiên Đình Điện', `<div class="small">Từ Tiên Giới trở lên, kẻ không có tiên vị không được đột phá tiếp.</div>
+        openWorldModal('courtModal', `🏛️ ${courtWord('hall')}`, `<div class="small">${courtWord('hint')}</div>
             <button class="mini-btn" onclick="registerTienVi()">📝 Báo danh</button>`);
         return;
     }
+    greetCourtPhase();
     const index = tienViIndex();
     const next = TIEN_VI[index + 1];
     const rows = courtBoard().map((entry, i) => `<div class="sect-row ${entry.isMe ? 'tj-me' : ''}">
         <span>${i < 3 ? ['🥇', '🥈', '🥉'][i] : `${i + 1}.`} ${sectEscape(entry.name)}</span><b>${formatNumber(entry.merit)}</b></div>`).join('');
-    const ranks = TIEN_VI.map((rank, i) => `<div class="small">${i === index ? '▶ ' : ''}${rank.name}: ${formatNumber(rank.merit)} công lao, cần để lên ${REALMS[rank.realm]}</div>`).join('');
+    const ranks = TIEN_VI.map((rank, i) => `<div class="small">${i === index ? '▶ ' : ''}${tienViRankName(i)}: ${formatNumber(rank.merit)} ${courtWord('merit')}, cần để lên ${REALMS[rank.realm]}</div>`).join('');
     const orders = state.courtOrders.map(order => `<div class="small">• ${order.name} ${courtRankText(order)} tại ${LOCATIONS[order.loc].name} (${order.done}/${order.need}) · ${courtGrade(LOCATIONS[order.loc], order.realm).name}<br>🎁 ${courtRewardText(LOCATIONS[order.loc], order.realm)}</div>`).join('');
     const full = state.courtOrders.length >= COURT_MAX_ORDERS;
     const offers = courtOffers().map((offer, i) => {
@@ -207,10 +267,10 @@ function openCourt() {
     }).join('');
     const order = `<div class="small" style="margin-top:8px"><b>Lệnh đang làm ${state.courtOrders.length}/${COURT_MAX_ORDERS}</b></div>${orders}
         <div class="small" style="margin-top:8px"><b>Lệnh có thể nhận</b></div>${offers}`;
-    openWorldModal('courtModal', '🏛️ Thiên Đình Điện', `<div><b>${tienViName()}</b> · ${formatNumber(state.merit)} công lao${next ? ` / ${formatNumber(next.merit)}` : ''}</div>
+    openWorldModal('courtModal', `🏛️ ${courtWord('hall')}`, `<div><b>${tienViName()}</b> · ${formatNumber(state.merit)} ${courtWord('merit')}${next ? ` / ${formatNumber(next.merit)}` : ''}</div>
         ${order}
-        <div class="small" style="margin-top:10px"><b>Bảng tranh công</b> (đứng đầu được công lao x${COURT_TOP_MULT})</div>${rows}
-        <div class="small" style="margin-top:10px"><b>Các bậc tiên vị</b></div>${ranks}`);
+        <div class="small" style="margin-top:10px"><b>Bảng tranh công</b> (đứng đầu được ${courtWord('merit')} x${COURT_TOP_MULT})</div>${rows}
+        <div class="small" style="margin-top:10px"><b>Các bậc ${courtWord('rank').toLowerCase()}</b></div>${ranks}`);
 }
 
 if (typeof window !== 'undefined') Object.assign(window, { openCourt, registerTienVi, acceptCourtOrder });

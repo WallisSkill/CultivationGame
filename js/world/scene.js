@@ -100,7 +100,7 @@ function sceneSpots(loc) {
     const locked = lockedServices(loc);
     add('🔒', locked.map(name => serviceLabel(loc, name)).join(', '), () => openLockedService(), locked.length > 0);
     add('📜', 'Bảng treo thưởng', () => openBountyBoard(), hasService('board') && !state.bounty);
-    add('🏛️', 'Thiên Đình Điện', () => openCourt(), courtOpenHere());
+    add('🏛️', courtWord('hall'), () => openCourt(), courtOpenHere());
     boardSpots(loc).forEach(board => add(board.icon, board.title, () => openOrderBoard(board.id), true));
     add('🕯️', 'Chợ Đen', () => openBlackMarket(), !!loc.blackMarket);
     add('🌌', 'Dùng Tinh Không Thạch', () => useStarStone(), canUseStarStone());
