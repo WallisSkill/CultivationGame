@@ -16,7 +16,8 @@ const CUTSCENE_MAX_WAIT_MS = 15 * 60 * 1000;
 const CUTSCENE_ACTOR_SCALE = 1.5;
 const CUTSCENE_TYPE_CPS = 42;
 const CUTSCENE_Z = 9000;
-const CUTSCENE_FONT = "'Noto Serif', 'Times New Roman', serif";
+const CUTSCENE_FONT = "'Be Vietnam Pro', 'Segoe UI', sans-serif";
+const CUTSCENE_HEAD_FONT = "Philosopher, 'Noto Serif', serif";
 
 const ActionCutscene = (() => {
     const TAU = Math.PI * 2;
@@ -974,10 +975,10 @@ const ActionCutscene = (() => {
         const shown = text.slice(0, Math.floor((t - line.t0) * CUTSCENE_TYPE_CPS) + 1);
         const a = Math.min(1, (t - line.t0) / 0.25, (line.t1 - t) / 0.3);
         const bar = S.H * CUTSCENE_BAR;
-        const fs = clamp(Math.round(S.H * 0.026), 13, 22);
+        const fs = clamp(Math.round(S.H * 0.026), 15, 24);
         g.save();
         g.globalAlpha = clamp(a, 0, 1);
-        g.font = `${line.who ? '' : 'italic '}${fs}px ${CUTSCENE_FONT}`;
+        g.font = `500 ${fs}px ${CUTSCENE_FONT}`;
         const maxW = Math.min(S.W * 0.72, 900);
         const lines = wrap(g, text, maxW);
         const shownLines = wrap(g, shown, maxW);
@@ -985,19 +986,21 @@ const ActionCutscene = (() => {
         const name = speakerName(S, line.who);
         const boxH = lines.length * lh + (name ? fs * 1.5 : 0) + fs;
         const y0 = S.H - bar - boxH - 10;
-        const gr = g.createLinearGradient(0, y0 - 20, 0, S.H - bar);
-        gr.addColorStop(0, 'rgba(10,9,8,0)'); gr.addColorStop(0.35, 'rgba(10,9,8,.72)'); gr.addColorStop(1, 'rgba(10,9,8,.86)');
-        g.fillStyle = gr; g.fillRect(0, y0 - 20, S.W, S.H - bar - y0 + 20);
+        /* Thẻ gỗ tối viền vàng mảnh ôm vừa lời thoại */
+        const boxW = Math.min(S.W - 20, Math.max(...lines.map(l => g.measureText(l).width), 160) + fs * 4), x0 = (S.W - boxW) / 2;
+        actionRoundRect(g, x0, y0 - 4, boxW, boxH + 4, 8);
+        g.fillStyle = 'rgba(24,13,6,.88)'; g.fill();
+        g.strokeStyle = 'rgba(194,147,74,.85)'; g.lineWidth = 1.5; g.stroke();
         g.textAlign = 'center'; g.textBaseline = 'top';
         let y = y0 + fs * 0.4;
         if (name) {
-            g.font = `bold ${Math.round(fs * 0.95)}px ${CUTSCENE_FONT}`;
-            g.fillStyle = '#c9a35a';
+            g.font = `700 ${Math.round(fs * 1.15)}px ${CUTSCENE_HEAD_FONT}`;
+            g.fillStyle = '#f5dc98';
             g.fillText(name, S.W / 2, y);
             y += fs * 1.5;
         }
-        g.font = `${line.who ? '' : 'italic '}${fs}px ${CUTSCENE_FONT}`;
-        g.fillStyle = line.who ? '#e8dcc4' : '#cfc3a8';
+        g.font = `500 ${fs}px ${CUTSCENE_FONT}`;
+        g.fillStyle = line.who ? '#f8edd3' : '#ecd9b0';
         shownLines.forEach((l, i) => g.fillText(l, S.W / 2, y + i * lh));
         g.restore();
     }
@@ -1041,8 +1044,8 @@ const ActionCutscene = (() => {
         g.textAlign = 'center'; g.textBaseline = 'middle';
         g.fillStyle = 'rgba(10,9,8,.35)';
         g.fillRect(0, S.H * 0.38, S.W, S.H * 0.24);
-        g.font = `bold ${fs}px ${CUTSCENE_FONT}`;
-        g.fillStyle = '#efe3c6';
+        g.font = `700 ${fs}px ${CUTSCENE_HEAD_FONT}`;
+        g.fillStyle = '#fbe6a6';
         g.shadowColor = 'rgba(201,163,90,.7)'; g.shadowBlur = 18;
         g.fillText(textOf(tt.text), S.W / 2, S.H * 0.47);
         g.shadowBlur = 0;
@@ -1050,7 +1053,7 @@ const ActionCutscene = (() => {
         g.strokeStyle = 'rgba(168,50,42,.9)'; g.lineWidth = 3;
         g.beginPath(); g.moveTo(S.W / 2 - w / 2, S.H * 0.47 + fs * 0.62); g.quadraticCurveTo(S.W / 2, S.H * 0.47 + fs * 0.7, S.W / 2 + w / 2, S.H * 0.47 + fs * 0.6); g.stroke();
         if (tt.sub) {
-            g.font = `italic ${Math.round(fs * 0.36)}px ${CUTSCENE_FONT}`;
+            g.font = `500 ${Math.max(14, Math.round(fs * 0.36))}px ${CUTSCENE_FONT}`;
             g.fillStyle = '#c9a35a';
             g.fillText(textOf(tt.sub), S.W / 2, S.H * 0.47 + fs * 1.05);
         }
@@ -1062,16 +1065,17 @@ const ActionCutscene = (() => {
         g.fillStyle = '#050403';
         g.fillRect(0, 0, S.W, bar);
         g.fillRect(0, S.H - bar, S.W, bar);
-        const fs = clamp(Math.round(S.H * 0.02), 11, 15);
-        g.font = `${fs}px ${CUTSCENE_FONT}`;
+        const touch = document.body.classList.contains('touch'), fs = clamp(Math.round(S.H * 0.02), 14, 16);
+        g.font = `600 ${fs}px ${CUTSCENE_FONT}`;
         g.textAlign = 'right'; g.textBaseline = 'middle';
-        const label = 'Bỏ qua  ▸▸  (Esc)';
+        const label = touch ? 'Bỏ qua' : 'Bỏ qua (Esc)', skipH = touch ? 44 : 32;
         const w = g.measureText(label).width + 22;
-        S.skipRect = { x: S.W - w - 14, y: bar / 2 - fs, w, h: fs * 2 };
-        g.strokeStyle = 'rgba(201,163,90,.6)'; g.lineWidth = 1;
-        g.strokeRect(S.skipRect.x, S.skipRect.y, S.skipRect.w, S.skipRect.h);
-        g.fillStyle = '#c9a35a';
-        g.fillText(label, S.W - 25, bar / 2);
+        S.skipRect = { x: S.W - w - 14, y: Math.max(4, bar / 2 - skipH / 2), w, h: skipH };
+        actionRoundRect(g, S.skipRect.x, S.skipRect.y, S.skipRect.w, S.skipRect.h, 6);
+        g.fillStyle = '#43291a'; g.fill();
+        g.strokeStyle = '#c2934a'; g.lineWidth = 1.5; g.stroke();
+        g.fillStyle = '#fdeebf';
+        g.fillText(label, S.W - 25, S.skipRect.y + skipH / 2 + 1);
         if (S.plan.script.title) {
             g.textAlign = 'left';
             g.fillStyle = 'rgba(232,220,196,.6)';

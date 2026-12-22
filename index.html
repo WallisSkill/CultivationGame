@@ -13,12 +13,12 @@
     <link rel="icon" type="image/png" sizes="192x192" href="assets/ui/app/icon-192.png">
     <link rel="apple-touch-icon" href="assets/ui/app/icon-180.png">
     <title>Tu Tiên Hồng Hoang Chi Giới</title>
-    <link rel="stylesheet" href="style.css?v=20261222_174657_o1GnVl">
-    <link rel="stylesheet" href="ui.css?v=20261222_174657_o1GnVl">
+    <link rel="stylesheet" href="style.css?v=20261222_174739_Lzg2IP">
+    <link rel="stylesheet" href="ui.css?v=20261222_174739_Lzg2IP">
     <link href="https://fonts.googleapis.com/css2?family=Be+Vietnam+Pro:wght@400;500;600;700&family=Philosopher:wght@700&family=Ma+Shan+Zheng&family=Noto+Serif:wght@400;600;700&display=swap" rel="stylesheet">
 </head>
 
-<body data-game-version="20261222_174657_o1GnVl">
+<body data-game-version="20261222_174739_Lzg2IP">
     <div id="toastLayer" aria-live="polite"></div>
     <div id="confirmLayer"></div>
     <div class="app">
@@ -81,7 +81,7 @@
 
         <div id="winLayer" class="win-layer">
             <section class="ink-win" data-win="system" aria-label="Hệ thống">
-                <div class="win-head"><b>Hệ thống</b><button class="win-close" aria-label="Đóng">✕</button></div>
+                <div class="win-head"><b>Hệ thống</b><button class="win-close" data-ui-icon="close" aria-label="Đóng"></button></div>
                 <div class="win-body">
                     <header>
                         <h1>Tu Tiên Hồng Hoang Chi Giới</h1>
@@ -90,8 +90,8 @@
                             <button id="saveBtn">Lưu</button>
                             <button id="loadBtn">Tải</button>
                             <button id="openLook">Ngoại hình</button>
-                            <button onclick="openGuide()">❓ Hướng dẫn</button>
-                            <button id="testBtn" style="display:none" onclick="toggleTestPanel()">🧪 Test</button>
+                            <button onclick="openGuide()">Hướng dẫn</button>
+                            <button id="testBtn" style="display:none" onclick="toggleTestPanel()">Test</button>
                             <button id="clearStorage">Bắt đầu lại</button>
                         </div>
                     </header>
@@ -101,11 +101,10 @@
             </section>
 
             <section class="ink-win" data-win="hero" aria-label="Nhân vật">
-                <div class="win-head"><b>Nhân vật · Chỉ số</b><button class="win-close" aria-label="Đóng">✕</button></div>
+                <div class="win-head"><b>Nhân vật</b><button class="win-close" data-ui-icon="close" aria-label="Đóng"></button></div>
                 <div class="win-body">
                     <div class="topline" id="statsTop"></div>
                     <div class="panel panel-hero" data-tab="hero">
-                        <strong>Hình tượng & Trang bị</strong>
                         <div id="appearancePanel"></div>
                     </div>
                     <div class="panel panel-realm" data-tab="hero">
@@ -117,18 +116,16 @@
             </section>
 
             <section class="ink-win ink-win-wide" data-win="bag" aria-label="Túi đồ">
-                <div class="win-head"><b>Túi đồ</b><button class="win-close" aria-label="Đóng">✕</button></div>
+                <div class="win-head"><b>Túi đồ</b><button class="win-close" data-ui-icon="close" aria-label="Đóng"></button></div>
                 <div class="win-body side-pane">
                     <div class="panel panel-inventory" data-tab="bag">
-                        <strong>Kho đồ & Hỗn nguyên</strong>
-                        <div class="small">Nhấn vật Phẩm để dùng / trang bị / hợp linh căn.</div>
                         <div class="items" id="inventory"></div>
                     </div>
                 </div>
             </section>
 
             <section class="ink-win" data-win="quest" aria-label="Nhiệm vụ">
-                <div class="win-head"><b>Nhiệm vụ</b><button class="win-close" aria-label="Đóng">✕</button></div>
+                <div class="win-head"><b>Nhiệm vụ</b><button class="win-close" data-ui-icon="close" aria-label="Đóng"></button></div>
                 <div class="win-body">
                     <div class="panel panel-quest" data-tab="quest">
                         <div id="questPanel"></div>
@@ -137,14 +134,14 @@
             </section>
 
             <section class="ink-win ink-win-wide" data-win="map" aria-label="Thiên Hạ Đồ">
-                <div class="win-head"><b>Thiên Hạ Đồ</b><button class="win-close" aria-label="Đóng">✕</button></div>
+                <div class="win-head"><b>Thiên Hạ Đồ</b><button class="win-close" data-ui-icon="close" aria-label="Đóng"></button></div>
                 <div class="win-body win-body-map">
                     <div id="worldMap"></div>
                 </div>
             </section>
 
             <section class="ink-win" data-win="loc" aria-label="Khu vực">
-                <div class="win-head"><b>Khu vực</b><button class="win-close" aria-label="Đóng">✕</button></div>
+                <div class="win-head"><b>Khu vực</b><button class="win-close" data-ui-icon="close" aria-label="Đóng"></button></div>
                 <div class="win-body">
                     <div id="locationPanel"></div>
                     <div id="worldViewTabs" class="filter-chips"></div>
@@ -152,7 +149,7 @@
             </section>
 
             <section class="ink-win" data-win="sect" aria-label="Tông môn">
-                <div class="win-head"><b>Tông môn</b><button class="win-close" aria-label="Đóng">✕</button></div>
+                <div class="win-head"><b>Tông môn</b><button class="win-close" data-ui-icon="close" aria-label="Đóng"></button></div>
                 <div class="win-body">
                     <div class="panel panel-sect" data-tab="sect">
                         <strong>Tông môn của ta</strong>
@@ -166,7 +163,7 @@
             </section>
 
             <section class="ink-win" data-win="friends" aria-label="Bạn bè">
-                <div class="win-head"><b>Bạn bè</b><button class="win-close" aria-label="Đóng">✕</button></div>
+                <div class="win-head"><b>Bạn bè</b><button class="win-close" data-ui-icon="close" aria-label="Đóng"></button></div>
                 <div class="win-body">
                     <div class="panel panel-friends" data-tab="friends">
                         <div id="friendsPanel"></div>
@@ -175,7 +172,7 @@
             </section>
 
             <section class="ink-win" data-win="log" aria-label="Nhật ký">
-                <div class="win-head"><b>Nhật ký tu luyện</b><button class="win-close" aria-label="Đóng">✕</button></div>
+                <div class="win-head"><b>Nhật ký tu luyện</b><button class="win-close" data-ui-icon="close" aria-label="Đóng"></button></div>
                 <div class="win-body win-body-log">
                     <div class="panel panel-log panel-log-small" data-tab="log">
                         <div class="log" id="log"></div>
@@ -196,85 +193,85 @@
 
     </div>
     <div id="dialogueLayer"></div>
-    <script src="js/world/uikit.js?v=20261222_174657_o1GnVl"></script>
-    <script src="js/world/quality.js?v=20261222_174657_o1GnVl"></script>
-    <script src="js/world/balance.js?v=20261222_174657_o1GnVl"></script>
-    <script src="js/base/physique.js?v=20261222_174657_o1GnVl"></script>
-    <script src="js/base/itemicons.js?v=20261222_174657_o1GnVl"></script>
-    <script src="js/world/avatar.js?v=20261222_174657_o1GnVl"></script>
-    <script src="js/world/atlas.js?v=20261222_174657_o1GnVl"></script>
-    <script src="js/world/storyline.js?v=20261222_174657_o1GnVl"></script>
-    <script src="js/world/storychapters.js?v=20261222_174657_o1GnVl"></script>
-    <script src="js/world/tienarc.js?v=20261222_174657_o1GnVl"></script>
-    <script src="js/world/honghoang.js?v=20261222_174657_o1GnVl"></script>
-    <script src="js/world/sieges.js?v=20261222_174657_o1GnVl"></script>
-    <script src="js/world/mythic.js?v=20261222_174657_o1GnVl"></script>
-    <script src="js/world/storyscenes.js?v=20261222_174657_o1GnVl"></script>
-    <script src="js/world/storylore.js?v=20261222_174657_o1GnVl"></script>
-    <script src="js/world/storylore2.js?v=20261222_174657_o1GnVl"></script>
-    <script src="js/world/storylore3.js?v=20261222_174657_o1GnVl"></script>
-    <script src="js/world/storylore_side1.js?v=20261222_174657_o1GnVl"></script>
-    <script src="js/world/storylore_side2.js?v=20261222_174657_o1GnVl"></script>
-    <script src="js/world/renown.js?v=20261222_174657_o1GnVl"></script>
-    <script src="js/base/cultivation.js?v=20261222_174657_o1GnVl"></script>
-    <script src="js/exploring/shop.js?v=20261222_174657_o1GnVl"></script>
-    <script src="js/combat/enemy.js?v=20261222_174657_o1GnVl"></script>
-    <script src="js/combat/bonus.js?v=20261222_174657_o1GnVl"></script>
-    <script src="js/combat/dmgCalculate.js?v=20261222_174657_o1GnVl"></script>
-    <script src="js/combat/fight.js?v=20261222_174657_o1GnVl"></script>
-    <script src="js/combat/board.js?v=20261222_174657_o1GnVl"></script>
-    <script src="js/exploring/explore.js?v=20261222_174657_o1GnVl"></script>
-    <script src="js/exploring/saint.js?v=20261222_174657_o1GnVl"></script>
-    <script src="js/base/story.js?v=20261222_174657_o1GnVl"></script>
-    <script src="js/social/chat.js?v=20261222_174657_o1GnVl"></script>
-    <script src="js/social/playersect.js?v=20261222_174657_o1GnVl"></script>
-    <script src="js/social/presence.js?v=20261222_174657_o1GnVl"></script>
-    <script src="js/social/ranked.js?v=20261222_174657_o1GnVl"></script>
-    <script src="js/social/worldboss.js?v=20261222_174657_o1GnVl"></script>
-    <script src="js/social/huvo.js?v=20261222_174657_o1GnVl"></script>
-    <script src="js/social/coop.js?v=20261222_174657_o1GnVl"></script>
-    <script src="js/social/friends.js?v=20261222_174657_o1GnVl"></script>
+    <script src="js/world/uikit.js?v=20261222_174739_Lzg2IP"></script>
+    <script src="js/world/quality.js?v=20261222_174739_Lzg2IP"></script>
+    <script src="js/world/balance.js?v=20261222_174739_Lzg2IP"></script>
+    <script src="js/base/physique.js?v=20261222_174739_Lzg2IP"></script>
+    <script src="js/base/itemicons.js?v=20261222_174739_Lzg2IP"></script>
+    <script src="js/world/avatar.js?v=20261222_174739_Lzg2IP"></script>
+    <script src="js/world/atlas.js?v=20261222_174739_Lzg2IP"></script>
+    <script src="js/world/storyline.js?v=20261222_174739_Lzg2IP"></script>
+    <script src="js/world/storychapters.js?v=20261222_174739_Lzg2IP"></script>
+    <script src="js/world/tienarc.js?v=20261222_174739_Lzg2IP"></script>
+    <script src="js/world/honghoang.js?v=20261222_174739_Lzg2IP"></script>
+    <script src="js/world/sieges.js?v=20261222_174739_Lzg2IP"></script>
+    <script src="js/world/mythic.js?v=20261222_174739_Lzg2IP"></script>
+    <script src="js/world/storyscenes.js?v=20261222_174739_Lzg2IP"></script>
+    <script src="js/world/storylore.js?v=20261222_174739_Lzg2IP"></script>
+    <script src="js/world/storylore2.js?v=20261222_174739_Lzg2IP"></script>
+    <script src="js/world/storylore3.js?v=20261222_174739_Lzg2IP"></script>
+    <script src="js/world/storylore_side1.js?v=20261222_174739_Lzg2IP"></script>
+    <script src="js/world/storylore_side2.js?v=20261222_174739_Lzg2IP"></script>
+    <script src="js/world/renown.js?v=20261222_174739_Lzg2IP"></script>
+    <script src="js/base/cultivation.js?v=20261222_174739_Lzg2IP"></script>
+    <script src="js/exploring/shop.js?v=20261222_174739_Lzg2IP"></script>
+    <script src="js/combat/enemy.js?v=20261222_174739_Lzg2IP"></script>
+    <script src="js/combat/bonus.js?v=20261222_174739_Lzg2IP"></script>
+    <script src="js/combat/dmgCalculate.js?v=20261222_174739_Lzg2IP"></script>
+    <script src="js/combat/fight.js?v=20261222_174739_Lzg2IP"></script>
+    <script src="js/combat/board.js?v=20261222_174739_Lzg2IP"></script>
+    <script src="js/exploring/explore.js?v=20261222_174739_Lzg2IP"></script>
+    <script src="js/exploring/saint.js?v=20261222_174739_Lzg2IP"></script>
+    <script src="js/base/story.js?v=20261222_174739_Lzg2IP"></script>
+    <script src="js/social/chat.js?v=20261222_174739_Lzg2IP"></script>
+    <script src="js/social/playersect.js?v=20261222_174739_Lzg2IP"></script>
+    <script src="js/social/presence.js?v=20261222_174739_Lzg2IP"></script>
+    <script src="js/social/ranked.js?v=20261222_174739_Lzg2IP"></script>
+    <script src="js/social/worldboss.js?v=20261222_174739_Lzg2IP"></script>
+    <script src="js/social/huvo.js?v=20261222_174739_Lzg2IP"></script>
+    <script src="js/social/coop.js?v=20261222_174739_Lzg2IP"></script>
+    <script src="js/social/friends.js?v=20261222_174739_Lzg2IP"></script>
 
-    <script src="js/base/core.js?v=20261222_174657_o1GnVl"></script>
-    <script src="js/world/world.js?v=20261222_174657_o1GnVl"></script>
-    <script src="js/world/tienvi.js?v=20261222_174657_o1GnVl"></script>
-    <script src="js/world/congduc.js?v=20261222_174657_o1GnVl"></script>
-    <script src="js/world/rings.js?v=20261222_174657_o1GnVl"></script>
-    <script src="js/world/voices.js?v=20261222_174657_o1GnVl"></script>
-    <script src="js/world/storychoices.js?v=20261222_174657_o1GnVl"></script>
-    <script src="js/world/storyarcs.js?v=20261222_174657_o1GnVl"></script>
-    <script src="js/world/storybeats.js?v=20261222_174657_o1GnVl"></script>
-    <script src="js/world/guides.js?v=20261222_174657_o1GnVl"></script>
-    <script src="js/world/trials.js?v=20261222_174657_o1GnVl"></script>
-    <script src="js/world/guide.js?v=20261222_174657_o1GnVl"></script>
-    <script src="js/world/blackmarket.js?v=20261222_174657_o1GnVl"></script>
-    <script src="js/world/scene.js?v=20261222_174657_o1GnVl"></script>
-    <script src="js/world/terrain.js?v=20261222_174657_o1GnVl"></script>
-    <script src="js/world/scenery.js?v=20261222_174657_o1GnVl"></script>
-    <script src="js/world/scenerymap.js?v=20261222_174657_o1GnVl"></script>
-    <script src="js/world/shell.js?v=20261222_174657_o1GnVl"></script>
-    <script src="js/action/sprites.js?v=20261222_174657_o1GnVl"></script>
-    <script src="js/action/painter.js?v=20261222_174657_o1GnVl"></script>
-    <script src="js/action/bestiary.js?v=20261222_174657_o1GnVl"></script>
-    <script src="js/action/fx.js?v=20261222_174657_o1GnVl"></script>
-    <script src="js/action/icons.js?v=20261222_174657_o1GnVl"></script>
-    <script src="js/action/skills.js?v=20261222_174657_o1GnVl"></script>
-    <script src="js/action/entities.js?v=20261222_174657_o1GnVl"></script>
-    <script src="js/action/arena.js?v=20261222_174657_o1GnVl"></script>
-    <script src="js/action/pvpnet.js?v=20261222_174657_o1GnVl"></script>
-    <script src="js/action/skillsui.js?v=20261222_174657_o1GnVl"></script>
-    <script src="js/action/zones.js?v=20261222_174657_o1GnVl"></script>
-    <script src="js/action/field.js?v=20261222_174657_o1GnVl"></script>
-    <script src="js/action/events.js?v=20261222_174657_o1GnVl"></script>
-    <script src="js/action/cutscene.js?v=20261222_174657_o1GnVl"></script>
-    <script src="js/action/travel.js?v=20261222_174657_o1GnVl"></script>
-    <script src="js/action/travelui.js?v=20261222_174657_o1GnVl"></script>
-    <script src="js/action/companion.js?v=20261222_174657_o1GnVl"></script>
-    <script src="js/world/questchain.js?v=20261222_174657_o1GnVl"></script>
-    <script src="js/world/physiquearc.js?v=20261222_174657_o1GnVl"></script>
-    <script src="js/world/physiquequests.js?v=20261222_174657_o1GnVl"></script>
-    <script src="js/world/combathud.js?v=20261222_174657_o1GnVl"></script>
-    <script src="js/world/hud.js?v=20261222_174657_o1GnVl"></script>
+    <script src="js/base/core.js?v=20261222_174739_Lzg2IP"></script>
+    <script src="js/world/world.js?v=20261222_174739_Lzg2IP"></script>
+    <script src="js/world/tienvi.js?v=20261222_174739_Lzg2IP"></script>
+    <script src="js/world/congduc.js?v=20261222_174739_Lzg2IP"></script>
+    <script src="js/world/rings.js?v=20261222_174739_Lzg2IP"></script>
+    <script src="js/world/voices.js?v=20261222_174739_Lzg2IP"></script>
+    <script src="js/world/storychoices.js?v=20261222_174739_Lzg2IP"></script>
+    <script src="js/world/storyarcs.js?v=20261222_174739_Lzg2IP"></script>
+    <script src="js/world/storybeats.js?v=20261222_174739_Lzg2IP"></script>
+    <script src="js/world/guides.js?v=20261222_174739_Lzg2IP"></script>
+    <script src="js/world/trials.js?v=20261222_174739_Lzg2IP"></script>
+    <script src="js/world/guide.js?v=20261222_174739_Lzg2IP"></script>
+    <script src="js/world/blackmarket.js?v=20261222_174739_Lzg2IP"></script>
+    <script src="js/world/scene.js?v=20261222_174739_Lzg2IP"></script>
+    <script src="js/world/terrain.js?v=20261222_174739_Lzg2IP"></script>
+    <script src="js/world/scenery.js?v=20261222_174739_Lzg2IP"></script>
+    <script src="js/world/scenerymap.js?v=20261222_174739_Lzg2IP"></script>
+    <script src="js/world/shell.js?v=20261222_174739_Lzg2IP"></script>
+    <script src="js/action/sprites.js?v=20261222_174739_Lzg2IP"></script>
+    <script src="js/action/painter.js?v=20261222_174739_Lzg2IP"></script>
+    <script src="js/action/bestiary.js?v=20261222_174739_Lzg2IP"></script>
+    <script src="js/action/fx.js?v=20261222_174739_Lzg2IP"></script>
+    <script src="js/action/icons.js?v=20261222_174739_Lzg2IP"></script>
+    <script src="js/action/skills.js?v=20261222_174739_Lzg2IP"></script>
+    <script src="js/action/entities.js?v=20261222_174739_Lzg2IP"></script>
+    <script src="js/action/arena.js?v=20261222_174739_Lzg2IP"></script>
+    <script src="js/action/pvpnet.js?v=20261222_174739_Lzg2IP"></script>
+    <script src="js/action/skillsui.js?v=20261222_174739_Lzg2IP"></script>
+    <script src="js/action/zones.js?v=20261222_174739_Lzg2IP"></script>
+    <script src="js/action/field.js?v=20261222_174739_Lzg2IP"></script>
+    <script src="js/action/events.js?v=20261222_174739_Lzg2IP"></script>
+    <script src="js/action/cutscene.js?v=20261222_174739_Lzg2IP"></script>
+    <script src="js/action/travel.js?v=20261222_174739_Lzg2IP"></script>
+    <script src="js/action/travelui.js?v=20261222_174739_Lzg2IP"></script>
+    <script src="js/action/companion.js?v=20261222_174739_Lzg2IP"></script>
+    <script src="js/world/questchain.js?v=20261222_174739_Lzg2IP"></script>
+    <script src="js/world/physiquearc.js?v=20261222_174739_Lzg2IP"></script>
+    <script src="js/world/physiquequests.js?v=20261222_174739_Lzg2IP"></script>
+    <script src="js/world/combathud.js?v=20261222_174739_Lzg2IP"></script>
+    <script src="js/world/hud.js?v=20261222_174739_Lzg2IP"></script>
 </body>
 
 </html>

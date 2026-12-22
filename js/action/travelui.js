@@ -1,39 +1,14 @@
 /* ===========================================================
    GIAO DIỆN ĐI ĐƯỜNG — lớp phủ Thiên Hạ Đồ và bảng chọn nơi ở Đài Dịch Chuyển.
 =========================================================== */
-const TRAVEL_UI_CSS = `
-#actionTravelLayer { position: fixed; inset: 0; z-index: 9000; background: #1e1c19; font-family: "Noto Serif", "Times New Roman", serif; color: #e6dcc6; touch-action: none; }
-#actionTravelLayer canvas { position: absolute; inset: 0; width: 100%; height: 100%; display: block; cursor: crosshair; }
-#actionTravelLayer .atl-hud { position: absolute; top: 10px; left: 10px; right: 10px; display: flex; flex-wrap: wrap; gap: 8px; align-items: center; padding: 8px 10px; background: rgba(20,19,17,.82); border: 1px solid rgba(226,218,200,.22); border-radius: 6px; box-shadow: 0 4px 18px rgba(0,0,0,.5); }
-#actionTravelLayer .atl-title { font-weight: 700; letter-spacing: .04em; margin-right: 6px; }
-#actionTravelLayer .atl-sub { font-size: .85rem; opacity: .8; }
-#actionTravelLayer .atl-msg { font-size: .85rem; color: #e0a090; }
-#actionTravelLayer .atl-spacer { flex: 1; }
-#actionTravelLayer button { font-family: inherit; font-size: .88rem; color: #e6dcc6; background: rgba(46,43,38,.92); border: 1px solid rgba(226,218,200,.3); border-radius: 4px; padding: 5px 10px; cursor: pointer; }
-#actionTravelLayer button:hover { background: rgba(70,64,56,.95); }
-#actionTravelLayer button.atl-seal { background: rgba(150,38,28,.85); border-color: rgba(240,220,200,.45); }
-#actionTravelLayer .atl-hint { position: absolute; left: 50%; bottom: 12px; transform: translateX(-50%); font-size: .82rem; padding: 6px 12px; background: rgba(20,19,17,.72); border-radius: 4px; opacity: .85; white-space: nowrap; max-width: 96vw; overflow: hidden; text-overflow: ellipsis; }
-.tp-world { margin-top: 10px; font-weight: 700; }
-.tp-row { display: flex; align-items: center; justify-content: space-between; gap: 8px; padding: 4px 0; border-bottom: 1px solid rgba(255,255,255,.06); }
-`;
-
-function travelUiStyle() {
-    if (document.getElementById('actionTravelStyle')) return;
-    const style = document.createElement('style');
-    style.id = 'actionTravelStyle';
-    style.textContent = TRAVEL_UI_CSS;
-    document.head.appendChild(style);
-}
-
 function actionTravelMountUi() {
-    travelUiStyle();
     let layer = document.getElementById('actionTravelLayer');
     if (!layer) {
         layer = document.createElement('div');
         layer.id = 'actionTravelLayer';
         layer.innerHTML = `<canvas id="actionTravelCanvas" aria-label="Thiên Hạ Đồ, đi bằng WASD hoặc bấm chuột"></canvas>
             <div class="atl-hud" id="actionTravelHud"></div>
-            <div class="atl-hint">WASD / mũi tên để đi · bấm vào một nơi để tự đi tới · Q đổi cách đi · E vào nơi đang đứng · Esc quay về</div>`;
+            <div class="atl-hint">WASD hoặc mũi tên để đi, bấm một nơi để tự đi tới, Q đổi cách đi, E vào nơi đang đứng, Esc quay về</div>`;
         document.body.appendChild(layer);
         layer.querySelector('canvas').addEventListener('pointerdown', e => { e.preventDefault(); actionTravelPointer(e); });
     }
@@ -68,14 +43,17 @@ function actionTravelRefreshHud(force) {
     const where = standing ? `Đang ở ${LOCATIONS[standing].name}` : `Trên đường, vừa rời ${here.name}`;
     const speed = (TRAVEL_MODES[T.mode].speed * travelSpeedMult()).toFixed(1);
     const timed = standing === state.location ? travelTimedLinks(state.location).map(l =>
-        `<button onclick="actionTravelCrossGate('${l.to}')">${l.gate ? '🌉 Qua cổng' : '🛤️ Đường dài'}: ${LOCATIONS[l.to].name} (${formatRealDuration(l.seconds)})</button>`).join('') : '';
-    const target = T.target ? `<span class="atl-sub">🧭 Đích: <b>${LOCATIONS[T.target].name}</b></span><button onclick="actionTravelClearTarget()">Bỏ chỉ đường</button>` : '';
-    hud.innerHTML = `<span class="atl-title">🗺️ ${tier.name}</span><span class="atl-sub">${where} · tốc độ ${speed}</span>
-        ${T.msg ? `<span class="atl-msg">⛔ ${T.msg}</span>` : ''}
-        <button ${modes.length > 1 ? '' : 'disabled'} title="${modes.map(id => TRAVEL_MODES[id].name).join(' / ')}" onclick="actionTravelToggleMode()">${mode.icon} ${mode.name} (Q)</button>
-        ${target}${timed}
-        <span class="atl-spacer"></span>
-        ${standing ? `<button class="atl-seal" onclick="actionTravelEnter()">🏯 Vào ${LOCATIONS[standing].name} (E)</button>` : `<button onclick="actionTravelEnter()">↩️ Về ${here.name} (Esc)</button>`}`;
+        `<button class="ui-btn" onclick="actionTravelCrossGate('${l.to}')">${l.gate ? 'Qua cổng' : 'Đường dài'}: ${LOCATIONS[l.to].name} (${formatRealDuration(l.seconds)})</button>`).join('') : '';
+    const target = T.target ? `<div class="atl-goal">Đang tới <b>${LOCATIONS[T.target].name}</b><button class="ui-btn" onclick="actionTravelClearTarget()">Dừng</button></div>` : '';
+    const MODE_LABEL = { walk: 'Đi bộ', sword: 'Phi kiếm', fly: 'Tự bay' };
+    const MODE_ICON = { walk: 'dodge', sword: 'fly', fly: 'swirl' };
+    hud.innerHTML = `<div class="atl-where"><b>${tier.name}</b><span>${where}, tốc độ ${speed}</span></div>
+        <div class="atl-side">
+            <button class="ui-med" ${modes.length > 1 ? '' : 'disabled'} title="Đổi cách đi (Q)" onclick="actionTravelToggleMode()">${UiIcons.svg(MODE_ICON[T.mode])}<b class="hm-label">${MODE_LABEL[T.mode]}</b></button>
+            <button class="ui-med" title="Quay về (Esc)" onclick="actionTravelEnter()">${UiIcons.svg('exit')}<b class="hm-label">Quay về</b></button>
+        </div>
+        <div class="atl-foot">${T.msg ? `<div class="atl-msg">${T.msg}</div>` : ''}${target}${timed}
+            ${standing ? `<button class="ui-btn pri" onclick="actionTravelEnter()">Vào ${LOCATIONS[standing].name}</button>` : ''}</div>`;
 }
 
 function actionTravelClearTarget() {

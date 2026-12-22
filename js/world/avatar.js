@@ -733,10 +733,19 @@ function lookChips(key, values, current, labelOf) {
     }).join('');
 }
 
+/* Người xem trước mặc đồ khởi đầu của hệ tu đang chọn */
+function creatorLook(l) {
+    const keep = state.daoPath;
+    if (!keep && state.startPath) state.daoPath = state.startPath;
+    const look = { ...playerLook(), ...l };
+    state.daoPath = keep;
+    return look;
+}
+
 function characterCreatorHTML() {
     const l = { ...defaultLook(), ...(state.look || {}) };
     return `<div class="creator">
-        <div class="creator-preview">${humanoidSvg({ ...l, weapon: 'sword' }, { title: 'Xem trước', bust: true })}</div>
+        <div class="creator-preview">${typeof UiFigure !== 'undefined' ? UiFigure.html(creatorLook(l)) : ''}</div>
         <div class="creator-options">
             <div class="look-row"><span>Thân hình</span><div>${lookChips('body', LOOK_OPTIONS.body, l.body, 'Thân hình')}</div></div>
             <div class="look-row"><span>Kiểu tóc</span><div>${lookChips('hairStyle', LOOK_OPTIONS.hairStyle, l.hairStyle, 'Kiểu tóc')}</div></div>
@@ -768,11 +777,13 @@ function renderRacePicker() {
 function setRace(id) {
     state.race = id;
     renderRacePicker();
+    renderCharacterCreator(_creatorHost);
 }
 
 function setStartPath(id) {
     state.startPath = id;
     renderRacePicker();
+    renderCharacterCreator(_creatorHost);
 }
 
 let _creatorHost = null;

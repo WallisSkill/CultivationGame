@@ -1660,8 +1660,22 @@ const ActionField = Object.assign(Object.create(ActionArena), {
     },
 
     /* Nhãn tên: thẻ tối bo tròn; ký hiệu một chữ (như dấu !) giữ kiểu viền chữ */
+    /* Hai người đứng sát nhau: tên người sau xếp lên một hàng trên thay vì đè lên nhau */
+    labelRow(g, text, x, y, size) {
+        g.font = `bold ${size}px ${FIELD_FONT}`;
+        const w = g.measureText(text).width + 16, h = size + 9;
+        for (let row = 0; row < 4; row++) {
+            const hit = this.labelBoxes.find(b => Math.abs(b.x - x) * 2 < b.w + w && Math.abs(b.y - y) < h);
+            if (!hit) break;
+            y = hit.y - h;
+        }
+        this.labelBoxes.push({ x, y, w });
+        return y;
+    },
+
     label(g, text, x, y, color = '#e8dcc4', size = 12, bold = false) {
         size = Math.max(size, FIELD_LABEL_MIN / (this.scale || 1));
+        if (String(text).length > 1 && this.labelBoxes) y = this.labelRow(g, text, x, y, size);
         g.font = `${bold ? 'bold ' : ''}${size}px ${FIELD_FONT}`;
         g.textAlign = 'center';
         g.textBaseline = 'alphabetic';
@@ -1709,6 +1723,12 @@ const ActionField = Object.assign(Object.create(ActionArena), {
     collectUnits(now) {
         const units = [];
         const p = this.player;
+        this.labelBoxes = [];
+        /* Điện thoại: chỉ hiện tên người đứng gần nhất và người có nhiệm vụ */
+        const small = document.body.classList.contains('phone');
+        const people = small ? [...sceneState.spots.filter(s => s.npc && !s.hidden), ...((typeof FieldEvents !== 'undefined' && FieldEvents.ambient?.npcs) || [])] : [];
+        const closest = people.reduce((best, s) => { const d = Math.hypot(p.x - s.x, p.y - s.y); return d < best.d ? { d, s } : best; }, { d: FIELD_LABEL_R }).s;
+        this.nameOnly = small ? closest || {} : null;
         const ink = (e, after) => units.push({ y: e.y, draw: g => { this.drawEnt(g, e, now); if (after) after(g); } });
         for (const e of this.foes) {
             if (!this.inView(e.x, e.y)) continue;
@@ -1734,8 +1754,9 @@ const ActionField = Object.assign(Object.create(ActionArena), {
             });
             ink(e, g => {
                 if (this.near?.spot === spot) { g.strokeStyle = '#f2e2b0'; g.lineWidth = 2; g.beginPath(); g.ellipse(spot.x, y, 28, 10, 0, 0, Math.PI * 2); g.stroke(); }
+                if (small && !spot.mark && spot !== closest) return;
                 this.label(g, npc.name, spot.x, y - 84, spot.mark ? '#f2d070' : '#e8dcc4', 13, true);
-                if (spot.situation) this.label(g, `(${spot.situation})`, spot.x, y - 68, '#e89a8a', 11, true);
+                if (spot.situation) this.label(g, `(${spot.situation})`, spot.x, y - 66, '#e89a8a', 11);
                 if (spot.mark) this.label(g, '!', spot.x, y - 102, '#ffd040', 26, true);
             });
         });
@@ -1895,7 +1916,7 @@ const ActionField = Object.assign(Object.create(ActionArena), {
     },
 
     hintText() {
-        return this.input.touch ? 'Kéo nửa màn bên trái để đi · Chạm người hoặc vật để tương tác · Chạm quái để chọn mục tiêu'
+        return this.input.touch ? 'Kéo bên trái để đi · Chạm quái để chọn'
             : 'WASD di chuyển · Chuột đánh · Shift né · F đỡ · 1-5 kỹ năng · R thánh bảo · E tương tác · Q ngự kiếm';
     },
 

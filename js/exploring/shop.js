@@ -341,12 +341,10 @@ function ensureShopModal() {
     modal.id = 'shopModal';
     modal.style.cssText = 'position:fixed;inset:0;background:rgba(0,0,0,0.7);display:none;align-items:center;justify-content:center;z-index:9999;';
     modal.innerHTML = `
-        <div style="background:#0f1724;border-radius:12px;max-width:620px;width:90%;padding:18px;box-shadow:0 10px 40px rgba(0,0,0,0.6);">
-            <div style="display:flex;justify-content:space-between;align-items:center;">
-                <div style="color:#a6ffd1;font-weight:600;">Đa Bảo Đạo Nhân: “Đạo hữu ghé xem linh bảo ta dày công sưu tầm nào.”</div>
-                <button id="closeShopBtn" style="border:0;background:transparent;color:#f87171;font-size:20px;cursor:pointer;">✕</button>
-            </div>
-            <div id="shopModalList" style="margin-top:14px;max-height:420px;overflow:auto;"></div>
+        <div class="shop-box">
+            <div class="world-modal-head"><b>Tiệm Đa Bảo</b><button id="closeShopBtn" type="button" aria-label="Đóng">✕</button></div>
+            <p class="small">Đa Bảo Đạo Nhân: “Đạo hữu ghé xem linh bảo ta dày công sưu tầm nào.”</p>
+            <div id="shopModalList"></div>
         </div>
     `;
     document.body.appendChild(modal);

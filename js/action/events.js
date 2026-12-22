@@ -1664,7 +1664,7 @@ const FieldEvents = {
                 const e = fieldPseudo(this.npcPseudo, n.key, { x: n.x, y: n.y, look: n.look, name: n.name, isNpc: true, state: n.moving ? 'walk' : 'idle', facing: near && !n.patrol ? Math.atan2(p.y - n.y, p.x - n.x) : n.facing });
                 push(n.y, n.x, g => {
                     F.drawEnt(g, e, now);
-                    if (near || Date.now() < n.bubbleUntil) F.label(g, n.name, n.x, n.y - 84, '#cfc6b0', 11);
+                    if ((near && (!F.nameOnly || F.nameOnly === n)) || Date.now() < n.bubbleUntil) F.label(g, n.name, n.x, n.y - 84, '#cfc6b0', 11);
                     if (Date.now() < n.bubbleUntil) F.bubble(g, n.x, n.y - 92, n.bubble);
                     if (n.role === 'merchant') { g.fillStyle = 'rgba(140,106,58,.8)'; g.fillRect(n.x + 22, n.y - 30, 46, 30); g.fillStyle = 'rgba(168,50,42,.85)'; g.fillRect(n.x + 18, n.y - 40, 54, 10); }
                 });

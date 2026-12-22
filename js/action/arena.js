@@ -1781,7 +1781,7 @@ const ActionArena = {
     },
 
     hintText() {
-        return this.input.touch ? 'Kéo nửa màn bên trái để đi · Chạm vào địch để chọn mục tiêu'
+        return this.input.touch ? 'Kéo bên trái để đi · Chạm địch để chọn'
             : 'WASD di chuyển · Chuột phải đánh · Shift né · F đỡ · 1-5 kỹ năng · R thánh bảo · Esc rút lui';
     },
 

@@ -1955,7 +1955,7 @@ function renderQuestPanel() {
         const q = QUEST_INDEX[rt.id];
         const main = rt.id[0] === 'm';
         const guide = !!q.guide;
-        return `<div class="quest-card ${main ? 'main' : ''}" data-quest="${rt.id}">
+        return `<div class="quest-card ${main ? 'main' : ''} ${questPicked === rt.id ? 'on' : ''}" data-quest="${rt.id}">
             <div class="small">${main ? ACTS[q.act - 1].name : guide ? '🧭 Chỉ dẫn chức năng' : 'Nhiệm vụ phụ'}${q.unlock != null ? ` · mở khóa ${REALMS[q.unlock]}` : ''}${rt.b && q.branches[rt.b].tag ? ` · ${q.branches[rt.b].tag}` : ''}</div>
             <b>${q.title}</b>
             <div class="small">${questStepText(rt)}</div>
@@ -1986,22 +1986,56 @@ function renderQuestPanel() {
         const b = state.bounty;
         cards.push(`<div class="quest-card"><div class="small">Treo thưởng</div><b>${b.name}</b><div class="small">${LOCATIONS[b.loc].name} (${b.done}/${b.need})</div><div class="small">🎁 ${bountyRewardText()}</div></div>`);
     }
-    el.innerHTML = cards.join('') || '<div class="small">Chưa có nhiệm vụ.</div>';
+    el.innerHTML = `<div class="ql">${cards.join('') || '<div class="small">Chưa có nhiệm vụ.</div>'}</div>${questDetailHTML()}`;
 }
+
+/* Trang giấy bên phải: vì sao có việc này, đã tới đâu, thưởng gì */
+let questPicked = null;
+
+function questDetailHTML() {
+    const ids = state.questActive.map(rt => rt.id);
+    if (!ids.length) return '';
+    const id = ids.includes(questPicked) ? questPicked : ids.find(x => x[0] === 'm') || ids[0];
+    const rt = state.questActive.find(x => x.id === id), q = QUEST_INDEX[id];
+    return `<div class="qd ui-paper" data-detail="${id}"><button type="button" class="qd-back" onclick="pickQuest(null)">Danh sách</button>${questTipHTML(id)}
+        <div class="qd-foot">${q.guide ? `<button onclick="skipGuide('${id}')">Bỏ qua</button>` : ''}<button class="primary" onclick="questAction('${id}')">${questActionLabel(rt)}</button></div></div>`;
+}
+
+function pickQuest(id) {
+    questPicked = id;
+    $('questPanel')?.classList.toggle('reading', !!id);
+    renderQuestPanel();
+}
+
+if (typeof document !== 'undefined') document.addEventListener('click', ev => {
+    const card = ev.target.closest?.('#questPanel .ql .quest-card[data-quest]');
+    if (card && !ev.target.closest('button') && state.questActive.some(rt => rt.id === card.dataset.quest)) pickQuest(card.dataset.quest);
+});
+if (typeof window !== 'undefined') window.pickQuest = pickQuest;
 
 /* ---------- thoại ---------- */
 const dialogueQueue = [];
 
 function playDialogue(lines) {
     dialogueQueue.push(...lines.map(([who, text]) => ({ who, text })));
+    /* Gọi tải trước tranh của những người sắp nói */
+    if (typeof ActionPainter !== 'undefined') lines.forEach(([who]) => { const look = NPCS[who]?.look; if (look && !NPCS[who].kind) ActionPainter.frame(look, { state: 'idle' }); });
     if (!document.getElementById('dialogueLayer')?.classList.contains('open')) nextDialogue();
 }
 
+/* Người vẽ bằng bộ pixel như ngoài cánh đồng; yêu thú thì giữ hình riêng */
+function npcFigureHTML(npc) {
+    return npc.kind || !npc.look ? npcAvatarSvg(npc) : UiFigure.html(npc.look, { bust: true });
+}
+
 function speakerOf(who) {
-    if (who === 'me') return { name: state.name, svg: playerAvatarSvg(true) };
+    if (who === 'me') {
+        const art = typeof hudArt === 'function' ? hudArt() : null;
+        return { name: state.name, svg: art?.bust ? hudArtCrop(art, art.bust) : UiFigure.html(playerLook(), { bust: true }) };
+    }
     const npc = NPCS[who] || { name: who };
     if (who === 'narr') return { name: '', svg: '' };
-    return { name: npc.name, title: npc.title, svg: npcAvatarSvg(npc) };
+    return { name: npc.name, title: npc.title, svg: npcFigureHTML(npc) };
 }
 
 function nextDialogue() {
@@ -2012,12 +2046,12 @@ function nextDialogue() {
     if (line.ending) { layer.classList.remove('open'); showEndingChoice(); return; }
     const sp = speakerOf(line.who);
     const text = storyText(line.text);
-    layer.innerHTML = `<div class="dialogue-box" onclick="nextDialogue()">
+    layer.innerHTML = `<div class="dialogue-box ${sp.svg ? 'has-face' : ''}" onclick="nextDialogue()">
         ${sp.svg ? `<div class="dialogue-portrait">${sp.svg}</div>` : ''}
         <div class="dialogue-text">
-            ${sp.name ? `<b>${sp.name}</b> ${sp.title ? `<span class="small">${sp.title}</span>` : ''}` : ''}
+            ${sp.name ? `<div class="dialogue-who"><b>${sp.name}</b>${sp.title ? `<span>${sp.title}</span>` : ''}</div>` : ''}
             <p class="${sp.name ? '' : 'narration'}">${text}</p>
-            <div class="small dialogue-next">Bấm để tiếp tục ▸</div>
+            <div class="dialogue-next">${dialogueQueue.length ? 'Tiếp tục' : 'Đóng'}</div>
         </div></div>`;
     layer.classList.add('open');
 }
@@ -2072,18 +2106,18 @@ function questTipHTML(id) {
     const giver = id[0] === 'm' ? ACTS[q.act - 1].name : q.guide ? 'Chỉ dẫn chức năng' : `${NPCS[questGiver(q)].name} · ${LOCATIONS[q.loc].name}`;
     const why = (questIntro(q, key) || []).map(speechText).join('<br>') || (id[0] === 'm' ? ruledStory(ACTS[q.act - 1]).desc : 'Việc của người trong vùng, phải tới hỏi mới rõ.');
     const steps = questStepsFor(q, key).map((step, i) => {
-        if (i < reached) return `<div>✔ ${(ruledStory(step).say || []).map(speechText).join(' ') || 'Đã xong.'}</div>`;
-        if (rt && i === rt.step) return `<div>▶ ${questStepText(rt)}</div>`;
-        return '<div>• ???</div>';
+        if (i < reached) return `<div class="done">${(ruledStory(step).say || []).map(speechText).join(' ') || 'Đã xong.'}</div>`;
+        if (rt && i === rt.step) return `<div class="now">${questStepText(rt)}</div>`;
+        return i === reached + 1 ? '<div class="next">Bước sau mở khi xong bước này</div>' : '';
     }).join('');
-    return `<b>${q.title}</b><div class="small">${giver}</div>
+    return `<b class="tip-title">${q.title}</b><div class="small">${giver}</div>
         <div class="tip-head">Vì sao có nhiệm vụ này</div><div class="small">${why}</div>
-        <div class="tip-head">Diễn biến</div><div class="small">${steps}</div>
+        <div class="tip-head">Diễn biến</div><div class="small tip-steps">${steps}</div>
         ${q.hidden ? '' : `<div class="tip-head">Phần thưởng</div><div class="small">${questRewardText(q) || 'Không có'}</div>`}`;
 }
 
 function trackGearTip(e) {
-    const target = e.target.closest?.('.gear-slot, .quest-card[data-quest]');
+    const target = e.target.closest?.('.gear-slot');
     let tip = document.getElementById('gearTip');
     if (!target) { if (tip) tip.style.display = 'none'; return; }
     if (!tip) {
@@ -2091,7 +2125,7 @@ function trackGearTip(e) {
         tip.id = 'gearTip';
         document.body.appendChild(tip);
     }
-    tip.innerHTML = target.dataset.quest ? questTipHTML(target.dataset.quest) : gearTipHTML(target.dataset.slot);
+    tip.innerHTML = gearTipHTML(target.dataset.slot);
     tip.style.display = 'block';
     tip.style.left = `${Math.max(8, Math.min(e.clientX + 14, window.innerWidth - tip.offsetWidth - 8))}px`;
     tip.style.top = `${Math.max(8, Math.min(e.clientY + 14, window.innerHeight - tip.offsetHeight - 8))}px`;
@@ -2120,7 +2154,7 @@ function openNpcTalk(key) {
     }
     const offers = npcOffers(key).map(q => `<button class="mini-btn" onclick="acceptFromNpc('${q.id}')">${q.hidden ? '🌑' : '❓'} ${q.title}${questRewardHTML(q)}</button>`).join('');
     const reports = npcReports(key).map(rt => `<button class="mini-btn" onclick="reportToNpc('${rt.id}')">📜 Báo lại: ${QUEST_INDEX[rt.id].title}</button>`).join('');
-    openWorldModal('npcModal', `💬 ${NPCS[key].name}`, `<div class="small">${NPCS[key].title || ''}</div>${npcRealmRemarkHTML(key)}${typeof physiqueNpcRemarkHTML === 'function' ? physiqueNpcRemarkHTML(key) : ''}
+    openWorldModal('npcModal', `💬 ${NPCS[key].name}`, `<div class="npc-head"><div class="npc-face">${npcFigureHTML(NPCS[key])}</div><div class="small">${NPCS[key].title || ''}</div></div>${npcRealmRemarkHTML(key)}${typeof physiqueNpcRemarkHTML === 'function' ? physiqueNpcRemarkHTML(key) : ''}
         <div class="npc-options">${reports}${offers}${npcStoryButton(key)}${saintDuelButton(key)}${luanDaoButton(key)}<button class="mini-btn" onclick="talkAboutArea('${key}')">🗨️ Hỏi về nơi này</button></div>`);
 }
 
@@ -2252,32 +2286,57 @@ function reportToNpc(id) {
     if (rt) completeStep(rt);
 }
 
+const GEAR_SLOT_FRAMES = ['pham', 'linh', 'bao', 'tien', 'than'];
+
+/* Tranh lớn của hệ tu nếu có, không thì hình pixel đang mặc đồ hiện tại */
+function heroFigureHTML() {
+    const art = typeof hudArt === 'function' ? hudArt() : null;
+    return art ? `<img class="doll-art" src="${art.src}" alt="${state.name || ''}" draggable="false">` : UiFigure.html(playerLook());
+}
+
 function renderAppearancePanel() {
     const el = $('appearancePanel');
     if (!el) return;
-    const slots = GEAR_SLOT_IDS.map(slot => {
+    const cell = slot => {
         const it = equippedInSlot(slot);
-        const color = it ? GEAR_QUALITIES[it.quality || 0].color : '#667';
         const stale = it && Math.max(it.reqRealm || 0, gearSeriesRealm(it)) < state.realmIndex;
         const tier = it ? gearGateTier(it) : null;
-        return `<div class="gear-slot ${tier ? `gear-motif gear-motif-${tier.motif}` : ''}" style="border-color:${color}${tier ? `;--motif:${tier.color}` : ''}" data-slot="${slot}">
-            <span>${it && typeof invItemIcon === 'function' ? invItemIcon(it, 30) : GEAR_SLOTS[slot].icon}</span>
-            <div><div class="small">${GEAR_SLOTS[slot].label}${tier ? ` · ${tier.icon} ${tier.label}` : ''}${stale ? ' · lỗi thời' : ''}</div><b style="color:${color}">${it ? it.name.replace(` ${GEAR_SLOTS[slot].label}`, '') : '—'}</b></div>
-        </div>`;
-    }).join('');
+        const color = it ? GEAR_QUALITIES[it.quality || 0].color : '';
+        const icon = it && typeof invItemIcon === 'function' ? invItemIcon(it, 58) : '';
+        return `<button type="button" class="gear-slot" data-slot="${slot}" onclick="openGearSlot('${slot}')" style="--frame:url(assets/ui/kit/slot_${it ? GEAR_SLOT_FRAMES[it.quality || 0] : 'trong'}.svg)">
+            <span class="ui-slot">${icon}${stale ? '<i class="gear-stale">Cũ</i>' : ''}</span>
+            <span class="gear-label"${color ? ` style="color:${color}"` : ''}>${GEAR_SLOTS[slot].label}</span>${tier ? `<span class="gear-tier" style="color:${tier.color}">${tier.label}</span>` : ''}</button>`;
+    };
+    const half = GEAR_SLOT_IDS.length / 2;
     const path = DAO_PATHS[state.daoPath];
     const countered = Object.keys(HANH_KHAC).find(h => HANH_KHAC[h] === path.hanh);
-    el.innerHTML = `<div class="hero-card"><div class="hero-portrait">${playerAvatarSvg(true)}</div><div class="gear-slots">${slots}</div></div>
+    const html = `<div class="doll"><div class="doll-side">${GEAR_SLOT_IDS.slice(0, half).map(cell).join('')}</div>
+            <div class="doll-frame">${heroFigureHTML()}</div>
+            <div class="doll-side">${GEAR_SLOT_IDS.slice(half).map(cell).join('')}</div></div>
         <div class="loc-actions">
-            <button class="mini-btn" onclick="equipForRealm()">Đúng cảnh giới</button>
-            <button class="mini-btn" onclick="equipAll()">Mạnh nhất</button>
-            <button class="mini-btn" onclick="sellOutdatedGear()">Bán lỗi thời (${outdatedGear().length})</button>
+            <button onclick="equipForRealm()">Đúng cảnh giới</button>
+            <button class="primary" onclick="equipAll()">Mặc đồ mạnh nhất</button>
+            <button onclick="sellOutdatedGear()">Bán đồ cũ (${outdatedGear().length})</button>
         </div>
-        <div class="small">${raceOf().icon} <b>${raceOf().name}</b> · ${raceOf().desc}</div>
-        <div class="small">${path.icon} <b>${path.name}</b> · ${path.desc}</div>
-        <div class="small">Hành ${path.hanh}: khắc hệ ${HANH_KHAC[path.hanh]} (+25%) · bị hệ ${countered} khắc (-20%)</div>
-        <div class="small">Đồng đội hệ ${Object.keys(HANH_SINH).find(h => HANH_SINH[h] === path.hanh)} sinh cho ngươi: sức mạnh +10%. Đồng đội hệ ${countered} khắc ngươi: phòng thủ -5%.</div>`;
+        <details class="ui-fold"><summary>${raceOf().name}, ${path.name}</summary>
+        <p>${raceOf().desc}</p><p>${path.desc}</p>
+        <p>Hành ${path.hanh}: khắc hệ ${HANH_KHAC[path.hanh]} (+25%), bị hệ ${countered} khắc (−20%).</p>
+        <p>Đồng đội hệ ${Object.keys(HANH_SINH).find(h => HANH_SINH[h] === path.hanh)} sinh cho ngươi: sức mạnh +10%. Đồng đội hệ ${countered} khắc ngươi: phòng thủ −5%.</p></details>`;
+    /* Dựng lại mỗi nhịp sẽ làm hình nháy và gập mất phần đang đọc: chỉ dựng khi đồ hoặc ngoại hình đổi */
+    const key = JSON.stringify([playerLook(), GEAR_SLOT_IDS.map(id => equippedInSlot(id)?.name), outdatedGear().length, state.realmIndex, typeof hudArt === 'function' && !!hudArt()]);
+    if (el.__key === key && el.childElementCount) return;
+    el.__key = key;
+    el.innerHTML = html;
 }
+
+/* Bấm một ô trang bị: mở túi đồ lọc đúng loại */
+function openGearSlot(slot) {
+    const it = equippedInSlot(slot);
+    if (typeof invSelect === 'function') invSelect(it || null);
+    if (typeof openGameWindow === 'function') openGameWindow('bag');
+    renderAll();
+}
+if (typeof window !== 'undefined') window.openGearSlot = openGearSlot;
 
 function renderWorldPanels() {
     renderMap();

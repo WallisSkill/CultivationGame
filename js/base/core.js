@@ -615,7 +615,7 @@ function showDialog({ message = '', buttons = [] } = {}) {
     if (!host) return Promise.resolve(null);
     const safeButtons = buttons.length ? buttons : [{ text: 'OK', value: true, variant: 'primary' }];
     host.innerHTML = `
-        <div class="confirm-box">
+        <div class="confirm-box ${safeButtons.length > 2 ? 'choices' : ''}">
             <p>${message}</p>
             <div class="confirm-actions">
                 ${safeButtons.map((btn, idx) =>
@@ -993,13 +993,13 @@ function renderTopStats() {
     top.innerHTML = `
         <div class="stat name-box">
             <b>Đạo danh</b>
-            <div id="playerName" style="font-weight:bold; color:#e6c97a; font-size:1.1em;">
+            <div id="playerName" >
                 ${playerName}
             </div>
-            <div class="small" style="color:#888; margin-top:4px; cursor:pointer;"
+            <div class="small"
                  onclick="copyPlayerId()" title="Click để copy ID">
                 ID: <span id="playerIdDisplay">${playerId.substring(0, 16)}...</span>
-                <button onclick="copyPlayerId(event)" style="padding:2px 8px; font-size:0.75em; margin-left:4px;">📋</button>
+                <button class="ui-mini" onclick="copyPlayerId(event)">Chép ID</button>
             </div>
         </div>
 
@@ -1282,7 +1282,9 @@ let inventoryFilter = 'all';
 let inventoryFacets = {};
 let inventorySort = 'new';
 let inventoryPage = 0;
-let inventoryPerPage = 4;
+const INV_PAGE = 48;
+let inventoryPerPage = INV_PAGE;
+let inventoryPicked = null;
 
 const INV_USE_TYPES = {
     consumable: '🧪 Hồi phục', xp: '📘 Tu vi', power: '💪 Sức mạnh', defense: '🛡️ Phòng thủ',
@@ -1433,29 +1435,44 @@ function inventoryFilterHTML() {
 
 /* Số món mỗi trang lấy theo chỗ trống thật để cả trang hiện đủ, không phải cuộn */
 /* Đổi số món đổi luôn chiều cao dòng: chỉ tăng ở lượt ngoài, lượt lồng chỉ được giảm nên luôn dừng */
-let inventoryFitting = false;
-const INVENTORY_LIST_RESERVE = 84;
-const INVENTORY_LIST_MIN = 90;
+/* Một ô trong lưới túi đồ; thẻ chi tiết của món đang chọn nằm ở khung bên cạnh */
+const INV_FRAMES = ['pham', 'linh', 'bao', 'tien', 'than', 'than'];
 
-function fitInventoryPage(listEl) {
-    const pane = listEl.closest('.side-pane');
-    if (!pane?.offsetHeight || !listEl.offsetHeight) return;
-    const tallest = Math.max(...[...listEl.children].map(child => child.offsetHeight));
-    const free = Math.max(INVENTORY_LIST_MIN, pane.getBoundingClientRect().bottom - $('inventoryFilter').getBoundingClientRect().bottom - INVENTORY_LIST_RESERVE);
-    listEl.style.maxHeight = `${free}px`;
-    listEl.style.overflowY = 'auto';
-    const columns = getComputedStyle(listEl).gridTemplateColumns.split(' ').length;
-    const fit = Math.max(1, Math.floor(free / (tallest + 8))) * columns;
-    if (fit === inventoryPerPage || inventoryPage > 0) return;
-    if (inventoryFitting && fit > inventoryPerPage) return;
-    const outermost = !inventoryFitting;
-    inventoryFitting = true;
-    inventoryPerPage = fit;
-    try {
+function invFrame(item) {
+    if (item.type === 'linhbao' && typeof ActionSkills !== 'undefined') { try { return INV_FRAMES[ActionSkills.lbInfo(item).rarity] || 'linh'; } catch (err) { return 'linh'; } }
+    return INV_FRAMES[item.quality ?? item.rank ?? item.tier ?? 0] || 'than';
+}
+
+function invSelect(item) {
+    inventoryPicked = item;
+    if (!item) return;
+    inventoryFilter = 'all';
+    inventoryFacets = {};
+    inventoryPage = Math.max(0, Math.floor(getFilteredInventory().indexOf(item) / inventoryPerPage));
+}
+
+function invCell(listEl, detail, item) {
+    const host = $('inventoryDetail'), on = inventoryPicked === item;
+    const cell = document.createElement('button');
+    const using = item.equipped || (item.type === 'linhbao' && item.uid && Array.isArray(state.board) && state.board.includes(item.uid));
+    cell.type = 'button';
+    cell.className = `inv-cell ${on ? 'on' : ''} ${invPicking && invPicked.has(item) ? 'picked' : ''} ${invPicking && !invDiscardable(item) ? 'locked' : ''}`;
+    cell.style.setProperty('--frame', `url(assets/ui/kit/slot_${invFrame(item)}.svg)`);
+    cell.title = item.name;
+    cell.setAttribute('aria-label', item.name);
+    cell.innerHTML = `<span class="ui-slot">${(item.type === 'linhbao' || item.type === 'relic' ? invSkillIcon(item) : invItemIcon(item, 52)) || '✨'}${item.count > 1 ? `<b>${formatNumber(item.count)}</b>` : ''}${using ? '<i class="inv-on">Đang dùng</i>' : ''}</span>`;
+    cell.addEventListener('click', () => {
+        if (invPicking) {
+            if (!invDiscardable(item)) return;
+            if (!invPicked.delete(item)) invPicked.add(item);
+        } else inventoryPicked = item;
         renderInventory();
-    } finally {
-        if (outermost) inventoryFitting = false;
-    }
+        $('inventory')?.classList.add('reading');
+    });
+    listEl.appendChild(cell);
+    detail.classList.add('inv-detail');
+    detail.hidden = !on;
+    host?.appendChild(detail);
 }
 
 // 🆕 Item Detail Modal
@@ -1567,20 +1584,6 @@ function invDiscardable(item) {
     return !item.equipped && !(item.type === 'linhbao' && state.board.includes(item.uid));
 }
 
-function markInvPick(node, item) {
-    node.querySelector('.inv-buttons')?.remove();
-    const allowed = invDiscardable(item);
-    node.classList.add('inv-pick');
-    node.classList.toggle('locked', !allowed);
-    node.classList.toggle('picked', invPicked.has(item));
-    node.addEventListener('click', event => {
-        event.stopPropagation();
-        if (!allowed) return;
-        if (!invPicked.delete(item)) invPicked.add(item);
-        renderInventory();
-    }, true);
-}
-
 function toggleInvPicking() {
     invPicking = !invPicking;
     invPicked.clear();
@@ -1675,8 +1678,9 @@ function renderInventory() {
 
     el.innerHTML = `
                 <div id="inventoryFilter" style="margin-bottom:8px"></div>
-                <div id="inventoryItems"></div>
-                <div id="inventoryPagination" style="margin-top:8px; text-align:center"></div>
+                <div class="inv-main"><div class="inv-left"><div id="inventoryItems"></div>
+                <div id="inventoryPagination"></div></div>
+                <div id="inventoryDetail" class="ui-paper"><button type="button" class="qd-back" onclick="$('inventory').classList.remove('reading')">Túi đồ</button></div></div>
             `;
 
     const filterEl = $('inventoryFilter');
@@ -1695,6 +1699,7 @@ function renderInventory() {
     const start = inventoryPage * inventoryPerPage;
     const end = start + inventoryPerPage;
     const pageItems = filtered.slice(start, end);
+    if (!pageItems.includes(inventoryPicked)) inventoryPicked = pageItems[0];
 
     pageItems.forEach((item, idx) => {
         const realIndex = state.inventory.indexOf(item);
@@ -1755,7 +1760,7 @@ function renderInventory() {
                     </div>
                     ${(tooltipText || gemEffectInfo) ? `<div class="linhbao-tooltip">${tooltipText ? `📊 GIÁ TRỊ THỰC:\n${tooltipText}${gemEffectInfo ? '\n\n' : ''}` : ''}${gemEffectInfo ? `💎 HIỆU ỨNG NGỌC:\n${gemEffectInfo}` : ''}</div>` : ''}
                 </div>`;
-            listEl.appendChild(d);
+            invCell(listEl, d, item);
             return;
         }
 
@@ -1811,17 +1816,16 @@ function renderInventory() {
                     `;
         }
 
-        if (invPicking) markInvPick(d, item);
-        listEl.appendChild(d);
+        invCell(listEl, d, item);
     });
 
     const total = filtered.length;
     const totalPages = Math.ceil(total / inventoryPerPage);
     if (totalPages > 1) {
         pageEl.innerHTML = `
-            <button onclick="changeInventoryPage(-1)">⬅</button>
+            <button onclick="changeInventoryPage(-1)">Trước</button>
             Trang ${inventoryPage + 1}/${totalPages}
-            <button onclick="changeInventoryPage(1)">➡</button>
+            <button onclick="changeInventoryPage(1)">Sau</button>
         `;
     }
 
@@ -1831,7 +1835,6 @@ function renderInventory() {
         btn.innerHTML = `<button class="primary" onclick="confirmRootCombination()">✅ Xác nhận hợp thành (${rootCombineSelection.length})</button>`;
         el.appendChild(btn);
     }
-    fitInventoryPage(listEl);
 }
 
 

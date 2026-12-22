@@ -749,7 +749,7 @@ function travelDrawNodes(g, now, w, h) {
             const pulse = 0.5 + 0.5 * Math.sin(now / 300);
             if (here || n.id === T.target) { g.strokeStyle = here ? `rgba(255,222,140,${0.65 + pulse * 0.35})` : `rgba(224,74,52,${0.6 + pulse * 0.4})`; g.lineWidth = 3; g.beginPath(); g.ellipse(p.x, p.y + 4, r * 1.25 + pulse * 4, (r * 1.25 + pulse * 4) * 0.46, 0, 0, Math.PI * 2); g.stroke(); }
             const fs = Math.round(12 + T.zoom * 1.6), label = loc.name;
-            g.font = `600 ${fs}px 'Noto Serif', serif`; g.textAlign = 'center'; g.textBaseline = 'middle';
+            g.font = `600 ${fs}px 'Be Vietnam Pro', sans-serif`; g.textAlign = 'center'; g.textBaseline = 'middle';
             const tw = g.measureText(label).width + (n.open ? 18 : 34), th = fs + 9, ty = p.y + 16 * T.zoom + th / 2;
             g.beginPath(); g.moveTo(p.x - tw / 2 + 6, ty - th / 2); g.arcTo(p.x + tw / 2, ty - th / 2, p.x + tw / 2, ty + th / 2, 6); g.arcTo(p.x + tw / 2, ty + th / 2, p.x - tw / 2, ty + th / 2, 6); g.arcTo(p.x - tw / 2, ty + th / 2, p.x - tw / 2, ty - th / 2, 6); g.arcTo(p.x - tw / 2, ty - th / 2, p.x + tw / 2, ty - th / 2, 6); g.closePath();
             g.fillStyle = 'rgba(30,18,10,.86)'; g.fill(); g.strokeStyle = here ? '#ffe09a' : n.open ? 'rgba(217,178,90,.8)' : 'rgba(130,120,106,.7)'; g.lineWidth = 1.4; g.stroke();

@@ -28,6 +28,8 @@ const GameQuality = (() => {
 
     function apply() {
         if (typeof document !== 'undefined') document.documentElement.dataset.quality = level();
+        /* Hiệu ứng chiêu theo cùng mức; báo để nhả bớt ảnh ngay khi hạ */
+        if (typeof ActionSkillArt !== 'undefined') ActionSkillArt.setLevel();
     }
 
     function set(value) {

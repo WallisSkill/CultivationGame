@@ -252,7 +252,7 @@ const CombatHud = (() => {
         if (!hudState.els) build();
         const E = hudState.els, p = A.player, real = performance.now();
         const field = typeof ActionField !== 'undefined' && A === ActionField;
-        if (hudState.host !== A) { hudState.host = A; hudState.iconsAt = 0; hudState.shownAt = real; hudState.hintLeft = spendHint(); E.root.classList.toggle('arena', !field); }
+        if (hudState.host !== A) { hudState.host = A; hudState.iconsAt = 0; hudState.shownAt = real; hudState.hintLeft = spendHint(); if (hudState.hintLeft > 0 && document.body.classList.contains('phone') && typeof hudNotice === 'function') A.hintText().split(' · ').forEach(hudNotice); E.root.classList.toggle('arena', !field); }
         hudState.at = real;
         put(E.root, 'hidden', false);
         if (!p) return;
@@ -270,7 +270,7 @@ const CombatHud = (() => {
         put(E.info, 'hidden', !note);
         put(E.info, 'text', note || '');
         put(E.msg, 'text', A.msg && now < A.msg.until ? A.msg.text : '');
-        put(E.hint, 'text', hudState.hintLeft > 0 && real - hudState.shownAt < HINT_MS ? A.hintText() : '');
+        put(E.hint, 'text', !document.body.classList.contains('phone') && hudState.hintLeft > 0 && real - hudState.shownAt < HINT_MS ? A.hintText() : '');
         const near = field ? A.near : null;
         put(E.prompt, 'hidden', !near);
         if (near) put(E.prompt, 'html', `<kbd>E</kbd>${esc(near.label)}`);

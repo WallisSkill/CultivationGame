@@ -57,7 +57,7 @@ function hudArt(look) {
         fetch(`${HUD_ART_DIR}manifest.json?v=${document.body.dataset.gameVersion || ''}`).then(r => (r.ok ? r.json() : {})).then(d => { HUD.art = d; HUD.portraitKey = null; }).catch(() => { });
     }
     const id = `${state.daoPath || ''}_${(look || (typeof playerLook === 'function' ? playerLook() : null))?.body === 'f' ? 'f' : 'm'}`;
-    const def = HUD.art[id];
+    const def = state.race === 'yeu' ? null : HUD.art[id];
     return def ? { ...def, src: `${HUD_ART_DIR}${def.img}?v=${document.body.dataset.gameVersion || ''}` } : null;
 }
 
@@ -73,9 +73,9 @@ function hudPixelPortrait(look) {
     c.width = c.height = 176;
     const g = c.getContext('2d');
     g.imageSmoothingEnabled = false;
-    const k = 176 / 44;
-    const f = ActionPainter.draw(g, look, 88, 14 + ActionPainter.HEIGHT * k, { state: 'idle', facing: Math.PI / 2, t: 0, scale: k, force: true, rim: '' });
-    HUD.portraitSettled = !!f?.pixel;
+    const pose = { state: 'idle', facing: Math.PI / 2, t: 0, scale: 4, force: true, rim: '' };
+    const f = ActionPainter.draw(g, look, 88, 14 + ActionPainter.frame(look, pose).height * pose.scale, pose);
+    HUD.portraitSettled = !!f?.pixel && UiFigure.drawn(c);
     return `<img class="px" src="${c.toDataURL()}" alt="" draggable="false">`;
 }
 
@@ -206,6 +206,11 @@ function hudQuestHTML() {
     const rumors = typeof questRumorLines === 'function' ? questRumorLines(2).map(text => `<div class="hq-more">${hudEscape(text)}</div>`).join('') : '';
     const hidden = list.length - 1;
     const fold = hidden > 0 || rumors ? `<button class="hq-fold" data-act="fold" aria-expanded="${!HUD.questCollapsed}">${HUD.questCollapsed ? (hidden > 0 ? `và ${hidden} việc khác` : 'Tin đồn') : 'Thu gọn'}</button>` : '';
+    /* Điện thoại: khi thu gọn chỉ còn một dòng, chạm vào thì mở */
+    if (HUD.questCollapsed && document.body.classList.contains('phone') && list.length) {
+        const rt = list[0], step = typeof questStep === 'function' ? questStep(rt) : null, need = step?.hunt?.n || (step?.task && step.n) || 0;
+        return `<button class="hq-one" data-act="fold" aria-expanded="false">${hudIco('quest')}<b>${QUEST_INDEX[rt.id].title}</b>${need > 1 ? `<span>${rt.n || 0}/${need}</span>` : ''}</button>`;
+    }
     return `<div class="hq-list">${(HUD.questCollapsed ? rows.slice(0, 1) : rows).join('') || '<div class="hq-empty">Chưa có nhiệm vụ.</div>'}${HUD.questCollapsed ? '' : rumors}</div>
         <div class="hq-foot">${fold}<button class="hq-title" data-act="open" title="Mở bảng nhiệm vụ (J)">Xem hết</button></div>`;
 }
@@ -229,8 +234,11 @@ function hudFeedAdd(node) {
     const line = node.cloneNode(true);
     line.removeAttribute('id');
     line.className = 'hud-line';
+    /* Bỏ dấu sao, giờ và icon đầu dòng cho gọn */
+    line.querySelectorAll('.ui-em').forEach(x => x.remove());
+    line.normalize();
     const first = line.firstChild;
-    if (first && first.nodeType === 3) first.textContent = first.textContent.replace(/^★\s*[^—]*—\s*/, '').replace(/^(?:[\p{Extended_Pictographic}\uFE0F\u200D]|\s)+/u, '');
+    if (first && first.nodeType === 3) first.nodeValue = first.nodeValue.replace(/^[★\s]*\d+:\d+[^—]*—\s*/, '');
     line.addEventListener('animationend', () => line.remove());
     feed.appendChild(line);
     while (feed.childElementCount > HUD_FEED_MAX) feed.firstElementChild.remove();
@@ -253,6 +261,22 @@ function hudChatKey(event) {
         event.currentTarget.blur();
         event.stopPropagation();
     }
+}
+
+/* Điện thoại: dòng nhật ký nằm gọn ngay dưới ô nhiệm vụ, không che nhân vật */
+function hudPlaceFeed() {
+    const feed = document.getElementById('hudFeed'), chat = document.getElementById('hudChat'), left = document.querySelector('.hud-top-left');
+    if (!feed || !chat || !left) return;
+    const home = document.body.classList.contains('phone') ? left : chat;
+    if (feed.parentNode === home) return;
+    if (home === chat) chat.prepend(feed); else home.append(feed);
+}
+
+/* Một dòng nhắc ngắn hiện chung chỗ với nhật ký rồi mờ dần */
+function hudNotice(text) {
+    const line = document.createElement('div');
+    line.textContent = text;
+    hudFeedAdd(line);
 }
 
 /* Hệ thống: chọn mức đồ họa và bật số khung hình */
@@ -329,6 +353,7 @@ function hudFieldWidgets() {
     const zone = document.getElementById('hudZone');
     if (zone && zone.textContent !== name) zone.textContent = name;
     document.body.classList.toggle('pre-start', !hudStarted());
+    hudPlaceFeed();
 }
 
 /* Tu vi tăng khi đang trên cánh đồng thì nổi chữ "+N tu vi" trên đầu nhân vật (gộp các lần tăng sát nhau) */
@@ -390,6 +415,7 @@ function hudKeydown(event) {
     document.getElementById('hudChatInput')?.addEventListener('keydown', hudChatKey);
     window.addEventListener('keydown', hudKeydown, true);
     hudWatchLog();
+    UiIcons.fill();
     hudMenu();
     hudChatBox();
     hudQualityRow();
@@ -398,4 +424,4 @@ function hudKeydown(event) {
     setInterval(() => { if (!document.hidden) { hudBars(); hudXpFloat(); } }, HUD_BAR_MS);
 })();
 
-if (typeof window !== 'undefined') Object.assign(window, { hudRender, hudKeydown });
+if (typeof window !== 'undefined') Object.assign(window, { hudRender, hudKeydown, hudNotice });
