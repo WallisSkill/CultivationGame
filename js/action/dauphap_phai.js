@@ -127,7 +127,7 @@ const DAU_PHAP_SECTS = (() => {
     };
 
     /* ---------- Ma tu: Huyết tế. Hết linh lực trả bằng máu, càng ít máu càng mạnh, địch lộ sơ hở thì hút lại ---------- */
-    const HUYET = { cost: 0.05, floor: 0.12, burn: 0.07, qi: 0.34, rage: 0.6, leech: 0.5, cap: 0.035, trickle: 0.006 };
+    const HUYET = { cost: 0.05, floor: 0.12, burn: 0.07, qi: 0.34, rage: 0.5, leech: 0.5, cap: 0.035, trickle: 0.006 };
     S.ma = {
         name: 'Ma tu', element: 'Hỏa', art: { shape: 'moon', color: '#ff4a4a' }, slash: true, holdName: 'huyết tế',
         about: 'Huyết tế: hết linh lực thì chiêu tự trả bằng máu và mạnh hơn. Giữ nút khiên để đốt máu lấy linh lực, vẫn đi lại được. Càng ít máu càng đau, địch lộ sơ hở thì hút máu lại.',
@@ -452,7 +452,7 @@ const DAU_PHAP_SECTS = (() => {
     };
 
     /* ---------- Long tu: Long uy. Chiêu để lại vũng nước, địch đứng trong nước thì đòn cuối chuỗi gọi sét ---------- */
-    const LONG = { max: 4, r: 112, ms: 9500, bolt: 0.95, boltWard: 2.4, uses: 4, gapMs: 700, guard: 0.8, qi: 0.03, out: 1.12, roarQi: 0.1, roarCd: 3000, roarR: 330, pull: 210, pullBoss: 90 };
+    const LONG = { max: 4, r: 112, ms: 9500, bolt: 0.68, boltWard: 2, uses: 4, gapMs: 700, guard: 0.8, qi: 0.03, out: 1.05, roarQi: 0.1, roarCd: 3000, roarR: 330, pull: 210, pullBoss: 90 };
     S.long = {
         name: 'Long tu', element: 'Thủy', art: { shape: 'orb', color: '#5fd0ff', size: 1.15 }, pose: ['dragon_claw', 'twin_palm', 'dragon_claw'],
         tapName: 'Long ngâm',

@@ -12,9 +12,9 @@ const DAU_PHAP = {
     lock: { base: 460, perRealm: 12, max: 760, pick: 130 },
     /* Hộ thể: độ dày tính theo sinh lực tối đa, gánh thay một phần sát thương (absorb). Quái thường không có.
        Gánh hết thì trận boss dài gấp bốn lần, nên chỉ gánh một phần */
-    ward: { player: 0.3, 'Tinh anh': 0.2, 'Thống lĩnh': 0.2, Boss: 0.08, absorb: 0.6, regenDelayMs: 4000, regen: 0.2 },
-    /* Lộ sơ hở */
-    open: { foeMs: 2500, playerMs: 1500, foeTaken: 1.6, playerTaken: 1.25, staggerMs: 350 },
+    ward: { player: 0.3, 'Tinh anh': 0.2, 'Thống lĩnh': 0.2, Boss: 0.05, absorb: 0.6, regenDelayMs: 4000, regen: 0.2 },
+    /* Lộ sơ hở: boss chỉ choáng nửa đầu, nửa sau vừa chịu đòn đau vừa đánh trả. bossHit: đòn thường của boss nặng hơn lối cũ */
+    open: { foeMs: 2500, bossStun: 1300, bossHit: 1.5, playerMs: 1500, foeTaken: 1.6, playerTaken: 1.25, staggerMs: 350 },
     /* Dựng hộ thể (chạm) */
     raise: { qi: 0.12, gain: 0.5, cdMs: 2500, guardMs: 600, guardMul: 0.35 },
     /* Độn thuật */
@@ -26,7 +26,7 @@ const DAU_PHAP = {
     /* Ấn hệ */
     mark: { ms: 6000, max: 3, stackDmg: 0.08, gapMs: 700, burst: 1.1, burstR: 130, khacWard: 2, khacBreak: 0.15, khacHit: 0.6 },
     /* Chiêu tụ của tinh anh và boss */
-    cast: { firstMs: 2600, everyMs: 7000, ms: 2400, lockMs: 900, power: 5, r: 120, breakWard: 0.35, staggerMs: 900 },
+    cast: { firstMs: 2600, everyMs: 7000, ms: 2400, lockMs: 900, power: 4.5, r: 120, breakWard: 0.35, staggerMs: 900 },
     /* Pháp tu: niệm chú ba bậc */
     chant: { stepMs: 600, power: [1, 1.9, 3.2], qi: [0, 0.04, 0.1], reach: 0.25, move: 0.55, breakAt: 0.05 },
     /* Kiếm tu: kiếm ý */
@@ -250,7 +250,7 @@ const DauPhap = (() => {
         d.hitAt = now;
         if (d.cast) endCast(F, e);
         if (d.air) { fly(F, e, false); d.selfAir = 0; if (mine) F.say('Hộ thể vỡ, rơi khỏi phi kiếm'); }
-        F.stagger(e, mine ? C.open.staggerMs : C.open.foeMs);
+        F.stagger(e, mine ? C.open.staggerMs : e.boss ? C.open.bossStun : C.open.foeMs);
         F.ctx.fx.spawn?.('parry', e.x, e.y);
         F.ctx.fx.spawn?.('explosion', e.x, e.y - e.r, { element: 'Thủy', radius: 34 + e.r, shake: 6 });
         note(F, e, mine ? 'Hộ thể vỡ!' : 'Vỡ hộ thể!', mine ? 'hurt' : 'crit', 46);
@@ -772,6 +772,7 @@ const DauPhap = (() => {
             }
             const h = { target, ward: opts.dpWard || 1, heavy: !!opts.dpHeavy };
             if (d && now < d.openUntil) mul *= target === p ? C.open.playerTaken : C.open.foeTaken;
+            if (target === p && source.boss && !opts.dot) mul *= C.open.bossHit;
             if (target === p && d) {
                 if (d.van) mul *= C.van.taken;
                 if (now < d.guardUntil) mul *= C.raise.guardMul;
