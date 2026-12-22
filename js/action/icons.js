@@ -361,6 +361,8 @@ const ActionIcons = (() => {
     };
 
     const FX_MOTIF = {
+        /* Thánh bảo: đúng pháp khí trong tên */
+        taiji: 'taiji', tru_tien: 'swords', tam_bao: 'ruyi', chieu_yeu: 'fan', that_bao: 'jeweltree', tiep_dan: 'canopy',
         sword_qi: 'sword', flying_swords: 'swords', slash: 'crescent', blood_slash: 'claw', shadow_claw: 'claw', wind_blade: 'crescent',
         fireball: 'flame', spirit_fire: 'flame', flame_pillar: 'flame', phoenix_wing: 'feather',
         ice_shard: 'shard', frost_nova: 'shard', lightning: 'bolt', thunder_cloud: 'bolt', water_wave: 'wave', vortex_pull: 'swirl',
@@ -380,6 +382,7 @@ const ActionIcons = (() => {
     ];
 
     function motifOf(def) {
+        if (def.relicFx && FX_MOTIF[def.relicFx]) return FX_MOTIF[def.relicFx];
         const n = String(def.name || '').toLowerCase();
         if (def.roleSkill || def.relic) for (const [re, m] of NAME_MOTIF) if (re.test(n)) return m;
         if (FX_MOTIF[def.fx]) return FX_MOTIF[def.fx];

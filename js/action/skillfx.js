@@ -21,7 +21,7 @@ const ACTION_SKILLFX_SHEETS = {
     thorn_aura: { kind: 'ground', r: 82, fps: 5 }, petal_storm: { kind: 'ground', r: 108, fps: 8 }, taiji: { kind: 'ground', r: 146, fps: 5 }, tru_tien: { kind: 'ground', r: 146, fps: 5 }, frost_nova: { kind: 'ground', r: 116, once: true },
     earth_spike: { kind: 'stand', r: 70, rows: 2, foot: 24, once: true, matte: true, hit: true }, flame_pillar: { kind: 'stand', r: 80, rows: 2, foot: 22, hit: true }, thunder_cloud: { kind: 'stand', r: 60, single: true, foot: 26, once: true, hit: true, front: true },
     golden_palm: { kind: 'stand', r: 110, single: true, rows: 2, foot: 58, once: true, hit: true }, wood_vine: { kind: 'stand', r: 56, rows: 2, foot: 24, once: true }, water_wave: { kind: 'stand', r: 62, single: true, foot: 16, once: true, hit: true },
-    spirit_fire: { kind: 'stand', r: 26, foot: 14, fix: true }, tru_tien_sword: { kind: 'stand', r: 28, foot: 20, fix: true }, that_bao: { kind: 'stand', r: 60, foot: 38, fix: true }, chieu_yeu: { kind: 'stand', r: 60, foot: 38, fix: true },
+    spirit_fire: { kind: 'stand', r: 26, foot: 14, fix: true }, yao_fire: { kind: 'stand', r: 26, foot: 14, fix: true }, tru_tien_sword: { kind: 'stand', r: 28, foot: 20, fix: true }, that_bao: { kind: 'stand', r: 60, foot: 38, fix: true }, chieu_yeu: { kind: 'stand', r: 60, foot: 38, fix: true },
     tam_bao: { kind: 'stand', r: 60, foot: 38, fix: true }, tiep_dan: { kind: 'stand', r: 60, foot: 38, fix: true },
     lotus_shield: { kind: 'aura', rows: 2, foot: 34, fps: 6 }, golden_bell: { kind: 'aura', rows: 2, foot: 26, fps: 6 }, heal_light: { kind: 'aura', rows: 2, foot: 28 }, buff_aura: { kind: 'aura', rows: 2, foot: 28 },
     guard_kim: { kind: 'aura', once: true }, leech_drop: { kind: 'proj', r: 8, ax: 0.7 }
@@ -36,6 +36,8 @@ const ACTION_SKILLFX_EL = { Kim: 'kim', 'Mộc': 'moc', 'Thủy': 'thuy', 'Hỏa
 const ACTION_SKILLFX_EL_PROJ = { kim: 'flying_swords', moc: 'wind_blade', thuy: 'ice_shard', hoa: 'fireball', tho: 'rock_throw', hon: 'dark_orb' };
 const ACTION_SKILLFX_EL_RAY = { kim: 'holy_beam', hoa: 'holy_beam', tho: 'holy_beam', moc: 'holy_beam', thuy: 'void_rift', hon: 'void_rift' };
 const ACTION_SKILLFX_TINT = { kim: '#ffc83a', moc: '#3cf09c', thuy: '#48b8ff', hoa: '#ff7a1c', tho: '#e8a850', hon: '#c86cff' };
+/* Phối cảnh mặt đất: chiều dọc nén lại */
+const ACTION_SKILLFX_GROUND_Y = 0.6;
 const ACTION_SKILLFX_FRAMES = 8;
 const ACTION_SKILLFX_FPS = 11;
 const ACTION_SKILLFX_ONCE_FPS = 17;
@@ -56,16 +58,17 @@ const ACTION_SKILLFX_CHANNEL_MS = 260;
 /* Màn hình nhỏ (thế giới bị thu lại): phóng chiêu nhỏ lên để vẫn đọc được, vùng sát thương thì giữ đúng cỡ */
 const ACTION_SKILLFX_MIN_SCALE = 0.72;
 const ACTION_SKILLFX_MAX_BOOST = 1.5;
-/* full: đủ sáng, nạp trước · lite: máy yếu, bỏ lớp cộng sáng, bớt hạt, giữ ít ảnh trong bộ nhớ */
+/* Mức hiệu ứng theo GameQuality (js/world/quality.js), nơi giữ lựa chọn của người chơi và tự hạ khi máy chậm.
+   thap: bỏ lớp cộng sáng, bớt hạt, giữ ít ảnh · vua: đủ sáng nhưng nạp theo nhu cầu · cao: nạp trước cả bộ */
 const ACTION_SKILLFX_LEVELS = {
-    full: { glow: true, bursts: 28, stands: 40, sparks: 1, sheets: 200, preload: true },
-    lite: { glow: false, bursts: 8, stands: 14, sparks: 0.45, sheets: 22, preload: false }
+    cao: { glow: true, bursts: 28, stands: 40, sparks: 1, sheets: 200, preload: true },
+    vua: { glow: true, bursts: 16, stands: 26, sparks: 0.75, sheets: 40, preload: false },
+    thap: { glow: false, bursts: 8, stands: 14, sparks: 0.45, sheets: 22, preload: false }
 };
 /* Máy cảm ứng: chỉ giữ chừng này dải ảnh đã giải nén, ít dùng nhất thì nhả trước */
 const ACTION_SKILLFX_TOUCH_SHEETS = 32;
-const ACTION_SKILLFX_LEVEL_KEY = 'skillFxLevel';
-const ACTION_SKILLFX_SLOW_MS = 34;
-const ACTION_SKILLFX_SLOW_FRAMES = 150;
+/* Tụ lực: sàn đấu báo mỗi ~110 ms, quá hạn này không báo nữa thì tắt */
+const ACTION_SKILLFX_CHARGE_HOLD_MS = 190;
 
 const ActionSkillArt = (() => {
     const TAU = Math.PI * 2;
@@ -75,30 +78,10 @@ const ActionSkillArt = (() => {
     let iconTimer = 0, useTick = 0, sheetCount = 0;
 
     /* ---------- mức hiệu ứng ---------- */
-    let choice = 'auto', auto = 'full', touch = false;
-    try { choice = localStorage.getItem(ACTION_SKILLFX_LEVEL_KEY) || 'auto'; } catch (e) { }
-    if (typeof navigator !== 'undefined') {
-        touch = typeof matchMedia === 'function' && matchMedia('(pointer: coarse)').matches;
-        if ((navigator.deviceMemory && navigator.deviceMemory <= 3) || (touch && (navigator.hardwareConcurrency || 8) <= 4) || navigator.connection?.saveData) auto = 'lite';
-    }
-    const levelName = () => (ACTION_SKILLFX_LEVELS[choice] ? choice : auto);
+    const touch = typeof matchMedia === 'function' && matchMedia('(pointer: coarse)').matches;
+    const levelName = () => { const v = typeof GameQuality !== 'undefined' ? GameQuality.level() : 'cao'; return ACTION_SKILLFX_LEVELS[v] ? v : 'cao'; };
     const L = () => ACTION_SKILLFX_LEVELS[levelName()];
     const maxSheets = () => touch ? Math.min(L().sheets, ACTION_SKILLFX_TOUCH_SHEETS) : L().sheets;
-    function setLevel(v) {
-        choice = ACTION_SKILLFX_LEVELS[v] ? v : 'auto';
-        try { localStorage.setItem(ACTION_SKILLFX_LEVEL_KEY, choice); } catch (e) { }
-        trimSheets();
-        return levelName();
-    }
-    /* Tự hạ mức khi khung hình chậm kéo dài trong lúc có hiệu ứng */
-    let slow = 0, lastFrame = 0;
-    function watchSpeed(now, busy) {
-        const dt = now - lastFrame;
-        lastFrame = now;
-        if (!busy || dt <= 0 || dt > 500 || auto === 'lite') return;
-        slow = clamp(slow + (dt > ACTION_SKILLFX_SLOW_MS ? 1 : -1), 0, ACTION_SKILLFX_SLOW_FRAMES);
-        if (slow >= ACTION_SKILLFX_SLOW_FRAMES) { auto = 'lite'; slow = 0; trimSheets(); }
-    }
 
     /* ---------- ảnh ---------- */
     function get(path, onReady) {
@@ -146,7 +129,7 @@ const ActionSkillArt = (() => {
     /* ---------- bút vẽ ---------- */
     let boost = 1;
     function readScale(g) {
-        const T = g.getTransform(), dpr = (typeof window !== 'undefined' && window.devicePixelRatio) || 1, css = Math.hypot(T.a, T.b) / dpr;
+        const T = g.getTransform(), dpr = typeof GameQuality !== 'undefined' ? GameQuality.dpr() : (typeof window !== 'undefined' && window.devicePixelRatio) || 1, css = Math.hypot(T.a, T.b) / dpr;
         boost = css > 0 && css < ACTION_SKILLFX_MIN_SCALE ? Math.min(ACTION_SKILLFX_MAX_BOOST, ACTION_SKILLFX_MIN_SCALE / css) : 1;
     }
     /* Phóng theo số nguyên điểm ảnh màn hình (chọn số có tỉ lệ gần nhất, nên mật độ 1,5 không bị teo), bám lưới khi không xoay: không nhòe, không rung.
@@ -275,12 +258,15 @@ const ActionSkillArt = (() => {
         }
         if (a.summon) {
             ground(g, 'summon_circle', a.x, a.y, 40, now, m.seed, fade * 0.95);
-            if (first) stand('spirit_fire', a, 26, dur, now);
+            if (first) stand(a.icon === '👹' ? 'yao_fire' : 'spirit_fire', a, 26, dur, now);
             return;
         }
         if (a.relic === 'tru_tien_sword') { if (first) stand('tru_tien_sword', a, R, dur, now); return; }
         if (a.relic === 'taiji' || a.relic === 'tru_tien') { ground(g, a.relic, a.x, a.y, R, now, m.seed, fade * 0.9); return; }
+        if (a.relic === 'tiep_dan') { if (first) { stand('tiep_dan', a, 60, 0.9, now); addBurst(a.x, a.y, R * 0.8, el); } return; }
         const kind = c?.kind;
+        /* Hình đứng đi theo người lâu (phản đòn, hộ thân): đổi thành chuông vàng quanh thân, không để vật lớn đứng sau lưng suốt mấy giây */
+        if (kind === 'stand' && a.follow && !a.channel && dur > 1.2) { if (first) stand('golden_bell', a, R, dur, now); return; }
         if (a.channel) {
             ground(g, kind === 'ground' ? a.fx : 'ring_' + el, a.x, a.y, R, now, m.seed, clamp(t / 0.15, 0, 1) * 0.8);
             if (kind === 'stand' && now - (m.next || 0) > ACTION_SKILLFX_CHANNEL_MS) {
@@ -305,6 +291,35 @@ const ActionSkillArt = (() => {
         if (kind === 'slash' && a.angle != null) { if (first) slashes.push({ id: a.fx, x: a.x, y: a.y, ang: a.angle, R: R * 0.7, t0: now, mid: true }); return; }
         if (dur > 0.7) ground(g, 'ring_' + el, a.x, a.y, R, now, m.seed, fade * 0.7);
         if (first) addBurst(a.x, a.y, R, el);
+    }
+
+    /* Địch ra chiêu: dải đỏ trên mặt đất chỉ hướng và tầm để né (vùng có độ trễ đã có vòng báo riêng) */
+    const cues = [];
+    const LINE_CUES = ['bolt', 'swarm', 'beam', 'chain', 'dash', 'wave'];
+    function addCue(c, def, aim, p, now) {
+        const ang = aim ? Math.atan2(aim.y - c.y, aim.x - c.x) : c.facing || 0, line = LINE_CUES.includes(def.type);
+        if (!line && def.type !== 'fan' && def.type !== 'nova') return;
+        const len = def.type === 'dash' ? p.distance || 230 : def.type === 'wave' ? (p.step || 80) * (p.segments || 4) : def.type === 'nova' ? p.radius || 150 : Math.min(p.range || 500, 420);
+        cues.push({ c, type: line ? 'line' : def.type, ang, len, w: def.type === 'wave' ? (p.radius || 60) * 0.8 : def.type === 'beam' ? (p.width || 28) / 2 : Math.max(10, p.radius || p.width / 2 || 12), spread: Math.min(TAU, p.spread || 0.6) / 2 + 0.06, t0: now, ms: def.type === 'beam' ? 460 : 400 });
+        if (cues.length > 12) cues.shift();
+    }
+    function drawCues(g, now) {
+        for (let i = cues.length - 1; i >= 0; i--) {
+            const q = cues[i], k = (now - q.t0) / q.ms;
+            if (k >= 1 || q.c.state === 'dead') { cues.splice(i, 1); continue; }
+            const al = 1 - k * k, len = q.len * clamp(0.35 + k * 1.6, 0, 1);
+            g.save();
+            g.translate(q.c.x, q.c.y);
+            const fill = g.createRadialGradient(0, 0, 0, 0, 0, Math.max(1, len));
+            fill.addColorStop(0, 'rgba(255,92,60,0.08)'); fill.addColorStop(0.7, 'rgba(240,58,40,0.34)'); fill.addColorStop(1, q.type === 'nova' ? 'rgba(255,80,50,0.5)' : 'rgba(240,58,40,0)');
+            g.globalAlpha = al; g.fillStyle = fill; g.strokeStyle = 'rgba(255,110,76,0.75)'; g.lineWidth = 1.5;
+            g.beginPath();
+            if (q.type === 'line') { g.rotate(q.ang); g.moveTo(0, -q.w * 0.5); g.lineTo(len, -q.w); g.lineTo(len + q.w, 0); g.lineTo(len, q.w); g.lineTo(0, q.w * 0.5); g.closePath(); }
+            else if (q.type === 'fan') { g.moveTo(0, 0); g.arc(0, 0, len, q.ang - q.spread, q.ang + q.spread); g.closePath(); }
+            else { g.scale(1, ACTION_SKILLFX_GROUND_Y); g.arc(0, 0, len, 0, TAU); }
+            g.fill(); g.stroke();
+            g.restore();
+        }
     }
 
     /* Hình đứng và hào quang: hàng 0 sau lưng nhân vật, hàng 1 trước chân */
@@ -333,6 +348,7 @@ const ActionSkillArt = (() => {
     }
 
     /* ---------- nét ngắn ---------- */
+    const gather = { at: -1e9 };
     const slashes = [], dashes = [], hold = [], arcs = [], drops = [], marks = [], halos = [];
     function drawShort(g, now) {
         for (let i = slashes.length - 1; i >= 0; i--) {
@@ -353,6 +369,11 @@ const ActionSkillArt = (() => {
             }
             g.globalAlpha = 1;
             flyer(g, s.id, x, y, s.r, ang, now, i, al);
+        }
+        /* tụ lực: chùm sáng theo hệ lớn dần ở tay, đủ lực thì bừng to */
+        if (now - gather.at < ACTION_SKILLFX_CHARGE_HOLD_MS) {
+            const e = sheet('burst_' + gather.el);
+            if (e) pixel(g, e, gather.k >= 1 ? 2 + frameAt(e, now, 0) % 3 : frameAt(e, now, 0) % 2, 0, gather.x, gather.y, (0.16 + 0.34 * gather.k) * boost, e.cw / 2, e.ch / 2, 0.95);
         }
         /* vòng phi kiếm trên đầu, hiện dần rồi chĩa ra ngoài trước khi phóng */
         for (let i = halos.length - 1; i >= 0; i--) {
@@ -439,7 +460,7 @@ const ActionSkillArt = (() => {
     let backDone = false, drawNow = 0;
     function install() {
         if (typeof ActionFx === 'undefined' || ActionFx.__skillArt) return;
-        const F = ActionFx, dp = F.drawProjectile, da = F.drawArea, de = F.drawEffects, en = F.drawEntity, im = F.impact, sp = F.spawn, nb = F.number, cc = F.castCue, rs = F.reset;
+        const F = ActionFx, dp = F.drawProjectile, da = F.drawArea, de = F.drawEffects, en = F.drawEntity, im = F.impact, sp = F.spawn, nb = F.number, rs = F.reset;
         F.__skillArt = true;
         /* cùng đồng hồ với lượt vẽ (sàn đấu có thể chạy giờ riêng), không trộn với performance.now */
         const clock = () => drawNow || performance.now();
@@ -462,24 +483,30 @@ const ActionSkillArt = (() => {
             if (a.fx === 'telegraph') return;
             try { area(g, a, now); } catch (e) { if (!waiting) da(g, a, now); }
         };
-        const back = (g, now) => { backDone = true; drawNow = now; try { readScale(g); drawStands(g, now, 0); drawBursts(g); } catch (e) { } };
+        const back = (g, now) => { backDone = true; drawNow = now; try { readScale(g); drawCues(g, now); drawStands(g, now, 0); drawBursts(g); } catch (e) { } };
         /* Vòng trạng thái kiểu cũ là nét trắng hình bầu dục quanh người: chặn đúng nét đó, thay bằng vòng ấn màu dưới chân.
            Sắc áo nhuộm và dấu trạng thái trên đầu vẫn do fx.js vẽ */
         const STATUS_RING = [['freeze', 'thuy'], ['slow', 'thuy'], ['root', 'moc'], ['stun', 'kim']];
         const noRing = (g, draw) => {
-            let ring = false;
-            const bp = g.beginPath, el = g.ellipse, st = g.stroke;
+            let ring = false, rune = 0, depth = 0;
+            const bp = g.beginPath, el = g.ellipse, st = g.stroke, sc = g.scale, sv = g.save, rs = g.restore, fr = g.fillRect;
+            /* trận văn cũ nằm trong một nhóm nén dọc 0,62: bỏ nguyên nhóm đó */
+            g.save = function () { depth++; return sv.call(this); };
+            g.restore = function () { if (rune && depth === rune) rune = 0; depth--; return rs.call(this); };
+            g.scale = function (x, y) { if (x === 1 && y === 0.62) rune = depth; return sc.call(this, x, y); };
+            g.fillRect = function () { if (!rune) return fr.apply(this, arguments); };
             g.beginPath = function () { ring = false; return bp.call(this); };
             g.ellipse = function () { ring = true; return el.apply(this, arguments); };
-            g.stroke = function () { if (!ring || arguments.length) return st.apply(this, arguments); };
-            try { return draw(); } finally { delete g.beginPath; delete g.ellipse; delete g.stroke; }
+            g.stroke = function () { if (!rune && (!ring || arguments.length)) return st.apply(this, arguments); };
+            try { return draw(); } finally { for (const k of ['beginPath', 'ellipse', 'stroke', 'scale', 'save', 'restore', 'fillRect']) delete g[k]; }
         };
         F.drawEntity = function (g, ent, now) {
             if (!backDone) back(g, now);
-            const marked = ent && ent.state !== 'dead' && ((ent.shield || 0) > 0 || ent.state === 'parry' || ent.statuses?.length);
+            const marked = ent && ent.state !== 'dead' && ((ent.shield || 0) > 0 || ent.state === 'parry' || ent.state === 'cast' || ent.castHold || ent.statuses?.length);
             if (!marked) return en.apply(F, arguments);
             const hit = STATUS_RING.find(([k]) => ent.statuses?.some(s => s && s.kind === k));
             if (hit) ground(g, 'ring_' + hit[1], ent.x, ent.y, (ent.r || 18) * 1.7, now, 0, 0.75);
+            if (ent.castHold && !hit) ground(g, 'ring_' + elOf({ owner: ent }), ent.x, ent.y, (ent.r || 18) * (1.7 + 0.6 * (ent.chargeK || 0)), now, 0, 0.9);
             if ((ent.shield || 0) > 0 && !stands.some(s => s.a.follow === ent && S[s.id].kind === 'aura')) ground(g, 'ring_kim', ent.x, ent.y, (ent.r || 18) * 1.9, now, 0, 0.7);
             return noRing(g, () => en.apply(F, arguments));
         };
@@ -487,20 +514,27 @@ const ActionSkillArt = (() => {
             if (!backDone) back(g, now);
             backDone = false;
             drawNow = now;
-            watchSpeed(performance.now(), stands.length + bursts.length + arcs.length + rays.length > 0);
+            trimSheets();
             g.save();
             try { drawStands(g, now, 1); drawShort(g, now); } catch (e) { }
             g.restore();
             return de(g, now);
         };
         F.reset = function () {
-            for (const l of [stands, bursts, slashes, dashes, hold, arcs, drops, marks, halos, rays, falls]) l.length = 0;
+            for (const l of [stands, bursts, slashes, dashes, hold, arcs, drops, marks, halos, cues, rays, falls]) l.length = 0;
             return rs.apply(F, arguments);
         };
         F.impact = function (fx, x, y, opts = {}) { if (missing(fx) && !F.has(fx)) return im(fx, x, y, opts); if (opts.radius) addBurst(x, y, opts.radius, elKey(opts.element)); return cleanHit(x, y, opts); };
         F.spawn = function (kind, x, y, opts = {}) {
             const el = elKey(opts.element), now = clock();
-            if (opts.clash) return sp(kind, x, y, opts);
+            /* hai chiêu va nhau: hai chùm sáng nhỏ theo màu hai hệ */
+            if (opts.clash) {
+                const e2 = elKey(opts.elements?.find(q => elKey(q) !== el) || opts.element);
+                addBurst(x - 10, y, 34, el); addBurst(x + 10, y - 6, 34, e2);
+                F.shake(3);
+                sparks(x, y, 8, el, { speed: 230 });
+                return sparks(x, y, 8, e2, { speed: 230 });
+            }
             switch (kind) {
                 case 'hit': case 'crit':
                     if (kind === 'crit' || opts.crit) { F.shake(5); opts = { ...opts, crit: true }; }
@@ -527,9 +561,17 @@ const ActionSkillArt = (() => {
                 }
                 case 'beam': rays.push({ id: ACTION_SKILLFX_EL_RAY[el], x1: x, y1: y, x2: opts.x2 ?? x, y2: opts.y2 ?? y, r: (opts.width || 10) * 0.8, t0: now, end: now }); return;
                 case 'slash': slashes.push({ id: el === 'kim' && opts.element ? 'sword_qi' : 'slash', x, y: y - 22, ang: opts.angle || 0, R: opts.radius || 44, t0: now }); return;
-                case 'heal': stand('heal_light', opts.follow || { x, y }, 40, 0.9, now); return;
+                case 'heal': {
+                    /* hồi nhiều nhịp liền: giữ một luồng đi theo người, không xếp chồng */
+                    const old = stands.find(q => q.id === 'heal_light' && Math.hypot(q.a.x - x, q.a.y - y) < 90);
+                    if (!old) stand('heal_light', opts.follow || { x, y }, 40, 0.9, now);
+                    else { if (!old.a.follow && old.a.owner === undefined) { old.a.x = x; old.a.y = y; } old.life = Math.max(old.life, (now - old.t0) / 1000 + 0.6); }
+                    return;
+                }
                 case 'levelup': case 'level_up': stand('buff_aura', opts.follow || { x, y }, 40, 1.1, now); return sparks(x, y - 30, 16, 'kim', { speed: 130, life: 0.9 });
-                case 'cast': stand('ring_' + el, { x, y }, clamp((opts.radius || 34) * 1.3, 20, 60), 0.5, now, { flat: true }); return;
+                case 'cast':
+                    if (opts.radius && !opts.follow && opts.radius < 30) { gather.x = x; gather.y = y; gather.el = el; gather.k = clamp((opts.radius - 8) / 18, 0, 1); gather.at = now; return sparks(x + (Math.random() - 0.5) * 60, y + (Math.random() - 0.5) * 60, 2, el, { speed: 30, life: 0.3 }); }
+                    stand('ring_' + el, { x, y }, clamp((opts.radius || 34) * 1.3, 20, 60), 0.5, now, { flat: true }); return;
                 case 'shield': marks.push({ id: 'guard_kim', to: opts.follow || { x, y }, t0: now }); return;
                 case 'parry': marks.push({ id: 'guard_kim', to: { x, y }, t0: now }); F.shake(4); return sparks(x, y - 26, 14, 'kim', { speed: 300 });
                 case 'dodge': case 'dust': case 'takeoff': case 'landing': F.burst(x, y, Math.round((kind === 'dodge' || kind === 'dust' ? 7 : 12) * L().sparks) + 1, { colors: [opts.color || '#d8c8a4'], kinds: [9], speed: 70, life: 0.5, size: 6, grow: 14, drag: 3, up: -10 }); return;
@@ -543,11 +585,17 @@ const ActionSkillArt = (() => {
         F.castCue = function (c, def, aim, p) {
             if (!c || !def) return;
             const el = elKey(def.element || def.elements), now = clock();
-            if (c.side === 'foe') return cc.call(F, c, def, aim, p);
+            if (c.side === 'foe') {
+                stand('ring_' + el, c, 34 + 3 * Math.min(6, def.tier || 0), 0.6, now, { flat: true });
+                addCue(c, def, aim, p || def.params || {}, now);
+                return;
+            }
+            if (def.relicFx && S[def.relicFx]?.kind === 'stand') stand(def.relicFx, c, 60, 1, now, { oy: -34 });
             stand('ring_' + el, c, 40 + 3 * Math.min(6, def.tier || 0), 0.55, now, { flat: true });
             sparks(c.x, c.y - 26, 6 + (def.tier || 0), el, { speed: 90, life: 0.5, up: -40 });
         };
         F.number = function (x, y, value, kind) {
+            if (value === 'Phong ấn') stand('that_bao', { x, y: y + 48 }, 60, 1.1, clock());
             if (value === 'Kim Cương') marks.push({ id: 'guard_kim', to: { x, y: y + 42 }, t0: clock() });
             return nb.apply(F, arguments);
         };
@@ -613,6 +661,9 @@ const ActionSkillArt = (() => {
         setTimeout(rest, 6000);
     }
     install();
+
+    /* GameQuality giữ lựa chọn; nó gọi hàm này mỗi khi đổi mức để nhả bớt ảnh ngay */
+    function setLevel() { trimSheets(); return levelName(); }
 
     return { icon, install, setLevel, level: levelName, loaded: path => get(path).ok, sheets: () => sheetCount };
 })();
