@@ -4,18 +4,22 @@
    - Bước task được đếm bằng guideDone(task) gọi từ chỗ dùng chức năng; check() có sẵn thì tự xong khi điều kiện đúng.
    - Mỗi lúc chỉ chạy một chỉ dẫn; không làm được thì bỏ qua, không mất gì.
 =========================================================== */
+/* Máy cảm ứng không có bàn phím và chuột: lời chỉ dẫn nói theo nút trên màn hình */
+const GUIDE_BY_TOUCH = typeof matchMedia === 'function' && matchMedia('(pointer: coarse)').matches;
 const GUIDE_REWARD = { hours: 1, goldRefs: 3 };
 const ELEMENT_BEATS = { Kim: 'Mộc', Mộc: 'Thủy', Thủy: 'Hỏa', Hỏa: 'Kim', Thổ: 'Mộc' };
 
 const GUIDE_QUESTS = [
     {
         id: 'hd_tran_phap', title: 'Chỉ dẫn: Trận Pháp Và Thành Thạo', needs: [0, 0],
-        intro: [['narr', 'Trong trận, WASD để đi, chuột ngắm hướng, chuột phải đánh thường. Shift lộn tránh, F đỡ gạt đúng lúc thì hóa giải đòn và làm kẻ địch choáng. Né và đỡ tốn thể lực.'],
-            ['narr', 'Pháp bảo bày trên trận pháp chính là chiêu thức. Năm ô đầu thi triển bằng phím 1 đến 5 về phía con trỏ, mỗi chiêu tốn linh lực; các ô sau là tâm pháp tự phát theo nhịp. Món nằm trong túi thì không làm gì cả.'],
+        intro: [['narr', GUIDE_BY_TOUCH
+            ? 'Trong trận, kéo cần bên trái để đi, chạm quái để chọn mục tiêu, nút hai thanh kiếm để đánh thường. Nút gió để né, nút khiên đỡ gạt đúng lúc thì hóa giải đòn và làm kẻ địch choáng. Né và đỡ tốn thể lực.'
+            : 'Trong trận, WASD để đi, chuột ngắm hướng, chuột phải đánh thường. Shift lộn tránh, F đỡ gạt đúng lúc thì hóa giải đòn và làm kẻ địch choáng. Né và đỡ tốn thể lực.'],
+            ['narr', 'Pháp bảo bày trên trận pháp chính là chiêu thức. ' + (GUIDE_BY_TOUCH ? 'Chạm nút chiêu bên phải để thi triển năm ô đầu,' : 'Năm ô đầu thi triển bằng phím 1 đến 5 về phía con trỏ,') + ' mỗi chiêu tốn linh lực; các ô sau là tâm pháp tự phát theo nhịp. Món nằm trong túi thì không làm gì cả.'],
             ['narr', 'Pháp bảo mới nhận có thành thạo thấp. Hạ quái khi nó đang nằm trên trận thì thành thạo tăng dần tới 100%, lúc đó chỉ số gấp đôi lúc mới nhận và hồi chiêu nhanh hơn.'],
             ['narr', 'Quái đi lại trong khu vực quái của mỗi nơi. Chạm vào là vào trận, chữ đỏ trên đầu là kẻ mạnh hơn ngươi.']],
         steps: [
-            { task: 'board', label: 'Mở bảng Kỹ năng, gắn một pháp bảo vào phím 1-5', check: () => boardItems().slice(0, 5).some(Boolean), act: () => openActionSkills(0) },
+            { task: 'board', label: GUIDE_BY_TOUCH ? 'Mở bảng Kỹ năng, gắn một pháp bảo vào ô 1-5' : 'Mở bảng Kỹ năng, gắn một pháp bảo vào phím 1-5', check: () => boardItems().slice(0, 5).some(Boolean), act: () => openActionSkills(0) },
             { task: 'board_kill', n: 5, label: 'Hạ quái khi đang bày trận', act: () => (currentLocation().enemies || []).length ? startHunt() : setWorldView('map'), say: [['narr', 'Thấy thành thạo nhích lên chưa? Mở bảng Kỹ năng để xem phần trăm. Thắng trận đôi khi được chọn thêm pháp bảo hoặc linh ngọc.']] }
         ]
     },
