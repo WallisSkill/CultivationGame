@@ -377,11 +377,6 @@ function worldOf(locId) {
     return WORLD_TIERS.find(w => w.id === LOCATIONS[locId].world);
 }
 
-/* Hư Vô Chi Chủ không xuống được nữa, đệ tử chỉ xuống khi có lệnh */
-function hasLeftWorlds() {
-    return (state.realmIndex || 0) >= REALM_COUNT - 1 && !huVoOnDuty();
-}
-
 function worldUnlocked(worldId) {
     return worldId === 'pham' || !!state.flags['world_' + worldId];
 }
@@ -403,7 +398,6 @@ function absoluteLegSeconds(to) {
    Các cõi cuối đi theo luật riêng trong absoluteLegSeconds. */
 function canEnterLocation(id) {
     const loc = LOCATIONS[id];
-    if (hasLeftWorlds()) return loc.world === HU_VO_WORLD;
     return ABSOLUTE_WORLDS.includes(loc.world) || ((state.realmIndex || 0) >= loc.minR && storyAreaOpen(id));
 }
 
@@ -562,7 +556,7 @@ function beginRoute(id, route) {
 /* Đồng đội đưa đi: được đi qua vùng chưa đủ cảnh giới, không bao giờ chậm hơn tự đi.
    Người đưa đã mở khóa dịch chuyển tới đó thì tới ngay, không cần có đường đi */
 function carriedTravel(id, seconds, carrier) {
-    if (!requireFree() || !huVoMayGo(id)) return;
+    if (!requireFree()) return;
     if (seconds <= 0) {
         state.location = id;
         log(`⚡ ${carrier} đưa ngươi tới ngay ${LOCATIONS[id].name}.`);
@@ -589,8 +583,7 @@ function travelTo(id) {
     if (typeof actionTravelTo === 'function') return actionTravelTo(id);
     if (!requireFree()) return;
     if (id === state.location) return;
-    if (!huVoMayGo(id)) { showToast('Đệ tử của Chủ chỉ rời Hư Vô Cung khi được giao việc tại nơi đó.', 'warn'); return; }
-    if (huVoDescend(id)) return;
+    if (huVoStep(id)) return;
     const route = findPath(state.location, id);
     if (!route) { showToast('Chưa có đường tới đó.', 'warn'); return; }
     beginRoute(id, route);
@@ -808,7 +801,7 @@ function renderMap() {
     const token = showToken
         ? `<g id="mapToken" transform="translate(${p.x - 26} ${p.y - 74})" pointer-events="none">${playerAvatarSvg().replace('<svg class', '<svg width="52" height="70" class')}</g>`
         : '';
-    const tabs = WORLD_TIERS.filter(w => worldUnlocked(w.id) && (!hasLeftWorlds() || w.id === HU_VO_WORLD)).map(w =>
+    const tabs = WORLD_TIERS.filter(w => worldUnlocked(w.id)).map(w =>
         `<button class="filter-chip ${w.id === viewId ? 'active' : ''}" onclick="setMapWorld('${w.id}')">${w.name}</button>`
     ).join('');
     host.innerHTML = `<div class="filter-chips">${tabs}<button class="filter-chip" onclick="openAtlasBook()">📖 Địa Chí</button></div>
@@ -1459,9 +1452,8 @@ function completeStep(rt) {
     renderAll();
 }
 
-/* Ở Hư Vô Cung tu vi đầy không còn cảnh giới để lên, mà luyện ra thêm một ô trận pháp */
+/* Ở cảnh giới cuối tu vi đầy không còn cảnh giới để lên, mà luyện ra thêm một ô trận pháp */
 function growHuVoBoard() {
-    if (state.location !== HU_VO_HOME) return false;
     state.xp -= getNeed();
     state.maxBoardSlots = getEffectiveBoardSlots() + 1;
     ensureBoardState();
@@ -1474,7 +1466,7 @@ function growHuVoBoard() {
     return true;
 }
 
-function moveToHuVoWorld(note = 'Từ đây không xuống Giới dưới được nữa.') {
+function moveToHuVoWorld(note = 'Từ nay mọi Giới đều mở, muốn đi đâu thì đi.') {
     state.flags['world_' + HU_VO_WORLD] = true;
     state.location = HU_VO_HOME;
     mapViewWorld = null;

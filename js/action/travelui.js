@@ -66,7 +66,7 @@ function teleportRowsFor(tier) {
     return Object.values(LOCATIONS).filter(l => l.world === tier.id && l.id !== state.location).map(l => {
         const option = teleportOption(l.id);
         if (!option) return '';
-        const label = option.kind === 'paid' ? `🌀 ${formatNumber(option.cost)} linh thạch` : option.kind === 'descend' ? '⬇️ Hạ giới' : '⚡ Dịch chuyển';
+        const label = option.kind === 'paid' ? `🌀 ${formatNumber(option.cost)} linh thạch` : '⚡ Dịch chuyển';
         const poor = option.kind === 'paid' && state.gold < option.cost;
         return `<div class="tp-row"><span>${l.icon} ${l.name} <span class="small">${REALMS[l.minR]}+</span></span>
             <button class="mini-btn" ${poor ? 'disabled' : ''} onclick="actionTeleportGo('${l.id}')">${label}</button></div>`;
@@ -80,7 +80,7 @@ function openTeleportPlatform() {
     const head = lock
         ? `<div class="small">Chưa tự dịch chuyển được (${lock.replace(/^Dịch chuyển trong [^:]+: /, '').replace(/\.$/, '')}). Đài thu linh thạch theo quãng đường, chỉ đưa tới nơi có đường đi trong ${worldOf(here.id).name}. Linh thạch đang có: ${formatNumber(state.gold)}.</div>`
         : '<div class="small">Dịch chuyển miễn phí tới nơi đã mở khóa.</div>';
-    const worlds = WORLD_TIERS.filter(w => worldUnlocked(w.id) || huVoDescentTargets().some(id => LOCATIONS[id].world === w.id)).map(tier => {
+    const worlds = WORLD_TIERS.filter(w => worldUnlocked(w.id)).map(tier => {
         const rows = teleportRowsFor(tier);
         return rows.length ? `<div class="tp-world">${tier.name}</div>${rows.join('')}` : '';
     }).join('');

@@ -3,7 +3,7 @@
     - Phải thắng lần lượt các đệ tử, đánh với chỉ số lúc họ nhập môn. Thua một người, hoặc đầu hàng trước khi thắng hết: Sơ Kỳ.
     - Thua phân thân HU_VO_CLONE_TRIES lần: Sơ Kỳ. Thắng hết rồi đầu hàng, hoặc khiêu chiến Chủ mà thua: Hậu Kỳ.
     - Khiêu chiến là PvP thật với Chủ đang online, chỉ HU_VO_MAX_DUELS lần.
-    - Đệ tử mất tên, ở Hư Vô Cung, chỉ rời đi khi được giao việc. Bậc trên sai bậc dưới.
+    - Đệ tử mất tên, có ghế ở Hư Vô Cung nhưng đi lại tự do. Bậc trên sai bậc dưới.
     - Tối đa HU_VO_SEATS ghế đệ tử. Hết ghế, người thắng đệ tử đẩy họ xuống Chung Nguyên viên mãn để thế chỗ; họ giữ đồ và chờ thách đấu lại.
     - Việc hiện cho mọi người, người nhận đầu tiên hoặc người được chỉ định. Chủ xóa được mọi việc đã giao.
     - Máy chủ giữ đệ tử, lệnh và cơ duyên; bên thắng báo kết quả, bên rời mạng tính là thua.
@@ -56,7 +56,7 @@ function becomeHuVoDisciple(stage) {
     state.xp = 0;
     huVoGrowth(stage);
     takeHuVoName(HU_VO_DISCIPLE_NAME);
-    moveToHuVoWorld('Chỉ khi được giao việc mới được rời đi.');
+    moveToHuVoWorld('Ghế của ngươi ở đây, còn chân thì đi đâu tùy ý.');
     registerProfile();
     joinHuVoThrone();
     log(`🌌 Ngươi mất tên, thành ${HU_VO_DISCIPLE_NAME}, kẹt mãi ở ${REALMS[state.realmIndex]} ${STAGES[stage]}.`);
@@ -241,7 +241,7 @@ function registerHuVoQuest(def) {
 
 function restoreHuVoQuests() {
     Object.values(state.huVoQuests || {}).forEach(registerHuVoQuest);
-    setTimeout(() => { syncHuVoSeeds(); huVoGoHome(); });
+    setTimeout(() => { syncHuVoSeeds(); });
 }
 
 function huVoSeedOf(q) {
@@ -288,32 +288,16 @@ function huVoDuty() {
     return state.huVoDisciple ? state.questActive.filter(rt => rt.id.startsWith('hvo_')) : [];
 }
 
-function huVoOnDuty() {
-    return huVoDuty().length > 0;
-}
-
-function huVoMayGo(locId) {
-    if (!state.huVoDisciple || LOCATIONS[locId].world === HU_VO_WORLD) return true;
-    return huVoDuty().some(rt => QUEST_INDEX[rt.id]?.loc === locId);
-}
-
-/* Hư Vô Cung không có đường đi: có lệnh thì xuống thẳng tới nơi, xong việc tự về */
-function huVoDescend(locId) {
-    if (!state.huVoDisciple || currentLocation().world !== HU_VO_WORLD) return false;
+/* Hư Vô Cung không có đường bộ nối ra ngoài: người ở cảnh giới cuối bước thẳng tới nơi muốn đến, và bước thẳng về */
+function huVoStep(locId) {
+    const out = currentLocation().world === HU_VO_WORLD, into = LOCATIONS[locId].world === HU_VO_WORLD;
+    if (out === into || (state.realmIndex || 0) < REALM_COUNT - 1 || !canEnterLocation(locId)) return false;
     state.autoTrain = false;
     state.location = locId;
-    log(`⬇️ Ngươi rời ${LOCATIONS[HU_VO_HOME].name}, xuống ${LOCATIONS[locId].name}.`);
+    log(into ? `⬆️ Ngươi về ${LOCATIONS[locId].name}.` : `⬇️ Ngươi rời ${LOCATIONS[HU_VO_HOME].name}, tới ${LOCATIONS[locId].name}.`);
     checkArrival();
     renderAll();
     return true;
-}
-
-function huVoGoHome() {
-    if (!state.huVoDisciple || huVoOnDuty() || window._battleActive || currentLocation().world === HU_VO_WORLD) return;
-    state.activity = null;
-    moveToHuVoWorld('Xong việc, ngồi lại chờ lệnh.');
-    checkArrival();
-    renderAll();
 }
 
 function handleHuVoOrders(msg) {
@@ -329,13 +313,11 @@ function handleHuVoOrders(msg) {
         });
     }
     if (!state.questDone) return;
-    huVoGoHome();
     renderAll();
 }
 
 function reportHuVoOrder(id) {
     wsSend({ type: 'huvo_order_done', id });
-    setTimeout(huVoGoHome);
 }
 
 /* ---------- Hư Vô Cung: ghế Chủ trên đầu, mỗi đệ tử thêm một ghế ---------- */
@@ -370,7 +352,7 @@ function huVoPanelHTML() {
     }
     if (state.huVoDisciple) {
         const order = huVoCommandable().length ? '<button class="mini-btn" onclick="openHuVoOrders()">📜 Giao việc</button>' : '';
-        return `<div class="quest-card main"><div class="small">Hư Vô Đạo Giả · ${STAGES[state.realmStage]}</div><b>Đệ tử của ${sectEscape(huVoThrone?.name || 'Hư Vô Chi Chủ')}</b><div class="small">Ở ${LOCATIONS[HU_VO_HOME].name}, chỉ rời đi khi được giao việc.</div>${order}</div>`;
+        return `<div class="quest-card main"><div class="small">Hư Vô Đạo Giả · ${STAGES[state.realmStage]}</div><b>Đệ tử của ${sectEscape(huVoThrone?.name || 'Hư Vô Chi Chủ')}</b><div class="small">Ở ${LOCATIONS[HU_VO_HOME].name} có ghế của ngươi. Muốn đi đâu cũng được.</div>${order}</div>`;
     }
     if (isHuVoHolder()) {
         const count = Object.keys(huVoThrone.disciples || {}).length;
