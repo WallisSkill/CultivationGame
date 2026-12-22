@@ -57,7 +57,7 @@ function hudArt(look) {
         fetch(`${HUD_ART_DIR}manifest.json?v=${document.body.dataset.gameVersion || ''}`).then(r => (r.ok ? r.json() : {})).then(d => { HUD.art = d; HUD.portraitKey = null; }).catch(() => { });
     }
     const id = `${state.daoPath || ''}_${(look || (typeof playerLook === 'function' ? playerLook() : null))?.body === 'f' ? 'f' : 'm'}`;
-    const def = state.race === 'yeu' ? null : HUD.art[id];
+    const def = HUD.art[id];
     return def ? { ...def, src: `${HUD_ART_DIR}${def.img}?v=${document.body.dataset.gameVersion || ''}` } : null;
 }
 

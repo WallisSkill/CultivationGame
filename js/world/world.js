@@ -2323,7 +2323,7 @@ function renderAppearancePanel() {
         <p>Hành ${path.hanh}: khắc hệ ${HANH_KHAC[path.hanh]} (+25%), bị hệ ${countered} khắc (−20%).</p>
         <p>Đồng đội hệ ${Object.keys(HANH_SINH).find(h => HANH_SINH[h] === path.hanh)} sinh cho ngươi: sức mạnh +10%. Đồng đội hệ ${countered} khắc ngươi: phòng thủ −5%.</p></details>`;
     /* Dựng lại mỗi nhịp sẽ làm hình nháy và gập mất phần đang đọc: chỉ dựng khi đồ hoặc ngoại hình đổi */
-    const key = JSON.stringify([playerLook(), GEAR_SLOT_IDS.map(id => equippedInSlot(id)?.name), outdatedGear().length, state.realmIndex, typeof hudArt === 'function' && !!hudArt()]);
+    const key = JSON.stringify([playerLook(), GEAR_SLOT_IDS.map(id => equippedInSlot(id)?.name), outdatedGear().length, state.realmIndex, typeof hudArt === 'function' && hudArt()?.src]);
     if (el.__key === key && el.childElementCount) return;
     el.__key = key;
     el.innerHTML = html;
