@@ -179,10 +179,12 @@ const ActionPainter = (() => {
     }
 
     /* Người chưa được gán bộ tranh (quái hình người, lính gác, khách qua đường): chọn bộ pixel hợp dáng nhất.
-       Hình dạng thần thoại riêng (khỉ, heo, đuôi rắn...) vẫn dùng hình vẽ tay */
-    const HAND_DRAWN = { monkey: 1, pig: 1, snake_tail: 1, giant: 1, child: 1, formless: 1, nine: 1, destroyer: 1, yinyang: 1, cocoon: 1, chaos_lord: 1 };
+       Hình dạng thần thoại không phải người vẫn dùng hình vẽ tay */
+    const HAND_DRAWN = { formless: 1, nine: 1, destroyer: 1, yinyang: 1, cocoon: 1, chaos_lord: 1 };
+    const MYTH_ART = { monkey: 'npc_ngo_khong', pig: 'npc_bat_gioi', child: 'npc_na_tra', snake_tail: 'npc_nu_oa', giant: 'npc_ban_co' };
     function spriteFor(r, l) {
         if (r.special === 'monk') return 'out_phat';
+        if (MYTH_ART[r.special]) return MYTH_ART[r.special];
         if (r.special === 'elder' || (r.beard && ['dao', 'scholar', 'court'].includes(r.outfit))) return 'npc_elder';
         return 'out_' + r.outfit;
     }
@@ -221,7 +223,7 @@ const ActionPainter = (() => {
         const outfit = OUTFITS[l.outfit] ? l.outfit : defaultOutfit(r, l);
         r.outfit = outfit;
         r.out = OUTFITS[outfit];
-        if (!r.sprite && !HAND_DRAWN[r.special]) r.sprite = spriteFor(r, l) + (fem ? '_f' : '_m');
+        if (!r.sprite && !HAND_DRAWN[r.special]) { const id = spriteFor(r, l); r.sprite = MYTH_ART[r.special] === id ? id : id + (fem ? '_f' : '_m'); }
         /* Quốc mạn: áo ngắn thành trường bào xẻ tà, vạt bay mạnh hơn */
         if (r.dh && r.out.len < 0.9 && !r.out.bare && !r.out.plates) r.out = { ...r.out, len: 0.96, flow: Math.max(r.out.flow, 1.35) };
         if (!r.weapon && fem && !l.boss && !r.special && l.parasol !== false && (l.parasol || ELEGANT[outfit])) r.weapon = 'parasol';
@@ -3073,7 +3075,7 @@ const ActionPainter = (() => {
             atlas.defs = d;
         }).catch(() => { });
     }
-    /* Tranh của từng nhân vật chỉ tải khi có người cần đến (36 bộ tranh, không tải hết lúc vào game) */
+    /* Bộ tranh kiểu cũ: cả tấm ảnh, tải khi cần */
     function atlasImage(id) {
         const im = atlas.imgs.get(id);
         if (im) return im.complete && im.naturalWidth ? im : null;
@@ -3081,8 +3083,51 @@ const ActionPainter = (() => {
         if (!d || typeof Image !== 'function') return null;
         const img = new Image();
         atlas.imgs.set(id, img);
-        img.src = ATLAS_DIR + d.img + (d.v ? '?v=' + d.v : '');
+        img.src = atlasUrl(d);
         return null;
+    }
+    const atlasUrl = d => ATLAS_DIR + d.img + (d.v ? '?v=' + d.v : '');
+
+    /* Bộ tranh pixel: giữ file nén (khoảng 60 KB mỗi người), chỉ mở đúng hàng khung đang cần (0,8 MB thay vì 10 MB cả tấm).
+       Khung cắt ra nằm riêng trong frames, nên hàng nào vài giây không dùng thì trả lại bộ nhớ */
+    const level = () => typeof GameQuality !== 'undefined' ? GameQuality.level() : 'cao';
+    const ROW_KEEP = { thap: 12, vua: 24, cao: 48 };
+    const FRAME_KEEP = { thap: 480, vua: 640, cao: 900 };
+    const ROW_IDLE_MS = 1500;
+    const files = new Map(), rows = new Map(), broken = new Set();
+    let wholeImages = typeof createImageBitmap !== 'function';
+    function trimRows(now) {
+        for (const [k, e] of rows) {
+            if (rows.size <= ROW_KEEP[level()]) break;
+            if (!e.bmp || now - e.used < ROW_IDLE_MS) continue;
+            rows.delete(k);
+            e.bmp.close();
+        }
+    }
+    function atlasRow(id, D, row) {
+        if (wholeImages) {
+            const im = atlasImage(id);
+            if (!im && atlas.imgs.get(id)?.complete) broken.add(id);
+            return im && { im, y: row * D.ch };
+        }
+        const key = id + '|' + row, now = performance.now(), hit = rows.get(key);
+        if (hit) {
+            hit.used = now;
+            rows.delete(key); rows.set(key, hit);
+            return hit.bmp && { im: hit.bmp, y: 0 };
+        }
+        const e = { bmp: null, used: now };
+        rows.set(key, e);
+        if (!files.has(id)) files.set(id, fetch(atlasUrl(D)).then(r => { if (!r.ok) throw new Error('atlas ' + id); return r.blob(); }));
+        files.get(id).then(blob => createImageBitmap(blob, 0, row * D.ch, D.cols * D.cw, D.ch).catch(() => { wholeImages = true; rows.delete(key); return null; }))
+            .then(bmp => { if (bmp) { e.bmp = bmp; e.used = performance.now(); trimRows(e.used); } })
+            .catch(() => { broken.add(id); rows.delete(key); });
+        trimRows(now);
+        return null;
+    }
+    function keepFrame(key, c) {
+        frames.set(key, c);
+        for (const k of frames.keys()) { if (frames.size <= FRAME_KEEP[level()]) break; if (k !== key) frames.delete(k); }
     }
     loadAtlas();
     const ATLAS_VIEW = { front: 'front', qfront: 'qfront', side: 'side', qback: 'back', back: 'back' };
@@ -3220,7 +3265,9 @@ const ActionPainter = (() => {
 
     /* Bộ tranh pixel (defs.pixel = 2): lưu đúng cỡ gốc, mỗi trạng thái có dãy khung riêng trong defs.anim, không xoay/co giãn */
     const PIXEL_ANIM = { run: 'walk', dodge: 'walk', climb: 'walk', parry: 'attack', cast_lunge: 'attack', cast_thrust: 'attack', death: 'hit' };
-    function pixelFrame(L, D, im, name, v, o) {
+    const lastPixel = new Map();
+    let blankCell = null;
+    function pixelFrame(L, D, name, v, o) {
         const view = name === 'meditate' ? 'front' : name === 'climb' ? 'back' : v.view === 'side' ? 'side' : ATLAS_VIEW[v.view] === 'back' ? 'back' : 'front';
         const blade = name.startsWith('cast_') && BLADE_POSES[name.slice(5)];
         let kind = D.anim[name] ? name : PIXEL_ANIM[name] || (blade ? 'attack' : name.startsWith('cast') || name === 'charge' || name === 'channel' ? 'cast' : 'idle');
@@ -3235,22 +3282,29 @@ const ActionPainter = (() => {
         if (cell == null) return null;
         const H = L.pixelHelm && D.heads && atlas.defs._helms;
         const hi = H ? H.styles.indexOf(L.pixelHelm) : -1;
-        const him = hi >= 0 ? atlasImage('_helms') : null;
+        const him = hi >= 0 && !broken.has('_helms');
+        const hc = him ? hi * 3 + (view === 'side' ? 1 : view === 'back' ? 2 : 0) : 0;
+        const row = cell / D.cols | 0;
         const key = 'P:' + L.sprite + '#' + cell + (D.tint ? L.robe + L.hair + L.sash + L.trim : '') + (him ? '^' + L.pixelHelm : '');
         let c = frames.get(key);
-        if (!c) {
+        const im = c ? null : atlasRow(L.sprite, D, row), hm = c || !him ? null : atlasRow('_helms', { ...D, ...H }, hc / D.cols | 0);
+        if (!c && (!im || (him && !hm))) {
+            /* Tranh đang tải: tạm hiện tư thế gần nhất của người này, chưa có thì để trống (bóng dưới chân vẫn vẽ) */
+            const last = lastPixel.get(L.sprite);
+            c = last && frames.get(last) || (blankCell && blankCell.width === D.cw ? blankCell : (blankCell = canvasOf(D.cw, D.ch)));
+        } else if (!c) {
             c = canvasOf(D.cw, D.ch);
-            const g = c.getContext('2d');
+            const g = c.getContext('2d', D.tint ? { willReadFrequently: true } : undefined);
             g.imageSmoothingEnabled = false;
-            g.drawImage(im, (cell % D.cols) * D.cw, Math.floor(cell / D.cols) * D.ch, D.cw, D.ch, 0, 0, D.cw, D.ch);
+            g.drawImage(im.im, (cell % D.cols) * D.cw, im.y, D.cw, D.ch, 0, 0, D.cw, D.ch);
             if (D.tint) tintCell(g, D.cw, D.ch, tintMap(D.tint, L));
             if (him) {
-                const hc = hi * 3 + (view === 'side' ? 1 : view === 'back' ? 2 : 0), [dx, dy] = D.heads[cell] || [0, 0];
-                g.drawImage(him, (hc % D.cols) * D.cw, Math.floor(hc / D.cols) * D.ch, D.cw, D.ch, dx, dy, D.cw, D.ch);
+                const [dx, dy] = D.heads[cell] || [0, 0];
+                g.drawImage(hm.im, (hc % D.cols) * D.cw, hm.y, D.cw, D.ch, dx, dy, D.cw, D.ch);
             }
-            if (frames.size > ACTION_PAINT_CAP) frames.delete(frames.keys().next().value);
-        } else frames.delete(key);
-        frames.set(key, c);
+            keepFrame(key, c);
+            lastPixel.set(L.sprite, key);
+        } else { frames.delete(key); frames.set(key, c); lastPixel.set(L.sprite, key); }
         const k = (D.sh || SPRITE_H) / D.fh * L.size;
         return { canvas: c, key, flip: v.flip, view: v.view, state: name, index: i, fw: D.cw * k, fh: D.ch * k, ax: D.ax * k, ay: D.ay * k, height: D.fh * k, aura: L.aura, atlas: true, pixel: 2, pax: D.ax, pay: D.ay, n: S0.n };
     }
@@ -3280,9 +3334,9 @@ const ActionPainter = (() => {
 
     function atlasFrame(L, name, v, o) {
         const D = atlas.defs && atlas.defs[L.sprite];
+        if (D && D.pixel === 2) return broken.has(L.sprite) ? null : pixelFrame(L, D, name, v, o);
         const im = D && atlasImage(L.sprite);
         if (!im) return null;
-        if (D.pixel === 2) return pixelFrame(L, D, im, name, v, o);
         const S0 = STATES[name];
         const i = frameIndex(name, o.t || 0);
         const p = phaseOf(name, i);
@@ -3379,7 +3433,8 @@ const ActionPainter = (() => {
 
     return {
         STATES, CAST_TYPES, HEIGHT, resolve, frame, draw, blitPixel, pixelSpace, stateOf, viewOf, frameIndex,
-        clear() { frames.clear(); lastFor.clear(); },
+        clear() { frames.clear(); lastFor.clear(); lastPixel.clear(); },
+        memory: () => ({ rows: [...rows.values()].filter(e => e.bmp).length, files: files.size, frames: frames.size, mb: Math.round(([...rows.values()].reduce((n, e) => n + (e.bmp ? e.bmp.width * e.bmp.height * 4 : 0), 0) + [...atlas.imgs.values()].reduce((n, i) => n + i.naturalWidth * i.naturalHeight * 4, 0) + [...frames.values()].reduce((n, c) => n + c.width * c.height * 4, 0)) / 1048576) }),
         size: () => frames.size
     };
 })();

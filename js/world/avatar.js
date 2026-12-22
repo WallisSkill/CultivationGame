@@ -625,7 +625,7 @@ function npcDressRule(npc) {
 }
 
 /* Nhân vật có bộ tranh riêng: assets/chars/npc_<id> */
-const NPC_OWN_ART = ['thiet_lao', 'a_thach', 'tieu_linh', 'thac_bat_liet', 'cuu_xich_ha', 'nhiep_suong', 'nhiep_dieu', 'hoa_bat_ta', 'co_hoang', 'da_minh', 'tram_thanh_pho', 'dao_gia_vo_danh', 'khuong_vo_tuong'];
+const NPC_OWN_ART = ['thiet_lao', 'a_thach', 'tieu_linh', 'thac_bat_liet', 'cuu_xich_ha', 'nhiep_suong', 'nhiep_dieu', 'hoa_bat_ta', 'co_hoang', 'da_minh', 'tram_thanh_pho', 'dao_gia_vo_danh', 'khuong_vo_tuong', 'ngo_khong', 'bat_gioi', 'na_tra', 'nu_oa', 'ban_co'];
 
 function dressNpcs() {
     if (typeof NPCS !== 'object') return;

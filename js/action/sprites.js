@@ -388,6 +388,21 @@ const ActionSprites = (() => {
         return canonByLook.get(look) || look;
     }
 
+    /* Kẻ địch hình người có bộ tranh riêng, nhận theo tên */
+    const FOE_ART = [
+        [/huyết khẩu/i, 'foe_huyet_khau'], [/hàn thi/i, 'foe_han_thi'], [/huyết nô/i, 'foe_huyet_no'], [/truy binh/i, 'foe_truy_binh'], [/ngục tốt/i, 'foe_nguc_tot'],
+        [/trảm thánh vệ/i, 'foe_tram_thanh_ve'], [/thổ phỉ|đạo tặc/i, 'foe_bandit'], [/tà tu|hắc bào/i, 'foe_ta_tu'], [/thiên binh/i, 'foe_thien_binh'],
+        [/kim giáp|kim tiên phá trận|ma gia tứ tướng/i, 'foe_kim_giap'], [/quỷ sai/i, 'foe_quy_sai'], [/a tu la/i, 'foe_a_tu_la']
+    ];
+    const foeLooks = new WeakMap();
+    function foeLook(name, look) {
+        if (!look || typeof look !== 'object' || look.sprite) return look;
+        const art = FOE_ART.find(([re]) => re.test(name));
+        if (!art) return look;
+        const by = foeLooks.get(look) || foeLooks.set(look, {}).get(look);
+        return by[art[1]] || (by[art[1]] = { ...look, sprite: art[1], special: null });
+    }
+
     const mythicMemo = new Map();
     function mythicOf(name, look) {
         const n = String(name || '').toLowerCase();
@@ -415,9 +430,10 @@ const ActionSprites = (() => {
         const myth = mythicOf(name, look);
         if (myth && myth.type === 'creature') return { type: 'creature', kind: myth.kind, realm, boss, tier, name, palette: myth.palette };
         if (myth) look = myth.look;
+        look = foeLook(name, look);
         if (look) return { type: 'char', look: mergedLook(look, src.shownRealm ?? realm, src.realmStage ?? unit.stage ?? 0, boss), realm, boss, tier, name };
         if (kind && kind !== 'human' && hasCreature(kind)) return { type: 'creature', kind, realm, boss, tier, name };
-        return { type: 'char', look: tierLook(realm), realm, boss, tier, name };
+        return { type: 'char', look: foeLook(name, tierLook(realm)), realm, boss, tier, name };
     }
 
     function frameFor(fig, o = {}) {
