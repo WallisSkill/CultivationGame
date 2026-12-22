@@ -1667,7 +1667,7 @@ const ActionField = Object.assign(Object.create(ActionArena), {
         for (let row = 0; row < 4; row++) {
             const hit = this.labelBoxes.find(b => Math.abs(b.x - x) * 2 < b.w + w && Math.abs(b.y - y) < h);
             if (!hit) break;
-            y = hit.y - h;
+            y = hit.y - h - 0.5;
         }
         this.labelBoxes.push({ x, y, w });
         return y;
@@ -1741,7 +1741,7 @@ const ActionField = Object.assign(Object.create(ActionArena), {
                 x: b.x, y: b.y, r: 34, side: 'foe', boss: true, tier: 'Boss', look: b.look, kind: b.kind, name: b.name,
                 realmIndex: b.realmIndex, realmStage: b.realmStage, facing: b.facing < 0 ? Math.PI : 0, ref: { name: b.name, kind: b.kind, look: b.look, bossId: b.boss, tier: 'Boss' }
             });
-            ink(e, g => this.seal(g, b.x, b.y - 150, '戰'));
+            ink(e, g => this.seal(g, b.x, Math.min(b.y - 150, this.barTop(e) - 32), '戰'));
         });
         sceneState.spots.forEach(spot => {
             if (!spot.npc || spot.hidden || !this.inView(spot.x, spot.y)) return;
@@ -1844,18 +1844,26 @@ const ActionField = Object.assign(Object.create(ActionArena), {
         g.fillText(ch, x, y + 1);
     },
 
+    /* Mép trên của thanh máu (vẽ cao hơn đỉnh đầu 10px trong ActionFx.drawEntity) */
+    barTop(e) {
+        const h = typeof ActionFx !== 'undefined' && ActionFx.headHeight ? ActionFx.headHeight(e) : null;
+        return e.y - (h ?? e.r * 3.6) - 11;
+    },
+
     foeLabel(g, e) {
         if (e.state === 'dead') return;
         const m = e.marker;
         const wanted = this.wanted;
         const bounty = state.bounty && state.bounty.loc === state.location && state.bounty.name === e.name;
-        const top = e.y - e.r * 3.6 - 14;
-        if (wanted && wanted.name === e.name) this.seal(g, e.x, top - 12, '獵');
-        else if (m?.order || bounty) this.seal(g, e.x, top - 12, '令');
+        const bar = this.barTop(e);
+        const size = Math.max(11, FIELD_LABEL_MIN / (this.scale || 1));
+        const sealY = bar - size - 24;
+        if (wanted && wanted.name === e.name) this.seal(g, e.x, sealY, '獵');
+        else if (m?.order || bounty) this.seal(g, e.x, sealY, '令');
         const p = this.player;
         if ((!e.tier || e.tier === 'Thường') && (!e.idleWander || Math.hypot(e.x - p.x, e.y - p.y) < FIELD_LABEL_R)) {
             const color = e.tier === 'Thống lĩnh' ? '#d9a441' : e.tier === 'Tinh anh' ? '#c9b98f' : '#bdb8ad';
-            this.label(g, `${e.name} · ${unitRealmText(e)}`, e.x, top + 4, color, 11);
+            this.label(g, `${e.name} · ${unitRealmText(e)}`, e.x, bar - size * 0.14 - 5.5, color, 11);
         }
     },
 

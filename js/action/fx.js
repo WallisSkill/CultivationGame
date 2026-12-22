@@ -3444,6 +3444,8 @@ const ActionFx = (() => {
         });
         const w = ACTION_SPRITE_W * scale;
         const h = (rec ? rec.height : ACTION_SPRITE_H) * scale;
+        /* Đỉnh đầu cho nhãn tên: vươn cao thì theo ngay, thấp xuống thì hạ từ từ để nhãn không giật theo từng khung */
+        m.headH = m.headH == null || h > m.headH ? h : m.headH + (h - m.headH) * 0.05;
 
         if (e.telegraph) drawTelegraph(g, e.telegraph, e.telegraph.progress ?? 0.5, now);
         if (!dead) {
@@ -4169,6 +4171,7 @@ const ActionFx = (() => {
         castCue, tamCue, skillCallout,
         frozen: () => performance.now() < freezeUntil,
         shakeOffset: () => shakeOff,
+        headHeight: e => entMemo.get(e)?.headH ?? null,
         elementColor, elementOf, styleOf: id => STYLES[id] || null,
         particleCount: () => live,
         has: id => !!STYLES[id]
