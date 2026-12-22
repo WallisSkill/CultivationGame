@@ -56,7 +56,7 @@ function currentLocation() {
 }
 
 function currentLocationQi() {
-    return (currentLocation().qi || 1) * sectLocationQiMult(state.location) * renownQiMult();
+    return (currentLocation().qi || 1) * sectLocationQiMult(state.location) * renownQiMult() * linhMachMult();
 }
 
 /* Đồ vượt cấp mang chỉ số của cảnh giới trong tên, cao hơn cảnh giới yêu cầu */
@@ -354,8 +354,8 @@ function activityBarHTML() {
     if (!a) {
         const q = currentLocationQi();
         return state.autoTrain
-            ? `<b>🧘 Đang bế quan</b> <span class="small">tại ${currentLocation().name} · linh khí x${q.toFixed(2)} · ${formatNumber(Math.floor(getEstimatedXpPerSecond()))} tu vi/giây</span>`
-            : `<b>🚶 Rảnh rỗi</b> <span class="small">— tới chỗ Bế quan trong khu vực và ngồi xuống để tu luyện</span>`;
+            ? `<b>🧘 Đang bế quan</b> <span class="small">tại ${currentLocation().name} · linh khí x${q.toFixed(2)}${linhMachSeated() ? ` · ${linhMachText(state.location)}` : ''} · ${formatNumber(Math.floor(getEstimatedXpPerSecond()))} tu vi/giây</span>`
+            : `<b>🚶 Rảnh rỗi</b> <span class="small">— tới chỗ Bế quan${linhMachOf(state.location) ? `, hoặc ${linhMachText(state.location)} (dấu thoi trên bản đồ nhỏ),` : ''} ngồi xuống để tu luyện</span>`;
     }
     const remaining = activityRemaining();
     const pct = Math.max(0, Math.min(100, 100 * (1 - remaining / a.total)));
@@ -833,7 +833,7 @@ function renderMapDestination() {
     const carry = roomCarriers().length ? `<button onclick="rideAsk('${loc.id}')">🤝 Nhờ đồng đội đưa đi</button>` : '';
     const carryHint = carryRoute && !carry ? '<div class="small">Muốn được đưa đi: vào chung phòng với người cảnh giới bằng hoặc cao hơn, hoặc người đã mở khóa dịch chuyển tới đó.</div>' : '';
     return `<div class="map-dest">
-        <div><b>${loc.icon} ${loc.name}</b> <span class="small">linh khí x${loc.qi.toFixed(2)} · ${REALMS[loc.minR]} trở lên</span>
+        <div><b>${loc.icon} ${loc.name}</b> <span class="small">linh khí x${loc.qi.toFixed(2)} · ${linhMachOf(loc.id) ? `${linhMachText(loc.id)} · ` : ''}${REALMS[loc.minR]} trở lên</span>
         <div class="small">${loc.desc}</div>${intelLine(loc)}${blocked ? `<div class="small">🔒 ${blocked}</div>` : ''}${carryHint}</div>
         <div class="map-dest-actions">${teleport}${carry}
         ${route ? `<button onclick="travelTo('${loc.id}')">🧭 Chỉ đường</button>` : '<span class="small">Chưa có đường</span>'}</div>
@@ -2075,7 +2075,7 @@ function renderLocationPanel() {
     const loc = currentLocation();
     const mats = worldTierOfRealm(state.realmIndex).id;
     el.innerHTML = `<div class="loc-head"><b>${loc.icon} ${loc.name}</b>
-        <span class="small">${worldOf(loc.id).name} · linh khí x${loc.qi.toFixed(2)} · ${MATERIAL_NAMES[mats]}: ${state.mats[mats] || 0}</span></div>
+        <span class="small">${worldOf(loc.id).name} · linh khí x${loc.qi.toFixed(2)}${linhMachOf(loc.id) ? ` · ${linhMachText(loc.id)}` : ''} · ${MATERIAL_NAMES[mats]}: ${state.mats[mats] || 0}</span></div>
         <div class="small">${loc.desc}</div>
         ${(loc.enemies || []).length ? `<div class="small">⚔️ Kẻ địch: ${REALMS[enemyRealmRange(loc)[0]]} – ${REALMS[enemyRealmRange(loc)[1]]}${loc.maxS != null ? ` ${STAGES[loc.maxS]}` : ''}</div>` : ''}
         <div class="small">⛩️ Tông môn: ${sectEscape(sectName() || 'chưa có')}</div>

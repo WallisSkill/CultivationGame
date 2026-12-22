@@ -227,7 +227,7 @@ function fieldDecorKind(k, wild = false, biome = null) {
 }
 /* Chữ khắc trên bệ đá của từng điểm tương tác, theo nhãn */
 const FIELD_SPOT_GLYPHS = [[/đấu trường/i, '戰'], [/cửa hàng|chợ|đấu giá/i, '商'], [/bảng treo|nhiệm vụ/i, '任'], [/bảng|xếp hạng/i, '榜'], [/tìm quái|săn/i, '獵'], [/thám hiểm/i, '探'], [/rèn|luyện/i, '煉'], [/truyền thừa/i, '傳'],
-    [/^chuyển/i, '轉'], [/^nhập|tông môn/i, '宗'], [/boss|yêu vương/i, '魔'], [/bế quan|thiền/i, '坐'], [/dịch chuyển/i, '陣'], [/lên đường/i, '行'], [/hộ|thuê/i, '護'], [/linh thú|thú/i, '獸'], [/đan/i, '丹']];
+    [/^chuyển/i, '轉'], [/^nhập|tông môn/i, '宗'], [/boss|yêu vương/i, '魔'], [/bế quan|thiền/i, '坐'], [/linh mạch/i, '脈'], [/dịch chuyển/i, '陣'], [/lên đường/i, '行'], [/hộ|thuê/i, '護'], [/linh thú|thú/i, '獸'], [/đan/i, '丹']];
 /* Loại mới không có bản vẽ thủ tục: khi ảnh chưa tải thì vẽ bằng loại gần nhất */
 const FIELD_DECOR_FALLBACK = {
     house: 'taihu', hall: 'taihu', gate: 'plum', willow: 'pine', spirittree: 'pine', deadtree: 'plum', snowpine: 'pine', icetree: 'plum', crag: 'taihu', basalt: 'taihu', sandrock: 'taihu', snowrock: 'taihu', crystal: 'taihu', icefall: 'taihu', icespire: 'taihu'
@@ -1569,6 +1569,7 @@ const ActionField = Object.assign(Object.create(ActionArena), {
         });
         this.drawSafeRings(g, now);
         if (typeof actionTravelDrawSceneGround === 'function') actionTravelDrawSceneGround(g, now);
+        linhMachDrawGround(this, g, now);
         sceneState.spots.forEach(spot => {
             if (spot.npc || spot.seatOf || !this.inView(spot.x, spot.y, 80)) return;
             this.drawSpot(g, spot, this.near?.spot === spot);
@@ -1858,6 +1859,7 @@ const ActionField = Object.assign(Object.create(ActionArena), {
             ink(e, g => this.label(g, spot.seatName || '', e.x, e.y - 84, '#d9c2ff', 13, true));
         });
         units.push({ y: p.y, draw: g => this.drawSelf(g, now) });
+        linhMachUnits(this, units, now);
         (sceneState.decor || []).forEach(d => {
             if (d.kind === 'block' || !this.inView(d.x, d.y, Math.max(160, d.w || 0))) return;
             units.push({ y: d.y + (d.w ? d.foot * 0.4 : 0), draw: g => {
@@ -2071,6 +2073,7 @@ const ActionField = Object.assign(Object.create(ActionArena), {
         zoneState.bosses.forEach(b => dot(b.x, b.y, '#ff4a3a', 4));
         if (typeof FieldEvents !== 'undefined') FieldEvents.drawMinimap(this, g, dot, x, y, sx, sy);
         if (typeof playersHere === 'function') playersHere().forEach(pl => { if (pl.x != null) dot(pl.x, pl.y, '#7fd0b0', 2.2); });
+        if (sceneState.vein?.locId === this.locId) linhMachDrawMini(g, x + sceneState.vein.x * sx, y + sceneState.vein.y * sy);
         const p = this.player;
         g.strokeStyle = 'rgba(232,220,196,.45)';
         g.lineWidth = 1;

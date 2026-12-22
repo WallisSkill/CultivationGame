@@ -68,6 +68,7 @@ function startTrial() {
     if (!trial) return;
     if (state.location !== trial.loc) return travelTo(trial.loc);
     if (!requireFree()) return;
+    state.veinSeat = null;
     startActivity({ type: 'trial', label: `⚡ Độ kiếp ${REALMS[trial.realm]}`, seconds: trial.minutes * 60, realm: trial.realm });
     const spot = typeof meditateSpot === 'function' && meditateSpot();
     if (spot) {
