@@ -52,6 +52,16 @@ và m17; số trận boss mốc và độ khó. Boss được đổi tên và l�
 che mắt; vũ trụ này là vụ gặt thứ ba ngàn, Thần Đình giữ sổ, Đạo Tổ bị đặt ở đó để đếm; tử khí mọc ở Hồng Mông; Lão Mặc chính là mình của kiếp trước,
 ngồi lên ghế rồi thấy cô đơn nên quay về quét lá.
 
+### Thần Minh, mạch chung của cả năm đường (`js/world/daolo_gods.js`)
+Người đời dưới cụm Thiên Cảnh (cảnh giới 22 tới 28) gọi kẻ ở đó là các vị thần. Tên hiện ra khớp `core.js`: Thần Minh, rồi Đại Đạo Chí Thượng, rồi Thiên Cảnh.
+- **Gieo:** lão quét lá ở Phàm Giới ("có người ở xa, ở xa quá thì người ta gọi là thần"), tiên nô cầu thần, Tiên Đế bị kẻ xưng thay mặt thần sai khiến.
+- **Vỡ:** Thái Thanh nói tên thật lúc Đại Thánh viên mãn; tới quán ở Ngoại Vực thì thấy các vị thần rửa bát, nợ rượu, học chữ.
+- **Tới lượt mình:** nhiệm vụ `dl_than_<đường>` ở cảnh 22. Tông Môn bị đệ tử lạy thay vì tập kiếm; Ẩn Tu liễm tức xuống quét miếu thờ mình;
+  Sát Đạo thành hung thần, người ta trói trẻ con đem cúng; Tán Tu thành Thần Đường cạnh con lừa giấy; Khai Tông thấy học trò thôi hỏi vì lời thần thì không sai.
+- **Khép:** câu trả lời của lão quét lá ở Chung Nguyên.
+
+Mỗi hồi phải có mở đầu bằng lời, cảnh giao tranh trên bản đồ (hoặc từ sáu trận mốc trở lên) và lời khép; `simulateBalance.js` kiểm cho cả năm đường.
+
 ### Bế Quan Ẩn Tu: "Ô Trống"
 Câu hỏi: **đứng ngoài có phải cũng là một lựa chọn?** Đối thủ: Đỗ Bất Khuyết, sổ quan không chịu nổi một ô để trống.
 Đi cùng: Mạnh Tiểu Đông, Quế Nương, Hạc Câm, và Trầm Ngư, đệ tử về sau thành thù.

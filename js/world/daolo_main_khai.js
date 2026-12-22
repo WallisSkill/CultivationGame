@@ -279,6 +279,7 @@ dlMain('khai', {
         ['vong_ky@dao_gia_am', 'vong_ky|Học rồi lại quên thì học làm gì?', 'me|Thì học lại. Đại Ngưu học một chữ hết ba tháng.'],
         ['g:dao_gia_am:12:Dạy buổi đầu tiên ở Hỗn Độn', 'narr|Sáu kẻ mạnh nhất Hỗn Độn ngồi bệt dưới đất, tập viết chữ "nhà". Không ai chịu cho ai xem bài.'],
         ['vo_danh@ma_than_mo', 'vo_danh|Ma Thần thức! Nó là nửa kia của kẻ khai thiên vũ trụ ngươi. Chỉ biết mỗi một việc là chém.', 'me|Chưa ai dạy nó việc thứ hai.'],
+        ['e:survive:ma_than_mo:60:Đứng trước sáu học trò mới:Ma Thần Tỉnh Giấc/demon,Sương Hỗn Độn/chaos', 'narr|Tới con thứ chín ngươi nhận ra chúng đánh theo một nhịp, như lớp học ê a mãi một bài chưa ai dạy hết.'],
         ['b:ma_than', 'narr|Đánh xong, ngươi đặt vào bàn tay khổng lồ ấy một viên gạch, chỉ chỗ đặt. Nó đặt xuống, lệch. Ngươi khen. Nó đặt viên thứ hai.']],
     m32: ['Mỗi Người Một Bài Giảng',
         ['am_duong@hon_kiem', 'am_duong|Hôm nay tới lượt ta giảng. Ta giảng về bụi. ...Ta run quá.'],

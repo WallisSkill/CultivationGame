@@ -279,6 +279,7 @@ dlMain('tan', {
         ['vong_ky@dao_gia_am', 'vong_ky|Ta quên hết rồi. Ngươi vẽ gì ta cũng gật.'],
         ['g:dao_gia_am:12:Vẽ những gì Vọng Kỷ lỡ miệng kể trong lúc ngủ', 'vong_ky|Đây là nhà ta à? ...Đây là nhà ta. Cái cửa này kêu. Sao ngươi biết nó kêu?'],
         ['vo_danh@ma_than_mo', 'vo_danh|Trong mộ có nửa kia của kẻ khai thiên. Nó chém mọi thứ có hình. Nó ghét tranh của ngươi lắm đấy.'],
+        ['e:survive:ma_than_mo:60:Giữ tấm bản đồ khỏi gót Ma Thần:Ma Thần Tỉnh Giấc/demon,Sương Hỗn Độn/chaos', 'narr|Chúng giẫm lên bản đồ, để lại dấu chân to như cái ao. Ngươi khoanh lại, ghi: "Dấu chân. Đừng xây nhà ở đây."'],
         ['b:ma_than', 'narr|Ngươi trải bản đồ ra trước mặt Ma Thần: đây, mọi thứ sinh ra từ nhát chém của ông. Nó cúi xuống nhìn. Nhìn rất lâu. Nó đặt rìu xuống thật khẽ, sợ làm rách giấy.']],
     m32: ['Luận Về Khoảng Trống',
         ['am_duong@hon_kiem', 'am_duong|Giấy trắng là đẹp nhất. Vẽ gì vào cũng là làm bẩn.', 'me|Bà có bao giờ nhìn tờ giấy trắng mà nhớ ai không?'],

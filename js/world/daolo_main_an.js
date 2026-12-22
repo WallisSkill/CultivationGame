@@ -282,6 +282,7 @@ dlMain('an', {
         ['vong_ky@dao_gia_am', 'vong_ky|Ta đứng ngoài bằng cách quên. Ngươi là ai nhỉ?'],
         ['g:dao_gia_am:12:Ngồi cùng Vọng Kỷ, nhắc cho lão nhớ tên mình', 'vong_ky|Ta nhớ ra rồi. Ta từng có một người vợ. Bà ấy gọi ta, ta bảo đợi một lát.'],
         ['vo_danh@ma_than_mo', 'vo_danh|Lũ Ma Thần thức. Bọn ta không đánh, đánh là can dự. Mọi lần chúng cứ thế tràn ra và dưới kia mất vài vũ trụ.', 'me|Mọi lần?'],
+        ['e:survive:ma_than_mo:60:Một mình cản lũ Ma Thần tràn khỏi mộ:Ma Thần Tỉnh Giấc/demon,Sương Hỗn Độn/chaos', 'narr|Vòng vây thứ nhất vỡ. Sáu Đạo Giả ngồi trên gò, cãi nhau xem vỗ tay thì đã tính là can dự chưa.'],
         ['b:ma_than', 'narr|Ngươi đánh một mình, sáu người ngồi xem. Xong trận, người thứ nhất vỗ tay. Rồi ngừng, xấu hổ.', 'vo_danh|...Lần sau bọn ta phụ một tay.']],
     m32: ['Luận Về Chữ Ngoài',
         ['am_duong@hon_kiem', 'am_duong|Áo ta không dính một hạt bụi.', 'me|Vì bà chưa bế ai bao giờ.'],
