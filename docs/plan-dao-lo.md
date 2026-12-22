@@ -43,12 +43,49 @@ Vòng chơi: ngồi trong động phủ sau núi, thế giới tự chuyển đ�
   Đây là cao trào của đường này, phải dàn cảnh thật đã.
 
 ## Rẽ nhánh cốt truyện
-- **Khung chung:** các mốc `unlock` đột phá, boss chính, người và sự thật lớn của bảy hồi giữ nguyên cho mọi đường, để không phải
-  viết năm game. Mỗi hồi đổi **lý do có mặt, cách vào việc, người đi cùng, phe thân và thù, cái kết**.
-- **Hồi I viết riêng nhiều nhất** cho từng đường: mở đầu, người dẫn đường, chỗ ở, nhiệm vụ mỗi cảnh giới. Từ Hồi II trở đi mỗi đường
-  có ít nhất một nhiệm vụ riêng cho mỗi đại cảnh giới có nhiệm vụ chính, cộng lời thoại đổi theo đường.
-- Tô Thanh Dao, Lăng Phong, chưởng môn, lão quét lá có mặt ở mọi đường, với quan hệ khác nhau (sư tỷ, người đưa cơm lên núi sau,
-  kẻ truy bắt, khách quen, chưởng môn phái láng giềng).
+Người dùng chốt: "Tách riêng luôn". Từ Hồi I tới Hồi VII, bốn đường ngoài Tông Môn có truyện chính riêng cho **từng** nhiệm vụ chính.
+
+**Giữ nguyên cho mọi đường** (hệ thống khác dựa vào): id, `needs`, `unlock`, `needsSide`, phần thưởng, cờ, thứ tự; ba thời kỳ công đức đổi sau m16
+và m17; số trận boss mốc và độ khó. Boss được đổi tên và lý do bằng bản sao cùng cảnh giới, cùng hệ số (`WAY_FOES`).
+
+**Sự thật chung** mà đường nào cũng phải đi tới: người phi thăng bị bắt đào linh tủy; Tiên Đế chỉ là con rối gỗ của Hạo Thiên; Lục Thánh bị Thiên Ma
+che mắt; vũ trụ này là vụ gặt thứ ba ngàn, Thần Đình giữ sổ, Đạo Tổ bị đặt ở đó để đếm; tử khí mọc ở Hồng Mông; Lão Mặc chính là mình của kiếp trước,
+ngồi lên ghế rồi thấy cô đơn nên quay về quét lá.
+
+### Bế Quan Ẩn Tu: "Ô Trống"
+Câu hỏi: **đứng ngoài có phải cũng là một lựa chọn?** Đối thủ: Đỗ Bất Khuyết, sổ quan không chịu nổi một ô để trống.
+Đi cùng: Mạnh Tiểu Đông, Quế Nương, Hạc Câm, và Trầm Ngư, đệ tử về sau thành thù.
+- II: sổ kiểm kê không ghi được tên người ngồi yên, để lại một ô trống. Tiểu Đông thành tướng của Tán Tiên Minh, Trầm Ngư theo Thiên Đình vì cho rằng
+  thầy ngồi yên nên làng cô chết. Hai đệ tử gặp nhau hai bên Nam Thiên Môn. Cao trào: thầy phải ra đứng giữa.
+- III: ghế thứ bảy bỏ trống thành chỗ sáu vị Thánh nhìn vào. Tấm màn không che được chỗ không ai ghi. Cao trào: cả Thánh Giới đánh nhau quanh ngọn núi.
+- IV: Đỗ Bất Khuyết nay giữ sổ cho Thần Đình: chỉ cần thầy ghi một cái tên vào ô, vụ gặt sẽ dừng. Cao trào: đốt sổ hay ký tên.
+- V: sáu Đạo Giả là sáu cách đứng ngoài đi tới cùng. VI: một ngọn núi không ai leo. VII: cái ghế trông coi hết thảy.
+- Trả lời: đứng ngoài là một lựa chọn, nên phải nhận lấy cái giá của nó như mọi lựa chọn khác.
+
+### Sát Đạo: "Người Viết Bảng"
+Câu hỏi: **hạ xong người cuối cùng thì còn lại ai?** Kẻ săn suốt đời: Tạ Vô Cừu, anh của người thứ nhất trong một trăm bốn mươi hai cái tên. Đi cùng: Yến Nhi.
+- II: sát khí của mình chảy theo cùng đường ống với linh tủy. Bảng Đen ở phàm giới chỉ là bản chép của Sát Bộ Lăng Tiêu. Cao trào: phá cổng để đòi xem bản gốc.
+- III: bản gốc trên Thánh Giới viết bằng thứ mực mà Thánh Nhân không đọc được. Cao trào: đánh cả người mình không có phiếu.
+- IV: vụ gặt cần chiến tranh, và mình là lưỡi liềm tốt nhất. Cao trào: Tạ Vô Cừu chết thay mình.
+- V: những kẻ đã giết hết đối thủ ngồi quanh một cái biển. VI: không còn ai. VII: nét chữ trên tấm bảng đầu tiên là nét chữ của chính mình ở một kiếp trước.
+- Trả lời: còn lại kẻ viết ra cái bảng, và kẻ ấy là mình.
+
+### Tán Tu Lãng Khách: "Nơi Bị Xóa"
+Câu hỏi: **ai có quyền xóa một thế giới?** Đối thủ: Mặc Vô Tích, Tẩy Đồ Sứ, người cầm bút tẩy. Đi cùng: Kim Bất Hoán, A Bản.
+- II: trên mọi bản đồ có một vòng tròn trống. A Bản vẽ được nơi ấy dù chưa ai kể: Nam Kha, quê của nó. Cao trào: vẽ lại một con đường ngay giữa Nam Thiên Môn.
+- III: Thánh Nhân cũng quên. Mỗi vị nhớ một mảnh Nam Kha mà tưởng là mơ. Cao trào: ráp sáu giấc mơ.
+- IV: hai ngàn chín trăm chín mươi chín thế giới đã gặt đều bị xóa cho khỏi ai khóc. Cao trào: giành cây bút tẩy.
+- V: Hỗn Độn là giấy đã tẩy. VI: vẽ lại Nam Kha thì được, mà người trong tranh có phải người cũ không. VII: tấm bản đồ gấp lại thành chiếc lá.
+- Trả lời: không ai có quyền xóa, kể cả người vẽ.
+
+### Khai Tông Lập Phái: "Đạo Của Ai"
+Câu hỏi: **đạo của mình hay đạo của họ?** Đối thủ: Lục Viễn, học trò giỏi nhất, kẻ phản. Đi cùng: Cỏ, Đại Ngưu vọng lên từ dưới, Tần Thư.
+- II: mở lớp trong mỏ. Lục Viễn nộp danh sách học trò cho Thiên Đình để đổi lấy sự yên ổn. Cao trào: thầy trò đánh nhau ở Nam Thiên Môn.
+- III: sáu giáo phái đòi trường quy phục một nhà. Cao trào: cả sáu nhà cùng tới, và trường phải tự nói đạo của mình là gì.
+- IV: Thiên Đạo cũng là một người thầy, dạy đúng một chữ "ngoan". Lục Viễn dựng trường của hắn ở đó. Cao trào: học trò tự chọn thầy.
+- V: Đạo Giả không có thầy, không có trò. VI: một ngôi trường không có ai. VII: trao ghế cho Cỏ, người sẽ sửa gần hết những gì mình dạy.
+- Trả lời: là đạo của họ, từ lúc họ biết cãi lại.
+
 - **Đổi đường:** chỉ ở vài mốc truyện, phải làm một nhiệm vụ và trả giá. Không đổi bằng nút trong menu.
 - `ENDINGS` có thêm lời kết theo từng đường.
 

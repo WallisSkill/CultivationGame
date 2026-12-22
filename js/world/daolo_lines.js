@@ -34,15 +34,15 @@ const WAY_LETTERS = {
     m13: { from: 'Vân Nguyệt', title: 'Trời nứt', text: ['Ngươi thấy đường kiếm ấy chưa? Từ một cõi cao hơn cõi này rơi xuống, chỉ là một sợi lạc.', 'Lần đầu ta sợ mà không biết sợ cái gì. Viết cho ngươi vì ngươi là người duy nhất ta quen không bao giờ hoảng.'] },
     m14: { from: 'Dao Trì Thánh Mẫu', title: 'Về một bản khế ước', text: ['Hạo Thiên ký với kẻ không ở Tiên Giới. Ta đã đọc tên bên kia ba lần, mỗi lần đọc xong là quên.', 'Ngươi giỏi nhớ. Lần sau tới, đọc hộ ta.'] },
     m15: { from: 'Bạch Lão Đầu', title: 'Mỏ tắt đèn rồi', text: ['Ba ngàn năm, lần đầu lão thấy bóng tối mà không sợ.', 'Lão ra ngoài đứng một lúc. Trời rộng quá, lão chóng mặt, phải ngồi xuống. Lão ngồi kiểu của con đấy.'] },
-    m16: { from: 'Mạnh Tiểu Đông', title: 'Viết từ cổng Nam Thiên', text: ['Sư huynh! Cổng đổ rồi! Ta chạy qua đầu tiên! Ta không đánh ai cả, ta chỉ chạy, mà cả đoàn chạy theo ta!', 'Người ta hỏi ta thuộc cánh quân nào. Ta bảo cánh quân trông núi.'] },
-    m17: { from: 'Vân Nguyệt', title: 'Ngai trống', text: ['Hắn chết rồi. Bọn ta đứng quanh cái ngai cả buổi, không ai chịu ngồi.', 'Có người đề nghị mời ngươi. Cả điện cười, rồi im, rồi nghĩ thật.', 'Ta đã trả lời thay ngươi: "Hắn mà ngồi thì ngồi chỗ khác."'] },
+    m16: { from: 'Mạnh Tiểu Đông', title: 'Viết ở trại Nam Thiên, đêm sau trận', text: ['Sư huynh về rồi mà ta ở lại đây đếm người. Ba ngàn người đi, hai ngàn chín trăm tám mươi mốt người về. Ta thuộc tên mười chín người kia rồi.', 'Người ta hỏi ta thuộc cánh quân nào. Ta bảo cánh quân trông núi.', 'Ta có để phần cơm cho Trầm Ngư. Nguội rồi.'] },
+    m17: { from: 'Vân Nguyệt', title: 'Ngai trống', text: ['Hắn chết rồi. Bọn ta đứng quanh cái ngai cả buổi, không ai chịu ngồi.', 'Ngươi về trước nên không biết: sáng ra vẫn có người tới lạy cái ngai trống. Ta bảo họ lạy nhầm rồi, con hạc còn chê cơ mà.'] },
     m19: { from: 'Đồng tử Bát Cảnh Cung', title: 'Mách lẻo', text: ['Lão gia nhà ta thua ván ấy là nhường đấy, bảo ta đừng nói. Ta nói cho ngươi vì ngươi cũng chẳng nói lại với ai.'] },
     m20: { from: 'Quảng Thành Tử', title: 'Thỉnh giáo cách ngồi', text: ['Sư phụ ta chép thiên mệnh, không thấy tên ngươi. Người bảo ta tới hỏi ngươi trốn ở trang nào.', 'Riêng ta thì muốn hỏi: ngồi lâu thế, chân có tê không?'] },
     m22: { from: 'Thông Thiên', title: 'Uống rượu không?', text: ['Đánh nhau xong ngươi về ngồi liền, chẳng ở lại uống. Chán chết.', 'Ta gửi hũ rượu theo thư. Hạc của ngươi uống mất nửa dọc đường rồi, đừng trách ta.'] },
     m23: { from: 'Tô Thanh Dao', title: 'Thư này đi mất chín năm', text: ['Đệ còn ngồi không? Vườn sâm giờ rộng bằng cả ngọn núi. Bọn nhỏ không biết đệ là ai nữa, chúng gọi chỗ đó là "chỗ đừng làm ồn".', 'Ta già rồi mà vẫn nấu mặn. Uống nhiều nước vào.'] },
-    m24: { from: 'Vô Danh Lữ Khách', title: 'Quán còn phòng', text: ['Ta thấy nhiều người mạnh hơn ngươi. Họ đi qua quán ta rồi không quay lại.', 'Ngươi thì chưa tới lần nào, mà ta cứ có cảm giác ngươi ngồi ở bàn trong góc.'] },
-    m26: { from: 'Hoang Công', title: 'Xin mảnh trời cũ', text: ['Nghe nói ngươi khai được khoảng trời bằng cái chiếu. Ta cả đời khai hoang, chưa thấy ai tiết kiệm thế.', 'Khi nào thay chiếu thì cho ta xin cái cũ.'] },
-    m28: { from: 'Thám tử của Thiên Đạo', title: 'Không ký tên', text: ['Trong sổ ta vẫn ghi chỗ ngươi là "Vực". Nhưng sắp có đợt kiểm sổ.', 'Nếu phải ra khỏi cửa thì ra trước rằm. Hôm ấy ta trực, ta sẽ nhìn sang hướng khác.'] },
+    m24: { from: 'Vô Danh Lữ Khách', title: 'Để dưới đáy bát', text: ['Ta thấy nhiều người mạnh hơn ngươi. Họ đi qua quán ta rồi không quay lại.', 'Ngươi thì ngồi ở bàn trong góc, cách ta mười bước. Ta viết thư vì nói ra thì ngượng: từ hồi có ngươi, quán đỡ vắng.'] },
+    m27: { from: 'Hoang Công', title: 'Xin mảnh trời cũ', text: ['Nghe nói ngươi khai được khoảng trời bằng cái chiếu. Ta cả đời khai hoang, chưa thấy ai tiết kiệm thế.', 'Khi nào thay chiếu thì cho ta xin cái cũ.'] },
+    mc27_2: { from: 'Thám tử của Thiên Đạo', title: 'Không ký tên', text: ['Trong sổ ta vẫn ghi chỗ ngươi là "Vực". Nhưng sắp có đợt kiểm sổ.', 'Nếu phải ra khỏi cửa thì ra trước rằm. Hôm ấy ta trực, ta sẽ nhìn sang hướng khác.'] },
     m29: { from: 'Quế Nương', title: 'Sâm chín rồi', text: ['Tiên trưởng đánh nhau với Đạo Tổ, tôi ở nhà nhổ cỏ. Mỗi người một việc.', 'Lúc trời rung tôi có hơi lo. Rồi tôi nghĩ, tiên trưởng mà thua thì ai ăn chỗ sâm này. Thế là hết lo.'] }
 };
 
@@ -196,46 +196,28 @@ Object.assign(NPC_VOICES, {
     mon_nghiem: { up: ['Tiểu sư đệ, chào sư huynh theo đúng môn quy. ...Ba trăm năm rồi ta mới được nói câu đó.'], even: ['Ngang nhau rồi. Môn quy ghi: vẫn phải gọi ta là sư huynh.'], down: ['{me}. Thanh Vân mà biết, chắc gác chuông gõ ba ngày.'], area: 'Chỗ này không giống Thanh Vân chút nào. Mà ta cứ đi tìm xem có chỗ nào giống.' }
 });
 
-/* ---------- Lời ở các hồi sau mặc định người chơi là đệ tử Thanh Vân ---------- */
-const WAY_WORDS = {
-    sat: [
-        ['Nét chữ giống hệt nét chữ trên bia đá sơn môn của ngươi.', 'Ngươi từng thấy nét chữ ấy ở cổng Thanh Vân, ngày ngươi tới đó để đòi mạng một người.'],
-        ['Có một sư tỷ, một lão quét lá, và lão.', 'Có một người từng đuổi bắt ta, một lão quét lá, và lão.'],
-        ['Tấm thẻ "Thanh Vân" lão giữ hộ con.', 'Tấm thẻ "Thanh Vân" lão nhặt được, lão nhờ con cầm về hộ.'],
-        ['Có đứa giống đệ hồi mới vào, quên ăn, cãi sư tỷ.', 'Có đứa mắt giống ngươi hồi trẻ. Ta trông nó kỹ lắm.'],
-        ['Thanh Vân. Ở đó có người dạy ta rằng ở đâu cũng có sổ sách.', 'Hắc Phong Trại. Ở đó ta giữ một cái bảng, ai trả tiền thì ghi tên người khác lên.'],
-        ['Đệ về rồi à? Cao đến đâu rồi?', 'Ngươi về rồi à? Lệnh truy nã ta vẫn giữ, để làm kỷ niệm.']
-    ],
-    tan: [
-        ['Nét chữ giống hệt nét chữ trên bia đá sơn môn của ngươi.', 'Nét chữ ấy ngươi từng thấy trên bia đá Thanh Vân, mỗi tháng một lần khi tới giao thuốc.'],
-        ['Có một sư tỷ, một lão quét lá, và lão.', 'Có một lái buôn, một đứa trẻ vẽ than, một con lừa, và lão.'],
-        ['Tấm thẻ "Thanh Vân" lão giữ hộ con.', 'Tấm thẻ "Thanh Vân" lão nhờ con giao tận nơi, tiền công lão trả bằng câu chuyện.'],
-        ['Có đứa giống đệ hồi mới vào, quên ăn, cãi sư tỷ.', 'Có đứa cứ đòi mua một con lừa. Ta nghi là tại ngươi.'],
-        ['Thanh Vân. Ở đó có người dạy ta rằng ở đâu cũng có sổ sách.', 'Một chiếc xe lừa. Trên xe có người dạy ta rằng nợ nhau thì còn cớ để gặp lại.'],
-        ['Đệ về rồi à? Cao đến đâu rồi?', 'Khách quen về rồi à? Vẽ hết ô trống chưa?']
-    ],
-    khai: [
-        ['Nét chữ giống hệt nét chữ trên bia đá sơn môn của ngươi.', 'Nét chữ giống hệt nét chữ trên bia đá của nhà láng giềng.'],
-        ['Có một sư tỷ, một lão quét lá, và lão.', 'Có một trăm hai mươi đứa học trò, một láng giềng, một lão quét lá, và lão.'],
-        ['Tấm thẻ "Thanh Vân" lão giữ hộ con.', 'Tấm thẻ "Thanh Vân" này của nhà bên cạnh con phải không? Mang về trả họ hộ lão.'],
-        ['Có đứa giống đệ hồi mới vào, quên ăn, cãi sư tỷ.', 'Nhà ngươi thì hơn ba trăm rồi. Đại Ngưu phải giảng làm hai buổi.'],
-        ['Thanh Vân. Ở đó có người dạy ta rằng ở đâu cũng có sổ sách.', 'Một cái trấn hoang có giếng. Ở đó có đứa học trò dạy ta rằng ngã thì được đỡ dậy.'],
-        ['Đệ về rồi à? Cao đến đâu rồi?', 'Láng giềng về rồi à? Biển nhà ngươi vẫn lệch, ta không cho ai sửa.']
-    ],
-    an: [
-        ['Có đứa giống đệ hồi mới vào, quên ăn, cãi sư tỷ.', 'Có đứa xin lên trông núi sau. Ta hỏi vì sao, nó bảo thích yên.'],
-        ['Đệ về rồi à? Cao đến đâu rồi?', 'Đệ xuống núi rồi à? Hay chỉ là ra lấy cơm?']
-    ],
-    mon: []
-};
-
-/* ---------- Lời kết theo đường ---------- */
+/* ---------- Lời kết theo đường: [chữ trên nút, lời] ---------- */
 const WAY_ENDINGS = {
-    mon: ['Tô Thanh Dao đứng ở cổng Thanh Vân, tóc đã bạc: "Thư của đệ đâu?"', 'Ở Thanh Vân, người ta đếm đầu người buổi tối, và tới tên ngươi thì vẫn đợi một nhịp.'],
-    an: ['Tô Thanh Dao đứng ở lối lên núi sau, tay cầm hộp cơm: "Đệ đi một lát mà lâu quá đấy."', 'Trên vách động sau núi, dưới dòng chữ của ba đời người trông núi, có ai đó khắc thêm: "Về rồi. Yên thật."'],
-    sat: ['Tô Thanh Dao đứng ở cổng Thanh Vân, tóc đã bạc, xé tờ lệnh truy nã cũ làm đôi: "Vào ăn cơm đi."', 'Ở Vạn Mộc Lâm, những dải vải đỏ vẫn buộc thấp, vừa tầm tay một đứa trẻ. Không còn ai lạc nữa.'],
-    tan: ['Tô Thanh Dao đứng ở cổng Thanh Vân, tóc đã bạc: "Khách quen, tháng này tới muộn."', 'Trên bản đồ của A Bản, ô trống cuối cùng đã được vẽ kín: một ngôi nhà bé xíu, và một con lừa.'],
-    khai: ['Tô Thanh Dao đứng bên con suối giữa hai nhà, tóc đã bạc: "Láng giềng, biển nhà ngươi vẫn lệch."', 'Ở Cổ Lạc Trấn, chuông nứt điểm giờ vào lớp. Trên cột vẫn còn hàng chữ xiêu vẹo: "Ở đây không ai bị trả về."']
+    an: {
+        ngoi: ['🪑 Ngồi xuống, trông hết thảy', ['Ngươi ngồi xuống. Không phải để được yên. Từ chỗ này nghe được mọi tiếng gọi, nên phải có người nghe.', 'Ngươi để đôi dép cỏ ngay cạnh ghế, mũi quay ra ngoài.']],
+        pha: ['🔨 Đập chiếc ghế, để ai cũng phải tự nghe', ['Ghế vỡ. Không còn ai trông hộ ai nữa. Vạn giới lặng đi một nhịp, rồi ở khắp nơi, cửa bắt đầu mở.', 'Đỗ Bất Khuyết ghi vào trang cuối: một ô trống, có viền rất đẹp.', 'Từ đó, nghe tiếng khóc trong đêm, không ai còn nghĩ đó là gió.']],
+        ve: ['⛰️ Về núi sau, cửa không khóa', ['Ngươi xỏ dép, đi bộ về. Tô Thanh Dao đứng ở lối lên núi, tóc đã bạc, tay cầm hộp cơm: "Đệ đi một lát mà lâu quá đấy."', 'Trầm Ngư đang trát lại vách động. Tiểu Đông gánh nước, tự nguyện, và vẫn kêu ca.', 'Trên vách, dưới dòng chữ của ba đời trông núi, có thêm một dòng: "Về rồi. Ồn thật."']]
+    },
+    sat: {
+        ngoi: ['🪑 Ngồi xuống, sửa lại tấm bảng', ['Ngươi ngồi xuống, trước mặt là tờ giấy trắng. Ngươi không viết luật nào cả.', 'Ngươi viết tên. Người thứ nhất, người thứ hai. Có Tạ Vô Cừu ở dòng một trăm bốn mươi ba. Rồi ngươi viết tiếp tên những người còn sống.']],
+        pha: ['🔨 Bẻ bút, đốt bảng', ['Cây bút tím gãy làm đôi. Tấm bảng đầu tiên cháy, và mọi bản chép của nó, ở mọi thế giới, cùng cháy theo.', 'Kẻ mạnh không còn chỗ nào để đi lên. Họ ngơ ngác một lúc, rồi có người hỏi hàng xóm có cần gánh nước hộ không.', 'Yến Nhi quét tro thành một đống nhỏ. "Xong thật chưa?" nó hỏi. "Xong rồi," ngươi đáp.']],
+        ve: ['🎗️ Bỏ đao, về Vạn Mộc Lâm', ['Ngươi để lại chuỗi tiền, chỉ giữ đồng tiền của lão chưởng môn. Tô Thanh Dao xé tờ lệnh truy nã làm đôi: "Vào ăn cơm đi."', 'Bên bìa rừng có một cái giếng mới đào. Trên thành giếng khắc hai cái tên cùng họ Tạ.', 'Ngươi buộc một dải vải đỏ lên cành cây, thật thấp. Yến Nhi đi trước, cách ngươi không bước nào.']]
+    },
+    tan: {
+        ngoi: ['🪑 Ngồi xuống, giữ cho không ai tẩy', ['Ngươi ngồi xuống và giấu hai tay sau lưng. Ai lên tới đây xin xóa thứ gì, ngươi đều hỏi: "Đã tới tận nơi xem chưa?"', 'Chưa ai đi xem về mà còn muốn xóa.']],
+        pha: ['🔨 Xé tấm bản đồ gốc, thả các trang bay', ['Ba ngàn trang bay đi như diều. Không còn bản gốc nào để đối chiếu, nên không nơi nào còn là thừa.', 'Mặc Vô Tích đứng ở Thần Đình nhìn lên. Trên trời có một con diều hình cá, vẽ hơi vụng.', 'Từ đó mỗi thế giới tự vẽ lấy mình. Sai chính tả rất nhiều.']],
+        ve: ['🫏 Dắt lừa về phía có chữ "VỀ"', ['Trưởng Lão biết đường. Đi mất ba năm, vì chỗ nào nó cũng dừng lại ăn cỏ.', 'Tô Thanh Dao đứng ở cổng Thanh Vân, tóc đã bạc: "Khách quen, tháng này tới muộn." Trên tường sau lưng nàng treo một bức vẽ biển.', 'A Bản chấm lên bản đồ một ngôi nhà bé xíu cuối cùng, rồi nói rất rõ: "Tới nơi rồi."']]
+    },
+    khai: {
+        ngoi: ['🪑 Ngồi vào ghế học trò', ['Bên cạnh ghế thầy có kê một cái ghế thấp. Ngươi ngồi vào đó.', 'Ghế thầy để trống. Ai lên tới đây thì mời người ấy giảng, còn ngươi giơ tay hỏi.']],
+        pha: ['🔨 Chẻ ghế thầy, lợp mái trường', ['Gỗ tốt, chẻ được bốn mươi hai tấm. Thừa ba tấm làm áo mưa.', 'Vạn giới không còn ai nói mà không bị cãi lại. Ồn không tả được. Đạo Tổ ngồi giữa đám đông, tay giơ cao nhất.', 'Tấm bảng "Vì sao?" được treo lên chỗ cũ của chiếc ghế.']],
+        ve: ['🔔 Về Cổ Lạc Trấn, xin một chân quét sân', ['Cỏ ghi tên ngươi vào sổ: "Tạp dịch. Hay nói nhiều." Tô Thanh Dao đứng bên con suối giữa hai nhà, tóc đã bạc: "Láng giềng, biển nhà ngươi vẫn lệch."', 'Lục Viễn đứng lớp ở gian bên. Giảng ba câu lại dừng, đợi có tay giơ lên.', 'Tan học, ngươi quét sân, đếm đầu người theo thói quen. Đủ cả.']]
+    }
 };
 
 /* ---------- Khởi động ---------- */
@@ -244,16 +226,14 @@ const WAY_ENDINGS = {
     new Set(Object.values(WAY_STORY).flatMap(Object.keys)).forEach(wayStash);
     WAY_SECT_QUESTS.forEach(id => { if (QUEST_INDEX[id]) QUEST_INDEX[id].ways = ['mon', 'an']; });
     WAY_QUESTS.forEach(q => { SIDE_QUESTS.push(q); QUEST_INDEX[q.id] = q; });
-    Object.values(ORIGIN_STORY).forEach(o => Object.defineProperty(o.text, 'endWay', { enumerable: true, get: () => WAY_ENDINGS[wayId()][1] }));
-    ENDINGS.forEach(e => { if (!e.lines.includes('{endWay}')) e.lines.push('{endWay}'); });
+    /* Ba lối kết giữ nguyên id; chữ và lời theo đường đang đi */
+    ENDINGS.forEach(e => {
+        const base = { text: e.text, lines: e.lines };
+        ['text', 'lines'].forEach((key, i) => Object.defineProperty(e, key, { enumerable: true, get: () => WAY_ENDINGS[wayId()]?.[e.id]?.[i] || base[key] }));
+    });
 
     /* Người của từng đường chỉ đứng ở nơi có việc; người nhà thì ở lại sau khi đã nhận mặt */
-    const guest = (npc, loc) => {
-        const list = LOCATION_NPCS[loc];
-        if (!list || list.includes(npc)) return;
-        list.unshift(npc);
-        (WAY_GUESTS[npc] ||= new Set()).add(loc);
-    };
+    const guest = wayGuest;
     Object.values(WAY_STORY).forEach(part => Object.values(part).forEach(q => [...(q.steps || []), ...(q.beats || [])].forEach(s => { if (s.talk && s.loc) guest(s.talk, s.loc); })));
     WAY_QUESTS.forEach(q => { guest(q.npc === 'narr' ? residentKey(q.loc) : q.npc, q.loc); q.steps.forEach(s => { if (s.talk) guest(s.talk, s.loc); }); });
     WAY_AN_FOLK.forEach(k => { WAY_GUESTS[k] ||= new Set(); });
