@@ -39,20 +39,24 @@ const MAP_ART_SPRITES = {
 const MapArt = {
     img: {},
     pats: new Map(),
-    started: false,
-    load() {
-        if (this.started || typeof Image === 'undefined') return;
-        this.started = true;
-        /* Kèm phiên bản game để trình duyệt không dùng lại ảnh cũ cùng tên */
+    /* Tải từng ảnh khi nơi đang đứng cần tới; kèm phiên bản game để trình duyệt không dùng lại ảnh cũ cùng tên */
+    need(n) {
+        let im = this.img[n];
+        if (im || typeof Image === 'undefined') return im;
         const ver = document.body?.dataset?.gameVersion || '';
-        const add = n => { const im = new Image(); im.decoding = 'async'; im.src = `${MAP_ART_DIR}${n}.webp${ver ? `?v=${ver}` : ''}`; this.img[n] = im; };
-        MAP_ART_TILES.forEach(add);
-        Object.values(MAP_ART_SPRITES).forEach(([n, c]) => { for (let i = 1; i <= c; i++) add(`${n}${i}`); });
+        im = this.img[n] = new Image(); im.decoding = 'async'; im.src = `${MAP_ART_DIR}${n}.webp${ver ? `?v=${ver}` : ''}`;
+        return im;
     },
     get(n) {
-        this.load();
-        const im = this.img[n];
+        const im = this.need(n);
         return im && im.complete && im.naturalWidth > 0 ? im : null;
+    },
+    /* Đã tải xong, kể cả lỗi: dùng cho ảnh có cũng được, không có cũng được */
+    settled(n) { return !!this.need(n)?.complete; },
+    /* Tên mọi biến thể ảnh của một loại vật */
+    names(kind) {
+        const e = MAP_ART_SPRITES[kind];
+        return e ? Array.from({ length: e[1] }, (_, i) => `${e[0]}${i + 1}`) : [];
     },
     sprite(kind, v) {
         const e = MAP_ART_SPRITES[kind];
@@ -82,7 +86,7 @@ const MapArt = {
         if (p) return p;
         const im = this.get(n);
         if (!im) return null;
-        const c = document.createElement('canvas'), S = Math.min(1024, im.naturalWidth); c.width = c.height = S;
+        const c = document.createElement('canvas'), S = Math.min(typeof sceneryQuality === 'function' && sceneryQuality().light ? 512 : 1024, im.naturalWidth); c.width = c.height = S;
         const cg = c.getContext('2d', { willReadFrequently: true }); cg.imageSmoothingQuality = 'high'; cg.drawImage(im, 0, 0, S, S);
         try {
             const d = cg.getImageData(0, 0, S, S), a = d.data, hist = new Uint32Array(256);

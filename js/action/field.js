@@ -5,6 +5,8 @@
 =========================================================== */
 const FIELD_VIEW_H = 860;
 const FIELD_VIEW_MIN = 560;
+const FIELD_VIEW_MIN_W = 620;
+const FIELD_TAP_PX = 28;
 const FIELD_LABEL_MIN = 13;
 const FIELD_HUD_H = 720;
 const FIELD_HUD_SCALE = [0.62, 1.6];
@@ -1116,7 +1118,8 @@ const ActionField = Object.assign(Object.create(ActionArena), {
     },
 
     targetAt(pt) {
-        let best = null, bestD = FIELD_CLICK_R;
+        /* Ngón tay cần vùng chạm rộng ít nhất FIELD_TAP_PX điểm ảnh quanh tâm, dù máy quay lùi xa */
+        let best = null, bestD = this.input?.touch ? Math.max(FIELD_CLICK_R, FIELD_TAP_PX / (this.scale || 1)) : FIELD_CLICK_R;
         this.candidates().forEach(c => {
             const tall = c.spot?.npc || c.boss || (!c.spot && !c.loot);
             const d = Math.hypot(c.x - pt.x, (tall ? c.y - 30 : c.y) - pt.y);
@@ -1309,6 +1312,8 @@ const ActionField = Object.assign(Object.create(ActionArena), {
         }
         /* Màn thấp (điện thoại ngang) nhìn gần hơn để nhân vật và nhãn không bé quá */
         let scale = ch / Math.min(FIELD_VIEW_H, Math.max(FIELD_VIEW_MIN, ch * 1.5));
+        /* Màn dọc: lùi máy quay để bề ngang vẫn thấy đủ cảnh hai bên nhân vật */
+        scale = Math.min(scale, cw / FIELD_VIEW_MIN_W);
         scale = Math.max(scale, cw / this.W, ch / this.H);
         this.scale = scale;
         this.viewWorldW = cw / scale;

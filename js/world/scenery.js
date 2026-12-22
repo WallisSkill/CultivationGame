@@ -7,7 +7,13 @@
    Ảnh chưa tải thì draw() trả false, ActionField quay về nét vẽ thủ tục cũ.
 =========================================================== */
 const SCENERY_CELL = 512;
-const SCENERY_CACHE = 48;
+/* Theo mức đồ họa (quality.js). bits: tỉ lệ hạt bay; mb: trần bộ nhớ ô đất; ahead: cách mấy khung nướng trước một ô; light: ảnh nền nhỏ hơn, bỏ sương và bóng mây */
+const SCENERY_QUALITY = {
+    cao: { bits: 1, mist: 5, cloud: 4, ripple: true, mb: 170, sprites: 220, ahead: 2, map: 2.2, light: false },
+    vua: { bits: 0.55, mist: 2, cloud: 2, ripple: true, mb: 90, sprites: 140, ahead: 3, map: 1.7, light: false },
+    thap: { bits: 0.25, mist: 0, cloud: 0, ripple: false, mb: 28, sprites: 80, ahead: 6, map: 1.2, light: true }
+};
+function sceneryQuality() { return SCENERY_QUALITY[typeof GameQuality !== 'undefined' ? GameQuality.level() : 'cao'] || SCENERY_QUALITY.cao; }
 const SCENERY_BUSY = 24;
 const SCENERY_TAU = Math.PI * 2;
 
@@ -151,7 +157,7 @@ function sceneryScaled(kind, v, w, scale, flip = false, filter = '') {
         const tg = t.getContext('2d'); tg.scale(px / 100, px / 100); tg.translate(50, 100 * paint.ratio); tg.lineJoin = tg.lineCap = 'round';
         paint.draw(tg, sceneryRand(v * 97 + 5)); g.drawImage(t, 0, 0);
     } else g.drawImage(im, 0, 0, px, c.height);
-    if (sceneryScaledCache.size > 220) sceneryScaledCache.clear();
+    if (sceneryScaledCache.size > sceneryQuality().sprites) sceneryScaledCache.clear();
     sceneryScaledCache.set(key, c);
     return c;
 }
@@ -465,8 +471,17 @@ const SceneryGround = {
 
     /* Bốn ảnh nền là bắt buộc; ảnh vách, thác, hang chỉ cần tải xong (kể cả lỗi) để không nướng thiếu */
     ready(B) {
-        return [B.ground, B.road, B.water, 'flag'].map(n => MapArt.get(n)).every(Boolean)
-            && ['cliff', 'cliffgrey', 'waterfall1', 'waterfall2', 'cave1', 'cave2'].every(n => MapArt.img[n]?.complete);
+        return [B.ground, B.road, B.water, 'flag'].map(n => MapArt.get(n)).every(Boolean) && MapArt.settled(B === SCENERY_BASE ? 'cliff' : 'cliffgrey');
+    },
+
+    /* Ảnh được nướng thẳng vào nền của nơi này phải về trước; ảnh cây, nhà, đá thì gọi tải luôn nhưng không chờ */
+    placeReady(L) {
+        const T = terrainActive(), baked = [...MapArt.names('shrub')];
+        if (T?.massifs?.length) baked.push(...MapArt.names('waterfall'));
+        if (T?.caves?.length) baked.push(...MapArt.names('cave'));
+        if (L.dungeon) baked.push(...['lantern', 'crystal', 'basalt', L.biome.wildKinds[0][0]].flatMap(k => MapArt.names(k)));
+        new Set(['dais', ...L.solids.map(d => d.kind), ...L.biome.wildKinds.map(k => k[0]), ...(L.wild ? [] : ['crag', 'pine', 'bamboo', 'plum', 'willow'])]).forEach(k => MapArt.names(k).forEach(n => MapArt.need(n)));
+        return baked.map(n => MapArt.settled(n)).every(Boolean);
     },
 
     /* Bờ suối: mép đất sẫm, đá kè rải thưa hai bên */
@@ -490,6 +505,9 @@ const SceneryGround = {
         const key = `${F.locId}|${F.paths.length}|${L.flats.length}`;
         if (this.key === key) return true;
         this.cells.clear(); this.key = key; this.layout = L; this.mini = null;
+        /* Đổi nơi thì bỏ mẫu nền và ảnh thu sẵn của nơi cũ */
+        if (MapArt.pats.size > 14) MapArt.pats.clear();
+        sceneryScaledCache.clear();
         this.id = F.locId;
         this.seed = hashText(F.locId);
         const roads = L.roads.map(r => ({ ...r }));
@@ -526,13 +544,19 @@ const SceneryGround = {
     draw(F, g) {
         if (typeof MapArt === 'undefined' || typeof Path2D === 'undefined' ) return false;
         const B = sceneryBiome(F.locId);
-        if (!this.ready(B) || !this.begin(F)) return false;
-        const res = Math.min(2, Math.max(0.75, Math.round((F.scaleNow || 1) * 4) / 4));
+        const L = sceneState.decor?.layout;
+        if (!L || ![this.ready(B), this.placeReady(L)].every(Boolean) || !this.begin(F)) return false;
+        const Q = sceneryQuality();
+        const res = Math.min(2.5, Math.max(0.5, Math.ceil((F.scaleNow || 1) * 4 - 0.2) / 4));
         if (res !== this.res) { this.res = res; this.cells.clear(); }
         const S = SCENERY_CELL, x0 = Math.floor((F.cam.x - 4) / S), y0 = Math.floor((F.cam.y - 4) / S), x1 = Math.floor((F.cam.x + F.viewWorldW + 4) / S), y1 = Math.floor((F.cam.y + F.viewWorldH + 4) / S);
         for (let i = x0; i <= x1; i++) for (let j = y0; j <= y1; j++) g.drawImage(this.cell(i, j), i * S, j * S, S + 0.6, S + 0.6);
-        /* Cách một khung nướng trước một ô viền để bước sang không khựng */
-        if ((this.beat = !this.beat)) ahead: for (let i = x0 - 1; i <= x1 + 1; i++) for (let j = y0 - 1; j <= y1 + 1; j++) if (!this.cells.has(i * 4096 + j)) { this.cell(i, j); break ahead; }
+        /* Cách vài khung nướng trước một ô viền để bước sang không khựng */
+        /* Trần số ô giữ lại: theo bộ nhớ cho phép, nhưng luôn đủ màn hình cộng một vòng viền */
+        this.room = Math.max((x1 - x0 + 2) * (y1 - y0 + 2), Math.floor(Q.mb * 1048576 / (4 * (S * res) ** 2)));
+        this.beat = ((this.beat || 0) + 1) % Q.ahead;
+        const full = this.cells.size >= this.room;
+        if (!this.beat && !full) ahead: for (let i = x0 - 1; i <= x1 + 1; i++) for (let j = y0 - 1; j <= y1 + 1; j++) if (!this.cells.has(i * 4096 + j)) { this.cell(i, j); break ahead; }
         return true;
     },
 
@@ -547,7 +571,7 @@ const SceneryGround = {
         const g = this.workG;
         g.setTransform(k, 0, 0, k, -i * SCENERY_CELL * k, -j * SCENERY_CELL * k);
         this.paint(g, i, j);
-        while (this.cells.size >= (this.res > 1.4 ? 30 : SCENERY_CACHE)) { const old = this.cells.keys().next().value; c = this.cells.get(old); this.cells.delete(old); }
+        while (this.cells.size >= (this.room || 24)) { const old = this.cells.keys().next().value; c = this.cells.get(old); this.cells.delete(old); }
         if (!c || c.width !== size) { c = document.createElement('canvas'); c.width = c.height = size; }
         c.getContext('2d', { alpha: false }).drawImage(this.work, 0, 0);
         this.cells.set(key, c);
@@ -905,15 +929,15 @@ const SceneryAir = {
     ground(F, g, now) {
         const A = this.of(F);
         if (!A) return;
-        const t = now / 1000, span = 1900, cam = F.cam, cloud = A.cloud && this.puff(A.cloud);
+        const Q = sceneryQuality(), t = now / 1000, span = 1900, cam = F.cam, cloud = A.cloud && this.puff(A.cloud);
         g.globalAlpha = 0.17;
-        for (let i = 0; cloud && i < 4; i++) {
+        for (let i = 0; cloud && i < Q.cloud; i++) {
             const w = 620 + i * 130, x = (((i * 830 + t * (13 + i * 2) - cam.x) % span) + span) % span - 420, y = (((i * 610 + t * 5 - cam.y) % 1400) + 1400) % 1400 - 320;
             g.drawImage(cloud, cam.x + x - w / 2, cam.y + y - w * 0.27, w, w * 0.54);
         }
         g.globalAlpha = 1;
         SceneryGround.layout.flats.forEach(f => {
-            if (f.t !== 'pond' || !F.inView(f.x, f.y, f.rx + 60)) return;
+            if (!Q.ripple || f.t !== 'pond' || !F.inView(f.x, f.y, f.rx + 60)) return;
             const snowy = SceneryGround.layout.biome.snowy;
             if (!snowy) for (let i = 0; i < 4; i++) {
                 const k = (t * 0.28 + i * 0.27) % 1, a = Math.floor(t * 0.28 + i * 0.27) * 2.4 + i * 1.7, x = f.x + Math.cos(a) * f.rx * 0.5, y = f.y + Math.sin(a) * f.ry * 0.45;
@@ -934,7 +958,7 @@ const SceneryAir = {
     air(F, g, now) {
         const A = this.of(F);
         if (!A) return;
-        const t = now / 1000, cam = F.cam, W = F.viewWorldW, H = F.viewWorldH;
+        const Q = sceneryQuality(), t = now / 1000, cam = F.cam, W = F.viewWorldW, H = F.viewWorldH;
         g.save();
         g.globalCompositeOperation = 'lighter';
         const L = SceneryGround.layout, glow = this.puff('255,176,84'), ice = this.puff(L.biome.glow || '120,206,255');
@@ -951,14 +975,15 @@ const SceneryAir = {
         SceneryGround.layout.solids.forEach(d => {
             if (d.kind !== 'ding' || !F.inView(d.x, d.y, 260)) return;
             const s = this.puff('244,240,232');
-            for (let i = 0; i < 9; i++) { const k = (t * 0.16 + i / 9) % 1, w = 16 + k * 62; g.globalAlpha = 0.42 * Math.sin(Math.PI * Math.min(1, k * 1.15)) * (1 - k * 0.5); g.drawImage(s, d.x + Math.sin(k * 5 + t * 0.6 + i) * (4 + k * 22) - w / 2, d.y - 150 - k * 150 - w / 2, w, w); }
+            for (let i = 0; i < (Q.light ? 0 : 9); i++) { const k = (t * 0.16 + i / 9) % 1, w = 16 + k * 62; g.globalAlpha = 0.42 * Math.sin(Math.PI * Math.min(1, k * 1.15)) * (1 - k * 0.5); g.drawImage(s, d.x + Math.sin(k * 5 + t * 0.6 + i) * (4 + k * 22) - w / 2, d.y - 150 - k * 150 - w / 2, w, w); }
         });
         if (A.mist) {
             const m = this.puff(A.mist);
-            for (let i = 0; i < 5; i++) { const w = 700 + i * 90, x = (((i * 530 + t * (16 + i * 5) - cam.x * 1.08) % (W + 900)) + W + 900) % (W + 900) - 450, y = (((i * 337 - cam.y * 1.08) % (H + 300)) + H + 300) % (H + 300) - 150; g.globalAlpha = 0.2; g.drawImage(m, cam.x + x - w / 2, cam.y + y - w * 0.13, w, w * 0.26); }
+            for (let i = 0; i < Q.mist; i++) { const w = 700 + i * 90, x = (((i * 530 + t * (16 + i * 5) - cam.x * 1.08) % (W + 900)) + W + 900) % (W + 900) - 450, y = (((i * 337 - cam.y * 1.08) % (H + 300)) + H + 300) % (H + 300) - 150; g.globalAlpha = 0.2; g.drawImage(m, cam.x + x - w / 2, cam.y + y - w * 0.13, w, w * 0.26); }
         }
         g.globalAlpha = 1;
-        for (let i = 0; i < A.n; i++) {
+        const bits = Math.round(A.n * Q.bits);
+        for (let i = 0; i < bits; i++) {
             const a = i * 0.618034 % 1, b = i * 0.754878 % 1, z = 0.6 + (i * 0.569840 % 1) * 0.8;
             const float = A.bits === 'firefly' || A.bits === 'mote', vx = float ? Math.cos(i) * 9 : A.bits === 'bubble' ? 0 : A.bits === 'dust' ? 90 : A.bits === 'snow' ? -16 - 18 * a : -22 * z, vy = float ? -6 * a : A.bits === 'bubble' ? -40 * z : A.bits === 'ember' ? -34 * z : A.bits === 'snow' ? 34 + 44 * (z - 0.6) : A.bits === 'dust' ? 5 : 26 * z;
             const PW = W + 80, PH = H + 80, wob = Math.sin(t * (0.7 + a) + i) * (A.bits === 'snow' ? 14 : 24);
@@ -971,10 +996,16 @@ const SceneryAir = {
             else { const r = t * (0.8 + a) + i, w = 2.7 + z * 1.5; g.globalAlpha = 0.95; g.save(); g.translate(x, y); g.rotate(r); g.scale(1, 0.35 + 0.65 * Math.abs(Math.sin(r * 1.7))); g.fillStyle = A.colors[i % A.colors.length]; g.beginPath(); g.moveTo(-w, 0); g.quadraticCurveTo(0, -w * 1.1, w, 0); g.quadraticCurveTo(0, w * 1.1, -w, 0); g.fill(); g.strokeStyle = 'rgba(120,70,80,.4)'; g.lineWidth = 0.5; g.stroke(); g.restore(); }
         }
         g.globalAlpha = 1;
-        const sun = g.createRadialGradient(cam.x, cam.y, 0, cam.x, cam.y, W * 0.95);
-        sun.addColorStop(0, `rgba(${A.sun},${A.sunA})`); sun.addColorStop(1, `rgba(${A.sun},0)`); g.fillStyle = sun; g.fillRect(cam.x, cam.y, W, H);
-        const low = g.createRadialGradient(cam.x + W * 0.42, cam.y + H * 0.42, H * 0.5, cam.x + W * 0.5, cam.y + H * 0.5, W * 0.72);
-        low.addColorStop(0, `rgba(${A.shade},0)`); low.addColorStop(1, `rgba(${A.shade},${A.shadeA})`); g.fillStyle = low; g.fillRect(cam.x, cam.y, W, H);
+        /* Nắng góc trái và bóng rìa vẽ sẵn trên một tấm nhỏ rồi phủ một lần, nhẹ hơn hai lớp gradient toàn màn hình */
+        const key = `${A.sun}|${A.sunA}|${A.shade}|${A.shadeA}|${(W / H).toFixed(2)}`;
+        if (this.moodKey !== key) {
+            const c = this.mood = document.createElement('canvas'), w = 256, h = Math.max(64, Math.round(256 * H / W)); c.width = w; c.height = h; this.moodKey = key;
+            const m = c.getContext('2d'), sun = m.createRadialGradient(0, 0, 0, 0, 0, w * 0.95);
+            sun.addColorStop(0, `rgba(${A.sun},${A.sunA})`); sun.addColorStop(1, `rgba(${A.sun},0)`); m.fillStyle = sun; m.fillRect(0, 0, w, h);
+            const big = Math.max(w, h), low = m.createRadialGradient(w * 0.42, h * 0.42, Math.min(w, h) * 0.5, w * 0.5, h * 0.5, big * 0.72);
+            low.addColorStop(0, `rgba(${A.shade},0)`); low.addColorStop(1, `rgba(${A.shade},${A.shadeA})`); m.fillStyle = low; m.fillRect(0, 0, w, h);
+        }
+        g.drawImage(this.mood, cam.x, cam.y, W, H);
         g.restore();
     }
 };

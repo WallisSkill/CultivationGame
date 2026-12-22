@@ -677,6 +677,8 @@ function travelFitCanvas() {
 function travelCamera(w, h, W, H) {
     const T = actionTravel;
     T.zoom = Math.max(TRAVEL_ZOOM_MIN, Math.min(TRAVEL_ZOOM_MAX, Math.min(w / TRAVEL_VIEW_W, h / TRAVEL_VIEW_H)));
+    /* Màn dọc: phóng thêm vừa đủ để bản đồ phủ kín chiều cao, không hở dải trống */
+    T.zoom = Math.min(TRAVEL_ZOOM_MAX, Math.max(T.zoom, h / H, w / W));
     const vw = w / T.zoom, vh = h / T.zoom;
     T.cam.x = vw >= W ? (W - vw) / 2 : Math.max(0, Math.min(W - vw, T.x - vw / 2));
     T.cam.y = vh >= H ? (H - vh) / 2 : Math.max(0, Math.min(H - vh, T.y - vh / 2));

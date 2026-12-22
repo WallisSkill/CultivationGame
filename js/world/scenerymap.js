@@ -2,8 +2,6 @@
    SCENERYMAP: Thiên Hạ Đồ và nền đấu trường, vẽ từ cùng bộ ảnh nền, đạo cụ và quần xã với bản đồ đi lại (scenery.js).
    Ảnh chưa tải xong thì trả null, nơi gọi dùng bản vẽ cũ.
 =========================================================== */
-const SCENERY_MAP_SCALE = 2.2;
-
 const SceneryMap = {
     worlds: new Map(),
 
@@ -46,8 +44,8 @@ const SceneryMap = {
         if (done) return done;
         const tier = WORLD_TIERS.find(w => w.id === id), W = tier.mapW || MAP_W, H = tier.mapH || MAP_H, locs = Object.values(LOCATIONS).filter(l => l.world === id);
         const base = SCENERY_BIOMES[SCENERY_WORLD_BIOME[id]] || SCENERY_BASE, all = [...new Set([base, ...locs.map(l => sceneryBiome(l.id))])];
-        if (typeof MapArt === 'undefined' || typeof Path2D === 'undefined' || !all.every(B => SceneryGround.ready(B)) || !['tree1', 'deadtree1', 'snowpine1', 'blossom1', 'willow1'].every(n => MapArt.img[n]?.complete)) return null;
-        const S = SCENERY_MAP_SCALE, c = document.createElement('canvas'); c.width = Math.ceil(W * S); c.height = Math.ceil(H * S);
+        if (typeof MapArt === 'undefined' || typeof Path2D === 'undefined' || !all.map(B => SceneryGround.ready(B)).every(Boolean) || ![...new Set(all.flatMap(B => B.wildKinds.map(k => k[0])))].flatMap(k => MapArt.names(k)).map(n => MapArt.settled(n)).every(Boolean)) return null;
+        const S = sceneryQuality().map, c = document.createElement('canvas'); c.width = Math.ceil(W * S); c.height = Math.ceil(H * S);
         const g = c.getContext('2d'); g.scale(S, S); g.lineJoin = g.lineCap = 'round';
         const seed = hashText(id) + 31, r = sceneryRand(seed), roads = [], seen = new Set();
         locs.forEach(a => a.links.forEach(b => { const k = [a.id, b].sort().join('|'), B = LOCATIONS[b]; if (B && B.world === id && !seen.has(k)) { seen.add(k); roads.push([a, B]); } }));
@@ -102,6 +100,8 @@ const SceneryMap = {
         for (let i = 0; i < 46; i++) { const side = i % 4, t = r(), x = side < 2 ? t * W : side === 2 ? r() * 40 - 10 : W - r() * 40 + 10, y = side === 0 ? r() * 26 - 8 : side === 1 ? H - r() * 26 + 8 : t * H, w = 90 + r() * 130; sceneryShadow(g, x, y, w * 1.4, w * 0.5, 0.75, base.air.mist || '255,252,240'); }
         this.compass(g, 58, H - 62, 32); this.plate(g, tier.name, W - 104, H - 34);
         const out = { canvas: c, W, H, scale: S };
+        /* Giữ hai giới gần nhất, mỗi tấm vài chục MB */
+        while (this.worlds.size >= 2) this.worlds.delete(this.worlds.keys().next().value);
         this.worlds.set(id, out);
         return out;
     },
@@ -118,10 +118,15 @@ const SceneryMap = {
         g.textAlign = 'center'; g.textBaseline = 'middle'; g.fillStyle = '#f8dfa0'; g.fillText(text, x, y + 1);
     },
 
+    arenaReady(locId) {
+        const B = sceneryBiome(locId), kinds = ['shrub', 'crag', 'lantern', ...B.wildKinds.map(k => k[0])];
+        return [SceneryGround.ready(B), ...[...new Set(kinds)].flatMap(k => MapArt.names(k)).map(n => MapArt.settled(n))].every(Boolean);
+    },
+
     /* Nền đấu trường không camera: khoảng sân của chính nơi giao chiến, cảnh vật dồn ra rìa. Vẽ một lần cho mỗi cỡ */
-    arena(W, H, locId, scale = 1.9) {
+    arena(W, H, locId, scale = sceneryQuality().light ? 1 : 1.9) {
         const B = sceneryBiome(locId), loc = LOCATIONS[locId] || {};
-        if (typeof MapArt === 'undefined' || typeof Path2D === 'undefined' || !SceneryGround.ready(B)) return null;
+        if (typeof MapArt === 'undefined' || typeof Path2D === 'undefined' || !this.arenaReady(locId)) return null;
         const c = document.createElement('canvas'); c.width = Math.round(W * scale); c.height = Math.round(H * scale);
         const g = c.getContext('2d', { alpha: false }); g.scale(scale, scale);
         const A = Object.create(SceneryGround), S = SCENERY_CELL, dark = loc.type === 'dungeon', paved = !dark && loc.type !== 'wild' && loc.type !== 'gate';

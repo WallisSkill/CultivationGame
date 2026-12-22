@@ -3293,7 +3293,7 @@ const ActionFx = (() => {
 
     function drawBackground(g, W, H, locId, now, opts = {}) {
         /* Đấu trường: khoảng sân của chính nơi giao chiến, vẽ từ bộ cảnh vật của bản đồ (scenerymap.js) */
-        const back = !opts.field && typeof SceneryMap !== 'undefined' && SceneryGround.ready(sceneryBiome(locId));
+        const back = !opts.field && typeof SceneryMap !== 'undefined' && SceneryMap.arenaReady(locId);
         const key = `${locId}|${W}|${H}|${opts.field ? 1 : 0}|${back ? 1 : 0}`;
         let entry = bgCache.get(key);
         if (!entry) {
