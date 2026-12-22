@@ -76,7 +76,7 @@ function travelPixelsPerSecond() {
 
 /* ---------- đồ thị đường đi ---------- */
 function travelNodeOpen(id) {
-    return id === state.location || (canEnterLocation(id) && huVoMayGo(id));
+    return id === state.location || canEnterLocation(id);
 }
 
 function travelSlowLink(to) {
@@ -198,8 +198,7 @@ function actionTravelSetTarget(id) {
 function actionTravelTo(id) {
     if (!requireFree()) return;
     if (id === state.location && !(owOn() && !OpenWorld.reached(id))) return;
-    if (!huVoMayGo(id)) { showToast('Đệ tử của Chủ chỉ rời Hư Vô Cung khi được giao việc tại nơi đó.', 'warn'); return; }
-    if (huVoDescend(id)) return;
+    if (huVoStep(id)) return;
     if (owOn(currentLocation()) && sceneState.room) PhuTrong.leave();
     if (owOn() && LOCATIONS[id].world === currentLocation().world) {
         if (OpenWorld.goTo(id)) { log(`🧭 Đặt mốc tới ${LOCATIONS[id].name}, tự đi theo đường mòn. Tự di chuyển thì thôi dẫn, mốc vẫn còn.`); showToast(`Đang đi tới ${LOCATIONS[id].name}`, 'info'); }
@@ -241,8 +240,7 @@ function travelTimedLinks(from) {
 
 function actionTravelCrossGate(to) {
     if (!requireFree()) return;
-    if (!huVoMayGo(to)) { showToast('Đệ tử của Chủ chỉ rời Hư Vô Cung khi được giao việc tại nơi đó.', 'warn'); return; }
-    if (huVoDescend(to)) return;
+    if (huVoStep(to)) return;
     const link = travelTimedLinks(state.location).find(l => l.to === to);
     const route = link && findPath(state.location, to);
     if (!route) { showToast('Chưa qua được lối này.', 'warn'); return; }
@@ -935,11 +933,6 @@ function atTeleportPlatform() {
     return Math.hypot(spot.x - sceneState.x, spot.y - sceneState.y) <= SCENE_INTERACT_R + 10;
 }
 
-function huVoDescentTargets() {
-    if (!state.huVoDisciple || currentLocation().world !== HU_VO_WORLD || typeof huVoDuty !== 'function') return [];
-    return [...new Set(huVoDuty().map(rt => QUEST_INDEX[rt.id]?.loc).filter(id => id && LOCATIONS[id]))];
-}
-
 function routePixels(route) {
     return route.path.slice(1).reduce((sum, id, i) => {
         const a = LOCATIONS[route.path[i]], b = LOCATIONS[id];
@@ -951,7 +944,7 @@ function routePixels(route) {
 function paidTeleportCost(id) {
     const loc = LOCATIONS[id];
     if (!loc || id === state.location || canTeleport(id) || !teleportLockReason(id)) return null;
-    if (loc.world !== currentLocation().world || !canEnterLocation(id) || !huVoMayGo(id)) return null;
+    if (loc.world !== currentLocation().world || !canEnterLocation(id)) return null;
     const route = findPath(state.location, id);
     if (!route || route.path.some(p => LOCATIONS[p].world !== loc.world)) return null;
     const ref = goldRef(state.realmIndex || 0);
@@ -959,14 +952,12 @@ function paidTeleportCost(id) {
 }
 
 function teleportOption(id) {
-    if (huVoDescentTargets().includes(id)) return { kind: 'descend', cost: 0 };
-    if (id !== state.location && canTeleport(id) && huVoMayGo(id)) return { kind: 'free', cost: 0 };
+    if (id !== state.location && canTeleport(id)) return { kind: 'free', cost: 0 };
     const cost = paidTeleportCost(id);
     return cost != null ? { kind: 'paid', cost } : null;
 }
 
 function teleportExecute(id, option) {
-    if (option.kind === 'descend') return huVoDescend(id);
     if (option.kind === 'free') return teleportTo(id);
     if (state.gold < option.cost) { showToast('Không đủ linh thạch.', 'warn'); return; }
     state.gold -= option.cost;
@@ -1013,7 +1004,7 @@ function actionTravelSceneSpots(loc) {
 }
 
 function noTeleportPlatform(loc) {
-    return !!loc.seatOnly && !huVoDescentTargets().length;
+    return !!loc.seatOnly && loc.world !== HU_VO_WORLD;
 }
 
 function actionTravelSceneBusy() {

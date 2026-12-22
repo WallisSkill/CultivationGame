@@ -2021,7 +2021,7 @@ function saveProgress(silent = false) {
         try { localStorage.setItem('tt_profileId', state.profileId); } catch { }
     }
     state.lastSeen = Date.now();
-    const snapshot = { ...state, currentEnemy: null };
+    const snapshot = { ...state, currentEnemy: null, saveEpoch: SAVE_EPOCH };
     localStorage.setItem(SAVE_KEY, JSON.stringify(snapshot));
     if (!silent) log('Lưu tiến trình thành công.');
 }

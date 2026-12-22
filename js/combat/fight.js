@@ -353,7 +353,8 @@ function buildPublicProfile() {
         hp: state.totalMaxHp || state.maxHp || 100,
         look: phuPublicLook(playerLook()),
         loc: state.location || null,
-        renown: sharedRenown()
+        renown: sharedRenown(),
+        epoch: SAVE_EPOCH
     };
 }
 
