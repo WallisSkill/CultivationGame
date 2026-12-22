@@ -3313,8 +3313,10 @@ const ActionPainter = (() => {
     function pixelSpace(g, rec, x, y, scale = 1) {
         const T = g.getTransform();
         if (Math.abs(T.b) > 1e-6 || Math.abs(T.c) > 1e-6) return 0;
-        const n = Math.max(1, Math.round(Math.abs(T.d) * scale * rec.fh / rec.canvas.height));
-        g.imageSmoothingEnabled = false;
+        const want = Math.abs(T.d) * scale * rec.fh / rec.canvas.height;
+        /* Mức đồ họa thấp trên màn nhỏ: khung vẽ quá thưa để giữ 1:1, thu nhỏ theo cảnh cho người khỏi to quá khổ */
+        const small = want < 0.65, n = small ? want : Math.max(1, Math.round(want));
+        g.imageSmoothingEnabled = small;
         const flip = (T.a < 0) !== !!rec.flip;
         g.setTransform(flip ? -n : n, 0, 0, n, Math.round(T.a * x + T.e), Math.round(T.d * y + T.f));
         return n;
