@@ -120,7 +120,7 @@ class OpenLand {
                 /* Uốn khúc: lệch theo nhiễu dọc dòng, hai đầu giữ nguyên để các nhánh gặp nhau đúng chỗ */
                 let pts = scenerySmooth(P, false, OW.STEP); const nm = sceneryNormals(pts), last = pts.length - 1;
                 pts = pts.map((p, i) => { const e = Math.min(1, i / 26, (last - i) / 26), o = e * ((owNoise(i / 19, k * 3.7, this.seed + 6) - 0.5) * 620 + (owNoise(i / 7, k * 1.9, this.seed + 7) - 0.5) * 90); return [p[0] + nm[i][0] * o, p[1] + nm[i][1] * o]; });
-                for (let n = 0; n < 2; n++) pts = pts.map((p, i) => (i && i < last ? [(pts[i - 1][0] + p[0] * 2 + pts[i + 1][0]) / 4, (pts[i - 1][1] + p[1] * 2 + pts[i + 1][1]) / 4] : p));
+                for (let n = 0; n < 22; n++) pts = pts.map((p, i) => (i && i < last ? [(pts[i - 1][0] + p[0] * 2 + pts[i + 1][0]) / 4, (pts[i - 1][1] + p[1] * 2 + pts[i + 1][1]) / 4] : p));
                 const line = { type, pts, a, b, ends: [chain[0], chain[chain.length - 1]], key: k };
                 if (type === 'river') { rivers.push(line); line.ends.forEach(e => ends.set(e, (ends.get(e) || 0) + 1)); } else this.belts.push(line);
             }
@@ -299,6 +299,8 @@ const OpenWorld = {
     world(x, y) { const P = this.here(); return [x + P.x0, y + P.y0]; },
     active() { return owOn() && typeof sceneState !== 'undefined' && sceneState.locId === state.location; },
     wild() { return this.active() && (this.pocket || this.outside(sceneState.x, sceneState.y)); },
+    /* Trời cao: ngoài vùng hoang và dải rìa của một nơi, bay thì vượt được mọi vật. Vào sâu hơn thì bay thấp như cũ */
+    highAir(x, y) { return this.active() && !this.pocket && (this.outside(x, y) || (currentLocation().type !== 'dungeon' && Math.min(x, y, SCENE_W - x, SCENE_H - y) < 620)); },
     placeOpen(id) { return id === state.location || (canEnterLocation(id) && (typeof huVoMayGo !== 'function' || huVoMayGo(id))); },
 
     /* Biên đi được theo tọa độ khung, cho lõi đấu trường và máy quay */
@@ -358,6 +360,22 @@ const OpenWorld = {
         return best;
     },
 
+    /* Dựng sẵn cảnh của nơi sắp tới, mỗi lần một chặng, để lúc đổi khung không phải dựng dồn trong một khung hình */
+    prepare(id) {
+        const N = this.next, now = performance.now();
+        if (!N || N.id !== id || now - N.at > 90000) { this.next = { id, step: 0, at: now, keep: {} }; return; }
+        if (N.step > 3) return;
+        const S = sceneState, keys = ['locId', 'spots', 'terrain', 'vein', 'decor', 'decorGrid'], old = Object.fromEntries(keys.map(k => [k, S[k]])), loc = state.location;
+        state.location = id; Object.assign(S, { spots: [], terrain: null, vein: null, decor: [], decorGrid: null }, N.keep, { locId: id }); sceneApplySize(LOCATIONS[id]);
+        try {
+            if (N.step === 0) { refreshSceneSpots(); S.terrain = terrainEnter(LOCATIONS[id], S.spots); linhMachPlace(LOCATIONS[id]); refreshSceneSpots(); }
+            else if (N.step === 1) { S.decor = sceneDecor(id, S.spots); S.decorGrid = sceneDecorIndex(S.decor); }
+            else if (N.step === 2) this.openRoads(LOCATIONS[id]);
+            else fieldLootPlace(id);
+        } finally { N.keep = Object.fromEntries(keys.map(k => [k, S[k]])); N.step++; Object.assign(S, old); state.location = loc; sceneApplySize(LOCATIONS[loc]); }
+    },
+    ready(id) { return this.next?.id === id && this.next.step > 2 ? this.next.keep : null; },
+
     rebase(id) {
         const F = ActionField, A = this.here(), B = this.land().byId[id], dx = A.x0 - B.x0, dy = A.y0 - B.y0, S = sceneState;
         const move = o => { if (o && typeof o.x === 'number') { o.x += dx; o.y += dy; } return o; };
@@ -399,8 +417,10 @@ const OpenWorld = {
     /* Đường từ các lối ra vào sân, tìm theo vật chặn thật nên luôn đi được */
     openRoads(loc) {
         const P = this.here(), layout = sceneState.decor.layout, plaza = scenePlaza(loc); if (loc.type === 'dungeon' || !layout) return;
+        /* Đường đất nối vào đầu đường lát sẵn có gần nhất, không chạy song song bên cạnh nó */
+        const paved = layout.roads.flatMap(r => [r.pts[0], r.pts[r.pts.length - 1]]);
         const lanes = P.exits.map(e => {
-            const x = e.x - P.x0 - e.nx * 30, y = e.y - P.y0 - e.ny * 30, hubs = [[plaza.cx, plaza.cy + plaza.ry * 0.72], ...(layout.hubs || [])], h = hubs.reduce((a, b) => (Math.hypot(b[0] - x, b[1] - y) < Math.hypot(a[0] - x, a[1] - y) ? b : a));
+            const x = e.x - P.x0 - e.nx * 30, y = e.y - P.y0 - e.ny * 30, hubs = [[plaza.cx, plaza.cy + plaza.ry * 0.72], ...(layout.hubs || []), ...paved], h = hubs.reduce((a, b) => (Math.hypot(b[0] - x, b[1] - y) < Math.hypot(a[0] - x, a[1] - y) ? b : a));
             let q = null; for (const pad of [44, 30, 20]) { q = this.innerPath(x, y, h[0], h[1], pad); if (q.ok) break; } if (!q.ok) return null;
             const ctl = [[x + e.nx * 200, y + e.ny * 200], [x, y], ...q.pts.filter((p, i, l) => i % 4 === 2 && i < l.length - 2), h];
             return { pts: scenerySmooth(ctl, false, 18), w: 90, stone: false };
@@ -418,6 +438,7 @@ const OpenWorld = {
         if (F.stepCount % 12 === 0 && !this.pocket && !(typeof FieldEvents !== 'undefined' && FieldEvents.active)) {
             const best = this.nearest();
             if (best.id !== state.location) this.rebase(best.id);
+            else { const L = this.land(), [X, Y] = this.world(p.x, p.y), cur = this.here(), d = L.rectDist(cur, X, Y); if (d > 0) { let n = null, nd = d + 1700; L.places.forEach(q => { const e = L.rectDist(q, X, Y); if (q !== cur && e < nd && !this.locked().includes(q)) { nd = e; n = q; } }); if (n) this.prepare(n.id); } }
         }
         if (F.stepCount % 6 === 0) this.arrive();
         OpenWild.step(F, now, dt);
@@ -528,8 +549,8 @@ const OpenWorld = {
             R = this.route = { pts, i: 0, tx, ty, loc: state.location, at: now, x: p.x, y: p.y, miss: R?.redo ? R.miss : 0, end: R?.end };
         }
         if (R.loc !== state.location) { R.loc = state.location; R.tx = tx; R.ty = ty; }
-        const reach = p.flying ? 260 : 80;
-        while (R.i < R.pts.length - 1 && Math.hypot(R.pts[R.i].x - p.x, R.pts[R.i].y - p.y) < reach) R.i++;
+        const reach = R.i === R.pts.length - 1 ? 80 : p.flying ? 260 : 120;
+        while (R.i < R.pts.length - 1 && Math.hypot(R.pts[R.i].x - p.x, R.pts[R.i].y - p.y) < (p.flying ? 260 : 120)) R.i++;
         const q = R.pts[R.i];
         if (R.i === R.pts.length - 1 && Math.hypot(q.x - p.x, q.y - p.y) < reach) {
             /* Đi hết đường mà đích vẫn xa: tính tiếp chặng sau; lần thứ hai dừng cùng một chỗ là không còn lối */
@@ -538,11 +559,14 @@ const OpenWorld = {
         }
         /* Kẹt: bỏ qua một điểm, kẹt nhiều lần thì tính lại đường */
         if (now - R.at > 1600) {
-            if (Math.hypot(p.x - R.x, p.y - R.y) < 50) { R.miss = (R.miss || 0) + 1; if (R.i < R.pts.length - 1 && R.miss % 3) R.i++; else R.redo = true; if (R.miss > 12) { sceneState.tx = sceneState.ty = null; this.route = null; F.say('Đường phía trước bị chặn'); return null; } }
+            if (Math.hypot(p.x - R.x, p.y - R.y) < 50) { R.miss = (R.miss || 0) + 1; if (p.flying && R.miss > 1) F.land(); if (R.i < R.pts.length - 1 && R.miss % 3) R.i++; else R.redo = true; if (R.miss > 12) { sceneState.tx = sceneState.ty = null; this.route = null; F.say('Đường phía trước bị chặn'); return null; } }
             R.at = now; R.x = p.x; R.y = p.y;
         }
-        if (p.flying && this.outside(p.x, p.y)) { const d = Math.hypot(q.x - p.x, q.y - p.y) || 1; return { x: (q.x - p.x) / d, y: (q.y - p.y) / d }; }
-        return actionNavDir(F, p, q.x, q.y, now, 8) || { x: 0, y: 0 };
+        if (p.flying && this.highAir(p.x, p.y)) { const d = Math.hypot(q.x - p.x, q.y - p.y) || 1; return { x: (q.x - p.x) / d, y: (q.y - p.y) / d }; }
+        /* Đi rộng ra khỏi gốc cây, mép đá một chút cho khỏi vướng; chỗ hẹp quá mới lách sát */
+        if ((R.miss || 0) % 2) return actionNavDir(F, p, q.x, q.y, now, 8) || { x: 0, y: 0 };
+        const w = R.body = R.body || { r: 32 }; w.x = p.x; w.y = p.y;
+        return actionNavDir(F, w, q.x, q.y, now, 8) || { x: 0, y: 0 };
     },
 
     /* Đặt mốc và tự đi tới một nơi có tên cùng cõi */
@@ -580,6 +604,6 @@ if (typeof window !== 'undefined') {
 background:linear-gradient(90deg,rgba(24,14,8,0),rgba(24,14,8,.74) 22%,rgba(24,14,8,.74) 78%,rgba(24,14,8,0));border-image:linear-gradient(90deg,transparent,#d9b25a,transparent) 1;border-width:1px 0;border-style:solid}
 #owBanner b{display:block;font:600 27px/1.25 Philosopher,'Noto Serif',serif;color:#f6e6bd;letter-spacing:.04em;text-shadow:0 2px 6px #000}#owBanner span{font:13px/1.4 'Be Vietnam Pro',sans-serif;color:#d7c296}
 #owBanner.show{animation:owBanner 3.2s ease-out}@keyframes owBanner{0%{opacity:0;transform:translate(-50%,-10px)}12%,72%{opacity:1;transform:translate(-50%,0)}100%{opacity:0}}
-@media (max-width:640px){#owBanner{top:21%;padding:8px 34px 10px}#owBanner b{font-size:21px}}@media (prefers-reduced-motion:reduce){#owBanner.show{animation-name:owBannerStill}@keyframes owBannerStill{0%,80%{opacity:1}100%{opacity:0}}}`;
+@media (max-width:640px){#owBanner{top:27%;padding:8px 34px 10px}#owBanner b{font-size:21px}}@media (prefers-reduced-motion:reduce){#owBanner.show{animation-name:owBannerStill}@keyframes owBannerStill{0%,80%{opacity:1}100%{opacity:0}}}`;
     document.head.appendChild(style);
 }

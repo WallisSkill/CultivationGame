@@ -329,6 +329,9 @@ function enterScene() {
     sceneState.x = entry.x;
     sceneState.y = entry.y;
     sceneState.tx = sceneState.ty = null;
+    /* Đổi khung ở thế giới mở: cảnh đã dựng sẵn dọc đường */
+    const made = OpenWorld.moving && OpenWorld.ready(loc.id);
+    if (made) { Object.assign(sceneState, made); OpenWorld.next = null; refreshSceneSpots(); return; }
     refreshSceneSpots();
     sceneState.terrain = typeof terrainEnter === 'function' ? terrainEnter(loc, sceneState.spots) : null;
     linhMachPlace(loc);

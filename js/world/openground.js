@@ -315,14 +315,14 @@ const OpenGround = {
             const x0 = p.x0 - P.x0 - 110, y0 = p.y0 - P.y0 - 110, x1 = p.x1 - P.x0 + 110, y1 = p.y1 - P.y0 + 110, c = F.cam, R = 260;
             if (x1 < c.x - 60 || x0 > c.x + F.viewWorldW + 60 || y1 < c.y - 60 || y0 > c.y + F.viewWorldH + 60) return;
             const story = (state.realmIndex || 0) >= p.loc.minR, rgb = story ? '150,206,255' : '255,196,104', deep = story ? '26,40,66' : '58,34,26', box = (d, r) => { g.beginPath(); g.roundRect(x0 + d, y0 + d, x1 - x0 - d * 2, y1 - y0 - d * 2, Math.max(10, r)); };
-            g.save(); for (let i = 0; i < 6; i++) { box(i * 60, R - i * 40); g.fillStyle = `rgba(${deep},.3)`; g.fill(); }
+            g.save(); const steps = sceneryQuality().light ? 10 : 24; g.fillStyle = `rgba(${deep},${(1 - Math.pow(0.1, 1 / steps)).toFixed(3)})`; for (let i = 0; i < steps; i++) { box(i * 340 / steps, R - i * 230 / steps); g.fill(); }
             const m = SceneryAir.puff(story ? '206,226,250' : '244,214,170'); for (let i = 0; i < 16; i++) { const a = ((i * 0.618 + now / 90000) % 1), b = (i * 0.755) % 1, x = c.x + a * F.viewWorldW, y = c.y + b * F.viewWorldH; if (x > x0 + 130 && x < x1 - 130 && y > y0 + 90 && y < y1 - 90) { g.globalAlpha = 0.22; g.drawImage(m, x - 260, y - 120, 520, 240); } }
             g.globalAlpha = 1; g.globalCompositeOperation = 'lighter'; const beat = 0.6 + 0.4 * Math.sin(now / 700);
             for (const [d, w, a] of [[0, 30, 0.12], [0, 12, 0.24], [0, 3.4, 0.95], [22, 1.6, 0.6]]) { box(d, R - d); g.strokeStyle = `rgba(${rgb},${a * (0.7 + beat * 0.3)})`; g.lineWidth = w; g.stroke(); }
             /* Phù văn chạy dọc màn sáng và cột sáng bốc lên */
             const run = (ax, ay, bx, by) => { const len = Math.hypot(bx - ax, by - ay), n = Math.floor(len / 92); for (let i = 0; i <= n; i++) { const t = ((i + (now / 9000) % 1) / n) % 1, x = ax + (bx - ax) * t, y = ay + (by - ay) * t; if (!F.inView(x, y, 60)) continue; const h = 60 + 34 * Math.sin(i * 2.1 + now / 600), d = g.createLinearGradient(0, y - h, 0, y); d.addColorStop(0, `rgba(${rgb},0)`); d.addColorStop(1, `rgba(${rgb},.42)`); g.fillStyle = d; g.fillRect(x - 13, y - h, 26, h); g.fillStyle = `rgba(${rgb},.95)`; g.font = "bold 20px 'Noto Serif',serif"; g.textAlign = 'center'; g.fillText('封禁天地玄黃'[i % 6], x, y - 12); } };
             run(x0 + R, y0, x1 - R, y0); run(x0 + R, y1, x1 - R, y1); run(x0, y0 + R, x0, y1 - R); run(x1, y0 + R, x1, y1 - R); g.restore();
-            const pl = F.player, nx = Math.max(x0, Math.min(x1, pl.x)), ny = Math.max(y0, Math.min(y1, pl.y)); if (Math.hypot(nx - pl.x, ny - pl.y) < 620) { F.label(g, `Kết giới ${p.loc.name}`, nx, ny - 96, story ? '#cfe6ff' : '#ffe0a0', 17, true); F.label(g, OpenWorld.lockReason(p.loc), nx, ny - 74, '#e8dcc4', 13); }
+            const pl = F.player, nx = Math.max(x0, Math.min(x1, pl.x)), ny = Math.max(y0, Math.min(y1, pl.y)); if (Math.hypot(nx - pl.x, ny - pl.y) < 620) { F.label(g, OpenWorld.lockReason(p.loc), nx, ny - 74, '#e8dcc4', 13); F.label(g, `Kết giới ${p.loc.name}`, nx, ny - 98, story ? '#cfe6ff' : '#ffe0a0', 17, true); }
         });
     }
 };

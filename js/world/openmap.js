@@ -78,7 +78,7 @@ const OpenMap = {
     /* ---------- cửa sổ ---------- */
     open(target = null) {
         if (!owOn()) return false;
-        if (typeof requireFree === 'function' && !requireFree()) return false;
+        if (window._battleActive) return false;
         let el = document.getElementById('owMap');
         if (!el) {
             el = document.createElement('div'); el.id = 'owMap'; el.innerHTML = `<canvas aria-label="Bản đồ cõi, kéo để xem, lăn chuột để phóng"></canvas><div class="owm-head"><b></b><span></span></div>
@@ -112,7 +112,9 @@ const OpenMap = {
         if (name === 'drop') { OpenWorld.clearMark(); this.foot(); return; }
         if (name === 'worlds') { this.close(); this.others = true; setWorldView('map'); this.others = false; return; }
         if (name === 'book') { openAtlasBook(); return; }
-        if (name === 'go' && k) { const ok = k.place ? OpenWorld.goTo(k.place.id) : k.spot ? OpenWorld.goPoint(...(k.spot.act || [k.spot.x, k.spot.y + 60]), OpenWild.title(k.spot)) : OpenWorld.goPoint(k.x * OW.K, k.y * OW.K, k.name); if (ok) this.close(); }
+        if (name === 'go' && k) {
+            if (!requireFree()) return;
+            const ok = k.place ? OpenWorld.goTo(k.place.id) : k.spot ? OpenWorld.goPoint(...(k.spot.act || [k.spot.x, k.spot.y + 60]), OpenWild.title(k.spot)) : OpenWorld.goPoint(k.x * OW.K, k.y * OW.K, k.name); if (ok) this.close(); }
     },
     bind(el) {
         const c = el.querySelector('canvas'), P = new Map(); let moved = 0, gap = 0;

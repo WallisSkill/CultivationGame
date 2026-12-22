@@ -2833,7 +2833,9 @@ function actionTickPassives(dt, ctx) {
         slot.total = def.interval;
         if (slot.t > 0) return;
         const seed = asNewSeed();
-        const r = handler(c, def, { power: def.power, interval: def.interval, p: Object.assign({}, def.params || {}, { rng: asSeeded(seed) }) }, ctx);
+        /* Tâm pháp chỉ nhắm kẻ đã vào trận: đi đường dài không vô tình chọc giận thú đang hiền */
+        const awake = Object.create(ctx, { foes: { get: () => (ctx.foes || []).filter(e => !e.idleWander) } });
+        const r = handler(c, def, { power: def.power, interval: def.interval, p: Object.assign({}, def.params || {}, { rng: asSeeded(seed) }) }, awake);
         if (r !== false && r !== 'wait') {
             asSpawnFx(ctx, 'tam_proc', c.x, c.y, { follow: c, def });
             asGuard(ctx, c, def);

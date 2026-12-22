@@ -1229,7 +1229,7 @@ const ActionField = Object.assign(Object.create(ActionArena), {
         p.speed = actionSpeedOf(p, now);
         const calm = now - this.calmAt > FIELD_CALM_MS;
         let walk = calm ? Math.max(p.speed.move, SCENE_SPEED * (typeof renownWalkMult === 'function' ? renownWalkMult() : 1)) : p.speed.move;
-        if (p.flying) { const mode = this.flightMode() || FIELD_FLY.sword; walk *= OpenWorld.wild() ? OW.FLY[mode.state] : mode.speed; }
+        if (p.flying) { const mode = this.flightMode() || FIELD_FLY.sword; walk *= OpenWorld.highAir(p.x, p.y) ? OW.FLY[mode.state] : mode.speed; }
         walk *= this.holdMoveMul(p);
         /* Địa hình: leo thang, bậc đá, lội suối, sườn đá vụn thì đi chậm */
         const terr = !p.flying && typeof terrainSpeed === 'function' ? terrainSpeed(p.x, p.y) : null;
@@ -1300,7 +1300,7 @@ const ActionField = Object.assign(Object.create(ActionArena), {
 
     /* Người chơi đang bay ngoài vùng hoang thì vượt được sông, cây, núi; kết giới và biển thì không */
     moveEntity(e, now, dt) {
-        this.airborne = e === this.player && !!e.flying && OpenWorld.wild() && !OpenWorld.pocket;
+        this.airborne = e === this.player && !!e.flying && OpenWorld.highAir(e.x, e.y);
         this.walker = e === this.player;
         ActionArena.moveEntity.call(this, e, now, dt);
         this.airborne = this.walker = false;
@@ -1311,7 +1311,7 @@ const ActionField = Object.assign(Object.create(ActionArena), {
         if (owOn() && OpenWorld.outside(x, y)) {
             if (OpenWorld.barrier(x, y, r)) return true;
             if (this.airborne) return OpenWorld.land().rim(...OpenWorld.world(x, y)) < 30;
-        }
+        } else if (this.airborne) return false;
         return typeof sceneDecorHit === 'function' && sceneDecorHit(x, y, Math.max(4, r - 8));
     },
 
