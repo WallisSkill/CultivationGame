@@ -81,6 +81,12 @@ function owFord(G, g, b, w, B, kind) {
     }
 }
 
+/* Chân núi: đá vụn và bụi thấp che đường cắt phẳng. cols: [đá, đá, bụi, bụi] */
+function owFoot(g, r, w, cols) {
+    const L = []; for (let i = 0; i < 26; i++) { const u = (i / 25 - 0.5) * 2; L.push([u * w * 0.5, 0.4 - r() * 3.4, 2 + r() * 3.4, i % 5 < 3]); }
+    L.sort((a, b) => a[1] - b[1]).forEach(([x, y, s, stone]) => { if (stone) { sceneryPoly(g, [[x - s, y], [x - s * 0.8, y - s * 0.8], [x + s * 0.1, y - s * 1.1], [x + s, y - s * 0.5], [x + s, y]], cols[r() > 0.5 ? 0 : 1], 0.8); return; } g.fillStyle = cols[2]; g.beginPath(); g.ellipse(x, y - s * 0.4, s, s * 0.7, 0, 0, SCENERY_TAU); g.fill(); for (let k = 0; k < 7; k++) { g.fillStyle = cols[3]; g.beginPath(); g.ellipse(x + (r() - 0.5) * s * 1.4, y - s * (0.4 + r() * 0.5), s * 0.24, s * 0.17, 0, 0, SCENERY_TAU); g.fill(); } });
+}
+
 /* ---------- kỳ ẩn dùng chung kiểu mới ---------- */
 /* tale: chuyện kể có lựa chọn. do: danh sách việc, cách nhau dấu cách: gain:mid, item, gem, gold, mat, hint:2, heal, fight, intel, pay */
 function owTaleDo(F, s, what) {

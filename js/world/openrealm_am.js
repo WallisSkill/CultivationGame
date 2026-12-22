@@ -12,7 +12,7 @@
         peak_am: { ratio: 1.08, draw(g, r) {
             const claw = (x, w, h, lean, tone) => { const L = [], R = [], n = 9; for (let i = 0; i <= n; i++) { const t = i / n, c = x + lean * t * t * h * 0.5, q = w * 0.5 * Math.pow(1 - t, 0.72) * (1 + (r() - 0.5) * 0.24); L.push([c - q, -h * t]); R.push([c + q, -h * t]); } rock(g, r, [...L, ...R.reverse()], tone, 'rgba(14,8,26,.55)', 1); for (let i = 1; i < 6; i++) { const t = i / 6.5, c = x + lean * t * t * h * 0.5, q = w * 0.42 * Math.pow(1 - t, 0.72); g.strokeStyle = 'rgba(16,10,28,.6)'; g.lineWidth = 0.8; g.beginPath(); g.moveTo(c - q, -h * t); g.quadraticCurveTo(c, -h * t + 4, c + q, -h * t - 1); g.stroke(); } };
             claw(-30, 26, 58 + r() * 12, 0.5, '#5c5470'); claw(32, 24, 50 + r() * 12, -0.55, '#554d68'); claw(-10, 34, 98 + r() * 6, 0.22, '#7b7190'); claw(16, 26, 74 + r() * 10, -0.34, '#6a617e'); claw(-44, 12, 24, 0.6, '#6a617e'); claw(45, 12, 22, -0.6, '#7b7190');
-            flame(g, 2, -3, 8); flame(g, -23, -2, 5); flame(g, 29, -2, 5); skull(g, -37, 0, 3.6); skull(g, 13, 1, 3); skull(g, 20, 0, 2.6);
+            owFoot(g, r, 98, ['#4a4260', '#665d7c', '#2c2438', '#6d5f86']); flame(g, 2, -3, 8); flame(g, -23, -2, 5); flame(g, 29, -2, 5); skull(g, -37, 0, 3.6); skull(g, 13, 1, 3); skull(g, 20, 0, 2.6);
         } },
         /* Lồng xương thú khổng lồ nửa chìm dưới đất */
         owribs: { ratio: 0.72, draw(g, r) {
