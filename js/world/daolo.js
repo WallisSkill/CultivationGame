@@ -354,7 +354,8 @@ function wayLecture() {
 
 /* ---------- Sát đạo ---------- */
 function wayKills(units) {
-    const worth = units.reduce((sum, u) => sum + (WAY_KILL_WORTH[u.tier] || 1), 0);
+    /* Kẻ kém mình từ hai đại cảnh giới thì chẳng còn mấy sát khí để lấy */
+    const worth = units.reduce((sum, u) => sum + (WAY_KILL_WORTH[u.tier] || 1) * ((u.realmIndex ?? 0) < (state.realmIndex || 0) - 1 ? 0.15 : 1), 0);
     if (wayIs('mon')) {
         const t = wayTasks().find(x => x.type === 'hunt' && x.loc === state.location && units.some(u => u.name === x.name));
         if (t) { t.done += units.filter(u => u.name === t.name).length; if (t.done >= t.need) wayTaskDone(t); }
@@ -554,7 +555,7 @@ function wayDialogOpen() {
 }
 
 function wayAdvance(sec) {
-    if (!(sec > 0) || !state.root?.elements || window._battleActive) return;
+    if (!(sec > 0) || !state.root?.elements || state.dead || window._battleActive) return;
     if (wayIs('an')) {
         const d = wayData('an');
         if (state.location === wayHome()) {

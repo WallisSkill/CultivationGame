@@ -55,7 +55,7 @@ const GUIDE_QUESTS = [
     },
     {
         id: 'hd_dich_chuyen', title: 'Chỉ dẫn: Dịch Chuyển', needs: [2, 1],
-        intro: [['narr', 'Đi bộ tốn thời gian thật. Đã nhập một tông môn và đạt Kim Đan thì ở Phàm Giới có thể dịch chuyển tức thì tới mọi nơi trong Giới đó.'],
+        intro: [['narr', 'Đi bộ tốn thời gian thật. Đã nhập một tông môn (kẻ đi Sát Đạo hay Tán Tu thì không cần) và đạt Kim Đan thì ở Phàm Giới có thể dịch chuyển tức thì tới mọi nơi trong Giới đó.'],
             ['narr', 'Mở Thiên Hạ Đồ, chọn một nơi rồi bấm Dịch chuyển. Mỗi Giới cao hơn cần cảnh giới cao hơn mới mở được.']],
         steps: [{ task: 'teleport', label: 'Dịch chuyển một lần trên Thiên Hạ Đồ', act: () => setWorldView('map') }]
     },

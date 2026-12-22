@@ -1,4 +1,5 @@
 /* Đạo lộ: thẻ chọn hướng và bảng Đạo lộ */
+#wayPick .way-grid { margin-top: 12px; }
 .way-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(270px, 1fr)); gap: 8px; }
 .way-card { display: grid; gap: 4px; align-content: start; margin: 0; padding: 10px 14px 12px; text-align: left; font: 500 14px/1.45 var(--f-body); color: var(--tx); background: #1a0d05; border: 1.5px solid var(--g700); border-radius: 6px; box-shadow: none; cursor: pointer; }
 .way-card b { font: 700 18px/1.3 var(--f-head); color: var(--g300); }

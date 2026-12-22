@@ -69,8 +69,8 @@ Object.assign(WAY_STORY.sat, {
     m04: {
         title: 'Đòi Lại Tiền Đặt',
         steps: [
-            DL.gather('hac_phong', 2, 'Ghi một phiếu mới lên Bảng Đen', 'sat_doan|Người bị ghi: Hắc Bào Trưởng Lão. Người đặt: ...là ngươi à? Tự đặt tự nhận, Bảng Đen chưa có lệ này.', 'sat_yen|Ta góp nữa. Hai đồng.', 'sat_doan|Hai đồng hai người đặt. Được, đủ lệ.'),
-            DL.hunt('hac_phong', 'Hắc Lang', 3, 'narr|Hắc Bào biết tin trước. Đàn sói của hắn kéo tới vây trại ngay trong đêm.'),
+            DL.gather('hac_phong', 2, 'Ghi một phiếu mới lên Bảng Đen', 'sat_doan|Người bị ghi: Hắc Bào Trưởng Lão. Người đặt: ...là ngươi à? Tự đặt tự nhận, Bảng Đen chưa có lệ này.', 'sat_yen|Ta góp nữa. Hai đồng.', 'sat_doan|Hai đồng hai người đặt. Được, đủ lệ.', 'narr|Hắc Bào biết tin trước cả khi mực khô. Đêm đó đàn sói của hắn kéo tới vây trại.'),
+            DL.hunt('hac_phong', 'Hắc Lang', 3, 'narr|Con sói cuối cùng ngã xuống. Ngoài cổng trại, có người áo đen vỗ tay ba tiếng, rất chậm.'),
             DL.boss('phan_do', 'phan_do_say|Con dao ta mua... quay lại cắt tay ta... Ma Uyên sắp mở, Thanh Vân chỉ là bữa ăn đầu tiên...', 'sat_yen|Người thứ nhất.', 'narr|Nó xóa cái tên trên bảng bằng tay áo, rồi quay lại nhìn ngươi rất lâu.', 'to_dao|Chưởng môn nhờ ta chuyển lời: tông môn nợ ngươi. Ta thì chưa quyết ngươi nợ ai.')
         ]
     },
