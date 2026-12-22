@@ -122,7 +122,7 @@ function waySettle() {
     if (!dongPhuFits(loc)) { showToast(`${loc.name} không có linh mạch để khai mở động phủ.`, 'warn'); return; }
     const d = wayData('an');
     /* Dùng chung động phủ với mọi người (dongphu.js): khai mở trên linh mạch, dời thì tốn linh thạch */
-    if (!dongPhuAt()) openHere();
+    if (!dongPhuAt()) openHere('vein');
     if (!dongPhuAt()) return;
     const modal = document.getElementById('dongPhuModal');
     if (modal) modal.style.display = 'none';
