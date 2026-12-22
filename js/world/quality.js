@@ -1,6 +1,6 @@
 /* ===========================
     MỨC ĐỒ HỌA: tự chọn theo máy và tốc độ khung hình, người chơi đổi được trong Hệ thống.
-    cao = nét theo màn hình (tối đa 2x), vua = 1.5x, thap = 1x và bớt hiệu ứng không khí.
+    cao = nét theo màn hình (quá 3,7 triệu điểm ảnh, cỡ một màn 1440p, thì tối đa 2x), vua = 1.5x, thap = 1x và bớt hiệu ứng không khí.
 =========================== */
 const GameQuality = (() => {
     const KEY = 'tt_quality';
@@ -8,6 +8,7 @@ const GameQuality = (() => {
     const LEVELS = ['thap', 'vua', 'cao'];
     const LABEL = { auto: 'Tự động', thap: 'Thấp', vua: 'Vừa', cao: 'Cao' };
     const DPR = { thap: 1, vua: 1.5, cao: 2 };
+    const MAX_PIXELS = 3.7e6;
     const SLOW_FPS = 38, WINDOW_MS = 1000, SLOW_WINDOWS = 5, SETTLE_MS = 6000;
     const read = key => { try { return localStorage.getItem(key); } catch (err) { return null; } };
     const write = (key, value) => { try { localStorage.setItem(key, value); } catch (err) { } };
@@ -30,6 +31,14 @@ const GameQuality = (() => {
         if (typeof document !== 'undefined') document.documentElement.dataset.quality = level();
         /* Hiệu ứng chiêu theo cùng mức; báo để nhả bớt ảnh ngay khi hạ */
         if (typeof ActionSkillArt !== 'undefined') ActionSkillArt.setLevel();
+    }
+
+    /* Mức cao: màn 3x cỡ điện thoại vẽ đủ điểm ảnh để nhân vật pixel không bị kéo nhòe, miễn tổng số điểm ảnh còn trong ngưỡng */
+    function dpr() {
+        if (typeof window === 'undefined') return 1;
+        const full = window.devicePixelRatio || 1;
+        if (level() === 'cao' && window.innerWidth * window.innerHeight * full * full <= MAX_PIXELS) return full;
+        return Math.min(DPR[level()], full);
     }
 
     function set(value) {
@@ -61,7 +70,7 @@ const GameQuality = (() => {
         frame, set, level, label: LABEL,
         get choice() { return choice; },
         get fps() { return fps; },
-        dpr: () => Math.min(DPR[level()], (typeof window !== 'undefined' && window.devicePixelRatio) || 1),
+        dpr,
         showFps: () => read(FPS_KEY) === '1',
         setShowFps: on => write(FPS_KEY, on ? '1' : '0')
     };
