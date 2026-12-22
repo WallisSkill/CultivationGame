@@ -1086,11 +1086,12 @@ function wayTick() {
     wayLastTick = now;
     if (wayIs('sat') && !document.hidden) waySatTick(sec);
     (state.questActive || []).slice().forEach(rt => { const step = questStep(rt); if (!QUEST_INDEX[rt.id].guide && step?.task && step.check?.()) completeStep(rt); });
-    if (!isBusy() && !wayDialogOpen()) {
+    const fighting = typeof FieldEvents !== 'undefined' && FieldEvents.active;
+    if (!isBusy() && !fighting && !wayDialogOpen()) {
         const next = WAY_QUESTS.find(q => q.way === wayId() && LOCATIONS[q.loc].world === currentLocation().world && questOpen(q));
         if (next && !(state.questActive || []).some(rt => rt.id.startsWith('dl_'))) { log(`Đạo lộ ${WAYS[wayId()].short}: có việc mới, ${next.title}.`); acceptSideQuest(next.id); }
     }
-    if (!state.wayPicked && !wayDialogOpen() && !isBusy()) { state.wayPicked = true; openWayPick(); }
+    if (!state.wayPicked && !fighting && !wayDialogOpen() && !isBusy()) { state.wayPicked = true; openWayPick(); }
 }
 
 if (typeof window !== 'undefined') Object.assign(window, {

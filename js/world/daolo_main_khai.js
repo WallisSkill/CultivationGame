@@ -304,6 +304,7 @@ dlMain('khai', {
         ['thich_thien@hon_the', 'thich_thien|Hôm nay ta trực nhật. Quét lớp cũng hay. Ta đang nghĩ: người quét trên kia, có phải đang đợi học trò quay lại lấy đồ bỏ quên không?']],
     m36: ['Bục Giảng Cao Nhất',
         ['go:chua_te', 'narr|Từ chỗ này nói một câu thì mọi thế giới đều nghe thấy, và không thế giới nào cãi lại được. Ngươi hắng giọng, rồi thôi.'],
+        ['e:survive:chua_te:60:Chịu cho vạn giới cãi lại mình:Tiếng Dội Rỗng/spirit,Câu Trả Lời Thuộc Lòng/golem', 'narr|Tiếng dội nào cũng lặp lại lời ngươi, y nguyên, và nặng như đá. Tới lúc có một tiếng dội nói khác đi, ngươi hạ tay xuống, mừng như bắt được vàng.'],
         ['g:chua_te:12:Ngồi soạn bài giảng cuối cùng', 'narr|Viết rồi xóa, xóa rồi viết. Tới sáng, trên giấy còn lại đúng một dòng: "Các con nghĩ sao?" Ngươi buộc nó vào một chiếc lá, thả xuống.']],
 
     /* ===== HỒI VII ===== */
