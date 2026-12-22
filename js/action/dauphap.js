@@ -31,7 +31,11 @@ const DAU_PHAP = {
     chant: { stepMs: 600, power: [1, 1.9, 3.2], qi: [0, 0.04, 0.1], reach: 0.25, move: 0.55, breakAt: 0.05 },
     /* Kiếm tu: kiếm ý */
     kiemY: { hits: 3, max: 9, fadeMs: 7000, fadeEveryMs: 1200, follow: 0.16, finale: 0.42 },
-    basic: { kiem: 1.1, phap: 1, out: 1500, back: 1900, range: { kiem: 420, phap: 520 } }
+    basic: { kiem: 1.1, phap: 1, out: 1500, back: 1900, range: { kiem: 420, phap: 520 } },
+    /* Cận chiến: ở gần thì chém hoặc đánh chưởng theo chuỗi. every: sau mấy phát đánh xa thì tự lao vào */
+    melee: { reach: 62, power: { kiem: 1.25, phap: 1.1 }, ward: 1.6, rushMax: 340, rushSpeed: 1500, rushPower: 1.5, rushWard: 2, every: { kiem: 2, phap: 5 }, clashMs: 4000, clashPush: 95 },
+    /* Không chiến: hai tầng đất và trời. Bay hao linh lực, vỡ hộ thể thì rơi */
+    air: { lift: 58, qi: 0.06, move: 1.25, follow: 1800, bossMs: 6000, bossEvery: 14000, diveMax: 340, divePower: 2.6, diveWard: 2.5 }
 };
 
 const DauPhap = (() => {
@@ -66,21 +70,21 @@ const DauPhap = (() => {
 
     /* ---------- trạng thái trên nhân vật ---------- */
     function initPlayer(p) {
-        if (!p.dp) p.dp = { ward: 0, wardMax: 0, openUntil: 0, guardUntil: 0, raiseAt: 0, hitAt: 0, van: false, swords: 0, hits: 0, gainAt: 0, fadeAt: 0, dunUntil: 0, casts: {}, castNo: 0, fresh: true };
+        if (!p.dp) p.dp = { ward: 0, wardMax: 0, openUntil: 0, guardUntil: 0, raiseAt: 0, hitAt: 0, van: false, swords: 0, hits: 0, gainAt: 0, fadeAt: 0, dunUntil: 0, casts: {}, castNo: 0, air: false, lift: 0, airAt: 0, landAt: 0, rush: null, chains: 0, clashAt: 0, fresh: true };
         const max = Math.round(p.maxHp * C.ward.player);
         if (p.dp.wardMax !== max) {
             p.dp.ward = p.dp.fresh ? max : Math.min(max, p.dp.ward / Math.max(1, p.dp.wardMax) * max);
             p.dp.wardMax = max;
             p.dp.fresh = false;
         }
-        p.ranged = true;
+        if (p.dp.ready !== p.id) { p.dp.ready = p.id; p.ranged = true; }
         return p.dp;
     }
 
     function initFoe(e) {
         if (e.dp) return e.dp;
         const max = e.structure ? 0 : Math.round(e.maxHp * (C.ward[e.boss ? 'Boss' : e.tier] || 0));
-        e.dp = { ward: max, wardMax: max, openUntil: 0, hitAt: 0, down: false, mark: null, seen: {}, cast: null, next: 0, phase: 0 };
+        e.dp = { ward: max, wardMax: max, openUntil: 0, hitAt: 0, down: false, mark: null, seen: {}, cast: null, next: 0, phase: 0, air: false, lift: 0, selfAir: 0, nextAir: 0 };
         return e.dp;
     }
 
@@ -90,6 +94,85 @@ const DauPhap = (() => {
         if (p.qi < need) { F.say(`${label} cần ${Math.round(share * 100)}% linh lực`); return false; }
         p.qi -= need;
         return true;
+    }
+
+    /* ---------- hai tầng đất và trời ---------- */
+    const airOf = e => !!e?.dp?.air;
+    const liftOf = e => e?.dp?.lift || 0;
+    let ghost = false;    /* đang dời một người trên không: đá, cây, nước không chặn */
+
+    function fly(F, e, on) {
+        const d = e.dp;
+        if (!d || d.air === on) return;
+        d.air = on;
+        d[on ? 'airAt' : 'landAt'] = F.now;
+        if (e === F.player) { e.flying = on; e.flyState = on ? (B('flightMode', F) || FIELD_FLY.sword).state : null; }
+        F.ctx.fx.spawn?.(on ? 'takeoff' : 'landing', e.x, e.y);
+        if (on || !F.blocked(e.x, e.y, e.r)) return;
+        /* Hạ xuống giữa đá hay cây thì dạt ra chỗ trống gần nhất */
+        for (let q = 20; q <= 400; q += 20) for (let i = 0; i < 12; i++) {
+            const x = e.x + Math.cos(i * TAU / 12) * q, y = e.y + Math.sin(i * TAU / 12) * q;
+            if (!F.blocked(x, y, e.r)) { e.x = x; e.y = y; return; }
+        }
+    }
+
+    /* ---------- cận chiến ---------- */
+    const contact = (p, t) => p.r + t.r + C.melee.reach;
+
+    /* Lao vào sát mục tiêu rồi ra một đòn mở đầu */
+    function rush(F, t, o = {}) {
+        const p = F.player, now = F.now, a = actionAngle(p, t), run = Math.max(0, actionDist(p, t) - p.r - t.r - 18), ms = clamp(run / C.melee.rushSpeed * 1000, 40, 300);
+        p.dash = { vx: Math.cos(a) * run / ms * 1000, vy: Math.sin(a) * run / ms * 1000, until: now + ms };
+        p.facing = a;
+        p.dp.rush = { t, at: now + ms, power: o.power || C.melee.rushPower, ward: o.ward || C.melee.rushWard, dive: !!o.dive };
+        p.cooldowns.basic = now + ms + 260;
+        F.setAction(p, 'attack', ms + 160);
+        trails.push({ at: now, x: p.x, y: p.y - liftOf(p), ang: a, who: p, kind: pathOf(p) || 'kiem', el: p.elements?.[0] || 'Thủy', pts: [{ x: p.x, y: p.y - liftOf(p) }], rush: true });
+    }
+
+    function endRush(F) {
+        const p = F.player, q = p.dp.rush, t = q.t;
+        p.dp.rush = null;
+        if (q.dive) fly(F, p, false);
+        if (!alive(t) || !alive(p) || actionDist(p, t) > contact(p, t) + 60 || airOf(p) !== airOf(t)) return;
+        slash(F, t, q.power, 2, q.ward);
+        F.ctx.fx.shake?.(q.dive ? 7 : 4);
+        note(F, t, q.dive ? 'Bổ nhào!' : 'Đột kích!', 'crit', 52);
+        if (q.dive) F.ctx.fx.spawn?.('explosion', t.x, t.y, { element: p.elements?.[0], radius: 80, shake: 6 });
+        p.combo = 0;
+    }
+
+    /* Hai đòn chạm nhau: tóe lửa, cả hai bật ra, rồi lại mở bằng đánh xa */
+    function clash(F, t) {
+        const p = F.player, now = F.now, a = actionAngle(p, t);
+        if (t.anim?.name !== 'windup' || !t.brain?.queue.length || t.dp?.cast || now - p.dp.clashAt < C.melee.clashMs) return false;
+        p.dp.clashAt = now;
+        t.brain.queue = [];
+        t.brain.until = now + 520;
+        t.lockUntil = 0;
+        F.cancelVisuals(t);
+        for (const [e, dir, k] of [[p, a + Math.PI, 1], [t, a, t.boss ? 0.4 : 0.8]]) AS_RT.pushes.push({ e, vx: Math.cos(dir) * C.melee.clashPush * k / 0.16, vy: Math.sin(dir) * C.melee.clashPush * k / 0.16, t: 0.16 });
+        F.ctx.fx.spawn?.('parry', (p.x + t.x) / 2, (p.y + t.y) / 2 - liftOf(p), { element: 'Kim' });
+        F.ctx.fx.shake?.(6);
+        note(F, t, 'Giao phong!', 'crit', 52);
+        p.cooldowns.basic = now + 320;
+        p.combo = -1;
+        return true;
+    }
+
+    function slash(F, target, power, k, ward) {
+        const p = F.player, path = pathOf(p) || 'kiem', el = p.elements?.[0] || 'Kim', a = actionAngle(p, target);
+        p.ranged = false;
+        p.comboStep = k;
+        p.facing = a;
+        F.setAction(p, 'attack', k === 2 ? 300 : 240);
+        const x = p.x + Math.cos(a) * 34, y = p.y + Math.sin(a) * 34 - liftOf(p);
+        if (path === 'kiem') F.ctx.fx.spawn?.('slash', x, y, { angle: a, radius: k === 2 ? 66 : 50, element: 'Kim' });
+        else F.ctx.fx.spawn?.('explosion', x + Math.cos(a) * 14, y - 22, { element: el, radius: k === 2 ? 40 : 24, shake: k === 2 ? 3 : 0 });
+        for (const t of F.livingFoes()) {
+            if (airOf(t) !== airOf(p) || (t.idleWander && t !== target) || !actionInCone(p, a, contact(p, t) - t.r, ACTION_COMBO.arc[k], t)) continue;
+            F.dealDamage(p, t, ACTION_BALANCE.basicPower * power, { basic: true, melee: true, element: el, finisher: k === 2, knockback: ACTION_COMBO.knockback[k] * 0.5, dpWard: ward });
+        }
     }
 
     /* ---------- thần thức khóa mục tiêu ---------- */
@@ -131,11 +214,12 @@ const DauPhap = (() => {
         d.openUntil = now + (mine ? C.open.playerMs : C.open.foeMs);
         d.hitAt = now;
         if (d.cast) endCast(F, e);
+        if (d.air) { fly(F, e, false); d.selfAir = 0; if (mine) F.say('Hộ thể vỡ, rơi khỏi phi kiếm'); }
         F.stagger(e, mine ? C.open.staggerMs : C.open.foeMs);
         F.ctx.fx.spawn?.('parry', e.x, e.y);
         F.ctx.fx.spawn?.('explosion', e.x, e.y - e.r, { element: 'Thủy', radius: 34 + e.r, shake: 6 });
         note(F, e, mine ? 'Hộ thể vỡ!' : 'Vỡ hộ thể!', mine ? 'hurt' : 'crit', 46);
-        if (mine) F.say('Hộ thể vỡ: độn ra xa rồi vận khí');
+        if (mine && now - d.landAt > 1) F.say('Hộ thể vỡ: độn ra xa rồi vận khí');
     }
 
     function drainWard(F, e, amount) {
@@ -237,16 +321,26 @@ const DauPhap = (() => {
         F.say(`${e.name} đổi sang hệ ${el}: dùng ${counterOf(el)} để phá chiêu`);
     }
 
+    /* Tinh anh và boss đuổi theo lên trời; boss từ đoạn hai còn tự bay lên rồi bổ xuống */
+    function foeAir(F, e, d, now) {
+        const pd = F.player.dp, calm = !d.down && !d.cast && !actionBusy(e, now) && now >= e.staggerUntil;
+        if (!d.air && calm) {
+            if (pd.air && now - pd.airAt > C.air.follow) { d.selfAir = 0; fly(F, e, true); }
+            else if (e.boss && d.phase > 0 && !pd.air && now > d.nextAir) { d.selfAir = now + C.air.bossMs; d.nextAir = now + C.air.bossEvery; fly(F, e, true); F.say(`${e.name} bay lên: bay theo, hoặc đánh xa cho vỡ hộ thể`); }
+        } else if (d.air && calm && !pd.air && (d.selfAir ? now > d.selfAir : now - pd.landAt > 700)) fly(F, e, false);
+    }
+
     function tickFoes(F, now, dt) {
         for (const e of F.foes) {
             if (e.state === 'dead') continue;
             const d = initFoe(e);
             if (d.mark && now > d.mark.until) d.mark = null;
             if (!d.wardMax) continue;
-            if (e.idleWander) { if (d.ward < d.wardMax || d.cast) { endCast(F, e); Object.assign(d, { ward: d.wardMax, down: false, openUntil: 0, mark: null, next: 0, phase: 0 }); } continue; }
+            if (e.idleWander) { d.air = false; if (d.ward < d.wardMax || d.cast) { endCast(F, e); Object.assign(d, { ward: d.wardMax, down: false, openUntil: 0, mark: null, next: 0, phase: 0 }); } continue; }
             if (d.down) { if (now >= d.openUntil) { d.down = false; d.ward = d.wardMax; F.ctx.fx.spawn?.('shield', e.x, e.y, { follow: e }); } }
             else if (d.ward < d.wardMax && now - d.hitAt > C.ward.regenDelayMs) d.ward = Math.min(d.wardMax, d.ward + d.wardMax * C.ward.regen * dt);
             if (e.boss) bossPhase(F, e);
+            foeAir(F, e, d, now);
             if (!e.brain) continue;
             /* Chỉ giữ một chiêu có báo hệ, không tung chiêu lặt vặt khác để người chơi đọc được */
             e.brain.nextSkill = Infinity;
@@ -261,7 +355,7 @@ const DauPhap = (() => {
     function throwArt(F, target, power, o = {}) {
         const p = F.player, a0 = target ? actionAngle(p, target) : Math.atan2(F.input.aim.y - p.y, F.input.aim.x - p.x);
         const side = o.side ?? (Math.random() < 0.5 ? 1 : -1);
-        const x = o.x ?? p.x + Math.cos(a0) * p.r, y = o.y ?? p.y - 26;
+        const x = o.x ?? p.x + Math.cos(a0) * p.r, y = o.y ?? p.y - 26 - liftOf(p);
         arts.push({
             x, y, ang: a0 + side * (o.curve ?? 0.45), target, power, element: o.element || p.elements?.[0] || 'Kim', kind: pathOf(p) || 'kiem', big: !!o.big, follow: !!o.follow, knockback: o.knockback || 0,
             phase: 'out', at: F.now + (o.delay || 0), t: 0, hit: new Set(), pts: [], range: o.range || 460, fx: p.x + Math.cos(a0) * (o.range || 460), fy: p.y - 26 + Math.sin(a0) * (o.range || 460)
@@ -283,8 +377,8 @@ const DauPhap = (() => {
             a.t += dt;
             const out = a.phase === 'out';
             const tgt = alive(a.target) ? a.target : null;
-            if (out) turnTo(a, tgt ? tgt.x : a.fx, tgt ? tgt.y - 26 : a.fy, (10 + a.t * 60) * dt);
-            else turnTo(a, p.x, p.y - 26, (14 + a.t * 60) * dt);
+            if (out) turnTo(a, tgt ? tgt.x : a.fx, tgt ? tgt.y - 26 - liftOf(tgt) : a.fy, (10 + a.t * 60) * dt);
+            else turnTo(a, p.x, p.y - 26 - liftOf(p), (14 + a.t * 60) * dt);
             const v = (out ? C.basic.out : C.basic.back) * dt;
             a.x += Math.cos(a.ang) * v;
             a.y += Math.sin(a.ang) * v;
@@ -292,13 +386,13 @@ const DauPhap = (() => {
             if (a.pts.length > 7) a.pts.shift();
             if (out) {
                 for (const t of F.livingFoes()) {
-                    if (a.hit.has(t.id) || (t.idleWander && t !== a.target) || !actionBodyHit(t, a.x, a.y, a.big ? 20 : 10)) continue;
+                    if (a.hit.has(t.id) || (t.idleWander && t !== a.target) || !actionBodyHit(t, a.x, a.y + liftOf(t), a.big ? 20 : 10)) continue;
                     a.hit.add(t.id);
                     F.dealDamage(p, t, a.power, { basic: true, element: a.element, finisher: a.big, knockback: a.knockback, dpFollow: a.follow });
                     if (t === a.target) { a.phase = 'back'; a.t = 0; break; }
                 }
                 if (a.phase === 'out' && (a.t > 0.9 || (!tgt && Math.hypot(a.x - a.fx, a.y - a.fy) < 40))) { a.phase = 'back'; a.t = 0; }
-            } else if (Math.hypot(a.x - p.x, a.y - p.y + 26) < 34 || a.t > 1.2) a.dead = true;
+            } else if (Math.hypot(a.x - p.x, a.y - p.y + 26 + liftOf(p)) < 34 || a.t > 1.2) a.dead = true;
         }
         arts = arts.filter(a => !a.dead);
     }
@@ -406,6 +500,8 @@ const DauPhap = (() => {
             B('fieldStep', this, [now, dt]);
             if (!live) return;
             tickArts(this, now, dt);
+            for (const e of [this.player, ...this.foes]) if (e.dp) e.dp.lift += ((e.dp.air && e.state !== 'dead' ? C.air.lift : 0) - e.dp.lift) * Math.min(1, dt * 9);
+            if (this.player.dp?.rush && now >= this.player.dp.rush.at) endRush(this);
             const d = this.player.dp;
             if (d && d.swords > 0 && now > d.fadeAt) { d.swords--; d.fadeAt = now + C.kiemY.fadeEveryMs; }
             trails = trails.filter(t => now - t.at < 420);
@@ -415,12 +511,19 @@ const DauPhap = (() => {
         playerStep(now, dt) {
             const p = this.player, d = initPlayer(p), h = this.input.dpHold;
             const canAct = now >= p.staggerUntil && now >= p.stunUntil;
-            const want = !!h && now - h.at >= C.van.holdMs && canAct && !p.dash && !p.charge && now >= d.openUntil && alive(p) && !p.flying;
+            const want = !!h && now - h.at >= C.van.holdMs && canAct && !p.dash && !p.charge && now >= d.openUntil && alive(p) && !p.flying && !d.air;
             if (want && !d.van) this.ctx.fx.spawn?.('cast', p.x, p.y, { element: p.elements?.[0], radius: 44 });
             d.van = want;
             if (d.van) { p.lockState = 'cast'; p.castType = 'meditate'; p.lockUntil = now + 60; sceneState.tx = sceneState.ty = null; }
             if (this.input.attackHeld && !d.van) acquire(this);
+            const act = this.input.attackHeld || this.input.queue.some(a => a.startsWith('skill') || a === 'relic');
+            /* Đang bay đi đường mà ra đòn thì thành không chiến; hết trận thì trở lại bay đi đường */
+            if (p.flying && !d.air && act && this.canFight()) { d.air = true; d.airAt = now; }
+            const idle = !trial && !act && !this.anyEngaged() && now - this.calmAt > 1500;
+            if (d.air && idle) { d.air = false; d.landAt = now; p.flying = true; }
+            if (d.air) p.flying = false;
             B('playerStep', this, [now, dt]);
+            if (d.air) { p.flying = true; p.flyState = p.flyState || 'fly_sword'; }
             if (d.van) { p.vx = 0; p.vy = 0; }
         },
 
@@ -436,13 +539,16 @@ const DauPhap = (() => {
             dropChant(this);
             const foe = lockOf(this);
             const angle = Math.hypot(mx, my) > 0.1 ? Math.atan2(my, mx) : foe ? actionAngle(foe, p) : p.facing;
+            const into = foe && Math.hypot(mx, my) > 0.1 && airOf(foe) === airOf(p) && actionAngleDiff(angle, actionAngle(p, foe)) < 0.6 && actionDist(p, foe) > contact(p, foe) && actionDist(p, foe) < C.melee.rushMax;
             const v = C.dun.dist / C.dun.ms * 1000;
             p.dash = { vx: Math.cos(angle) * v, vy: Math.sin(angle) * v, until: now + C.dun.ms, dodge: true };
             Object.assign(p, { lockUntil: 0, lockState: null, combo: -1, dodgeUntil: now + C.dun.safeMs, state: 'dodge', anim: { name: 'dodge', t: 0 } });
             p.cooldowns.dodge = now + C.dun.cdMs;
+            /* Độn về phía địch là lao vào đánh, không phải né */
+            if (into) { rush(this, foe); p.dodgeUntil = now + C.dun.safeMs; return; }
             p.dp.dunUntil = now + C.dun.ms;
             p.dp.dunAng = angle;
-            trails.push({ at: now, x: p.x, y: p.y, ang: angle, who: p, kind: pathOf(p) || 'kiem', el: p.elements?.[0] || 'Thủy', pts: [{ x: p.x, y: p.y }] });
+            trails.push({ at: now, x: p.x, y: p.y - liftOf(p), ang: angle, who: p, kind: pathOf(p) || 'kiem', el: p.elements?.[0] || 'Thủy', pts: [{ x: p.x, y: p.y - liftOf(p) }] });
             this.ctx.fx.spawn?.('dodge', p.x, p.y, { angle, color: COLOR[p.elements?.[0]] });
         },
 
@@ -462,7 +568,8 @@ const DauPhap = (() => {
             note(this, p, 'Hộ thể', 'shield');
         },
 
-        /* Đòn thường: phi kiếm hoặc linh châu rời tay ra đánh rồi bay về */
+        /* Đòn thường xen kẽ xa và gần: ở xa pháp khí rời tay bay ra, cuối chuỗi thì lao vào, ở sát thì chém hoặc đánh chưởng.
+           Kéo cần (hoặc giữ phím) ra xa địch thì không tự lao vào */
         playerBasic(now) {
             const p = this.player, d = p.dp, path = pathOf(p) || 'kiem', b = ACTION_BALANCE;
             const target = acquire(this);
@@ -474,12 +581,28 @@ const DauPhap = (() => {
             p.facing = Math.atan2(this.input.aim.y - p.y, this.input.aim.x - p.x);
             p.aimFaceUntil = now + interval;
             p.comboStep = p.combo;
+            if (target && airOf(target) === airOf(p)) {
+                const dist = actionDist(p, target), M = C.melee, back = Math.hypot(p.vx, p.vy) > 40 && Math.cos(Math.atan2(p.vy, p.vx) - actionAngle(p, target)) < -0.2;
+                if (dist <= contact(p, target)) {
+                    d.chains = 0;
+                    if (clash(this, target)) return;
+                    slash(this, target, M.power[path] * ACTION_COMBO.power[p.combo], p.combo, M.ward);
+                    if (path === 'kiem' && d.swords) this.kiemYStrike(target, now);
+                    return;
+                }
+                if (++d.chains > M.every[path] && !back && dist < M.rushMax && !target.dp?.cast?.area) { d.chains = 0; rush(this, target); return; }
+            }
+            p.ranged = true;
             this.setAction(p, 'attack', 200);
             const big = p.combo === 2, range = C.basic.range[path] + (p.realmIndex || 0) * 6;
             const near = target && actionDist(p, target) <= range + 60 ? target : null;
             const power = b.basicPower * C.basic[path];
             throwArt(this, near, power * ACTION_COMBO.power[p.combo], { big, range, knockback: ACTION_COMBO.knockback[p.combo] * 0.6, side: p.combo % 2 ? 1 : -1 });
-            if (path !== 'kiem' || !d.swords || !near) return;
+            if (path === 'kiem' && d.swords && near) this.kiemYStrike(near, now);
+        },
+
+        kiemYStrike(near, now) {
+            const p = this.player, d = p.dp, b = ACTION_BALANCE, range = C.basic.range.kiem + 200;
             /* Kiếm ý: thường thì vài thanh đánh kèm, địch lộ sơ hở thì cả kiếm trận cùng lao xuống */
             const all = now < (near.dp?.openUntil || 0), n = all ? d.swords : Math.ceil(d.swords / 3);
             for (let i = 0; i < n; i++) {
@@ -491,6 +614,29 @@ const DauPhap = (() => {
             d.swords = 0;
             d.hits = 0;
         },
+
+        autoAttack(now) { this.player.ranged = true; return B('autoAttack', this, [now]); },
+
+        /* Nút phi kiếm trong trận: bay lên, hoặc từ trên bổ nhào xuống mục tiêu đang khóa */
+        toggleFlight() {
+            const p = this.player, d = p?.dp;
+            if (!d || !alive(p) || !(d.air || trial || this.anyEngaged())) return B('toggleFlight', this);
+            if (!this.flightMode()) { this.say('Trúc Cơ mới ngự kiếm phi hành được'); return; }
+            if (this.now < p.staggerUntil || this.now < d.openUntil || p.dash) return;
+            stopVan(this);
+            if (!d.air) {
+                if (p.qi < p.qiMax * 0.15) { this.say('Ngự kiếm cần 15% linh lực'); return; }
+                fly(this, p, true);
+                return;
+            }
+            const t = lockOf(this);
+            if (t && !airOf(t) && actionDist(p, t) < C.air.diveMax) { dropChant(this); rush(this, t, { dive: true, power: C.air.divePower, ward: C.air.diveWard }); }
+            else fly(this, p, false);
+        },
+        flightMode() { return B('flightMode', this) || (trial ? FIELD_FLY.sword : null); },
+        blocked(x, y, r) { return ghost ? x < r || y < r || x > this.W - r || y > this.H - r : B('blocked', this, [x, y, r]); },
+        moveEntity(e, now, dt) { ghost = airOf(e); try { return B('moveEntity', this, [e, now, dt]); } finally { ghost = false; } },
+        barTop(e) { return B('barTop', this, [e]) - liftOf(e); },
 
         /* Kiếm tu bấm là ra chiêu; Pháp tu giữ phím để niệm chú lên bậc rồi thả */
         skillAction(action, now) {
@@ -556,7 +702,7 @@ const DauPhap = (() => {
         },
 
         holding(p) { return !!(p.dp?.van || p.charge) || B('holding', this, [p]); },
-        holdMoveMul(p) { return p.dp?.van ? 0 : p.charge ? C.chant.move : 1; },
+        holdMoveMul(p) { return p.dp?.van ? 0 : p.charge ? C.chant.move : airOf(p) ? C.air.move : 1; },
         cancelHold(text) { if (this.player?.charge) dropChant(this, text ? 'Đứt chú' : ''); return B('cancelHold', this, [text]); },
 
         /* ---------- sát thương ---------- */
@@ -565,7 +711,12 @@ const DauPhap = (() => {
             if (!source || !target || target.state === 'dead' || !(power > 0)) return 0;
             const d = target.dp, el = opts.element, was = hit;
             let mul = 1, plan = null;
-            const h = { target, ward: 1, heavy: !!opts.dpHeavy };
+            /* Khác tầng: đứng dưới đất thì đòn tay không với tới người đang bay. Quái đang bay đánh xuống là bổ nhào nên đáp đất luôn */
+            if (opts.melee && airOf(source) !== airOf(target)) {
+                if (!airOf(source)) { note(this, target, 'Không với tới', 'miss', 20 + liftOf(target)); return 0; }
+                if (source !== p) { source.dp.selfAir = 0; fly(this, source, false); }
+            }
+            const h = { target, ward: opts.dpWard || 1, heavy: !!opts.dpHeavy };
             if (d && now < d.openUntil) mul *= target === p ? C.open.playerTaken : C.open.foeTaken;
             if (target === p && d) {
                 if (d.van) mul *= C.van.taken;
@@ -630,7 +781,8 @@ const DauPhap = (() => {
             const p = this.player, d = p.dp;
             if (p.state === 'dead' || !d) return;
             const base = Math.max(ACTION_QI_REGEN, p.qiMax * C.qi.share) * (1 + (p.qiRegen || 0));
-            p.qi = Math.min(p.qiMax, p.qi + (base + (d.van ? p.qiMax * C.van.qi : 0)) * dt);
+            p.qi = Math.min(p.qiMax, p.qi + (base + (d.van ? p.qiMax * C.van.qi : 0) - (d.air ? p.qiMax * C.air.qi : 0)) * dt);
+            if (d.air && p.qi <= 1) { p.qi = 0; fly(this, p, false); this.say('Cạn linh lực, phải hạ xuống'); }
             if (now > d.openUntil) {
                 if (d.van) d.ward = Math.min(d.wardMax, d.ward + d.wardMax * C.van.ward * dt);
                 if (now - d.hitAt > C.ward.regenDelayMs) d.ward = Math.min(d.wardMax, d.ward + d.wardMax * C.ward.regen * dt);
@@ -690,16 +842,35 @@ const DauPhap = (() => {
 
         /* ---------- vẽ ---------- */
         drawEnt(g, e, now) {
-            if (e !== this.player || !e.dp) return B('drawEnt', this, [g, e, now]);
-            if (now < e.dp.dunUntil) return;
-            drawSwords(g, e, now);
+            const lift = liftOf(e), me = e === this.player;
+            if (!e.dp || (!me && lift < 1)) return B('drawEnt', this, [g, e, now]);
+            if (lift >= 1) {
+                /* Bóng ở lại mặt đất để biết vị trí thật */
+                g.save(); g.fillStyle = 'rgba(12,8,4,.42)'; g.beginPath(); g.ellipse(e.x, e.y, e.r * 1.15, e.r * 0.45, 0, 0, TAU); g.fill();
+                g.strokeStyle = me ? 'rgba(191,227,247,.8)' : 'rgba(255,150,110,.8)'; g.lineWidth = 2; g.stroke(); g.restore();
+            }
+            if (me && now < e.dp.dunUntil) return;
+            if (me) drawSwords(g, e, now);
+            g.save();
+            g.translate(0, -lift);
+            if (lift > 8 && !(me && String(e.state).startsWith('fly'))) {
+                if (me) drawSword(g, e.x, e.y + 5, Math.cos(e.facing) < 0 ? Math.PI : 0, 84, COLOR.Kim);
+                else for (const q of [-1, 0, 1]) { g.globalAlpha = 0.5; drawOrb(g, e.x + q * e.r * 0.8, e.y + 4, e.r * 0.75, COLOR[e.elements?.[0]] || '#ffffff'); g.globalAlpha = 1; }
+            }
             B('drawEnt', this, [g, e, now]);
+            g.restore();
+        },
+        /* Người đang bay ở trên mọi cây, đá, mái nhà */
+        collectUnits(now) {
+            const units = B('collectUnits', this, [now]);
+            for (const e of [this.player, ...this.foes]) if (liftOf(e) > 12) units.forEach(u => { if (u.y === e.y) u.y += 1e5; });
+            return units;
         },
         drawHoldBars(g, list, now) { drawWorld(this, g, now); },
         drawHud(g, now) { B('drawHud', this, [g, now]); syncHud(this, now); },
         hintText() {
             return this.input.touch ? 'Chạm quái để khóa · Nút khiên: chạm dựng hộ thể, giữ để vận khí'
-                : 'WASD đi · Giữ chuột đánh · Shift độn · F hộ thể, giữ F vận khí · 1-5 chiêu · R đại chiêu';
+                : 'WASD đi · Giữ chuột đánh · Shift độn, hướng vào địch là lao tới · Q bay, bổ nhào · F hộ thể, giữ F vận khí · 1-5 chiêu · R đại chiêu';
         },
 
         /* ---------- trận thử: không đụng tới quái thật, đồ rơi, người khác, file lưu ---------- */
@@ -792,7 +963,7 @@ const DauPhap = (() => {
     function swordSpot(p, i, n, now) {
         const a = -Math.PI / 2 + (i - (n - 1) / 2) * Math.min(0.42, 2.6 / Math.max(1, n));
         const r = 54 + Math.sin(now / 420 + i * 0.9) * 3;
-        return { x: p.x + Math.cos(a) * r, y: p.y - 34 + Math.sin(a) * r, ang: a };
+        return { x: p.x + Math.cos(a) * r, y: p.y - 34 - liftOf(p) + Math.sin(a) * r, ang: a };
     }
 
     /* Kiếm ý: các thanh kiếm xòe như cánh quạt sau lưng, đếm được bằng mắt */
@@ -843,7 +1014,7 @@ const DauPhap = (() => {
     function drawBubble(g, e, now, color) {
         const d = e.dp, k = d.ward / Math.max(1, d.wardMax);
         if (k <= 0) return;
-        const h = (ActionFx.headHeight?.(e) ?? e.r * 3.6), rx = h * 0.42, ry = h * 0.56, cy = e.y - h * 0.46;
+        const h = (ActionFx.headHeight?.(e) ?? e.r * 3.6), rx = h * 0.42, ry = h * 0.56, cy = e.y - h * 0.46 - liftOf(e);
         const flash = now - d.hitAt < 140 ? 0.45 : 0, guard = now < (d.guardUntil || 0) ? 0.35 : 0;
         g.save();
         g.globalCompositeOperation = 'lighter';
@@ -929,17 +1100,17 @@ const DauPhap = (() => {
         g.save();
         g.globalCompositeOperation = 'lighter';
         for (const t of trails) {
-            const on = t.who === p && now < p.dp.dunUntil && t === trails[trails.length - 1];
-            if (on) t.pts.push({ x: p.x, y: p.y });
+            const on = t.who === p && (now < p.dp.dunUntil || (t.rush && p.dp.rush)) && t === trails[trails.length - 1];
+            if (on) t.pts.push({ x: p.x, y: p.y - liftOf(p) });
             const k = 1 - (now - t.at) / 420, c = t.kind === 'kiem' ? COLOR.Kim : COLOR[t.el];
             const end = t.pts[t.pts.length - 1];
             g.globalAlpha = Math.max(0, k);
             g.strokeStyle = c; g.lineCap = 'round';
             for (const [w, a] of [[26, 0.22], [11, 0.5], [4, 1]]) { g.lineWidth = w * k; g.globalAlpha = Math.max(0, k) * a; g.beginPath(); g.moveTo(t.x, t.y - 26); g.lineTo(end.x, end.y - 26); g.stroke(); }
             g.globalAlpha = 1;
-            if (!on) continue;
-            if (t.kind === 'kiem') drawSword(g, p.x, p.y - 26, t.ang, 96, COLOR.Kim);
-            else { drawOrb(g, p.x, p.y - 26, 44, c); drawOrb(g, p.x - Math.cos(t.ang) * 26, p.y - 26 - Math.sin(t.ang) * 26, 30, c); }
+            if (!on || t.rush) continue;
+            if (t.kind === 'kiem') drawSword(g, p.x, p.y - 26 - liftOf(p), t.ang, 96, COLOR.Kim);
+            else { drawOrb(g, p.x, p.y - 26 - liftOf(p), 44, c); drawOrb(g, p.x - Math.cos(t.ang) * 26, p.y - 26 - liftOf(p) - Math.sin(t.ang) * 26, 30, c); }
         }
         for (const a of arts) {
             if (now < a.at) continue;
@@ -1064,6 +1235,8 @@ const DauPhap = (() => {
     function coach(F, p, foe, now) {
         const touch = F.input.touch, d = foe?.dp, slot = el => trial.kit.findIndex(k => k.element === el) + 1, at = el => (touch ? `chiêu ${el}` : `chiêu ${el} (phím ${slot(el)})`);
         if (d?.cast) { const c = counterOf(d.cast.el); return `Địch tụ chiêu ${d.cast.el}: tung ${at(c)} để phá, hoặc độn ra khỏi vòng`; }
+        if (d?.air && !p.dp.air) return `Địch đang bay: ${touch ? 'chạm nút phi kiếm' : 'nhấn Q'} bay theo, hoặc đánh xa cho vỡ hộ thể`;
+        if (p.dp.air && foe && !d.air && actionDist(p, foe) < C.air.diveMax) return `Đang ở trên cao: ${touch ? 'chạm nút phi kiếm' : 'nhấn Q'} để bổ nhào`;
         if (d && now < d.openUntil) return pathOf(p) === 'kiem' && p.dp.swords ? 'Địch lộ sơ hở: đánh thường để thả hết kiếm ý, rồi dồn chiêu' : 'Địch lộ sơ hở: dồn chiêu mạnh nhất';
         if (p.qi < p.qiMax * 0.25) return `Sắp cạn linh lực: lùi ra rồi giữ ${touch ? 'nút khiên' : 'F'} để vận khí`;
         if (d?.mark) return `Ấn ${d.mark.el}: ${at(SINH[d.mark.el])} nổ lan, ${at(counterOf(d.mark.el))} ${d.wardMax ? 'phá hộ thể' : 'đánh đau hơn'}`;
@@ -1230,6 +1403,7 @@ const DauPhap = (() => {
         if (!live || trial) return;
         const { F, base, own } = live;
         if (F.player?.charge) dropChant(F);
+        if (F.player?.dp?.air) fly(F, F.player, false);
         for (const name of Object.keys(HOOKS)) {
             if (own[name]) F[name] = base[name];
             else delete F[name];
