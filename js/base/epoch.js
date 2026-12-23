@@ -4,7 +4,7 @@
    Phải tải trước mọi file khác. Cài đặt máy (đồ họa, FPS, gợi ý phím, công tắc lối đánh) được giữ.
    Máy chủ có DATA_EPOCH riêng trong matchmaking-server.js; hai số phải tăng cùng lúc.
 =========================================================== */
-const SAVE_EPOCH = 0;
+const SAVE_EPOCH = 1;
 
 (() => {
     const drop = key => ['tt_state_v3', 'tt_profileId', 'tt_token', 'tt_friends', 'tt_renown_cache', 'tt_phu_doors', 'playerName'].includes(key) || key.startsWith('tt_chat_');
