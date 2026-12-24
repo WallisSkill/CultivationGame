@@ -91,6 +91,17 @@ function wayGain(seconds, why) {
     return s;
 }
 
+/* Có nhiệm vụ đang chờ đúng việc này: khi đó trần cảm ngộ hay "đã làm rồi" không được chặn, kẻo cốt truyện đứng lại */
+function wayWanted(task) {
+    return (state.questActive || []).some(rt => QUEST_INDEX[rt.id] && !QUEST_INDEX[rt.id].guide && questStep(rt)?.task === task);
+}
+
+function wayGainOrFull(seconds, why) {
+    const s = wayGain(seconds, wayBudget() < 1 ? '' : why);
+    if (!s) log(`${why}: tiểu kỳ này đã đủ cảm ngộ, tu vi không tăng thêm.`);
+    return s;
+}
+
 function wayBudgetText() {
     const cap = WAY_CAP[wayId()] * wayStageSeconds();
     return `Cảm ngộ riêng của tiểu kỳ này: đã nhận ${Math.min(100, Math.round(wayUse().used / cap * 100))}%.`;
@@ -193,7 +204,8 @@ function wayShadows() {
         if (b && !b.huVoPiece && !b.huVoSelf && !b.huVoHolder && !b.scriptedLoss && b.realm <= (state.realmIndex || 0)) out.set(step.boss, b);
     }));
     WAY_HEARD.filter(([q]) => (state.questDone || []).includes(q)).forEach(([, id]) => { if (BOSSES[id]) out.set(id, BOSSES[id]); });
-    return [...out.keys()].filter(id => !d.shadow[id]).sort((a, b) => BOSSES[b].realm - BOSSES[a].realm);
+    const all = [...out.keys()].sort((a, b) => BOSSES[b].realm - BOSSES[a].realm), fresh = all.filter(id => !d.shadow[id]);
+    return fresh.length || !wayWanted('way_shadow') ? fresh : all;
 }
 
 /* Trận không mất gì: thua thì tỉnh dậy, thắng lần đầu mới có cảm ngộ */
@@ -348,10 +360,10 @@ function wayTaskGo(i) {
 function wayLecture() {
     const d = wayData('mon'), cost = 30;
     if (d.merit < cost) { showToast(`Cần ${cost} công trạng.`, 'warn'); return; }
-    if (wayBudget() < 1) { wayGain(1, 'Giảng đường'); return; }
+    if (wayBudget() < 1 && !wayWanted('way_lecture')) { wayGain(1, 'Giảng đường'); return; }
     d.merit -= cost;
     playDialogue(WAY_LECTURES[Math.floor(Math.random() * WAY_LECTURES.length)]);
-    wayGain(wayWorth('lecture'), 'Nghe một buổi giảng đường');
+    wayGainOrFull(wayWorth('lecture'), 'Nghe một buổi giảng đường');
     wayDone('way_lecture');
     openWay();
     renderAll();
@@ -375,8 +387,8 @@ function wayKills(units) {
 function wayRefine() {
     const d = wayData('sat');
     if (d.bank < 1) { showToast('Chưa có sát khí để luyện.', 'warn'); return; }
-    const got = wayGain(d.bank, 'Luyện hóa sát khí');
-    if (!got) return;
+    /* Đủ cảm ngộ rồi vẫn luyện được: không thêm tu vi nhưng sát khí nguội đi, nhiệm vụ vẫn tính */
+    wayGainOrFull(d.bank, 'Luyện hóa sát khí');
     d.bank = 0;
     d.khi = Math.max(0, d.khi - 45);
     wayDone('way_refine');
@@ -399,13 +411,15 @@ function waySatTick(sec) {
 function wayTanData() {
     const d = wayData('tan'), realm = state.realmIndex || 0;
     if (d.realm !== realm) Object.assign(d, { realm, seen: [], veins: [], sit: 0 });
+    /* Đã sang Giới khác thì tin cũ coi như bỏ, để còn mua được tin mới */
+    if (d.rumor && LOCATIONS[d.rumor.loc]?.world !== currentLocation().world) d.rumor = null;
     return d;
 }
 
 function wayTanArrive() {
     const d = wayTanData(), id = state.location;
     if (d.rumor?.loc === id) { wayRumorFound(d); return; }
-    if (d.seen.includes(id)) return;
+    if (d.seen.includes(id)) { wayDone('way_place'); return; }
     d.seen.push(id);
     const line = WAY_ROAD_LINES[(hashText(id) + (state.realmIndex || 0)) % WAY_ROAD_LINES.length];
     if (wayGain(wayWorth('place'), '')) log(`${line} Đặt chân tới ${LOCATIONS[id].name} ở cảnh giới này, ngươi có thêm một phần cảm ngộ.`);
@@ -451,8 +465,9 @@ function wayRumorPay() {
 /* Khách qua đường không khai động phủ: xin ngồi nhờ bên linh mạch một lát cho biết vị rồi đi tiếp */
 function wayVeinTaste() {
     const d = wayTanData();
-    if (d.veins.includes(state.location) || !linhMachOf(state.location)) return;
+    if (!linhMachOf(state.location)) return;
     d.sit = 0;
+    if (d.veins.includes(state.location)) { wayDone('way_vein'); return; }
     d.veins.push(state.location);
     if (wayGain(wayWorth('vein'), '')) log(`Khí mạch ở ${currentLocation().name} có vị riêng. Ngươi ghi vào sổ tay.`);
     wayDone('way_vein');
@@ -477,11 +492,11 @@ function wayPreach() {
     const d = wayData('khai');
     if (!state.ownSect) { showToast('Chưa có sơn môn để giảng.', 'warn'); return; }
     if (d.charge < 1) { showToast('Đồ đệ còn đang ngẫm bài trước.', 'warn'); return; }
-    if (wayBudget() < 1) { wayGain(1, 'Giảng đạo'); return; }
+    if (wayBudget() < 1 && !wayWanted('way_preach')) { wayGain(1, 'Giảng đạo'); return; }
     d.charge--;
     playDialogue(WAY_PREACH[Math.floor(Math.random() * WAY_PREACH.length)]);
     const mult = 1 + Math.min(1, wayDisciples() / 14) + d.khi / 100;
-    wayGain(wayWorth('preach', mult), 'Giảng đạo ở sơn môn');
+    wayGainOrFull(wayWorth('preach', mult), 'Giảng đạo ở sơn môn');
     wayDone('way_preach');
     openWay();
     renderAll();
@@ -589,7 +604,7 @@ function wayAdvance(sec) {
     }
     if (wayIs('tan') && linhMachSeated()) {
         const d = wayTanData();
-        if (!d.veins.includes(state.location) && (d.sit += sec) >= 15) wayVeinTaste();
+        if ((!d.veins.includes(state.location) || wayWanted('way_vein')) && (d.sit += sec) >= 15) wayVeinTaste();
     }
     if (wayIs('khai')) wayKhaiTick(sec);
 }
@@ -920,7 +935,7 @@ const WAY_PANELS = {
         const d = wayData('mon');
         const key = `${state.realmIndex}-${state.realmStage}`;
         return `<h4>Việc sư môn</h4>${wayTasks().map((t, i) => wayRow(`${wayTaskText(t)} · công trạng +${t.merit}`, wayBtn(t.type === 'hunt' ? 'Đi' : 'Làm', `wayTaskGo(${i})`))).join('')}
-            <h4>Đồng môn</h4>${wayRow('Tỷ thí một trận trong sân, mỗi tiểu kỳ một lần · công trạng +14', wayBtn('Vào sân', 'waySparMate()', d.spar === key))}
+            <h4>Đồng môn</h4>${wayRow('Tỷ thí một trận trong sân, mỗi tiểu kỳ một lần · công trạng +14', wayBtn('Vào sân', 'waySparMate()', d.spar === key && !wayWanted('way_spar')))}
             <h4>Giảng đường</h4>${wayRow(`Công trạng đang có: <b>${d.merit}</b>. Một buổi giảng cần 30.`, wayBtn('Nghe giảng', 'wayLecture()', d.merit < 30))}`;
     },
     an() {
@@ -940,13 +955,13 @@ const WAY_PANELS = {
         const d = wayData('sat');
         return `<h4>Sát khí</h4>${wayRow(`Đang quấn quanh người: <b>${Math.round(d.khi)}/100</b>${d.khi >= WAY_SAT_HUNTED ? '. Chính đạo đã ngửi thấy, sẽ có người tìm tới.' : `. Từ ${WAY_SAT_HUNTED} trở lên thì bị truy sát.`}`)}
             ${wayRow(`Độ kiếp nặng thêm ${Math.round(d.khi / 100 * 25)}%. Đứng yên thì sát khí tan dần.`)}
-            <h4>Luyện hóa</h4>${wayRow(d.bank >= 1 ? `Phần đã tích đổi được <b>+${formatNumber(cultivationSecondsXp(Math.min(d.bank, wayBudget())))}</b> tu vi. Luyện xong sát khí giảm 45.` : 'Chưa có gì để luyện. Hạ kẻ địch trước đã.', wayBtn('Luyện hóa', 'wayRefine()', d.bank < 1))}`;
+            <h4>Luyện hóa</h4>${wayRow(d.bank >= 1 && wayBudget() < 1 ? 'Tiểu kỳ này đã đủ cảm ngộ: luyện bây giờ không thêm tu vi, chỉ làm sát khí giảm 45.' : d.bank >= 1 ? `Phần đã tích đổi được <b>+${formatNumber(cultivationSecondsXp(Math.min(d.bank, wayBudget())))}</b> tu vi. Luyện xong sát khí giảm 45.` : 'Chưa có gì để luyện. Hạ kẻ địch trước đã.', wayBtn('Luyện hóa', 'wayRefine()', d.bank < 1))}`;
     },
     tan() {
-        const d = wayTanData(), town = currentLocation().type === 'town' || currentLocation().blackMarket;
+        const d = wayTanData(), known = d.veins.includes(state.location) && !wayWanted('way_vein'), town = currentLocation().type === 'town' || currentLocation().blackMarket;
         const price = Math.round(wayMarket() * 100);
         return `<h4>Sổ tay đường xa</h4>${wayRow(`Ở ${REALMS[state.realmIndex || 0]} ngươi đã đặt chân tới <b>${d.seen.length}</b> nơi, ngồi <b>${d.veins.length}</b> linh mạch. Mỗi nơi mới, mỗi linh mạch mới là một phần cảm ngộ.`)}
-            ${linhMachOf(state.location) ? wayRow(d.veins.includes(state.location) ? `Vị của linh mạch ở ${currentLocation().name} ngươi đã biết.` : `Nơi này có ${linhMachText(state.location).replace(/ \+.*/, '')} chưa nếm. Ngồi nhờ một lát, không cần khai động phủ.`, d.veins.includes(state.location) ? '' : wayBtn('Ngồi nhờ', 'wayVeinRest()')) : ''}
+            ${linhMachOf(state.location) ? wayRow(known ? `Vị của linh mạch ở ${currentLocation().name} ngươi đã biết.` : `Nơi này có ${linhMachText(state.location).replace(/ \+.*/, '')} chưa nếm. Ngồi nhờ một lát, không cần khai động phủ.`, known ? '' : wayBtn('Ngồi nhờ', 'wayVeinRest()')) : ''}
             <h4>Chợ hôm nay</h4>${wayRow(`Giá ở ${currentLocation().name} bằng ${price}% ngày thường.`)}
             <h4>Tin đồn</h4>${d.rumor ? wayRow(`${WAY_RUMORS[d.rumor.i].text.replace('{loc}', `<b>${LOCATIONS[d.rumor.loc].name}</b>`)}`, wayBtn('Lên đường', `closeWay();travelTo('${d.rumor.loc}')`)) : wayRow(town ? `Mua một tin, giá ${formatNumber(wayRumorPrice())}. Mười tin thì bốn tin là bẫy.` : 'Phải tới thành hoặc chợ đen mới có người bán tin.', town ? wayBtn('Mua tin', 'wayRumorBuy()') : '')}`;
     },
@@ -973,7 +988,7 @@ function closeWay() { const m = document.getElementById('wayModal'); if (m) m.st
 
 function waySparMate() {
     const d = wayData('mon'), key = `${state.realmIndex}-${state.realmStage}`;
-    if (d.spar === key || state.activity || window._battleActive) return;
+    if ((d.spar === key && !wayWanted('way_spar')) || state.activity || window._battleActive) return;
     d.spar = key;
     const names = ['Lâm Tiểu Vũ', 'Chu Bách', 'Hứa Tam Thiên', 'Đỗ Nhược'];
     const foe = wayMindFoeFrom({ name: names[(state.realmIndex * 4 + state.realmStage) % names.length], path: 'kiem', tag: 'spar' });

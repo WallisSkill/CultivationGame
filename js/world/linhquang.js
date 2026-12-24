@@ -2,9 +2,10 @@
    VÒNG SAU LƯNG trên nhân vật pixel, khung nhân vật và màn đột phá.
    Hình lấy đúng từ backRingLayer (avatar.js): mỗi cảnh giới thêm một vòng quanh đầu, Phàm trắng, Tiên xanh biển,
    Thánh vàng, rồi tím, đỏ, trắng viền vàng, đen. Ở đây chỉ dựng thành ảnh một lần rồi dán ra sau đầu.
-   Tỉ lệ: r là bán kính vòng trong cùng (20 đơn vị trong hình gốc), y là tâm đầu.
+   Bộ pixel cho biết đầu nằm đâu trong từng khung hình, vòng bám đúng chỗ đó: r là bán kính vòng trong cùng tính theo
+   điểm ảnh của tranh. Quay ngang thì vòng dạt ra sau gáy và hẹp lại (turn: [dạt, bề ngang]).
 =========================================================== */
-const LINH_QUANG = { headY: 0.7, headR: 0.37, turnMs: 60000, flashMs: 12000 };
+const LINH_QUANG = { r: 19, turn: { front: [0, 1], qfront: [4, 0.88], side: [12, 0.64], qback: [4, 0.88], back: [0, 1] }, easeMs: 90, headY: 0.86, headR: 0.22, turnMs: 60000, flashMs: 12000 };
 const LINH_QUANG_EL = { 'Kim': '255,226,140', 'Mộc': '96,226,150', 'Thủy': '120,204,255', 'Hỏa': '255,150,96', 'Thổ': '226,190,120' };
 
 const LinhQuang = (() => {
@@ -40,24 +41,40 @@ const LinhQuang = (() => {
         return im;
     }
 
-    function draw(g, realm, stage, x, y, r, now, alpha = 1) {
+    function draw(g, realm, stage, x, y, r, now, wide = 1) {
         const im = image(realm, stage);
         if (!im.lit) return;
         const d = r / INNER * HALF * 2;
         g.save();
         g.imageSmoothingEnabled = true;
-        g.globalAlpha *= alpha;
+        g.imageSmoothingQuality = 'high';
         g.translate(x, y);
+        g.scale(wide, 1);
         g.rotate(now / LINH_QUANG.turnMs * Math.PI * 2);
         g.drawImage(im.lit, -d / 2, -d / 2, d, d);
         g.restore();
     }
 
-    /* Một người trên bản đồ hay sàn đấu: h là bề cao hình vẽ. Vừa đột phá thì vòng bung ra rồi thu về */
-    function behind(g, look, x, y, h, now, isMe) {
-        if (look?.ringRealm == null) return;
-        const k = isMe ? Math.max(0, 1 - (performance.now() - flashAt) / LINH_QUANG.flashMs) : 0;
-        draw(g, look.ringRealm, look.ringStage || 0, x, y - h * LINH_QUANG.headY, h * LINH_QUANG.headR * (1 + k * 0.5), now);
+    /* Vòng của một người, vẽ ngay trước khung hình rec tại đúng (x, y) và cỡ của khung đó.
+       memo giữ độ dạt đang có để lúc quay người vòng lướt sang chứ không nhảy. Vừa đột phá thì vòng bung ra rồi thu về */
+    function behind(g, look, rec, x, y, scale, now, { me = false, memo = null } = {}) {
+        if (look?.ringRealm == null || !rec) return;
+        const flash = me ? Math.max(0, 1 - (performance.now() - flashAt) / LINH_QUANG.flashMs) : 0;
+        const grow = 1 + flash * 0.5, stage = look.ringStage || 0;
+        const [back, wide] = LINH_QUANG.turn[rec.view] || LINH_QUANG.turn.front;
+        const want = [rec.flip ? back : -back, wide];
+        const was = memo?.ring;
+        const k = was ? 1 - Math.exp(-Math.max(0, now - was.at) / LINH_QUANG.easeMs) : 1;
+        const at = was ? want.map((v, i) => was.now[i] + (v - was.now[i]) * k) : want;
+        if (memo) memo.ring = { at: now, now: at };
+        g.save();
+        if (rec.pixel === 2 && ActionPainter.pixelSpace(g, rec, x, y, scale)) {
+            draw(g, look.ringRealm, stage, rec.headX + (rec.flip ? -at[0] : at[0]), rec.headY, LINH_QUANG.r * grow, now, at[1]);
+        } else {
+            const h = rec.height * scale;
+            draw(g, look.ringRealm, stage, x + at[0] * h / 78, y - h * LINH_QUANG.headY, h * LINH_QUANG.headR * grow, now, at[1]);
+        }
+        g.restore();
     }
 
     /* Khung nhân vật và popup đột phá */
@@ -65,5 +82,8 @@ const LinhQuang = (() => {
         return realm == null ? '' : `<i class="back-ring" aria-hidden="true"><img src="${image(realm, stage || 0).src}" alt="" draggable="false"></i>`;
     }
 
-    return { behind, draw, html, flash() { flashAt = performance.now(); } };
+    /* Hình vòng của người này đã dựng xong chưa (không có vòng thì coi như xong) */
+    const ready = look => look?.ringRealm == null || !!image(look.ringRealm, look.ringStage || 0).lit;
+
+    return { behind, draw, html, ready, flash() { flashAt = performance.now(); } };
 })();

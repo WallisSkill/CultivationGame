@@ -190,13 +190,15 @@ const UiFigure = (() => {
     function paint(c, rec) {
         if (typeof ActionPainter === 'undefined') return;
         const g = c.getContext('2d'), k = rec.bust ? 5 : 4, pose = { state: 'idle', facing: rec.facing, t: 0, scale: k, force: true, rim: '' };
-        const H = ActionPainter.frame(rec.look, pose).height;
+        const fig = ActionPainter.frame(rec.look, pose), H = fig.height;
         g.clearRect(0, 0, c.width, c.height);
         g.imageSmoothingEnabled = false;
         const foot = rec.bust ? 34 + H * k : c.height - 28;
-        if (typeof LinhQuang !== 'undefined') LinhQuang.behind(g, rec.look, c.width / 2, foot, H * k, 0);
+        if (typeof LinhQuang !== 'undefined') LinhQuang.behind(g, rec.look, fig, c.width / 2, foot, k, 0);
         const f = ActionPainter.draw(g, rec.look, c.width / 2, foot, pose);
-        rec.done = (!!f?.pixel && drawn(c)) || ++rec.tries > TRIES;
+        /* Tranh hay vòng còn đang tải thì đây mới là hình tạm (có khi là dáng quay lưng): lát nữa vẽ lại */
+        const ready = !f?.pending && (typeof LinhQuang === 'undefined' || LinhQuang.ready(rec.look));
+        rec.done = (!!f?.pixel && ready && drawn(c)) || ++rec.tries > TRIES;
         c.__fig = rec.tries;
     }
 

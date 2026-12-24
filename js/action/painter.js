@@ -3409,6 +3409,7 @@ const ActionPainter = (() => {
         return true;
     }
 
+    const HEAD_MID = 24.5;   // tâm đầu trong ô tranh khi đứng yên, D.heads là độ lệch của từng khung
     function pixelFrame(L, D, name, v, o) {
         const view = name === 'meditate' ? 'front' : name === 'climb' ? 'back' : v.view === 'side' ? 'side' : ATLAS_VIEW[v.view] === 'back' ? 'back' : 'front';
         const blade = name.startsWith('cast_') && BLADE_POSES[name.slice(5)];
@@ -3431,11 +3432,12 @@ const ActionPainter = (() => {
         const K = L.custom && atlas.defs._parts && atlas.defs['k_' + L.sprite], parts = !!K && !['k_' + L.sprite, '_face', L.fem ? '_hair_f' : '_hair_m'].some(id => broken.has(id));
         const who = L.sprite + (parts ? '|' + L.custom.key : '');
         const key = 'P:' + who + '#' + cell + (D.tint ? L.robe + L.hair + L.sash + L.trim : '') + (him ? '^' + L.pixelHelm : '');
-        let c = frames.get(key), made = null;
+        let c = frames.get(key), made = null, pending = false;
         if (!c && parts && ((!o.force && frames.has(lastPixel.get(who)) && partTurnFull()) || !partCompose(made = canvasOf(D.cw, D.ch), L, D, K, cell, view, him))) made = null;
         const im = c ? null : parts ? made : atlasRow(L.sprite, D, row), hm = c || !him ? null : atlasRow('_helms', { ...D, ...H }, hc / D.cols | 0);
         if (!c && (!im || (him && !hm))) {
             /* Tranh đang tải: tạm hiện tư thế gần nhất của người này, chưa có thì để trống (bóng dưới chân vẫn vẽ) */
+            pending = true;
             const last = lastPixel.get(who);
             c = last && frames.get(last) || (blankCell && blankCell.width === D.cw ? blankCell : (blankCell = canvasOf(D.cw, D.ch)));
         } else if (!c) {
@@ -3451,8 +3453,9 @@ const ActionPainter = (() => {
             keepFrame(key, c);
             lastPixel.set(who, key);
         } else { frames.delete(key); frames.set(key, c); lastPixel.set(who, key); }
+        const [hx, hy] = D.heads?.[cell] || [0, 0];
         const k = (D.sh || SPRITE_H) / D.fh * L.size;
-        return { canvas: c, key, flip: v.flip, view: v.view, state: name, index: i, fw: D.cw * k, fh: D.ch * k, ax: D.ax * k, ay: D.ay * k, height: D.fh * k, aura: L.aura, atlas: true, pixel: 2, pax: D.ax, pay: D.ay, n: S0.n };
+        return { canvas: c, key, flip: v.flip, view: v.view, state: name, index: i, fw: D.cw * k, fh: D.ch * k, ax: D.ax * k, ay: D.ay * k, height: D.fh * k, aura: L.aura, atlas: true, pixel: 2, pax: D.ax, pay: D.ay, headX: hx, headY: hy + HEAD_MID - D.ay, pending, n: S0.n };
     }
 
     /* Vẽ khung pixel theo bội số nguyên của pixel màn hình, chân đặt đúng vào pixel: không mờ, không rung */

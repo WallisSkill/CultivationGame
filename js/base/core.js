@@ -563,6 +563,8 @@ function showToast(message, variant = 'info') {
     if (typeof document === 'undefined') return;
     const host = document.getElementById(TOAST_HOST_ID);
     if (!host) return;
+    /* Bấm nhiều lần thì chỉ một dòng, không xếp chồng câu giống nhau */
+    [...host.children].forEach(old => { if (old.textContent === String(message)) old.remove(); });
     const toast = document.createElement('div');
     toast.className = `toast toast-${variant}`;
     toast.textContent = message;

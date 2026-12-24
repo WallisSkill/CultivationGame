@@ -79,7 +79,7 @@ function choiceRewardText(r) {
     if (r.lb) parts.push('linh bảo');
     if (r.tam) parts.push('tâm pháp');
     if (r.statBless) parts.push('đạo cơ');
-    return parts.length ? ` 🎁 ${parts.join(', ')}` : '';
+    return parts.length ? `<small class="choice-gift">🎁 ${parts.join(', ')}</small>` : '';
 }
 
 /* Nhánh chọn: phần đầu dùng chung tới bước chọn, phần then là đường riêng */
