@@ -95,3 +95,27 @@ const GameQuality = (() => {
 })();
 
 if (typeof window !== 'undefined') window.GameQuality = GameQuality;
+
+/* Tải ảnh và dữ liệu: mạng chập chờn hay rớt một lần, nên thử lại vài lần rồi mới chịu thua */
+const LOAD_RETRIES = 3;
+const LOAD_RETRY_MS = 400;
+function loadImageAgain(img, src, onFail) {
+    let n = 0;
+    img.onerror = () => {
+        if (++n > LOAD_RETRIES) { onFail?.(); return; }
+        setTimeout(() => { img.src = `${src}${src.includes('?') ? '&' : '?'}r=${n}`; }, LOAD_RETRY_MS * n * n);
+    };
+    img.src = src;
+}
+async function fetchAgain(url, options) {
+    for (let n = 1; ; n++) {
+        try {
+            const r = await fetch(url, options);
+            if (r.ok) return r;
+            throw new Error(`${r.status} ${url}`);
+        } catch (err) {
+            if (n > LOAD_RETRIES) throw err;
+            await new Promise(done => setTimeout(done, LOAD_RETRY_MS * n * n));
+        }
+    }
+}

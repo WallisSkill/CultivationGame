@@ -3084,7 +3084,7 @@ const ActionPainter = (() => {
     function loadAtlas() {
         if (atlas.asked || typeof fetch !== 'function' || typeof document === 'undefined') return;
         atlas.asked = true;
-        fetch(ATLAS_DIR + 'manifest.json', { cache: 'no-cache' }).then(r => r.ok ? r.json() : null).then(d => {
+        fetchAgain(ATLAS_DIR + 'manifest.json', { cache: 'no-cache' }).then(r => r.json()).then(d => {
             if (!d) return;
             /* Bộ tranh pixel xếp ô giống hệt nhau nên bảng khung chỉ lưu một lần ở _common */
             if (d._common) for (const id in d) if (id[0] !== '_') d[id] = { ...d._common, ...d[id] };
@@ -3099,7 +3099,7 @@ const ActionPainter = (() => {
         if (!d || typeof Image !== 'function') return null;
         const img = new Image();
         atlas.imgs.set(id, img);
-        img.src = atlasUrl(d);
+        loadImageAgain(img, atlasUrl(d), () => broken.add(id));
         return null;
     }
     const atlasUrl = d => ATLAS_DIR + d.img + (d.v ? '?v=' + d.v : '');
@@ -3123,7 +3123,6 @@ const ActionPainter = (() => {
     function atlasRow(id, D, row) {
         if (wholeImages) {
             const im = atlasImage(id);
-            if (!im && atlas.imgs.get(id)?.complete) broken.add(id);
             return im && { im, y: row * D.ch };
         }
         const key = id + '|' + row, now = performance.now(), hit = rows.get(key);
@@ -3134,7 +3133,7 @@ const ActionPainter = (() => {
         }
         const e = { bmp: null, used: now };
         rows.set(key, e);
-        if (!files.has(id)) files.set(id, fetch(atlasUrl(D)).then(r => { if (!r.ok) throw new Error('atlas ' + id); return r.blob(); }));
+        if (!files.has(id)) files.set(id, fetchAgain(atlasUrl(D)).then(r => r.blob()));
         files.get(id).then(blob => createImageBitmap(blob, 0, row * D.ch, D.cols * D.cw, D.ch).catch(() => { wholeImages = true; rows.delete(key); return null; }))
             .then(bmp => { if (bmp) { e.bmp = bmp; e.used = performance.now(); trimRows(e.used); } })
             .catch(() => { broken.add(id); rows.delete(key); });

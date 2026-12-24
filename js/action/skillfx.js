@@ -90,8 +90,7 @@ const ActionSkillArt = (() => {
             e = { img: new Image(), ok: false, bad: false, used: 0 };
             e.img.decoding = 'async';
             e.img.onload = () => { e.ok = true; if (onReady) onReady(e); };
-            e.img.onerror = () => { e.bad = true; };
-            e.img.src = ACTION_SKILLFX_DIR + path + ACTION_SKILLFX_VER;
+            loadImageAgain(e.img, ACTION_SKILLFX_DIR + path + ACTION_SKILLFX_VER, () => { e.bad = true; });
             imgs.set(path, e);
         }
         return e;

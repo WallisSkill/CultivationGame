@@ -44,7 +44,7 @@ const MapArt = {
         let im = this.img[n];
         if (im || typeof Image === 'undefined') return im;
         const ver = document.body?.dataset?.gameVersion || '';
-        im = this.img[n] = new Image(); im.decoding = 'async'; im.src = `${MAP_ART_DIR}${n}.webp${ver ? `?v=${ver}` : ''}`;
+        im = this.img[n] = new Image(); im.decoding = 'async'; loadImageAgain(im, `${MAP_ART_DIR}${n}.webp${ver ? `?v=${ver}` : ''}`);
         return im;
     },
     get(n) {

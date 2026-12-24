@@ -2362,8 +2362,7 @@ const ActionBestiary = (() => {
             const [cw, ch, ax, ay, hh] = ATLAS[id];
             a = atlases[id] = { id, cw, ch, ax, ay, hh, img: new Image(), ok: false, bad: false, born: performance.now(), used: 0, cells: new Map() };
             a.img.onload = () => { a.ok = true; };
-            a.img.onerror = () => { a.bad = true; };
-            a.img.src = ATLAS_DIR + id + '.webp?v=' + ATLAS_VER;
+            loadImageAgain(a.img, ATLAS_DIR + id + '.webp?v=' + ATLAS_VER, () => { a.bad = true; });
         }
         a.used = performance.now();
         return a;
