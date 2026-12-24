@@ -6,9 +6,10 @@
 const TRAVEL_MODES = {
     walk: { name: 'Đi bộ', icon: '🚶', realm: 0, speed: 4 },
     sword: { name: 'Ngự kiếm phi hành', icon: '🗡️', realm: 1, speed: 10 },
+    step: { name: 'Đạp không', icon: '🌬️', realm: 7, speed: 16 },
     fly: { name: 'Tự bay', icon: '🌬️', realm: 9, speed: 25 }
 };
-const TRAVEL_MODE_ORDER = ['walk', 'sword', 'fly'];
+const TRAVEL_MODE_ORDER = ['walk', 'sword', 'step', 'fly'];
 const TRAVEL_NODE_R = 26;
 const TRAVEL_ROAD_W = 14;
 const TRAVEL_ARRIVE_R = 12;
@@ -44,7 +45,10 @@ const teleportFx = { beam: null, arrive: null, busy: false };
 /* ---------- phương thức di chuyển ---------- */
 function travelModesOpen() {
     const realm = state.realmIndex || 0;
-    return TRAVEL_MODE_ORDER.filter(id => realm >= TRAVEL_MODES[id].realm);
+    if (typeof bayMortal === 'function' && bayMortal()) return ['walk'];
+    /* Ngự kiếm phải tập vững, đạp không phải lĩnh ngộ rồi mới đi đường dài được */
+    const known = { sword: () => baySteady(), step: () => bayStepKnown() };
+    return TRAVEL_MODE_ORDER.filter(id => realm >= TRAVEL_MODES[id].realm && (typeof bayMode !== 'function' || !known[id] || known[id]()));
 }
 
 function travelModeNow() {

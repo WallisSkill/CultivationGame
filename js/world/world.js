@@ -357,7 +357,7 @@ function activityBarHTML() {
         const q = currentLocationQi();
         return state.autoTrain
             ? `<b>🧘 Đang bế quan</b> <span class="small">tại ${currentLocation().name} · linh khí x${q.toFixed(2)}${linhMachSeated() || state.phuKhach ? ` · động phủ ${dongPhuRate(dongPhuMult())}` : ''} · ${formatNumber(Math.floor(getEstimatedXpPerSecond()))} tu vi/giây</span>`
-            : `<b>🚶 Rảnh rỗi</b> <span class="small">${sceneState.room ? '— ngồi chỗ nào trong động phủ này cũng bế quan được' : dongPhuAt() ? '— về động phủ rồi mới bế quan được (dấu nhà vàng trên bản đồ nhỏ)' : linhMachOf(state.location) && dongPhuFits(currentLocation()) ? `— nơi này có ${linhMachText(state.location)} (dấu thoi trên bản đồ nhỏ), khai mở động phủ để bế quan` : '— bế quan cần động phủ hoặc tĩnh thất'}</span>`;
+            : state.pham ? `<b>Người phàm</b> <span class="small">— ${phamWait()}</span>` : `<b>🚶 Rảnh rỗi</b> <span class="small">${sceneState.room ? '— ngồi chỗ nào trong động phủ này cũng bế quan được' : dongPhuAt() ? '— về động phủ rồi mới bế quan được (dấu nhà vàng trên bản đồ nhỏ)' : linhMachOf(state.location) && dongPhuFits(currentLocation()) ? `— nơi này có ${linhMachText(state.location)} (dấu thoi trên bản đồ nhỏ), khai mở động phủ để bế quan` : '— bế quan cần động phủ hoặc tĩnh thất'}</span>`;
     }
     const remaining = activityRemaining();
     const pct = Math.max(0, Math.min(100, 100 * (1 - remaining / a.total)));
@@ -1951,7 +1951,7 @@ function renderQuestPanel() {
         const main = rt.id[0] === 'm';
         const guide = !!q.guide;
         return `<div class="quest-card ${main ? 'main' : ''} ${questPicked === rt.id ? 'on' : ''}" data-quest="${rt.id}">
-            <div class="small">${main ? ACTS[q.act - 1].name : guide ? '🧭 Chỉ dẫn chức năng' : 'Nhiệm vụ phụ'}${q.unlock != null ? ` · mở khóa ${REALMS[q.unlock]}` : ''}${rt.b && q.branches[rt.b].tag ? ` · ${q.branches[rt.b].tag}` : ''}</div>
+            <div class="small">${main ? ACTS[q.act - 1].name : guide ? '🧭 Chỉ dẫn chức năng' : q.ngo ? `Cảm ngộ linh căn · ${NGO_TIERS[q.needs[0]]}` : q.pham ? 'Phàm trần' : 'Nhiệm vụ phụ'}${q.unlock != null ? ` · mở khóa ${REALMS[q.unlock]}` : ''}${rt.b && q.branches[rt.b].tag ? ` · ${q.branches[rt.b].tag}` : ''}</div>
             <b>${q.title}</b>
             <div class="small">${questStepText(rt)}</div>
             ${questRewardHTML(q)}
@@ -2317,7 +2317,7 @@ function renderAppearancePanel() {
     const path = DAO_PATHS[state.daoPath];
     const countered = Object.keys(HANH_KHAC).find(h => HANH_KHAC[h] === path.hanh);
     const html = `<div class="doll"><div class="doll-side">${GEAR_SLOT_IDS.slice(0, half).map(cell).join('')}</div>
-            <div class="doll-frame">${state.heroView === 'nhan' ? '' : LinhQuang.html()}${heroFigureHTML()}</div>
+            <div class="doll-frame">${state.heroView === 'nhan' || state.pham ? '' : LinhQuang.html()}${heroFigureHTML()}</div>
             <div class="doll-side">${GEAR_SLOT_IDS.slice(half).map(cell).join('')}</div></div>
         <div class="loc-actions">
             <button onclick="equipForRealm()">Đúng cảnh giới</button>

@@ -17,7 +17,7 @@ const THIEN_PHU = [
     { name: 'Thần Thức Ngoại Phóng', art: 'suc_dia', mod: { sight: 0.6 }, text: 'thần thức tỏa xa, thấy vật ẩn và ẩn sĩ từ xa hơn 60%' },
     { name: 'Hư Thực Nhất Bộ', art: 'nguyen_than', mod: { move: 0.06 }, text: 'bước đi nửa hư nửa thực, nhanh hơn 6%' },
     { name: 'Thiên Nhân Hợp Nhất', has: 'thể chất tu được tới Tiểu Thành', mod: { mend: 0.0025 }, text: 'thân hòa với trời đất, giữa trận vẫn tự hồi 15% máu mỗi phút' },
-    { name: 'Lôi Đình Thối Thể', art: 'phap_thien', mod: { trial: 0.2 }, text: 'sét đánh mãi thành quen, lôi kiếp nhẹ hơn 20%' },
+    { name: 'Lôi Đình Thối Thể', has: 'vào động phủ lĩnh ngộ được Đạp Không, đi trên không chẳng cần phi kiếm', art: 'phap_thien', mod: { trial: 0.2 }, text: 'sét đánh mãi thành quen, lôi kiếp nhẹ hơn 20%' },
     { name: 'Nhất Niệm Thông Huyền', mod: { cdr: 0.05 }, text: 'chiêu thức hồi nhanh hơn 5%' },
     { name: 'Vũ Hóa Phi Thăng', mod: { qi: 0.15 }, text: 'bay không cần kiếm, linh lực hồi nhanh hơn 15%' },
     { name: 'Địa Mạch Đồng Tức', art: 'dinh_than', mod: { vein: 0.25 }, text: 'thở cùng địa mạch, phần tu vi linh mạch cho thêm lớn hơn một phần tư' },

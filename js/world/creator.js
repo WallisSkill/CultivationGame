@@ -147,7 +147,8 @@ const Creator = (() => {
         const picked = LOOK_ROWS.filter(row => draft.custom && row.key in draft.custom).length;
         const rows = [['Đạo danh', esc(name)], ['Chủng tộc', RACES[state.race].name], ['Môn phái', DAO_PATHS[state.startPath].name], ['Đạo lộ', WAYS[state.way].name], ['Ngoại hình', `${draft.body === 'f' ? 'Nữ' : 'Nam'}, ${picked ? `tự chọn ${picked} nét` : 'theo phái'}`]];
         return `<dl class="cc-sum">${rows.map(([k, v]) => `<div><dt>${k}</dt><dd>${v}</dd></div>`).join('')}</dl>
-            <p>Linh căn và thể chất do trời định, chỉ tung một lần khi ngươi khai mở. Từ lúc đó đạo danh và ngoại hình không đổi được nữa.</p>
+            <p>Ngươi bắt đầu là một người phàm. Linh căn và thể chất do trời định, tới ngày thử linh mới biết. Linh căn cao thì tiên nhân tới mời; thấp thì phải tự đi tìm cơ duyên.</p>
+            <p>Từ lúc này đạo danh và ngoại hình không đổi được nữa.</p>
             <p>Muốn sửa gì thì quay lại bây giờ.</p>`;
     }
 
@@ -160,7 +161,7 @@ const Creator = (() => {
             <div class="cc-main"><div class="cc-stage">${step === 0 ? identityStage() : figureHTML()}</div>
             <div class="cc-side">${[identitySide, editorHTML, waySide, awakenSide][step]()}</div></div>
             <div class="cc-foot">${step ? `<button type="button" class="cc-back" onclick="Creator.go(${step - 1})">Quay lại</button>` : ''}
-            <button type="button" class="cc-next" ${step === LAST ? 'id="startBtn"' : ''} onclick="Creator.next()">${['Chọn ngoại hình', 'Chọn đạo lộ', 'Tiếp tục', 'Khai mở linh căn'][step]}</button></div>`;
+            <button type="button" class="cc-next" ${step === LAST ? 'id="startBtn"' : ''} onclick="Creator.next()">${['Chọn ngoại hình', 'Chọn đạo lộ', 'Tiếp tục', 'Bước vào phàm trần'][step]}</button></div>`;
         host.querySelector('.cc-side').scrollTop = keepScroll;
         animate();
         if (step === 0 && !host.querySelector('.cc-frame img')) setTimeout(() => {
@@ -215,7 +216,7 @@ const Creator = (() => {
             host.querySelector('.cc-foot').innerHTML = '<button type="button" class="cc-next">Bỏ qua</button>';
             const button = host.querySelector('.cc-next'), screen = document.getElementById('start-screen');
             await playIntroNarration(script, screen);
-            button.textContent = 'Bước vào Hồng Hoang';
+            button.textContent = 'Bắt đầu';
             await tapOnce(screen);
         }
         fadeOutStartScreen();

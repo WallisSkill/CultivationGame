@@ -50,7 +50,7 @@ function peerLook(p) {
     if (!p.look) return null;
     const s = peerSeen(p), key = s ? `${s.realm}|${s.stage}` : 'x', old = peerLooks.get(p.look);
     if (old?.key === key) return old.look;
-    const look = { ...p.look, ringRealm: s ? s.realm : null, ringStage: s && s.realm === REALM_COUNT - 1 ? s.stage : 0 };
+    const look = { ...p.look, ringRealm: s && !p.look.pham ? s.realm : null, ringStage: s && s.realm === REALM_COUNT - 1 ? s.stage : 0 };
     peerLooks.set(p.look, { key, look });
     return look;
 }

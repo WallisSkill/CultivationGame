@@ -38,7 +38,6 @@ const FIELD_BOSS_REACH = 150;
 const FIELD_TELEPORT_MS = 900;
 const FIELD_REWARD_MAX = 3;
 const FIELD_DROP = { lb: 0.06, lbElite: 0.35, gem: 0.09, gemElite: 0.15, bossChoice: 0.6, bossGem: 0.15 };
-const FIELD_FLY = { sword: { realm: 1, speed: 1.8, state: 'fly_sword' }, fly: { realm: 9, speed: 2.4, state: 'fly' } };
 const FIELD_LOOT_BUCKET_MS = 3 * 3600 * 1000;
 const FIELD_LOOT_AREA = 420000;
 const FIELD_LOOT_MAX = 110;
@@ -979,23 +978,16 @@ const ActionField = Object.assign(Object.create(ActionArena), {
     },
 
     flightMode() {
-        const realm = state.realmIndex || 0;
-        if (realm >= FIELD_FLY.fly.realm) return FIELD_FLY.fly;
-        if (realm >= FIELD_FLY.sword.realm) return FIELD_FLY.sword;
-        return null;
+        return bayMode();
     },
 
     toggleFlight() {
         const p = this.player;
         if (!p || p.state === 'dead') return;
-        const mode = this.flightMode();
-        if (!mode) { this.say('Trúc Cơ mới ngự kiếm phi hành được'); return; }
         if (p.flying) { this.land(); return; }
         if (this.trialLock(true)) return;
         if (state.autoTrain && typeof standUp === 'function') standUp();
-        p.flying = true;
-        p.flyState = mode.state;
-        this.say(mode === FIELD_FLY.fly ? 'Tự bay — Q để hạ xuống' : 'Ngự kiếm phi hành — Q để hạ xuống');
+        bayTakeoff(this, p);
     },
 
     land() {
@@ -1232,7 +1224,7 @@ const ActionField = Object.assign(Object.create(ActionArena), {
         p.speed = actionSpeedOf(p, now);
         const calm = now - this.calmAt > FIELD_CALM_MS;
         let walk = calm ? Math.max(p.speed.move, SCENE_SPEED * (typeof renownWalkMult === 'function' ? renownWalkMult() : 1)) : p.speed.move;
-        if (p.flying) { const mode = this.flightMode() || FIELD_FLY.sword; walk *= OpenWorld.highAir(p.x, p.y) ? owRealm().fly[mode.state] : mode.speed; }
+        if (p.flying) { const mode = this.flightMode() || BAY.modes[2]; walk *= (OpenWorld.highAir(p.x, p.y) ? owRealm().fly[mode.state] : mode.speed) * baySkill(mode); bayFlying(this, p, dt); }
         walk *= this.holdMoveMul(p);
         /* Địa hình: leo thang, bậc đá, lội suối, sườn đá vụn thì đi chậm */
         const terr = !p.flying && typeof terrainSpeed === 'function' ? terrainSpeed(p.x, p.y) : null;
@@ -1252,6 +1244,7 @@ const ActionField = Object.assign(Object.create(ActionArena), {
             if (action === 'dodge') { if (!pinned) this.playerDodge(now, mx, my); continue; }
             if (action === 'parry') { this.playerParry(now); continue; }
             if (!this.readyToFight(fight)) continue;
+            if (state.pham) { if (!action.startsWith('link')) this.say('Người phàm chưa có linh lực để ra chiêu'); continue; }
             this.land();
             if (action === 'relic') this.playerRelic();
             else if (action === 'thanthong') ThanThong.cast(this);

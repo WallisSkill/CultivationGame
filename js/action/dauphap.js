@@ -135,7 +135,7 @@ const DauPhap = (() => {
         if (!d || d.air === on) return;
         d.air = on;
         d[on ? 'airAt' : 'landAt'] = F.now;
-        if (e === F.player) { e.flying = on; e.flyState = on ? (B('flightMode', F) || FIELD_FLY.sword).state : null; }
+        if (e === F.player) { e.flying = on; e.flyState = on ? (B('flightMode', F) || BAY.modes[2]).state : null; }
         F.ctx.fx.spawn?.(on ? 'takeoff' : 'landing', e.x, e.y);
         if (on || !F.blocked(e.x, e.y, e.r)) return;
         /* Hạ xuống giữa đá hay cây thì dạt ra chỗ trống gần nhất */
@@ -683,7 +683,7 @@ const DauPhap = (() => {
             if (t && !airOf(t) && actionDist(p, t) < C.air.diveMax) { dropChant(this); dive(this, t); }
             else fly(this, p, false);
         },
-        flightMode() { return B('flightMode', this) || (trial || sectOf(this.player).airFree ? FIELD_FLY.sword : null); },
+        flightMode() { return B('flightMode', this) || (trial || sectOf(this.player).airFree ? BAY.modes[2] : null); },
         blocked(x, y, r) { return ghost ? x < r || y < r || x > this.W - r || y > this.H - r : B('blocked', this, [x, y, r]); },
         moveEntity(e, now, dt) { ghost = airOf(e); try { return B('moveEntity', this, [e, now, dt]); } finally { ghost = false; } },
         barTop(e) { return B('barTop', this, [e]) - liftOf(e); },

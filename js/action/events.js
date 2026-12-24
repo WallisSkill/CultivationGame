@@ -921,7 +921,7 @@ FE_KINDS.explore = {
         const n = E.marks.filter(m => m.found).length;
         const p = F.player;
         const next = E.marks.filter(m => !m.found).sort((a, b) => Math.hypot(a.x - p.x, a.y - p.y) - Math.hypot(b.x - p.x, b.y - p.y))[0];
-        return { line: `Mốc đã tìm ${n}/${E.marks.length}${next ? ` · gần nhất ở phía ${feDirection(p, next)}` : ''}`, frac: n / E.marks.length };
+        return { line: `${feSkin(E)?.mark || 'Mốc đã tìm'} ${n}/${E.marks.length}${next ? ` · gần nhất ở phía ${feDirection(p, next)}` : ''}`, frac: n / E.marks.length };
     },
     marks(E, mark) { E.marks.forEach(m => { if (m.found) mark(m.x, m.y, '#f2d070', 4.5, 'diamond'); }); },
     props(F, E, push) {
@@ -929,12 +929,77 @@ FE_KINDS.explore = {
         E.marks.forEach(m => {
             if (!m.found && Math.hypot(p.x - m.x, p.y - m.y) > FE_LANDMARK.see) return;
             push(m.x, m.y, g => {
-                feDrawStele(g, m.x, m.y, m.found);
+                if (feSkin(E)) feDrawElement(g, m.x, m.y, E.ev.skin, m.found, F.now);
+                else feDrawStele(g, m.x, m.y, m.found);
                 if (m.found && Date.now() < m.bubbleUntil) F.bubble(g, m.x, m.y - 90, m.text);
             });
         });
     }
 };
+
+/* Việc cảm ngộ linh căn (linhcan.js) dùng lại các trò trên bản đồ, đổi hình và lời theo hành */
+const FE_SKIN = {
+    'Thủy': { rgb: '110,190,255', hex: '#7cc4ff', orb: 'giọt linh thủy', altar: 'đài nước', lamp: 'Khơi xoáy nước', lamps: 'Xoáy nước đang xoay', cold: 'Xoáy đầu đã tan. Khơi lại từ đầu', rune: 'Mở mạch', mark: 'Dòng nước' },
+    'Hỏa': { rgb: '255,140,70', hex: '#ff9a50', orb: 'tàn lửa', altar: 'bếp lửa', lamp: 'Nhóm lò', lamps: 'Lò đang cháy', cold: 'Lò đầu đã tắt. Nhóm lại từ đầu', rune: 'Đánh thức', mark: 'Ngọn lửa' },
+    'Thổ': { rgb: '214,164,96', hex: '#dba964', orb: 'nắm đất ấm', altar: 'ụ đất', lamp: 'Đánh thức mạch đất', lamps: 'Mạch đất đang rung', cold: 'Mạch đầu đã lặng. Làm lại từ đầu', rune: 'Chạm trụ', mark: 'Mạch đất' },
+    'Kim': { rgb: '255,226,140', hex: '#ffe08a', orb: 'mảnh kiếm khí', altar: 'mộ kiếm', lamp: 'Gõ chuông kiếm', lamps: 'Chuông đang ngân', cold: 'Tiếng chuông đầu đã dứt. Gõ lại từ đầu', rune: 'Đưa thép qua cửa', mark: 'Kiếm khí' },
+    'Mộc': { rgb: '130,214,120', hex: '#8fdc84', orb: 'giọt nhựa sống', altar: 'gốc khô', lamp: 'Gọi mầm', lamps: 'Mầm đang mở', cold: 'Mầm đầu đã khép. Gọi lại từ đầu', rune: 'Đánh thức gốc', mark: 'Mầm cây' }
+};
+const feSkin = E => (FE_SKIN[E.ev.skin] ? { ...FE_SKIN[E.ev.skin], ...E.ev.words } : null);
+
+/* Vật của từng hành: xoáy nước, ngọn lửa, tảng đá có mạch, thanh kiếm cắm đất, mầm cây */
+function feDrawElement(g, x, y, el, lit, now) {
+    const S = FE_SKIN[el], t = now / 1000 + x * 0.01;
+    g.save();
+    g.translate(x, y);
+    g.fillStyle = 'rgba(12,8,4,.28)';
+    g.beginPath(); g.ellipse(0, 2, 26, 9, 0, 0, Math.PI * 2); g.fill();
+    if (lit) fieldBlot(g, 0, -24, 54, 54, S.rgb, 0.4 + 0.08 * Math.sin(now / 200));
+    g.lineWidth = 2;
+    g.strokeStyle = 'rgba(20,14,8,.85)';
+    if (el === 'Thủy') {
+        for (let i = 0; i < 4; i++) {
+            const k = i / 4, r = 28 - i * 6;
+            g.strokeStyle = lit ? `rgba(200,236,255,${0.9 - k * 0.3})` : `rgba(120,160,190,${0.6 - k * 0.3})`;
+            g.lineWidth = 3.4 - i * 0.5;
+            const a = t * (lit ? 3 : 0.5) + i;
+            g.beginPath(); g.ellipse(0, -i * (lit ? 9 : 2), r, r * 0.38, 0, a, a + 4.6); g.stroke();
+        }
+    } else if (el === 'Hỏa') {
+        g.fillStyle = '#4a4038';
+        g.beginPath(); g.moveTo(-22, 0); g.lineTo(-17, -15); g.lineTo(17, -15); g.lineTo(22, 0); g.closePath(); g.fill(); g.stroke();
+        if (lit) [['#c8341c', 17, 46], ['#f07a28', 12, 36], ['#ffd45a', 7, 24]].forEach(([c, w, h], i) => {
+            const s = Math.sin(t * 7 + i) * 3;
+            g.fillStyle = c;
+            g.beginPath(); g.moveTo(-w, -13); g.quadraticCurveTo(-w * 1.1, -13 - h * 0.5, s, -13 - h); g.quadraticCurveTo(w * 1.1, -13 - h * 0.5, w, -13); g.closePath(); g.fill();
+        });
+    } else if (el === 'Thổ') {
+        g.fillStyle = '#7d705c';
+        g.beginPath(); g.moveTo(-28, 0); g.lineTo(-22, -26); g.lineTo(-6, -40); g.lineTo(14, -36); g.lineTo(27, -16); g.lineTo(28, 0); g.closePath(); g.fill(); g.stroke();
+        g.fillStyle = '#978a72';
+        g.beginPath(); g.moveTo(-22, -26); g.lineTo(-6, -40); g.lineTo(14, -36); g.lineTo(2, -24); g.closePath(); g.fill();
+        g.strokeStyle = lit ? '#ffd58a' : '#5d5040';
+        g.lineWidth = lit ? 3 : 1.6;
+        g.beginPath(); g.moveTo(-14, -2); g.lineTo(-6, -14); g.lineTo(4, -12); g.lineTo(10, -26); g.stroke();
+    } else if (el === 'Kim') {
+        g.rotate(0.12);
+        g.fillStyle = lit ? '#f4ecd0' : '#a9a698';
+        g.beginPath(); g.moveTo(0, 2); g.lineTo(-5, -8); g.lineTo(-5, -50); g.lineTo(5, -50); g.lineTo(5, -8); g.closePath(); g.fill(); g.stroke();
+        g.fillStyle = '#c9a046'; g.fillRect(-13, -55, 26, 5); g.strokeRect(-13, -55, 26, 5);
+        g.fillStyle = '#4a3424'; g.fillRect(-3, -70, 6, 15); g.strokeRect(-3, -70, 6, 15);
+    } else {
+        g.fillStyle = '#7d766a';
+        g.beginPath(); g.ellipse(0, -3, 24, 11, 0, 0, Math.PI * 2); g.fill(); g.stroke();
+        const h = lit ? 40 : 18;
+        g.strokeStyle = '#4f7a3a'; g.lineWidth = 3.4;
+        g.beginPath(); g.moveTo(0, -8); g.quadraticCurveTo(5, -8 - h * 0.5, 1 + Math.sin(t * 1.6) * 2, -8 - h); g.stroke();
+        [[-1, 0.55], [1, 0.75], [-1, 1]].slice(0, lit ? 3 : 1).forEach(([s, k]) => {
+            g.fillStyle = lit ? '#8fdc6c' : '#6f9a58';
+            g.beginPath(); g.ellipse(s * 10, -8 - h * k, 11, 5, s * -0.5, 0, Math.PI * 2); g.fill();
+        });
+    }
+    g.restore();
+}
 
 /* Giải đố: bia theo thứ tự, châu về đài, đèn trong hạn, câu đố ở bia đá; giải xong rương mở */
 FE_KINDS.puzzle = {
@@ -984,7 +1049,7 @@ FE_KINDS.puzzle = {
     solve(F, E) {
         if (E.solved) return;
         E.solved = true;
-        F.say('Phong ấn đã mở!');
+        F.say(feSkin(E) ? `Khí hành ${E.ev.skin} tụ lại giữa trận` : 'Phong ấn đã mở!');
         F.ctx.fx.shake?.(4);
         F.ctx.fx.spawn?.('splash', E.center.x, E.center.y, { radius: 60, tint: '#f2d070' });
     },
@@ -1038,31 +1103,32 @@ FE_KINDS.puzzle = {
         if (E.ev.mode === 'lanterns' && E.timerEnd && F.now > E.timerEnd && !E.solved) {
             E.timerEnd = 0;
             E.lanterns.forEach(l => { l.lit = false; });
-            F.say('Đèn đầu đã nguội. Thắp lại từ đầu');
+            F.say(feSkin(E)?.cold || 'Đèn đầu đã nguội. Thắp lại từ đầu');
         }
     },
     hud(F, E) {
-        if (E.solved) return { line: `${feKeyE()}Mở bảo rương ở giữa trận`, frac: 0.95 };
+        const S = feSkin(E);
+        if (E.solved) return { line: `${feKeyE()}${S ? 'Ngồi xuống giữa trận mà cảm ngộ' : 'Mở bảo rương ở giữa trận'}`, frac: 0.95 };
         const mode = E.ev.mode;
-        if (mode === 'runes') return { line: `Đánh thức bia ${E.step}/${E.order.length} · Gợi ý: ${E.ev.clue}`, frac: E.step / E.order.length };
-        if (mode === 'orbs') { const n = E.altars.filter(a => a.full).length; return { line: `Châu trên đài ${n}/${E.altars.length}${E.carry ? ' · đang cầm một viên' : ''}`, frac: n / E.altars.length }; }
+        if (mode === 'runes') return { line: `${S?.rune || 'Đánh thức bia'} ${E.step}/${E.order.length} · Gợi ý: ${E.ev.clue}`, frac: E.step / E.order.length };
+        if (mode === 'orbs') { const n = E.altars.filter(a => a.full).length; return { line: `${S ? `Đã đưa ${S.orb} về ${S.altar}` : 'Châu trên đài'} ${n}/${E.altars.length}${E.carry ? ' · đang cầm một viên' : ''}`, frac: n / E.altars.length }; }
         if (mode === 'lanterns') {
             const n = E.lanterns.filter(l => l.lit).length;
             const left = E.timerEnd ? Math.max(0, Math.ceil((E.timerEnd - F.now) / 1000)) : E.ev.seconds;
-            return { line: `Đèn đã thắp ${n}/${E.lanterns.length} · ${E.timerEnd ? `còn ${left}s` : `${left}s từ ngọn đầu`}`, frac: n / E.lanterns.length };
+            return { line: `${S?.lamps || 'Đèn đã thắp'} ${n}/${E.lanterns.length} · ${E.timerEnd ? `còn ${left}s` : `${left}s từ lúc bắt đầu`}`, frac: n / E.lanterns.length };
         }
         return { line: `${feKeyE()}Đọc câu hỏi trên bia đá`, frac: 0.3 };
     },
     things(E) {
-        const mode = E.ev.mode;
-        if (mode === 'runes') return E.runes.map(r => ({ thing: r, label: `Chạm bia "${r.sym}"`, ok: !r.lit }));
-        if (mode === 'orbs') return [...E.orbs.filter(o => o.state === 'ground').map(o => ({ thing: o, label: 'Nhặt linh châu', ok: !E.carry })), ...E.altars.filter(a => !a.full).map(a => ({ thing: a, label: 'Đặt linh châu lên đài', ok: !!E.carry }))];
-        if (mode === 'lanterns') return E.lanterns.map(l => ({ thing: l, label: 'Thắp đèn', ok: !l.lit }));
+        const mode = E.ev.mode, S = feSkin(E);
+        if (mode === 'runes') return E.runes.map(r => ({ thing: r, label: `${S?.rune || 'Chạm bia'} "${r.sym}"`, ok: !r.lit }));
+        if (mode === 'orbs') return [...E.orbs.filter(o => o.state === 'ground').map(o => ({ thing: o, label: S ? `Dẫn ${S.orb}` : 'Nhặt linh châu', ok: !E.carry })), ...E.altars.filter(a => !a.full).map(a => ({ thing: a, label: 'Đặt linh châu lên đài', ok: !!E.carry }))];
+        if (mode === 'lanterns') return E.lanterns.map(l => ({ thing: l, label: S?.lamp || 'Thắp đèn', ok: !l.lit }));
         return [{ thing: E.tablet, label: 'Đọc bia đá', ok: true }];
     },
     cands(F, E, out) {
         if (E.solved) {
-            if (!E.chestOpen) out.unshift({ x: E.center.x, y: E.center.y, label: 'Mở bảo rương', run: () => feOpenChest(F, E, E.center) });
+            if (!E.chestOpen) out.unshift({ x: E.center.x, y: E.center.y, label: feSkin(E) ? 'Ngồi xuống cảm ngộ' : 'Mở bảo rương', run: () => feOpenChest(F, E, E.center) });
             return;
         }
         this.things(E).forEach(t => { if (t.ok) out.unshift({ x: t.thing.x, y: t.thing.y, label: t.label, run: () => this.use(F, E, t.thing) }); });
@@ -1078,14 +1144,15 @@ FE_KINDS.puzzle = {
     },
     props(F, E, push) {
         const mode = E.ev.mode;
-        if (!E.chestOpen) push(E.center.x, E.center.y, g => feDrawChest(F, g, E.center, E.solved));
-        if (mode === 'runes') E.runes.forEach(r => push(r.x, r.y, g => feDrawRune(F, g, r)));
+        const S = feSkin(E), rgb = S?.rgb;
+        if (!E.chestOpen) push(E.center.x, E.center.y, g => (S ? feDrawElement(g, E.center.x, E.center.y, E.ev.skin, E.solved, F.now) : feDrawChest(F, g, E.center, E.solved)));
+        if (mode === 'runes') E.runes.forEach(r => push(r.x, r.y, g => feDrawRune(F, g, r, rgb)));
         if (mode === 'orbs') {
-            E.orbs.forEach(o => { if (o.state === 'ground') push(o.x, o.y, g => feDrawOrb(g, o.x, o.y - 14, F.now)); });
-            E.altars.forEach(a => { if (a.full) push(a.x, a.y + 1, g => feDrawOrb(g, a.x, a.y - 22, F.now)); });
-            if (E.carry) push(F.player.y + 1, null, g => feDrawOrb(g, F.player.x, F.player.y - 110, F.now), true);
+            E.orbs.forEach(o => { if (o.state === 'ground') push(o.x, o.y, g => feDrawOrb(g, o.x, o.y - 14, F.now, rgb)); });
+            E.altars.forEach(a => { if (a.full) push(a.x, a.y + 1, g => feDrawOrb(g, a.x, a.y - 22, F.now, rgb)); });
+            if (E.carry) push(F.player.y + 1, null, g => feDrawOrb(g, F.player.x, F.player.y - 110, F.now, rgb), true);
         }
-        if (mode === 'lanterns') E.lanterns.forEach(l => push(l.x, l.y, g => feDrawLantern(g, l, F.now)));
+        if (mode === 'lanterns') E.lanterns.forEach(l => push(l.x, l.y, g => (S ? feDrawElement(g, l.x, l.y, E.ev.skin, l.lit, F.now) : feDrawLantern(g, l, F.now))));
         if (mode === 'riddle') push(E.tablet.x, E.tablet.y, g => feDrawStele(g, E.tablet.x, E.tablet.y, E.solved));
     }
 };
@@ -1193,12 +1260,16 @@ function feDrawAltar(g, a, now) {
     g.restore();
 }
 
-function feDrawOrb(g, x, y, now) {
+function feDrawOrb(g, x, y, now, rgb = '210,225,255') {
     const pulse = 0.5 + 0.5 * Math.sin(now / 240);
-    fieldBlot(g, x, y, 26 + pulse * 6, 26 + pulse * 6, '210,225,255', 0.35);
-    g.fillStyle = '#eef4ff';
+    fieldBlot(g, x, y, 26 + pulse * 6, 26 + pulse * 6, rgb, 0.45);
+    g.fillStyle = `rgb(${rgb})`;
     g.beginPath();
-    g.arc(x, y, 9, 0, Math.PI * 2);
+    g.arc(x, y, 10.5, 0, Math.PI * 2);
+    g.fill();
+    g.fillStyle = '#ffffff';
+    g.beginPath();
+    g.arc(x - 2, y - 2, 5, 0, Math.PI * 2);
     g.fill();
 }
 
@@ -1217,9 +1288,9 @@ function feDrawLantern(g, l, now) {
     g.restore();
 }
 
-function feDrawRune(F, g, r) {
+function feDrawRune(F, g, r, rgb = '150,210,240') {
     g.save();
-    if (r.lit) fieldBlot(g, r.x, r.y - 50, 46, 60, '150,210,240', 0.35);
+    if (r.lit) fieldBlot(g, r.x, r.y - 50, 46, 60, rgb, 0.45);
     g.fillStyle = r.lit ? '#4a6a7a' : '#3a3630';
     g.strokeStyle = 'rgba(12,11,10,.9)';
     g.lineWidth = 2;
@@ -1353,8 +1424,10 @@ function feAmbientNpcs(F, rand) {
     const out = [];
     const make = (role, name, x, y, robe, extra = {}) => {
         const p = fePlace(F, x, y, 24);
-        out.push({ key: `${role}${out.length}`, role, name, x: p.x, y: p.y, hx: p.x, hy: p.y, robe, look: typeof NPC_LOOK === 'function' ? NPC_LOOK(rand() < 0.7 ? 'm' : 'f', Math.floor(rand() * 6), '#1b1b22', robe, extra) : null, bubbleUntil: 0, facing: Math.PI / 2, ...(extra.patrol ? { patrol: { t: rand() * Math.PI * 2 } } : {}) });
+        out.push({ key: `${role}${out.length}`, role, name, x: p.x, y: p.y, hx: p.x, hy: p.y, robe, look: typeof NPC_LOOK === 'function' ? NPC_LOOK(rand() < 0.7 ? 'm' : 'f', Math.floor(rand() * 6), '#1b1b22', robe, { ...extra, ringRealm: folkRing(role) }) : null, bubbleUntil: 0, facing: Math.PI / 2, ...(extra.patrol ? { patrol: { t: rand() * Math.PI * 2 } } : {}) });
     };
+    /* Người gác, người bán hàng cũng là người trong vùng: vòng theo mức tu vi thường gặp ở đó */
+    const folkRing = role => Math.max(0, role === 'merchant' ? loc.minR || 0 : Math.floor(((loc.minR || 0) + (loc.maxR ?? loc.minR ?? 0)) / 2));
     const e = P.entry;
     const name = () => `${fePick(rand, ['Lão', 'Tiểu', 'A', 'Đại'])} ${fePick(rand, ['Ngưu', 'Hổ', 'Lục', 'Thất', 'Mã', 'Khang', 'Phúc', 'Tú'])}`;
     if (loc.type === 'town' || loc.type === 'gate') {

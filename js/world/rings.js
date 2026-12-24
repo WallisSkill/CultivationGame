@@ -1,6 +1,6 @@
 /* ===========================================================
    VÒNG SAU LƯNG TRONG CỐT TRUYỆN
-   - NPC_REALM: cảnh giới NPC để hiện vòng; Lão Mặc không có vòng nào nhìn thấy được.
+   - NPC_REALM: cảnh giới NPC để hiện vòng; Lão Mặc chỉ cho thấy một vòng, không ai đoán được tu vi thật.
    - RING_TALES: cảnh truyện khi người chơi đạt mốc vòng.
    - Lời phán xét: mỗi NPC nói bằng giọng riêng trong voices.js, theo việc mình cao hơn, ngang hay đã bị người chơi vượt.
 =========================================================== */
@@ -40,6 +40,8 @@ Object.entries(NPC_WORLDS).forEach(([key, worlds]) => {
     const cap = Object.values(LOCATIONS).find(loc => worlds.has(loc.world) && loc.enemyMax != null)?.enemyMax;
     if (cap != null && NPCS[key].daoRealm > cap) NPCS[key].daoRealm = cap;
 });
+/* Lão Mặc không để lộ tu vi: người ngoài chỉ thấy một vòng trắng mờ như kẻ mới Luyện Khí */
+NPC_NO_RING.forEach(key => { if (NPCS[key]?.look) NPCS[key].look.ringRealm = 0; });
 Object.values(NPCS).forEach(npc => {
     if (npc.daoRealm == null || !npc.look) return;
     npc.look.ringRealm = npc.daoRealm;
@@ -78,7 +80,7 @@ function playRingTales() {
 }
 
 const RING_JUDGE = {
-    hidden: ['Ta không thấy vòng nào sau lưng ông ấy. Có lẽ vì thế mà ông ấy nhìn ai cũng như nhìn lá rụng.']
+    hidden: ['Sau lưng ông ấy chỉ có một vòng mờ, như của kẻ mới nhập môn. Vậy mà ông ấy nhìn ai cũng như nhìn lá rụng.']
 };
 
 /* Lục Thánh giấu cảnh giới: trước khi người chơi lên Chí Thánh, cả sáu chỉ hiện là Thánh Nhân Cảnh */

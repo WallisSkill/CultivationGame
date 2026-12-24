@@ -317,7 +317,7 @@ const CombatHud = (() => {
         const fly = field && typeof A.flightMode === 'function' && !!A.flightMode();
         put(E.fly, 'hidden', !fly);
         put(E.fly, '.on', !!p.flying);
-        put(E.fly.querySelector('.ch-lb'), 'text', p.flying ? 'Đang bay' : 'Phi kiếm');
+        put(E.fly.querySelector('.ch-lb'), 'text', p.flying ? 'Đang bay' : A.flightMode?.()?.hud || 'Phi kiếm');
         put(E.auto, 'hidden', !field);
         put(E.auto, '.on', !!state.autoHunt);
         drawStick(A);

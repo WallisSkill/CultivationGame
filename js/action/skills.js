@@ -1240,7 +1240,7 @@ function actionSyncTamPhap(force = false) {
     if (swaps.length) log(`◇ Tâm pháp đổi theo căn cơ mới: ${swaps.join('; ')}.`);
     if (fills.length) log(`◇ ${had ? 'Lĩnh ngộ' : 'Tâm pháp bẩm sinh'}: ${fills.join('; ')}.`);
     const spare = got.filter(it => state.board.indexOf(it.uid) < 0);
-    if (spare.length && had) log(`◇ Lĩnh ngộ thêm ${spare.map(it => `${it.name} (◇${asLbBand(it) + 1})`).join(', ')} — đổi trong bảng Kỹ năng${touchUI() ? '' : ' (K)'}.`);
+    if (spare.length && had && !state.pham) log(`◇ Lĩnh ngộ thêm ${spare.map(it => `${it.name} (◇${asLbBand(it) + 1})`).join(', ')} — đổi trong bảng Kỹ năng${touchUI() ? '' : ' (K)'}.`);
     if (stageUp) log(`◇ Cảnh giới vượt dải: mọi tâm pháp lên tầng mới, uy lực +${Math.round(ACTION_TAM_STAGE_POWER * 100)}%.`);
 }
 
@@ -2847,7 +2847,7 @@ function actionTickPassives(dt, ctx) {
 
 /* Người chơi tắt hay bật từng ô tâm pháp; ô tắt không tự ra chiêu, đồ gắn trong ô vẫn cho chỉ số */
 function actionPassiveOff(i) {
-    return !!(typeof state !== 'undefined' && state.actionSkills?.tamOff?.[i]);
+    return typeof state !== 'undefined' && (!!state.pham || !!state.actionSkills?.tamOff?.[i]);
 }
 
 function actionTogglePassive(i) {

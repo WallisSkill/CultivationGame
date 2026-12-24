@@ -2255,11 +2255,11 @@ function buildRootStoryScript() {
     const rank = state.root?.rank ?? 0;
     const rankName = ROOT_RANKS[rank] || "Vô Danh";
     const tierName = [
-        'Nhất Linh Căn (Tạp Tử)',
-        'Song Linh Căn — Âm Dương giao cảm',
-        'Tam Linh Căn — Tam khí tương sinh',
-        'Tứ Linh Căn — Tứ tượng hỗ ứng',
-        'Ngũ Linh Căn — Hỗn Nguyên Thể'
+        'Đơn Linh Căn — thuần một mạch, trời ban',
+        'Song Linh Căn — hai dòng khí chung một thân',
+        'Tam Linh Căn — ba dòng khí chen nhau',
+        'Tứ Linh Căn — bốn dòng khí hỗn tạp',
+        'Ngũ Linh Căn — tạp mà đủ ngũ hành'
     ][Math.max(0, elements.length - 1)] || "Vô Linh Căn";
     const elementSummary = elements.length ? elements.join(' ') : 'Vô căn';
 

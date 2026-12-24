@@ -36,7 +36,7 @@ const Ascend = (() => {
         layer.style.setProperty('--tone', info.color || '#f5dc98');
         layer.innerHTML = `<div class="ascend-rays"></div>
             <div class="ascend-body">
-                <div class="ascend-stage">${LinhQuang.html(state.realmIndex || 0, state.realmStage || 0)}<div class="ascend-figure">${heroFigureHTML()}</div></div>
+                <div class="ascend-stage">${state.pham ? '' : LinhQuang.html(state.realmIndex || 0, state.realmStage || 0)}<div class="ascend-figure">${heroFigureHTML()}</div></div>
                 <div class="ascend-info">
                     <div class="ascend-plaque">${esc(info.title)}</div>
                     ${info.from ? `<div class="ascend-from">${esc(info.from)}</div>` : ''}
@@ -81,7 +81,7 @@ const Ascend = (() => {
         show({ kind: 'body', title: 'Thể chất thức tỉnh', from: tierName, name: def.name, lines: [lead, def.desc].filter(Boolean), flaw: def.flaw, color: '#8fe3c0' });
     }
 
-    return { show, breakthrough, awakening, close: () => close(null) };
+    return { show, pending: () => !!layer || waiting.length > 0, breakthrough, awakening, close: () => close(null) };
 })();
 
 if (typeof window !== 'undefined') window.Ascend = Ascend;

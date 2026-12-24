@@ -99,14 +99,32 @@ function xpNeedFor(realm, stage) {
     return Math.floor(baseXpRate(realm) * realmRealSeconds(realm) * (STAGE_SHARE[stage] || STAGE_SHARE[0]));
 }
 
-function rootSpeedMult(root) {
-    const elementCount = root?.elements?.length || 1;
-    return (ROOT_SPEED[root?.rank || 0] || 1) * (1 + (elementCount - 1) * 0.03);
+/* Linh căn: trước Nguyên Anh, đơn linh căn thuần khiết là quý nhất; nhiều linh căn thì khí hỗn tạp, phải nuôi từng căn.
+   Tới Nguyên Anh vạn căn tề tựu: càng nhiều căn càng mạnh, sức áp đảo lớn dần rồi trọn vẹn ở Tán Tiên */
+const ROOT_UNITE_REALM = 3;
+const ROOT_FULL_REALM = 9;
+const ROOT_PURE_SPEED = 1.15;
+const ROOT_MANY_SPEED = 0.05;
+const ROOT_MANY_POWER = 0.06;
+
+function rootUnity(realm, stage = 0) {
+    return Math.max(0, Math.min(1, (realm + stage / 4 - ROOT_UNITE_REALM + 1) / (ROOT_FULL_REALM - ROOT_UNITE_REALM + 1)));
+}
+
+function rootSpeedMult(root, realm = 0) {
+    const more = (root?.elements?.length || 1) - 1;
+    const blend = realm < ROOT_UNITE_REALM ? (more ? 1 : ROOT_PURE_SPEED) : 1 + more * ROOT_MANY_SPEED * rootUnity(realm);
+    return (ROOT_SPEED[root?.rank || 0] || 1) * blend;
+}
+
+/* Sức bản thể tăng thêm nhờ nhiều linh căn đã tề tựu */
+function rootMight(root, realm, stage = 0) {
+    return realm < ROOT_UNITE_REALM ? 1 : 1 + ((root?.elements?.length || 1) - 1) * ROOT_MANY_POWER * rootUnity(realm, stage);
 }
 
 function cultivationRate(realm, root, qi = 1) {
     const phys = typeof physiqueXpFactor === 'function' ? physiqueXpFactor(realm) : 1;
-    return baseXpRate(realm) * rootSpeedMult(root) * phys * qi;
+    return baseXpRate(realm) * rootSpeedMult(root, realm) * phys * qi;
 }
 
 /* --------- chỉ số chuẩn --------- */

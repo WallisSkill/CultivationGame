@@ -191,7 +191,20 @@ function isGameAdmin() {
 }
 
 
-function randomRootRank() {
+/* Phẩm theo số căn: đơn linh căn luôn từ Thượng Phẩm; căn càng tạp phẩm càng thấp. Mỗi số là tỉ lệ dồn tới phẩm đó */
+const ROOT_RANK_ODDS = {
+    1: [0, 0, 0, 45, 73, 90, 97, 99, 99.8, 100],
+    2: [0, 35, 70, 90, 98, 99.6, 100],
+    3: [35, 70, 90, 99, 100],
+    4: [58, 88, 99, 100],
+    5: [78, 98, 100]
+};
+
+function randomRootRank(count = 0) {
+    if (count && !(state.name && ADMIN_NAMES.includes(state.name))) {
+        const roll = Math.random() * 100;
+        return ROOT_RANK_ODDS[count].findIndex(top => roll < top);
+    }
     const total = 100;
     const roll = Math.random() * total;
     // return 9;
@@ -213,18 +226,18 @@ function randomRootRank() {
 
 function randomElements() {
     // 🎲 Xác định số lượng căn (theo ý trời)
-    // 1 căn: 60% | 2 căn: 20% | 3 căn: 10% | 4 căn: 7% | 5 căn: 3%
+    // 1 căn: 20% | 2 căn: 20% | 3 căn: 25% | 4 căn: 20% | 5 căn: 15%. Càng ít căn càng thuần, càng hiếm phẩm cao
     const roll = Math.random();
     let count = 1;
     if (state.name && ADMIN_NAMES.includes(state.name)) {
         count = 5;
     }
     else {
-        if (roll < 0.6) count = 1;
-        else if (roll < 0.8) count = 2;
-        else if (roll < 0.9) count = 3;
-        else if (roll < 0.97) count = 4;
-        else count = 5; // 🌀 Ngũ linh căn – Hỗn Nguyên chi thể!
+        if (roll < 0.2) count = 1;
+        else if (roll < 0.4) count = 2;
+        else if (roll < 0.65) count = 3;
+        else if (roll < 0.85) count = 4;
+        else count = 5;
     }
     // 🪶 Sao chép ngũ hành để tránh trùng
     const pool = [...ELEMENTS];
@@ -290,8 +303,8 @@ function awakenRoot(name) {
     localStorage.setItem("playerName", name);
     state.name = name;
     const admin = ADMIN_NAMES.includes(name);
-    startRootRank = randomRootRank();
     startRootElement = randomElements();
+    startRootRank = randomRootRank(startRootElement.length);
     state.root.elements = startRootElement;
     state.root.rank = startRootRank;
     state.physique = rollPhysique();
@@ -301,12 +314,17 @@ function awakenRoot(name) {
         state.isAdmin = true;
         state.gold = 9999999999999;
     }
-    const script = buildRootStoryScript().concat(physiqueStoryLines());
+    /* Người chơi bắt đầu là phàm nhân: linh căn để tới ngày thử linh mới lộ (phamnhan.js) */
+    if (!admin) phamBegin();
     initStarter();
     renderAllImmediate();
-    if (state.name === ADMIN_DISPLAY_NAME) return null;
-    announceRootStory(true);
-    return script;
+    if (admin) return null;
+    return [
+        'Trời đất sinh ra đã có linh khí. Có kẻ hít một hơi là thành tiên, có kẻ thở cả đời vẫn là người phàm.',
+        `${name} sinh ra dưới một mái nhà nhỏ, không tiếng sấm, không mây lành, không ai để ý.`,
+        'Chưa ai biết ngươi có linh căn hay không. Ngươi cũng không biết.',
+        'Mùa thu năm ấy, có người mang đá thử linh sắp đi ngang.'
+    ];
 }
 
 
@@ -743,6 +761,8 @@ function updateTrainingUI() {
         writeText(xpTxt, `${formatNumber(state.xp)}${gainLabel} / ${formatNumber(need)}`);
     }
 
+    writeHtml($('rootPools'), rootPoolsHTML());
+
     if (xpBar) {
         const xpPercent = Math.min(100, Math.round(state.xp / need * 100));
         xpBar.style.width = `${xpPercent}%`;
@@ -752,7 +772,9 @@ function updateTrainingUI() {
     const predEl = $('xpPrediction');
     if (predEl) {
         const pred = getRealmPrediction();
-        if (state.realmStage === 3 && state.xp >= need && typeof getBreakthroughGate === 'function' && getBreakthroughGate(state.realmIndex + 1)) {
+        if (typeof rootStuck === 'function' && rootStuck()) {
+            writeHtml(predEl, `<span class="xp-gate">Chờ cảm ngộ: ${rootWaiting().join(', ')}</span><span class="xp-gate-full">Chờ cảm ngộ: ${rootWaiting().join(', ')}</span>`);
+        } else if (state.realmStage === 3 && state.xp >= need && typeof getBreakthroughGate === 'function' && getBreakthroughGate(state.realmIndex + 1)) {
             const gateTitle = getBreakthroughGate(state.realmIndex + 1).title;
             writeHtml(predEl, `<span class="xp-gate">🚧 Bình cảnh: ${gateTitle}</span><span class="xp-gate-full">🚧 Bình cảnh: ${gateTitle}</span>`);
         } else if (typeof pendingTrial === 'function' && pendingTrial()) {
@@ -906,7 +928,7 @@ function bodyStats() {
     const bloodMult = (state.bloodBuffUntil || 0) > Date.now() ? BLOOD_BUFF_MULT : 1;
     return {
         baseHp: Math.floor(state.maxHp * rootKeep * raceOf().hp),
-        basePower: Math.floor(state.power * rootKeep * bloodMult),
+        basePower: Math.floor(state.power * rootKeep * bloodMult * rootMight(state.root, state.realmIndex || 0, state.realmStage || 0)),
         baseDef: Math.floor(state.defense * rootKeep * raceOf().def)
     };
 }
@@ -947,8 +969,8 @@ function renderTopStats() {
 
     const top = $('statsTop');
     const need = getNeed();
-    const realmDisplay = colorizeWithMap(REALMS[state.realmIndex]);
-    const stageDisplay = colorizeWithMap(STAGES[state.realmStage]);
+    const realmDisplay = state.pham ? phamWord() : colorizeWithMap(REALMS[state.realmIndex]);
+    const stageDisplay = state.pham ? phamRealmText() : colorizeWithMap(STAGES[state.realmStage]);
     const rootRankDisplay = colorizeWithMap(ROOT_RANKS[state.root.rank]);
 
     const powerDisplay = `${formatNumber(state.totalPower)}${atkBonus > 0 ? ` (+${formatNumber(atkBonus)})` : ''}`;
@@ -984,6 +1006,7 @@ function renderTopStats() {
             <div id="xpTxt">${formatNumber(state.xp)}${gainLabel} / ${formatNumber(need)}</div>
             <div class="bar"><i id="xpBar" style="width:${Math.min(100, Math.round(state.xp / need * 100))}%"></i></div>
             <div id="xpPrediction" class="small" style="color:#7a9fcd;margin-top:4px;"></div>
+            <div id="rootPools">${rootPoolsHTML()}</div>
         </div>
 
         <div class="stat"><b>HP</b>
@@ -1004,11 +1027,15 @@ function renderTopStats() {
         </div>
 
         <div class="stat"><b>Linh căn</b>
-            <div id="rootTxt">${state.root.elements.map(colorizeElement).join(' ')} (${rootRankDisplay})${state.flaw ? ` · Căn cơ ${100 - state.flaw}%` : ''}</div>${rootCanAdvance() ? `<button class="mini-btn" onclick="advanceRoot()" title="Ngũ hành quy về hệ gốc ${rootBase()}, lên ${ROOT_RANKS[state.root.rank + 1]}">🌟 Tiến giai ${rootBase()} ${ROOT_RANKS[state.root.rank + 1]}</button>` : ''}
+            <div id="rootTxt">${state.pham && !state.pham.known ? 'Chưa thử linh' : state.root.elements.map(colorizeElement).join(' ')} (${rootRankDisplay})${state.flaw ? ` · Căn cơ ${100 - state.flaw}%` : ''}</div>${!state.pham && rootCanAdvance() ? `<button class="mini-btn" onclick="advanceRoot()" title="Ngũ hành quy về hệ gốc ${rootBase()}, lên ${ROOT_RANKS[state.root.rank + 1]}">🌟 Tiến giai ${rootBase()} ${ROOT_RANKS[state.root.rank + 1]}</button>` : ''}
         </div>
 
         <div class="stat"><b>Thể chất</b>
-            <div id="physiqueTxt">${physiqueHtml()}</div>${physiqueActionHTML()}
+            <div id="physiqueTxt">${state.pham ? 'Chưa rõ' : physiqueHtml()}</div>${state.pham ? '' : physiqueActionHTML()}
+        </div>
+
+        <div class="stat"><b>Phi hành</b>
+            <div class="small">${bayText()}</div>${!state.pham && (state.realmIndex || 0) >= 1 && !baySteady() && !bayStepKnown() ? '<button class="mini-btn" onclick="bayGo()">Tới bãi luyện</button>' : ''}
         </div>
 
         <div class="stat"><b>Tuổi thọ</b>

@@ -124,6 +124,7 @@ function applyStoryChoice(id, index) {
     log(`⚖️ ${q.title}: ${storyText(opt.text)}`);
     changeRep(opt.rep, q.title);
     grantChoiceReward(opt.reward, q.title);
+    opt.run?.();
     if (opt.next && q.branches?.[opt.next]) rt.b = opt.next;
     if (opt.say) playDialogue(opt.say);
     completeStep(rt);

@@ -208,7 +208,7 @@ function useItem(index) {
     else if (it.type === 'root') {
         if (rootCanMerge(it)) {
             const added = mergeRootItem(it);
-            log(`🌿 Dung hợp ${it.name}: linh căn thêm hệ ${added.join(', ')}, thành ${rootLabel(state.root)}.${rootCanAdvance() ? ' Đủ ngũ hành, có thể Tiến giai.' : ''}`);
+            log(`🌿 Dung hợp ${it.name}: linh căn thêm hệ ${added.join(', ')}, thành ${rootLabel(state.root)}.${rootCanAdvance() ? ' Đủ ngũ hành, có thể Tiến giai.' : (state.realmIndex || 0) < ROOT_UNITE_REALM ? ' Càng nhiều căn, trước Nguyên Anh càng phải cảm ngộ nhiều.' : ''}`);
         } else if (it.rank === (state.root?.rank || 0) && it.elements.every(el => state.root?.elements?.includes(el))) {
             log(`⚠️ Linh căn đã có hệ ${it.elements.join(', ')}, không dung hợp thêm được.`);
             return;
@@ -260,7 +260,8 @@ function mergeRootItem(it) {
 
 function rootCanAdvance() {
     const root = state.root;
-    return !!root && ELEMENTS.every(el => root.elements.includes(el)) && (root.rank || 0) < ROOT_RANKS.length - 1;
+    /* Ngũ hành chỉ quy về một sau khi vạn căn tề tựu: trước Nguyên Anh thì chưa gom được */
+    return !!root && (state.realmIndex || 0) >= ROOT_UNITE_REALM && ELEMENTS.every(el => root.elements.includes(el)) && (root.rank || 0) < ROOT_RANKS.length - 1;
 }
 
 function advanceRoot() {

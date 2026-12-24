@@ -778,7 +778,7 @@ const SceneryGround = {
     scatter(g, ci, cj, B, X, Y) {
         const S = SCENERY_CELL, r = sceneryRand(this.seed + ci * 15485863 % 99991 + cj * 32452843 % 99989 + 3), T = terrainActive();
         const seen = (x, y, p) => x > X - p && x < X + S + p && y > Y - p && y < Y + S + p;
-        const inside = (x, y) => T?.massifs?.some(m => Math.hypot(m.x - x, m.y - y) < m.R * 1.25);
+        const inside = (x, y) => T?.massifs?.some(m => Math.hypot(m.x - x, m.y - y) < m.R * 1.25 || Math.hypot(m.x - x, m.y + m.rings[0].face * 0.5 - y) < m.R * 1.08 + m.rings[0].face * 0.5);
         for (let c = 0; c < 15; c++) {
             const gx = (ci + r()) * S, gy = (cj + r()) * S, type = r(), n = 3 + Math.floor(r() * 6), col = B.petals[Math.floor(r() * B.petals.length)];
             for (let i = 0; i < n; i++) {
@@ -886,7 +886,7 @@ const SceneryGround = {
         L?.flats.forEach(f => { if (f.t === 'clear') { g.fillStyle = M.road; g.beginPath(); g.ellipse(f.x, f.y, f.rx, f.ry, 0, 0, SCENERY_TAU); g.fill(); } });
         L?.roads.forEach(q => road(q.pts, q.w + 20, q.stone ? M.stone : M.road));
         (T?.ravines || []).forEach(s => road(s.pts, 90, '#2e2a26'));
-        (T?.massifs || []).forEach(m => m.rings.forEach((ring, k) => { g.fillStyle = M.rock; g.beginPath(); g.ellipse(m.x, m.y + 60, m.R * ring.f, m.R * ring.f, 0, 0, SCENERY_TAU); g.fill(); g.fillStyle = M.ground; g.globalAlpha = 0.85; g.beginPath(); g.ellipse(m.x, m.y, m.R * ring.f * 0.94, m.R * ring.f * 0.94, 0, 0, SCENERY_TAU); g.fill(); g.globalAlpha = 1; }));
+        (T?.massifs || []).forEach(m => m.rings.forEach((ring, k) => { g.fillStyle = M.rock; g.beginPath(); g.ellipse(m.x, m.y + ring.face, m.R * ring.f, m.R * ring.f, 0, 0, SCENERY_TAU); g.fill(); g.fillStyle = M.ground; g.globalAlpha = 0.85; g.beginPath(); g.ellipse(m.x, m.y, m.R * ring.f * 0.94, m.R * ring.f * 0.94, 0, 0, SCENERY_TAU); g.fill(); g.globalAlpha = 1; }));
         L?.flats.forEach(f => {
             if (f.t === 'pond' || f.t === 'lake' || f.t === 'abyss') { g.fillStyle = f.t === 'abyss' ? `rgb(${B.air.shade})` : M.water; g.beginPath(); g.ellipse(f.x, f.y, f.rx * 1.1, f.ry * 1.15, 0, 0, SCENERY_TAU); g.fill(); }
             if (f.t === 'river') road(f.pts, f.w + 20, M.water);

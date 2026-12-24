@@ -103,13 +103,13 @@ function hudStatusHTML() {
     const stage = typeof STAGES !== 'undefined' ? STAGES[state.realmStage] : '';
     return `<div class="hs-plate"></div>
         <div class="hs-main">
-            <div class="hs-top"><span class="hs-name">${hudEscape(state.name || 'Vô Danh Tu Sĩ')}</span><span class="hs-realm">${hudEscape(realm)} · ${hudEscape(stage)}</span></div>
+            <div class="hs-top"><span class="hs-name">${hudEscape(state.name || 'Vô Danh Tu Sĩ')}</span><span class="hs-realm">${state.pham ? `${phamWord()} · ${phamRealmText()}` : `${hudEscape(realm)} · ${hudEscape(stage)}`}</span></div>
             <div class="ui-bar hs-hp"><i class="hs-trail"></i><i class="hs-fill"></i><s class="hs-shield"></s><em></em></div>
             <div class="ui-bar qi hs-qi"><i class="hs-fill"></i><em></em></div>
             <div class="ui-bar xp hs-xp"><i class="hs-fill"></i></div>
         </div>
         <div class="hs-dans"></div>
-        <div class="hs-ring"><div class="hs-portrait">${hudPortrait()}</div><b class="hs-lv">Cấp ${hudLevel()}</b></div>`;
+        <div class="hs-ring"><div class="hs-portrait">${hudPortrait()}</div><b class="hs-lv">${state.pham ? 'Phàm' : `Cấp ${hudLevel()}`}</b></div>`;
 }
 
 /* Số sinh lực / linh lực lấy từ nhân vật trên cánh đồng (hoặc sàn đấu); không có thì dùng trạng thái đã lưu */
@@ -136,7 +136,10 @@ function hudBars() {
     const root = document.getElementById('hudStatus');
     if (!root || typeof state === 'undefined' || !state) return;
     const need = typeof getNeed === 'function' ? getNeed() : 0;
-    const xpFrac = need > 0 ? (state.xp || 0) / need : 0;
+    document.body.classList.toggle('pham', !!state.pham);
+    const xpFrac = state.pham ? phamDuyen() / PHAM_DUYEN : need > 0 ? (state.xp || 0) / need : 0;
+    const xpFill = root.querySelector('.hs-xp .hs-fill');
+    if (xpFill && !state.pham && typeof rootBarPaint === 'function') rootBarPaint(xpFill, Math.min(1, xpFrac));
     hudBarSet(root.querySelector('.hs-xp'), xpFrac, `Tu vi ${Math.floor(Math.max(0, Math.min(1, xpFrac)) * 100)}%`, `Tu vi ${hudNumber(state.xp)} / ${hudNumber(need)}`);
     hudSetHtml(root.querySelector('.hs-dans'), danHudHTML());
     const v = hudVitals();

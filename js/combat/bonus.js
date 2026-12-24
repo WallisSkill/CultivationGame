@@ -38,11 +38,14 @@ function calcElementBonus(attackerElements, defenderElements, atkRealm = 0, defR
         });
     });
 
+    /* Nhiều hành chỉ phát huy khi vạn căn tề tựu (từ Nguyên Anh, mạnh dần tới Tán Tiên) */
+    const unite = realm => (typeof rootUnity === 'function' && realm >= ROOT_UNITE_REALM ? rootUnity(realm) : typeof rootUnity === 'function' ? 0 : 1);
+    const atkUnity = unite(atkRealm), defUnity = unite(defRealm);
     let internal = 0;
     for (let i = 0; i < atkList.length; i++) {
         for (let j = i + 1; j < atkList.length; j++) {
             const v = ELEMENT_MATRIX[atkList[i]]?.[atkList[j]] ?? 0;
-            if (v > 0) internal += v * 0.3;
+            if (v > 0) internal += v * 0.3 * atkUnity;
         }
     }
 
@@ -60,14 +63,14 @@ function calcElementBonus(attackerElements, defenderElements, atkRealm = 0, defR
 
     let result = bestMatch + internal - reversePenalty;
     if (diff > 0) {
-        const multiRootBonus = 1 + (diff * 0.30);
+        const multiRootBonus = 1 + (diff * 0.30 * atkUnity);
         result *= multiRootBonus;
-        if (diff >= 2) result += 10 * diff;
-        if (diff >= 3) result *= 1.5;
+        if (diff >= 2) result += 10 * diff * atkUnity;
+        if (diff >= 3) result *= 1 + 0.5 * atkUnity;
     } else if (diff < 0) {
-        const penalty = Math.pow(0.7, Math.abs(diff));
+        const penalty = 1 - (1 - Math.pow(0.7, Math.abs(diff))) * defUnity;
         result *= penalty;
-        result -= 8 * Math.abs(diff);
+        result -= 8 * Math.abs(diff) * defUnity;
     }
 
     const realmDiff = (atkRealm || 0) - (defRealm || 0);

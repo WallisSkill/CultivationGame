@@ -8,11 +8,12 @@ const root = path.join(__dirname, '..');
 const ctx = { console, Math, Object, Array, JSON, Number, Infinity, performance, state: { name: 'x' }, log() { } };
 ctx.window = ctx;
 vm.createContext(ctx);
-['js/world/balance.js', 'js/base/physique.js', 'js/world/atlas.js', 'js/world/storyline.js', 'js/world/storychapters.js', 'js/world/tienarc.js', 'js/world/honghoang.js', 'js/world/sieges.js', 'js/world/mythic.js', 'js/world/storyscenes.js', 'js/world/storylore.js', 'js/world/storylore2.js', 'js/world/storylore3.js', 'js/world/storylore_side1.js', 'js/world/storylore_side2.js', 'js/world/avatar.js', 'js/world/rings.js', 'js/world/voices.js', 'js/world/tienvi.js', 'js/world/guides.js', 'js/world/trials.js', 'js/world/congduc.js', 'js/world/storychoices.js', 'js/world/storyarcs.js', 'js/world/storybeats.js', 'js/world/questchain.js', 'js/world/physiquearc.js', 'js/world/physiquequests.js', 'js/world/daolo.js', 'js/world/daolo_an.js', 'js/world/daolo_sat.js', 'js/world/daolo_tan.js', 'js/world/daolo_khai.js', 'js/world/daolo_quests.js', 'js/world/daolo_main.js', 'js/world/daolo_main_an.js', 'js/world/daolo_main_sat.js', 'js/world/daolo_main_tan.js', 'js/world/daolo_main_khai.js', 'js/world/daolo_gods.js', 'js/world/daolo_lines.js', 'js/combat/bonus.js', 'js/combat/dmgCalculate.js', 'js/action/skills.js', 'js/action/entities.js', 'js/action/arena.js', 'js/action/cutscene.js'].forEach(f => {
+['js/world/balance.js', 'js/base/physique.js', 'js/world/atlas.js', 'js/world/storyline.js', 'js/world/storychapters.js', 'js/world/tienarc.js', 'js/world/honghoang.js', 'js/world/sieges.js', 'js/world/mythic.js', 'js/world/storyscenes.js', 'js/world/storylore.js', 'js/world/storylore2.js', 'js/world/storylore3.js', 'js/world/storylore_side1.js', 'js/world/storylore_side2.js', 'js/world/avatar.js', 'js/world/rings.js', 'js/world/voices.js', 'js/world/tienvi.js', 'js/world/guides.js', 'js/world/trials.js', 'js/world/congduc.js', 'js/world/storychoices.js', 'js/world/storyarcs.js', 'js/world/storybeats.js', 'js/world/questchain.js', 'js/world/physiquearc.js', 'js/world/physiquequests.js', 'js/world/daolo.js', 'js/world/daolo_an.js', 'js/world/daolo_sat.js', 'js/world/daolo_tan.js', 'js/world/daolo_khai.js', 'js/world/daolo_quests.js', 'js/world/daolo_main.js', 'js/world/daolo_main_an.js', 'js/world/daolo_main_sat.js', 'js/world/daolo_main_tan.js', 'js/world/daolo_main_khai.js', 'js/world/daolo_gods.js', 'js/world/daolo_lines.js', 'js/world/linhcan.js', 'js/world/phamnhan.js', 'js/combat/bonus.js', 'js/combat/dmgCalculate.js', 'js/action/skills.js', 'js/action/entities.js', 'js/action/arena.js', 'js/action/cutscene.js'].forEach(f => {
     vm.runInContext(fs.readFileSync(path.join(root, f), 'utf8').replace(/\bconst (?=[A-Z_]+\b)/g, 'var '), ctx);
 });
 vm.runInContext(`
 var INFO = {
+  ngoProblems,
   WAYS, wayDiligentSpeed, wayStoryProblems,
   courtPhase, courtTargets, COURT_PHASES, questAllSteps, STORY_FACTIONS, STORY_ARCS, ARC_NPCS, fieldEventOf, FIELD_EVENT_KINDS, FIELD_EVENT_COMBAT, FIELD_PUZZLE_MODES, RING_TALES, BREAKTHROUGH_TRIALS, STORY_AREA_UNLOCK, NPC_VOICES, RESIDENT_VOICES, ENEMY_RANGE_LINES, ORIGINS, ORIGIN_STORY, ENDINGS, LOCATION_NPCS, FREE_SERVICE_LOCATIONS, LOCATIONS, QUEST_INDEX, MAIN_QUESTS, SIDE_QUESTS, BOSSES, NPCS, WORLD_TIERS, GEAR_SLOT_IDS, LB_GRADE_POWER,
   actionTimeToKill, refStats, baseStatsFor, physiqueXpFactor, rollPhysique, PHYSIQUES, makeGearItem, enemyStatsFor, maxLinhBaoGradeForRealm, realmShare, computeDamage, GEAR_SUBS, GEAR_SUB_ROLL, GEAR_QUALITIES, gearSubFloor, GATE_TIERS, GATE_QUESTS, LB_GRADE_UNLOCK_REALM
@@ -20,6 +21,7 @@ var INFO = {
 const G = ctx.INFO;
 
 const fail = [];
+fail.push(...G.ngoProblems());
 const ABSOLUTE_WORLDS = ['hondon', 'hongmong', 'chungnguyen'];
 
 /* ---- sự kiện trên bản đồ: thủ thành, công thành, cứ điểm, hộ tống, trụ vững, góc khuất, tà tu, giải cứu, khám phá, giải đố ---- */

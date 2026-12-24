@@ -3395,6 +3395,7 @@ const ActionFx = (() => {
         }
         if (s === 'idle' || !s) return ht < 0.16 ? { pose: 'hit', t: ht } : { pose: 'idle', t: now / 1000 + m.seed };
         if (s === 'stagger') return { pose: 'hit', t: st };
+        if (s === 'fly_step') return { pose: 'walk', t: now / 1000 * 0.55 + m.seed };
         if (s === 'fly' || s === 'fly_sword' || s === 'meditate' || s === 'sit') return { pose: s, t: now / 1000 + m.seed };
         if (s === 'cast' && (e.castType === 'meditate' || e.anim?.castType === 'meditate')) return { pose: 'meditate', t: now / 1000 + m.seed };
         return { pose: s, t: st };
@@ -3412,7 +3413,72 @@ const ActionFx = (() => {
         return band[0] + '-' + lr;
     }
 
+    /* Người đang bay: nâng khỏi mặt đất, bóng ở lại dưới chân.
+       fly_sword đứng trên phi kiếm; fly_step (Độ Kiếp) nhún từng nhịp, mỗi nhịp đạp xuống đẩy ra một vòng khí; fly (Tán Tiên) lướt đi */
+    const AIR = { fly_sword: 34, fly_step: 40, fly: 40 };
+    const STEP_MS = 760;
+    function airLift(e, now, seed) {
+        const t = now + seed * 1000;
+        if (e.state === 'fly_sword') return 17 + Math.sin(t / 420) * 2.2 - (e.wobble || 0) * 5 * Math.abs(Math.sin(t / 130));
+        if (e.state === 'fly') return 24 + Math.sin(t / 560) * 3;
+        const p = t % STEP_MS / STEP_MS;
+        return 9 + 23 * Math.pow(Math.sin(Math.PI * p), 0.75);
+    }
+
+    function drawUnderFoot(g, e, now, seed, lift, col) {
+        const Sp = SP(), t = now + seed * 1000, dir = Math.cos(Sp.facingAngle(e.facing)) < -0.05 ? -1 : 1;
+        g.save();
+        if (e.state === 'fly_sword') {
+            const wob = (e.wobble || 0) * Math.sin(t / 130) * 0.3;
+            g.translate(e.x, e.y - lift + 1);
+            g.scale(dir, 1);
+            g.rotate(-0.06 + wob);
+            g.globalCompositeOperation = 'lighter';
+            glow(g, 0, 0, 40, '#7fd4ff', 0.34 + Math.sin(t / 160) * 0.08);
+            g.globalCompositeOperation = 'source-over';
+            Sp.swordShape(g, 88, 3.4, '#a9dcff');
+        } else if (e.state === 'fly_step') {
+            /* Vòng khí bị đạp ra ở đầu nhịp, tản rộng rồi tan */
+            for (const back of [0, 1]) {
+                const p = (t % STEP_MS) / STEP_MS + back, k = clamp(p / 1.15, 0, 1);
+                if (k >= 1) continue;
+                const y = e.y - 9 + back * 3, r = 9 + k * 30;
+                g.strokeStyle = rgba('#e8f6ff', 0.75 * (1 - k));
+                g.lineWidth = 3.2 * (1 - k) + 0.6;
+                g.beginPath(); g.ellipse(e.x, y, r, r * 0.34, 0, 0, TAU); g.stroke();
+                g.fillStyle = rgba('#cfeaff', 0.2 * (1 - k));
+                g.fill();
+                for (let i = 0; i < 6; i++) {
+                    const a = i * TAU / 6 + 0.4;
+                    g.fillStyle = rgba('#ffffff', 0.55 * (1 - k));
+                    g.beginPath(); g.ellipse(e.x + Math.cos(a) * r * 0.9, y + Math.sin(a) * r * 0.32 + k * 4, 5 * (1 - k * 0.5), 2.4 * (1 - k * 0.5), 0, 0, TAU); g.fill();
+                }
+            }
+        } else {
+            g.globalCompositeOperation = 'lighter';
+            for (let i = 0; i < 4; i++) {
+                const p = (t / 900 + i / 4) % 1;
+                glow(g, e.x - dir * (6 + p * 34) + Math.sin(t / 300 + i * 2) * 4, e.y - lift + 2 + i * 1.5, 11 * (1 - p) + 3, col, 0.34 * (1 - p));
+            }
+        }
+        g.restore();
+    }
+
     function drawEntity(g, e, now) {
+        if (!AIR[e.state] || e.dp) return drawBody(g, e, now);
+        const m = memoOf(entMemo, e, now), lift = airLift(e, now, m.seed);
+        const scale = clamp((e.r || 16) / 16, 0.75, 2.4), near = 1 - lift / 90;
+        SP().shadow(g, e.x, e.y, 16 * scale * near, 5.5 * scale * near, 0.26);
+        const dress = ELEMENT_COLORS[elementOf(e.elements || SP().sourceOf(e).elements)] || '#d8ecff';
+        drawUnderFoot(g, e, now, m.seed, lift, dress);
+        g.save();
+        g.translate(0, -lift);
+        drawBody(g, e, now, true);
+        g.restore();
+        m.headH = Math.max(m.headH || 0, (m.bodyH || 70) + AIR[e.state]);
+    }
+
+    function drawBody(g, e, now, airborne = false) {
         const Sp = SP();
         const m = memoOf(entMemo, e, now);
         const src = Sp.sourceOf(e);
@@ -3454,6 +3520,7 @@ const ActionFx = (() => {
         const w = ACTION_SPRITE_W * scale;
         const h = (rec ? rec.height : ACTION_SPRITE_H) * scale;
         /* Đỉnh đầu cho nhãn tên: vươn cao thì theo ngay, thấp xuống thì hạ từ từ để nhãn không giật theo từng khung */
+        m.bodyH = h;
         m.headH = m.headH == null || h > m.headH ? h : m.headH + (h - m.headH) * 0.05;
 
         if (e.telegraph) drawTelegraph(g, e.telegraph, e.telegraph.progress ?? 0.5, now);
@@ -3473,7 +3540,7 @@ const ActionFx = (() => {
             g.restore();
             if (due(m, now, 70)) emit(e.x + (Math.random() - 0.5) * w, e.y, 0, -70, 0.7, 2, col, K.GLOW, { drag: 0 });
         }
-        Sp.shadow(g, e.x, e.y, 17 * scale * (e.state === 'dodge' ? 0.8 : 1), 6 * scale);
+        if (!airborne) Sp.shadow(g, e.x, e.y, 17 * scale * (e.state === 'dodge' ? 0.8 : 1), 6 * scale);
         if (e.state === 'dodge' || now - m.trailAt < 220) {
             if (e.state === 'dodge' && (!m.trail.length || now - m.trail[m.trail.length - 1].t > 28)) {
                 m.trail.push({ x: e.x, y: e.y, t: now });
@@ -3521,14 +3588,14 @@ const ActionFx = (() => {
         const sq = ht < 0.22 ? Math.sin((ht / 0.22) * Math.PI) * (1 - ht / 0.22) : 0;
         const opts = { scale, alpha, sx: 1 + sq * 0.12, sy: 1 - sq * 0.1 };
         /* Vòng sau đầu theo cảnh giới: người chơi, NPC và địch hình người; theo sát khung hình, kể cả lúc lao tới hay né */
-        if (rec && fig.type === 'char' && typeof LinhQuang !== 'undefined') {
-            const own = e.look || src.look, me = !own && e.side === 'player';
-            const known = me || own?.ringRealm != null || (foe && (src.shownRealm ?? src.realmIndex) != null);
-            if (known) LinhQuang.behind(g, fig.look, rec, x, y, scale, now, { me, memo: m });
-        }
+        const ring = rec && fig.type === 'char' && typeof LinhQuang !== 'undefined'
+            ? () => LinhQuang.behind(g, fig.look, rec, x, y, scale, now, { me: !(e.look || src.look) && e.side === 'player', memo: m }) : null;
+        const ringOver = ring && LinhQuang.overBack(rec);
+        if (ring && !ringOver) ring();
         if (rec) {
             Sp.drawFrame(g, rec, x, y, opts);
             if (ht < 0.14) Sp.drawFrame(g, rec, x, y, { ...opts, alpha: (1 - ht / 0.14) * 0.85, canvas: Sp.tinted(rec.canvas, '#ffffff', rec.key) });
+            if (ringOver) ring();
         } else Sp.drawSprite(g, null, x, y, { w, h, color: foe ? '#6a5a5a' : '#5a6a72' });
 
         const status = statusNames(e);

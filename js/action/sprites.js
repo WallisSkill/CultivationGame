@@ -569,6 +569,15 @@ const ActionSprites = (() => {
             g.globalCompositeOperation = 'source-over';
             if (moving) windLines(g, x, y - lift, t.dirX, t.dirY, now, 1, '#e8f6ff');
             drawCharacter(g, null, x, y - lift, { state: 'fly_sword', facing: face, t: now / 1000, now });
+        } else if (mode === 'step') {
+            /* Đạp không: nhún theo nhịp, đầu nhịp đẩy ra một vòng khí */
+            const p = now % 760 / 760, lift = 10 + 20 * Math.pow(Math.sin(Math.PI * p), 0.75);
+            shadow(g, x, y + 2, 15 - lift * 0.12, 5, 0.18);
+            g.strokeStyle = rgba('#e8f6ff', 0.75 * (1 - p));
+            g.lineWidth = 2.6 * (1 - p) + 0.5;
+            g.beginPath(); g.ellipse(x, y - 8, 7 + p * 22, 3 + p * 7, 0, 0, TAU); g.stroke();
+            if (moving) windLines(g, x, y - lift, t.dirX, t.dirY, now, 0.6, '#e8f6ff');
+            drawCharacter(g, null, x, y - lift, { state: moving ? 'walk' : 'idle', facing: face, t: now / 1800, now });
         } else if (mode === 'fly') {
             const lift = 26 + Math.sin(now / 520) * 4;
             const aura = realmAura();

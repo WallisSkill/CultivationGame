@@ -45,8 +45,8 @@ function actionTravelRefreshHud(force) {
     const timed = standing === state.location ? travelTimedLinks(state.location).map(l =>
         `<button class="ui-btn" onclick="actionTravelCrossGate('${l.to}')">${l.gate ? 'Qua cổng' : 'Đường dài'}: ${LOCATIONS[l.to].name} (${formatRealDuration(l.seconds)})</button>`).join('') : '';
     const target = T.target ? `<div class="atl-goal">Đang tới <b>${LOCATIONS[T.target].name}</b><button class="ui-btn" onclick="actionTravelClearTarget()">Dừng</button></div>` : '';
-    const MODE_LABEL = { walk: 'Đi bộ', sword: 'Phi kiếm', fly: 'Tự bay' };
-    const MODE_ICON = { walk: 'dodge', sword: 'fly', fly: 'swirl' };
+    const MODE_LABEL = { walk: 'Đi bộ', sword: 'Phi kiếm', step: 'Đạp không', fly: 'Tự bay' };
+    const MODE_ICON = { walk: 'dodge', sword: 'fly', step: 'swirl', fly: 'swirl' };
     hud.innerHTML = `<div class="atl-where"><b>${tier.name}</b><span>${where}, tốc độ ${speed}</span></div>
         <div class="atl-side">
             <button class="ui-med" ${modes.length > 1 ? '' : 'disabled'} title="Đổi cách đi (Q)" onclick="actionTravelToggleMode()">${UiIcons.svg(MODE_ICON[T.mode])}<b class="hm-label">${MODE_LABEL[T.mode]}</b></button>

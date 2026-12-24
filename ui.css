@@ -1028,3 +1028,18 @@ body:not(.field-on) :is(#hudMini, #hudZone) { display: none; }
 
 /* Hàng bộ lọc túi đồ tự cuộn trong khung thay vì nới rộng cả cửa sổ */
 .phone :is(#inventoryFilter, .inv-main, .inv-left), .phone #inventoryFilter > * { min-width: 0; max-width: 100%; }
+
+/* ---------- linh căn: bình chứa của từng hành ---------- */
+.root-pools { display: grid; gap: 5px; margin-top: 8px; }
+.root-pool { display: grid; grid-template-columns: 34px minmax(0, 1fr) max-content; align-items: center; gap: 8px; font-size: 13px; }
+.root-pool b { color: var(--el); font-weight: 700; }
+.root-pool .rp-bar { height: 7px; overflow: hidden; background: #120a05; border: 1px solid var(--g700); border-radius: 4px; }
+.root-pool .rp-bar i { display: block; height: 100%; background: var(--el); }
+.root-pool em { font-style: normal; color: var(--g200); text-align: right; }
+.root-pool.shut em { color: #e8a98a; }
+.root-pool.shut .rp-bar { opacity: 0.45; }
+.root-note { margin-top: 6px; }
+
+/* ---------- phàm nhân: chưa có linh lực ---------- */
+.pham :is(.ch-slot, .ch-tt, .ch-sr) { filter: grayscale(1) brightness(0.6); }
+.pham .hs-qi { opacity: 0.35; }

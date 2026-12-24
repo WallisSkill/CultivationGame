@@ -4,7 +4,7 @@
    - Đột phá đại cảnh giới bị chặn bởi nhiệm vụ chính tuyến tương ứng.
 =========================== */
 function getNeed(realmIndex = state.realmIndex, stage = state.realmStage) {
-    return xpNeedFor(realmIndex, stage);
+    return xpNeedFor(realmIndex, stage) * (typeof rootNeedMult === 'function' ? rootNeedMult(realmIndex) : 1);
 }
 
 function getEstimatedXpPerSecond() {
@@ -31,13 +31,18 @@ function getRealmPrediction() {
     return { small: null, big: { nextRealm: REALMS[realmIndex + 1] || REALMS[realmIndex], remaining, timeText } };
 }
 
+/* Trước Nguyên Anh: linh căn chưa cảm ngộ thì chưa giữ được linh khí, phần dư tan đi (linhcan.js) */
+function rootHoldXp() {
+    if (typeof rootXpCap === 'function') state.xp = Math.min(state.xp, rootXpCap());
+}
+
 /* ===========================
    XP / GAIN
 =========================== */
 let showXpLog = false;
 
 function gainXP(n) {
-    if (window._battleActive || !(n > 0)) return;
+    if (window._battleActive || !(n > 0) || state.pham) return;
     state.xp += n;
     state.lastXpGain = n;
     checkRealmProgress();
@@ -71,6 +76,7 @@ function gainCultivationHours(hours) {
 
 function checkRealmProgress() {
     let guard = 0;
+    rootHoldXp();
     while (state.xp >= getNeed() && guard++ < 64) {
         if (state.huVoDisciple || state.huVoChoice) {
             state.xp = getNeed();
@@ -79,6 +85,7 @@ function checkRealmProgress() {
         if (state.realmStage < 3) {
             state.xp -= getNeed();
             state.realmStage++;
+            rootHoldXp();
             smallStageGain();
             log(`Đột phá tiểu kỳ: ${REALMS[state.realmIndex]} ${STAGES[state.realmStage]}`);
             if (typeof onRealmChanged === 'function') onRealmChanged();
@@ -205,6 +212,8 @@ function attemptMajorBreakthrough(isForce = false) {
     const gain = calculateMajorGain({ prevRealm, newRealm: state.realmIndex, rootRank: state.root?.rank || 0 });
     applyBaseGain(gain);
     state.maxAge += gain.ageInc;
+    rootHoldXp();
+    if (typeof rootOnRealm === 'function') rootOnRealm(state.realmIndex);
     if (typeof physiqueOnMajorBreakthrough === 'function') physiqueOnMajorBreakthrough(prevRealm, state.realmIndex);
 
     const story = (typeof getBreakthroughStory === 'function') ? getBreakthroughStory(prevRealm, state.realmIndex, gain) : null;

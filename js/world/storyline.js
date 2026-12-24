@@ -105,9 +105,9 @@ const MAIN_QUESTS = [
     {
         id: 'm01', act: 1, title: 'Đêm Lửa Thanh Thủy', needs: [0, 0],
         steps: [
-            { go: 'thanh_thuy', say: [['narr', 'Năm ngươi mười tuổi, Thanh Thủy Thôn chỉ có suối, ruộng và một lão già quét lá.'], ['thuy_ba', '{name}, sói đói lại xuống núi rồi. Con ra bờ suối đuổi chúng đi giúp bà.']] },
+            { go: 'thanh_thuy', say: [['narr', 'Có được hơi thở đầu tiên rồi mà việc vẫn thế: suối vẫn chảy, ruộng vẫn cày, lão già vẫn quét lá.'], ['thuy_ba', '{name}, sói đói lại xuống núi rồi. Con ra bờ suối đuổi chúng đi giúp bà.']] },
             { hunt: { loc: 'thanh_thuy', name: 'Sói Đói', n: 2 }, say: [['mac', 'Tay chân còn run mà mắt không chớp. Được.'], ['narr', 'Đêm đó, lửa cháy trên mái nhà đầu làng. Hắc Phong Trại đã xuống núi.']] },
-            { boss: 'hac_trai_chu', say: [['thuy_ba', 'Con... đã giết hắn? Thanh Thủy còn lại được mấy mái nhà đâu con.'], ['mac', 'Ngươi có linh căn. Đến Thanh Vân Tông đi. Nói là Lão Mặc giới thiệu — dù chẳng ai nhớ cái tên đó.']] }
+            { boss: 'hac_trai_chu', say: [['thuy_ba', 'Con... đã giết hắn? Thanh Thủy còn lại được mấy mái nhà đâu con.'], ['mac', 'Có tu vi mà ở lại đây thì chỉ thêm người tới đốt. Đến Thanh Vân Tông đi. Nói là Lão Mặc giới thiệu — dù chẳng ai nhớ cái tên đó.']] }
         ],
         reward: { hours: 6, goldRefs: 10, gear: ['ring', 1] }
     },

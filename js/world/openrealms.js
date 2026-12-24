@@ -8,7 +8,7 @@
 =========================================================== */
 const OW_REALMS = {};
 const OW_REALM_BASE = {
-    K: 96, riverW: 156, fly: { fly_sword: 3.2, fly: 4.4 }, fallback: 'meadow',
+    K: 96, riverW: 156, fly: { fly_sword: 3.2, fly_step: 3.8, fly: 4.4 }, fallback: 'meadow',
     belt: (h, hard) => (h < (hard ? 0.34 : 0.5) ? 'river' : h < 0.74 ? 'ridge' : h < 0.89 ? 'forest' : 'marsh'),
     gulf: null, bridge: null, ford: 'slab', road: null, peak: null, peakRate: 0.045, isles: 0, ghosts: 0, extra: [], air: null, trees: 1, lairs: 3, kingRate: 0.075, spotRate: 0.46, fauna: {}, spots: null
 };
