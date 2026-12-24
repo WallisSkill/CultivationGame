@@ -143,7 +143,6 @@ function injectMobileStyles() {
             #statsTop .stat .badge { font-size: 0.7rem; padding: 2px 6px; }
             #statsTop .stat .bar { height: 6px; }
             #statsTop .stat.name-box { grid-column: span 2; }
-            #log { max-height: 42vh; font-size: 0.8rem; overflow-y: auto; }
             #log div { margin-bottom: 4px; }
             .grid { display: flex; flex-direction: column; gap: 12px; }
             .grid > div { display: contents; }
@@ -168,12 +167,6 @@ function injectMobileStyles() {
             .inv-buttons button:nth-child(n+3) { grid-column: span 2; }
             #inventoryPagination { display: flex; justify-content: center; align-items: center; gap: 8px; font-size: 0.78rem; margin-top: 6px; }
             #inventoryPagination button { padding: 6px 12px; font-size: 0.78rem; }
-            #shopModal > div { max-width: 360px !important; width: 100% !important; padding: 14px 16px !important; }
-            #shopModalList { max-height: 60vh !important; }
-            #shopModalList .shop-item { flex-direction: column !important; align-items: flex-start !important; gap: 8px !important; }
-            #shopModalList .shop-item > div { width: 100% !important; text-align: left !important; }
-            #shopModalList .shop-item > div:last-child { display: flex !important; flex-direction: column; align-items: stretch; gap: 6px; margin-left: 0px !important; }
-            #shopModalList .shop-item button { width: 100%; padding: 8px 0; font-size: 0.82rem;margin-left: 0px; }
             #rootTable .small { font-size: 0.78rem; }
         }
     `;

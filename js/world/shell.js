@@ -34,6 +34,8 @@ function raiseWindow(win) {
 function openGameWindow(name) {
     const win = gameWindow(name);
     if (!win) return;
+    /* Màn hẹp chỉ hiện một trang: mở lại thì bắt đầu từ danh sách */
+    if (name === 'quest' && !win.classList.contains('open') && document.querySelector('#questPanel.reading')) pickQuest(null);
     win.classList.add('open');
     raiseWindow(win);
     clampWindow(win);
@@ -106,7 +108,7 @@ function visibleModals() {
 }
 
 function modalCloseButton(modal) {
-    return modal.querySelector('.world-modal-head button, #closeShopBtn, [aria-label="Đóng"]')
+    return modal.querySelector('.world-modal-head button, #closeShopBtn, [aria-label="Đóng"], button[onclick^="close"]')
         || [...modal.querySelectorAll('button')].find(b => /^\s*(✕|✖|×|Đóng)\s*$/.test(b.textContent));
 }
 
@@ -131,6 +133,38 @@ function closeTopLayer(includeWindows = true) {
     if (!includeWindows || !winStack.length) return false;
     closeGameWindow(winStack[winStack.length - 1].dataset.win);
     return true;
+}
+
+/* ---------- nút Back của điện thoại: đóng lớp đang mở thay vì thoát game ---------- */
+const BACK_EXIT_MS = 2500;
+let backArmed = false, backAskedAt = 0;
+
+function backArm() {
+    if (backArmed || !touchUI()) return;
+    backArmed = true;
+    history.pushState({ game: 1 }, '');
+}
+
+function backClose() {
+    if (document.querySelector('#hudChat.open')) { document.getElementById('hudChatInput')?.blur(); return true; }
+    if (document.querySelector('#sideTabs.more')) { hudMoreOpen(false); return true; }
+    if (hudQuestFold()) return true;
+    if (topModal()) return closeTopLayer(false);
+    if (travelLayerOpen()) {
+        window.dispatchEvent(new KeyboardEvent('keydown', { key: 'Escape', bubbles: true, cancelable: true }));
+        return true;
+    }
+    return closeTopLayer(true);
+}
+
+function backPressed() {
+    if (!backArmed) return;
+    backArmed = false;
+    if (backClose()) { backArm(); return; }
+    if (Date.now() - backAskedAt < BACK_EXIT_MS) { history.back(); return; }
+    backAskedAt = Date.now();
+    hudNotice('Bấm Back lần nữa để thoát');
+    backArm();
 }
 
 /* ---------- kéo cửa sổ ---------- */
@@ -186,6 +220,8 @@ function fitBattle() {
         btn.addEventListener('click', () => toggleGameWindow(btn.dataset.win));
     });
     window.addEventListener('resize', () => winStack.forEach(clampWindow));
+    window.addEventListener('pointerup', backArm);
+    window.addEventListener('popstate', backPressed);
     setInterval(fitBattle, 300);
 })();
 

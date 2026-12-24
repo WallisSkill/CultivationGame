@@ -104,6 +104,8 @@ input, textarea, .selectable { -webkit-user-select: text; user-select: text; }
 .hq-empty, .hq-more { font-size: 14px; color: var(--tx2); }
 .hq-foot { display: flex; justify-content: space-between; gap: 12px; margin-top: 4px; }
 .hq-foot button { padding: 3px 0; font-size: 14px; color: var(--tx2); }
+/* Danh sách dài thì nút Thu gọn vẫn đứng ở đáy khung, không trôi mất */
+body:not(.phone) .hud-quest.open .hq-foot { position: sticky; bottom: -9px; margin: 4px -14px -9px; padding: 4px 14px 7px; background: rgba(20, 11, 5, 0.95); }
 .hud-top-left .activity-bar { margin: 0; height: auto; min-height: 0; overflow: hidden; font-size: 14px; line-height: 1.45; border-left-color: var(--jade); }
 .hud-top-left .activity-bar:empty { display: none; }
 .hud-top-left .activity-bar .small { font-size: 14px; color: var(--tx2); }
@@ -318,10 +320,51 @@ body:not(.field-on) :is(#hudMini, #hudZone) { display: none; }
     .touch .ch-auto { --x: 254px; --y: 232px; }
 }
 
+/* Cầm dọc mà màn thấp (máy nhỏ, hoặc trình duyệt còn thanh địa chỉ): nút bảng xếp hai cột để không chạm cụm nút chiêu */
+@media (orientation: portrait) and (max-height: 800px) {
+    .phone .hud-menu { display: grid; grid-template-columns: 44px 44px; gap: 6px; }
+    .phone .hud-more { right: 0; top: calc(100% + 10px); bottom: auto; }
+    .phone #combatHud:not(.arena) .ch-top { left: calc(8px + var(--sl)); top: calc(178px + var(--st)); width: calc(100vw - 122px); min-width: 0; transform: none; }
+    .phone .ch-event { padding: 2px 10px 5px; }
+    .phone .ch-event :is(b, span) { font-size: 14px; line-height: 1.3; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+    .phone.touch .ch-note { left: calc(8px + var(--sl)); bottom: calc(268px * var(--c) + var(--sb)); transform: none; align-items: flex-start; max-width: calc(100vw - 122px); }
+    .phone .ch-msg:not(:empty) { padding: 3px 10px; font-size: 14px; }
+    .phone .ch-boss b { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+}
+@media (orientation: portrait) and (max-height: 640px) {
+    .phone .ch-boss:not([hidden]) ~ .ch-event { display: none; }
+}
+@media (orientation: portrait) and (max-width: 345px) {
+    .touch .ch-stick { --d: calc(94px * var(--c)); left: calc(60px * var(--c) + var(--sl)); }
+}
+
+/* Cầm ngang: màn thấp nên thanh trùm nằm giữa khung nhân vật và cụm nút, lời nhắc xuống sát đáy, bản đồ nhỏ lại nhường chỗ nút thần thông */
+@media (orientation: landscape) {
+    .phone #hudMini { width: 78px; height: 78px; }
+    .phone .hud-menu { right: calc(92px + var(--sr)); }
+    .phone .hud-more { right: -76px; }
+    .phone #combatHud:not(.arena) .ch-top { left: calc(272px + var(--sl)); right: calc(284px * var(--c) + var(--sr)); width: auto; min-width: 0; max-width: 340px; margin: 0 auto; transform: none; }
+    .phone .ch-event { padding: 2px 10px 5px; }
+    .phone .ch-event :is(b, span) { font-size: 14px; line-height: 1.3; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+    .phone.touch .ch-note { bottom: calc(16px + var(--sb)); max-width: calc(100vw - 480px * var(--c) - var(--sl) - var(--sr)); }
+    .phone.touch .ch-tt { --x: 112px; --y: 258px; }
+}
+
 @media (orientation: landscape) and (max-width: 780px) {
+    .phone #combatHud:not(.arena) .ch-top { left: calc(246px + var(--sl)); }
+    .phone .hud-top-left .hud-feed { width: 238px; }
     .phone .hud-status { width: 236px; }
     .phone .hud-menu { gap: 5px; }
     .phone #sideTabs > [data-win="quest"] { display: none; }
+}
+@media (orientation: landscape) and (max-width: 600px) {
+    .phone .hud-status { width: 206px; }
+    .phone #combatHud:not(.arena) .ch-top { left: calc(210px + var(--sl)); right: calc(236px * var(--c) + var(--sr)); }
+    .phone .ch-boss b { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-size: 14px; }
+    .phone .hud-top-left .hud-feed { width: 200px; }
+    .touch .ch-auto { --x: 247px; --y: 164px; }
+    .touch .ch-fly { --x: 180px; --y: 232px; }
+    .phone .hs-main { right: 18px; }
 }
 
 /* ===========================================================
@@ -440,7 +483,7 @@ body:not(.field-on) :is(#hudMini, #hudZone) { display: none; }
 .inv-on { position: absolute; left: 6px; top: 6px; width: 12px; height: 12px; overflow: hidden; text-indent: 40px; white-space: nowrap; background: var(--jade); border: 1.5px solid #10312a; border-radius: 50%; }
 #inventoryPagination { display: flex; align-items: center; justify-content: center; gap: 12px; margin: 8px 0 0; font-size: 14px; }
 #inventoryDetail { min-height: 0; overflow-y: auto; }
-#inventoryDetail .inv-detail { margin: 0; padding: 0; background: none; border: 0; }
+#inventoryDetail .inv-detail { margin: 0; padding: 0; color: var(--muc); background: none; border: 0; }
 #inventoryDetail .inv-detail[hidden] { display: none; }
 #inventoryDetail b { color: #6b2415 !important; font: 700 21px/1.3 var(--f-head); }
 #inventoryDetail .small b { font: 700 15px/1.5 var(--f-body); }
@@ -712,7 +755,7 @@ body:not(.field-on) :is(#hudMini, #hudZone) { display: none; }
 .phone .dialogue-next { right: 14px; bottom: 6px; }
 .phone #dialogueLayer { padding: 0 4px calc(4px + var(--sb)); }
 
-@media (max-width: 760px) {
+@media (max-width: 760px) and (orientation: portrait), (max-width: 599px) {
     .ink-win[data-win="hero"] .win-body, .ink-win[data-win="bag"] .win-body, .ink-win[data-win="quest"] .win-body { display: block; }
     .ink-win[data-win="hero"] .win-body { display: flex; flex-direction: column; align-items: stretch; }
     .ink-win[data-win="hero"] .win-body > * { flex: none; }
@@ -739,11 +782,61 @@ body:not(.field-on) :is(#hudMini, #hudZone) { display: none; }
     .phone :is(.panel-inventory, #inventory, .inv-left) { display: block; }
     .phone .inv-main { align-items: start; }
     .phone :is(#inventoryItems, #inventoryDetail) { overflow: visible; }
-    .phone .ink-win[data-win="hero"] .win-body { grid-template-columns: minmax(0, 390px) minmax(0, 1fr); }
+    .phone .ink-win[data-win="hero"] .win-body { grid-template-columns: minmax(0, min(390px, 54%)) minmax(0, 1fr); }
+}
+
+/* Túi đồ: mỗi nhóm lọc một dải vuốt ngang; cầm ngang thì gộp chung một dải cho đỡ tốn chiều cao */
+.phone #inventoryFilter > .inventory-filter-row { display: grid; grid-template-columns: minmax(0, 1fr); gap: 6px; padding: 0; overflow: visible; }
+.phone .filter-label { flex: none; }
+.phone #inventoryFilter :is(.filter-chips, .inv-actions) { overscroll-behavior-x: contain; touch-action: pan-x pan-y; }
+.phone #log { font-size: 14px; }
+.phone #questPanel summary { min-height: 44px; box-sizing: border-box; padding-top: 11px; padding-bottom: 11px; }
+.phone .ink-win button.ui-mini.ui-mini { min-height: 40px !important; }
+/* Nút của trang nhiệm vụ luôn trong tầm tay */
+.phone .qd { padding-bottom: 0; }
+.phone .qd-foot { position: sticky; bottom: 0; padding: 12px 0 10px; background: linear-gradient(transparent, #eddcb6 12px); }
+.phone .shop-item > div:last-child { display: flex; flex-flow: row wrap; align-items: center; justify-content: flex-end; gap: 6px; flex: 0 1 auto; max-width: 46%; }
+.phone .shop-item > div:last-child > .small { flex-basis: 100%; }
+.phone .shop-item > div:last-child > * { margin: 0 !important; }
+.phone .ink-win header .controls { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; }
+.phone .ink-win header .controls button { width: 100%; margin: 0; }
+@media (orientation: landscape) {
+    .phone #inventoryFilter > .inventory-filter-row { display: flex; flex-direction: row; gap: 14px; overflow-x: auto; scrollbar-width: none; }
+    .phone #inventoryFilter .filter-chips { flex: none; overflow: visible; }
+    .phone .ink-win header .controls { grid-template-columns: repeat(4, minmax(0, 1fr)); }
+    .phone .ink-win[data-win="hero"] .topline { grid-template-columns: 1fr; }
+    .phone #questPanel { grid-template-columns: minmax(0, 42%) minmax(0, 1fr); gap: 10px; }
+    .phone .qd { grid-column: 2; grid-row: 1 / span 4; }
+    .phone #questPanel > details { grid-column: 1; margin: 0; padding-block: 0; }
+    .phone .quest-card { margin-bottom: 6px; padding: 8px 12px; }
+    .phone .qd :is(h2, h3) { font-size: 20px; }
+    .phone .inv-main { grid-template-columns: minmax(0, 1fr) minmax(0, 46%); gap: 12px; }
+}
+@media (max-width: 380px) {
+    .phone .market-row { flex-wrap: wrap; justify-content: flex-end; }
+    .phone .market-row > :first-child { flex: 1 1 150px; min-width: 0; }
+    .phone :is(.win-head, .world-modal-head) b { padding: 0 34px; font-size: 16px; }
 }
 
 /* Điện thoại: ô nhiệm vụ một dòng, ô chiêu trống ẩn đi */
 .phone .hud-quest:has(.hq-one) { padding: 0; width: auto; max-width: min(250px, calc(100vw - 120px)); }
+/* Đang đọc danh sách thì thanh trùm và lời nhắc tạm nhường chỗ */
+.phone:has(.hud-quest.open) :is(.ch-top, .ch-note) { visibility: hidden; }
+/* Mở ra: bảng nổi, tên và nút đóng đứng yên ở trên, chỉ danh sách cuộn */
+.phone .hud-quest.open { z-index: 3; display: flex; flex-direction: column; width: min(320px, calc(100vw - 78px)); padding: 0 0 6px 12px; max-height: calc(100dvh - 100px - var(--st) - 268px * var(--c) - var(--sb)); overflow: hidden; background: rgba(20, 11, 5, 0.94); box-shadow: inset 0 0 0 1px rgba(227, 191, 106, 0.45), 0 10px 24px rgba(0, 0, 0, 0.5); }
+.hq-head { flex: none; display: flex; align-items: center; gap: 4px; border-bottom: 1px solid rgba(227, 191, 106, 0.35); }
+.hq-head b { flex: 1; font: 700 16px/1.2 var(--f-head); color: var(--g200); }
+.hq-head button { min-height: 44px; padding: 0 10px; font-size: 14px; font-weight: 600; color: var(--g300); }
+.hq-head .hq-x { display: grid; place-items: center; width: 48px; padding: 0; }
+.hq-x .ui-ic { width: 26px; height: 26px; pointer-events: none; }
+.phone .hud-quest.open .hq-list { flex: 0 1 auto; min-height: 0; gap: 0; padding-right: 10px; overflow-y: auto; overscroll-behavior: contain; touch-action: pan-y; scrollbar-width: thin; scrollbar-color: var(--g500) transparent; }
+.phone .hud-quest.open .hq-row { flex: none; min-height: 48px; padding: 7px 0; border-bottom: 1px solid rgba(227, 191, 106, 0.16); }
+.phone .hud-quest.open .hq-more { flex: none; padding: 6px 0; }
+.phone .hud-quest.open ~ * { display: none; }
+@media (orientation: landscape) {
+    .phone .hud-quest.open { max-height: calc(100dvh - 92px - var(--st) - var(--sb)); }
+    .phone:has(.hud-quest.open) :is(.ch-stick, #hudChatBtn, .hud-chat) { visibility: hidden; }
+}
 .hq-one { display: flex; align-items: center; gap: 4px; width: 100%; min-height: 36px !important; padding: 2px 12px 2px 8px !important; }
 .hq-one b { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font: 700 15px/1.3 var(--f-head); color: var(--g300); }
 .hq-one span { margin-left: 6px; font-size: 14px; font-weight: 600; white-space: nowrap; }

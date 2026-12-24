@@ -214,20 +214,29 @@ function hudQuestHTML() {
         const rt = list[0], step = typeof questStep === 'function' ? questStep(rt) : null, need = step?.hunt?.n || (step?.task && step.n) || 0;
         return `<button class="hq-one" data-act="fold" aria-expanded="false">${hudIco('quest')}<b>${QUEST_INDEX[rt.id].title}</b>${need > 1 ? `<span>${rt.n || 0}/${need}</span>` : ''}</button>`;
     }
-    return `<div class="hq-list">${(HUD.questCollapsed ? rows.slice(0, 1) : rows).join('') || '<div class="hq-empty">Chưa có nhiệm vụ.</div>'}${HUD.questCollapsed ? '' : rumors}</div>
-        <div class="hq-foot">${fold}<button class="hq-title" data-act="open" title="Mở bảng nhiệm vụ (J)">Xem hết</button></div>`;
+    const head = document.body.classList.contains('phone') && !HUD.questCollapsed ? `<div class="hq-head"><b>Nhiệm vụ</b><button class="hq-title" data-act="open">Xem hết</button><button class="hq-x" data-act="fold" aria-label="Đóng danh sách nhiệm vụ">${UiIcons.svg('close')}</button></div>` : '';
+    return `${head}<div class="hq-list">${(HUD.questCollapsed ? rows.slice(0, 1) : rows).join('') || '<div class="hq-empty">Chưa có nhiệm vụ.</div>'}${HUD.questCollapsed ? '' : rumors}</div>
+        ${head ? '' : `<div class="hq-foot">${fold}<button class="hq-title" data-act="open" title="Mở bảng nhiệm vụ (J)">Xem hết</button></div>`}`;
 }
 
 function hudQuestClick(event) {
     const btn = event.target.closest('button');
     if (!btn) return;
-    if (btn.dataset.act === 'open') { toggleGameWindow('quest'); return; }
+    if (btn.dataset.act === 'open') { hudQuestFold(); toggleGameWindow('quest'); return; }
     if (btn.dataset.act === 'fold') {
         HUD.questCollapsed = !HUD.questCollapsed;
         hudRender();
         return;
     }
-    if (btn.dataset.quest && typeof questAction === 'function') questAction(btn.dataset.quest);
+    if (btn.dataset.quest && typeof questAction === 'function') { hudQuestFold(); questAction(btn.dataset.quest); }
+}
+
+/* Điện thoại: danh sách nhiệm vụ là một bảng nổi, làm việc khác thì tự đóng. Trả về true nếu vừa đóng */
+function hudQuestFold() {
+    if (HUD.questCollapsed || !document.body.classList.contains('phone')) return false;
+    HUD.questCollapsed = true;
+    hudRender();
+    return true;
 }
 
 /* ---------- dòng nhật ký mờ dần trên ô chat ---------- */
@@ -342,7 +351,14 @@ function hudPlaceField() {
 function hudRender() {
     if (typeof state === 'undefined' || !state) return;
     hudSetHtml(document.getElementById('hudStatus'), hudStatusHTML());
-    hudSetHtml(document.getElementById('hudQuest'), hudQuestHTML());
+    const quest = document.getElementById('hudQuest');
+    if (quest) {
+        const at = quest.querySelector('.hq-list')?.scrollTop || 0;
+        hudSetHtml(quest, hudQuestHTML());
+        quest.classList.toggle('open', !HUD.questCollapsed);
+        const list = at && quest.querySelector('.hq-list');
+        if (list && list.scrollTop !== at) list.scrollTop = at;
+    }
     hudBars();
 }
 
@@ -417,6 +433,7 @@ function hudKeydown(event) {
         status.addEventListener('keydown', e => { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); toggleGameWindow('hero'); } });
     }
     document.getElementById('hudQuest')?.addEventListener('click', hudQuestClick);
+    window.addEventListener('pointerdown', ev => { if (!ev.target.closest?.('#hudQuest')) hudQuestFold(); }, true);
     document.getElementById('hudChatInput')?.addEventListener('keydown', hudChatKey);
     window.addEventListener('keydown', hudKeydown, true);
     hudWatchLog();

@@ -1247,7 +1247,7 @@ const DauPhap = (() => {
 #dpTrial { position: fixed; z-index: 32; left: 50%; bottom: calc(176px * var(--k) + var(--sb)); transform: translateX(-50%); box-sizing: border-box; max-width: min(560px, calc(100vw - 24px)); padding: 7px 12px; display: flex; flex-wrap: wrap; align-items: center; justify-content: center; gap: 6px 12px; font: 600 15px/1.35 var(--f-body); color: var(--tx); background: rgba(20, 11, 5, .86); border: 1px solid rgba(227, 191, 106, .6); border-radius: 6px; text-align: center; }
 #dpTrial b { font: 700 16px/1.2 var(--f-head); color: var(--g300); }
 #dpTrial span { flex: 1 1 200px; }
-#dpTrial button, .dp-row button { width: auto; min-height: 44px; margin: 0; padding: 0 16px; font: 600 15px var(--f-body); }
+#dpTrial button, .dpt-row button { width: auto; min-height: 44px; margin: 0; padding: 0 16px; font: 600 15px var(--f-body); }
 #dpTrial.done { bottom: 50%; transform: translate(-50%, 50%); padding: 18px 22px; }
 #dpTrial.done span { flex-basis: 100%; }
 #dpTrial.done b { flex-basis: 100%; font-size: 24px; }
@@ -1255,8 +1255,8 @@ const DauPhap = (() => {
 .touch #dpTrial:not(.done) b { display: none; }
 .touch #dpTrial:not(.done) span { flex-basis: 100px; }
 @media (orientation: portrait) { .touch #dpTrial:not(.done) { left: 8px; right: 8px; bottom: calc(272px * var(--c) + var(--sb)); } }
-.dp-row .on { border-color: #fff3c9; box-shadow: 0 0 0 2px rgba(255, 214, 120, .65); }
-.dp-row p { margin: 0; font-size: 14px; }`;
+.dpt-row .on { border-color: #fff3c9; box-shadow: 0 0 0 2px rgba(255, 214, 120, .65); }
+.dpt-row p { margin: 0; font-size: 14px; }`;
 
     function putText(el, text) { if (el && el.textContent !== text) el.textContent = text; }
 
@@ -1542,7 +1542,7 @@ const DauPhap = (() => {
                 <p>${SECTS[path].about}</p>
                 <p>Trận thử diễn ra ngay chỗ đang đứng, hệ nào cũng thử được, không có thưởng và không đổi file lưu.</p>`;
         };
-        row.classList.add('dp-row');
+        row.classList.add('dpt-row');
         row.addEventListener('change', ev => setEnabled(ev.target.checked));
         row.addEventListener('click', ev => {
             const k = ev.target.closest('[data-path]')?.dataset.path, foe = ev.target.closest('[data-foe]')?.dataset.foe;
