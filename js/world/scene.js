@@ -348,6 +348,7 @@ function enterScene() {
     /* Đổi khung ở thế giới mở: cảnh đã dựng sẵn dọc đường */
     const made = OpenWorld.moving && OpenWorld.ready(loc.id);
     if (made) { Object.assign(sceneState, made); OpenWorld.next = null; refreshSceneSpots(); phuClearDecor(); return; }
+    sceneState.decorGrid = null;
     refreshSceneSpots();
     sceneState.terrain = typeof terrainEnter === 'function' ? terrainEnter(loc, fixed()) : null;
     linhMachPlace(loc);
@@ -356,6 +357,7 @@ function enterScene() {
     sceneState.decorGrid = sceneDecorIndex(sceneState.decor);
     if (owOn(loc)) OpenWorld.openRoads(loc);
     phuClearDecor();
+    sceneOpenSpots();
     if (OpenWorld.moving) return;
     /* Mở lại bản lưu ở vùng hoang thì đứng đúng chỗ cũ */
     const back = first && owOn(loc) ? OpenWorld.savedSpot() : null;
@@ -370,6 +372,24 @@ function enterScene() {
 function refreshSceneSpots() {
     sceneApplySize(currentLocation());
     sceneState.spots = sceneSpots(currentLocation());
+    sceneOpenSpots();
+}
+
+/* NPC của nhiệm vụ có thể hiện ra khi địa hình đã dựng xong: rơi vào vách hay sau tường thì dời tới chỗ gần nhất đi tới được */
+const sceneSpotFix = new Map();
+function sceneOpenSpots() {
+    const S = sceneState, loc = currentLocation();
+    if (!S.decorGrid || !S.decor || S.locId !== loc.id || S.room || OpenWorld.pocket) return;
+    if (sceneSpotFix.grid !== S.decorGrid) { sceneSpotFix.clear(); sceneSpotFix.grid = S.decorGrid; }
+    S.spots.forEach(q => {
+        if (!q.npc || q.hidden) return;
+        const key = `${q.npc}:${Math.round(q.x)}:${Math.round(q.y)}`;
+        if (!sceneSpotFix.has(key)) {
+            const y = q.y + SCENE_NPC_FOOT, cells = OpenWorld.openCells(), end = cells.n > 50 && !cells.at(q.x, y) ? cells.near(q.x, y) : null;
+            sceneSpotFix.set(key, end && Math.hypot(end.x - q.x, end.y - y) > 70 ? { x: end.x, y: end.y - SCENE_NPC_FOOT } : null);
+        }
+        Object.assign(q, sceneSpotFix.get(key));
+    });
 }
 
 function sceneBlocked(x, y) {

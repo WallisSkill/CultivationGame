@@ -131,6 +131,7 @@ body:not(.field-on) :is(#hudMini, #hudZone) { display: none; }
 #hudChatSend, #hudChatBtn { display: none; }
 
 #toastLayer { top: calc(128px + var(--st)) !important; bottom: auto !important; }
+body:not(.phone):has(#combatHud .ch-event:not([hidden])) #toastLayer { top: calc(200px + var(--st)) !important; }
 
 /* ---------- 4. điều khiển trận ---------- */
 #combatHud { position: fixed; inset: 0; z-index: 31; pointer-events: none; font-family: var(--f-body); color: var(--tx); }
@@ -144,6 +145,12 @@ body:not(.field-on) :is(#hudMini, #hudZone) { display: none; }
 .ch-boss { width: 100%; }
 .ch-boss b { display: block; margin-bottom: 5px; font: 700 18px/1.2 var(--f-head); color: #ffc7ae; }
 .ch-event { box-sizing: border-box; width: 100%; padding: 8px 14px 9px; background: rgba(20, 11, 5, 0.82); box-shadow: inset 0 0 0 1px rgba(227, 191, 106, 0.55); border-radius: 6px; }
+.ch-event { appearance: none; margin: 0; border: 0; color: inherit; font: inherit; text-align: center; text-shadow: inherit; }
+#combatHud .ch-event:not(.go) { pointer-events: none; }
+.ch-event.go { cursor: pointer; }
+.ch-event.go:is(:hover, .down) { background: rgba(48, 27, 11, 0.92); }
+.ch-event em { display: block; font: 600 14px/1.4 var(--f-body); color: #ffd98a; }
+.ch-event em:empty { display: none; }
 .ch-event b { display: block; font: 700 17px/1.25 var(--f-head); color: var(--g300); }
 .ch-event span { display: block; font-size: 14px; line-height: 1.4; }
 .ch-event div { height: 5px; margin-top: 6px; background: #0d0603; border-radius: 3px; overflow: hidden; }
@@ -304,6 +311,7 @@ body:not(.field-on) :is(#hudMini, #hudZone) { display: none; }
 .phone .ch-boss .ui-bar { height: 19px; }
 .phone .ch-event { padding: 4px 10px 6px; }
 .phone .ch-event b { font-size: 15px; }
+.phone .ch-event em { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 .phone .ch-vit { width: 210px; }
 .phone .ch-slot kbd { display: none; }
 
@@ -326,7 +334,7 @@ body:not(.field-on) :is(#hudMini, #hudZone) { display: none; }
     .phone .hud-more { right: 0; top: calc(100% + 10px); bottom: auto; }
     .phone #combatHud:not(.arena) .ch-top { left: calc(8px + var(--sl)); top: calc(178px + var(--st)); width: calc(100vw - 122px); min-width: 0; transform: none; }
     .phone .ch-event { padding: 2px 10px 5px; }
-    .phone .ch-event :is(b, span) { font-size: 14px; line-height: 1.3; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+    .phone .ch-event :is(b, span, em) { font-size: 14px; line-height: 1.3; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
     .phone.touch .ch-note { left: calc(8px + var(--sl)); bottom: calc(268px * var(--c) + var(--sb)); transform: none; align-items: flex-start; max-width: calc(100vw - 122px); }
     .phone .ch-msg:not(:empty) { padding: 3px 10px; font-size: 14px; }
     .phone .ch-boss b { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
@@ -345,13 +353,13 @@ body:not(.field-on) :is(#hudMini, #hudZone) { display: none; }
     .phone .hud-more { right: -76px; }
     .phone #combatHud:not(.arena) .ch-top { left: calc(272px + var(--sl)); right: calc(284px * var(--c) + var(--sr)); width: auto; min-width: 0; max-width: 340px; margin: 0 auto; transform: none; }
     .phone .ch-event { padding: 2px 10px 5px; }
-    .phone .ch-event :is(b, span) { font-size: 14px; line-height: 1.3; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+    .phone .ch-event :is(b, span, em) { font-size: 14px; line-height: 1.3; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
     .phone.touch .ch-note { bottom: calc(16px + var(--sb)); max-width: calc(100vw - 480px * var(--c) - var(--sl) - var(--sr)); }
     .phone.touch .ch-tt { --x: 112px; --y: 258px; }
 }
 
 @media (orientation: landscape) and (max-width: 780px) {
-    .phone #combatHud:not(.arena) .ch-top { left: calc(246px + var(--sl)); }
+    .phone #combatHud:not(.arena) .ch-top { left: calc(252px + var(--sl)); }
     .phone .hud-top-left .hud-feed { width: 238px; }
     .phone .hud-status { width: 236px; }
     .phone .hud-menu { gap: 5px; }

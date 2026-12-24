@@ -509,7 +509,7 @@ const OpenWorld = {
     innerPath(x0, y0, x1, y1, pad = 22) {
         /* Hầm ngục lối hẹp: lưới mịn hơn mới không bỏ sót khe */
         const G = currentLocation().type === 'dungeon' ? 30 : 60, C = Math.ceil(SCENE_W / G) + 2, R = Math.ceil(SCENE_H / G) + 2, seen = new Int32Array(C * R).fill(-2), cell = (x, y) => [Math.max(0, Math.min(C - 1, Math.floor(x / G) + 1)), Math.max(0, Math.min(R - 1, Math.floor(y / G) + 1))];
-        const mid = (i, j) => [(i - 0.5) * G, (j - 0.5) * G], known = new Uint8Array(C * R), free = (i, j) => { const k = j * C + i; if (!known[k]) { const [x, y] = mid(i, j); known[k] = sceneDecorHit(Math.max(4, Math.min(SCENE_W - 4, x)), Math.max(4, Math.min(SCENE_H - 4, y)), pad) ? 2 : 1; } return known[k] === 1; };
+        const mid = (i, j) => [(i - 0.5) * G, (j - 0.5) * G], known = new Uint8Array(C * R), free = (i, j) => { const k = j * C + i; if (!known[k]) { const [x, y] = mid(i, j); known[k] = sceneDecorHit(Math.max(4, Math.min(SCENE_W - 4, x)), Math.max(4, Math.min(SCENE_H - 4, y)), pad) || FieldEvents.wallHit(x, y, pad) ? 2 : 1; } return known[k] === 1; };
         const s = cell(x0, y0), t = cell(x1, y1), g = new Float32Array(C * R).fill(1e9), heap = [], h = (i, j) => Math.hypot(i - t[0], j - t[1]);
         const push = (f, k) => { heap.push([f, k]); let a = heap.length - 1; while (a) { const p = (a - 1) >> 1; if (heap[p][0] <= heap[a][0]) break; [heap[p], heap[a]] = [heap[a], heap[p]]; a = p; } };
         const pop = () => { const top = heap[0], l = heap.pop(); if (heap.length) { heap[0] = l; let k = 0; for (;;) { let m = k; for (const c of [k * 2 + 1, k * 2 + 2]) if (c < heap.length && heap[c][0] < heap[m][0]) m = c; if (m === k) break; [heap[m], heap[k]] = [heap[k], heap[m]]; k = m; } } return top; };
@@ -527,6 +527,28 @@ const OpenWorld = {
         const out = []; for (let k = best; k >= 0; k = seen[k]) out.push(mid(k % C, Math.floor(k / C)));
         out.reverse(); if (bh < 1.6) out.push([x1, y1]);
         return { pts: out, ok: bh < 1.6 };
+    },
+
+    /* Những ô đi bộ tới được từ cửa vào nơi này. Mục tiêu nhiệm vụ và NPC chỉ được đặt trong đó.
+       wall = true: tính cả tường thành đang dựng (không giữ lại kết quả) */
+    openCells(wall = false) {
+        const S = sceneState;
+        if (!wall && this.cells?.grid === S.decorGrid && this.cells.terr === S.terrain) return this.cells;
+        const G = currentLocation().type === 'dungeon' ? 30 : 60, C = Math.ceil(SCENE_W / G), R = Math.ceil(SCENE_H / G), ok = new Uint8Array(C * R), pad = 14;
+        const free = (i, j) => { const x = (i + 0.5) * G, y = (j + 0.5) * G; return !sceneDecorHit(x, y, pad) && !(wall && FieldEvents.wallHit(x, y, pad)); };
+        const from = scenePlaza().entry, q = [], si = Math.min(C - 1, Math.floor(from.x / G)), sj = Math.min(R - 1, Math.floor(from.y / G));
+        const push = (i, j) => { const k = j * C + i; if (i < 0 || j < 0 || i >= C || j >= R || ok[k]) return; if (free(i, j)) { ok[k] = 1; q.push(k); } else ok[k] = 2; };
+        for (let r = 0; r < 12 && !q.length; r++) for (let i = -r; i <= r; i++) for (let j = -r; j <= r; j++) push(si + i, sj + j);
+        for (let n = 0; n < q.length; n++) { const i = q[n] % C, j = Math.floor(q[n] / C); push(i + 1, j); push(i - 1, j); push(i, j + 1); push(i, j - 1); }
+        const at = (x, y) => { const i = Math.floor(x / G), j = Math.floor(y / G); return i >= 0 && j >= 0 && i < C && j < R && ok[j * C + i] === 1; };
+        const near = (x, y, test = null) => {
+            let best = null, bd = Infinity;
+            for (const k of q) { const X = (k % C + 0.5) * G, Y = (Math.floor(k / C) + 0.5) * G, d = Math.hypot(X - x, Y - y); if (d < bd && (!test || test(X, Y))) { bd = d; best = { x: X, y: Y }; } }
+            return best;
+        };
+        const out = { grid: S.decorGrid, terr: S.terrain, at, near, n: q.length };
+        if (!wall) this.cells = out;
+        return out;
     },
 
     /* Đường từ người chơi tới đích (tọa độ khung) */
@@ -556,7 +578,9 @@ const OpenWorld = {
     /* Hướng đi của người chơi tới đích ở xa; null = để cách cũ lo */
     steer(F, p, tx, ty, now) {
         const far = Math.hypot(tx - p.x, ty - p.y);
-        if (this.pocket || (far < 1000 && this.outside(p.x, p.y) === this.outside(tx, ty))) { this.route = null; return actionNavDir(F, p, tx, ty, now, 8); }
+        /* Đích của nhiệm vụ có thể nằm trên núi: dù gần vẫn tính đường vòng qua cầu thang, tới sát mới đi thẳng */
+        const exact = this.exact && this.exact.x === tx && this.exact.y === ty && far > 120 && !this.pocket && !p.flying;
+        if (!exact && (this.pocket || (far < 1000 && this.outside(p.x, p.y) === this.outside(tx, ty)))) { this.route = null; return actionNavDir(F, p, tx, ty, now, 8); }
         let R = this.route;
         if (!R || Math.hypot(R.tx - tx, R.ty - ty) > 60 && R.loc === state.location || R.redo) {
             const pts = this.plan(p, tx, ty);

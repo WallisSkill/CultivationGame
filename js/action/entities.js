@@ -457,9 +457,11 @@ function actionNavGrid(world, r, at = null) {
     const scene = typeof sceneState !== 'undefined' ? sceneState : null;
     const sig = scene ? scene.decorGrid : world;
     const terr = scene ? scene.terrain : null;
+    /* Tường thành dựng lên hay cổng vỡ thì lưới cũ không còn đúng */
+    const wall = typeof FieldEvents !== 'undefined' ? FieldEvents.wallKey() : '';
     const C = ACTION_NAV_CACHE;
-    if (C.sig !== sig || C.terr !== terr || C.W !== world.W || C.H !== world.H) {
-        Object.assign(C, { sig, terr, W: world.W, H: world.H });
+    if (C.sig !== sig || C.terr !== terr || C.wall !== wall || C.W !== world.W || C.H !== world.H) {
+        Object.assign(C, { sig, terr, wall, W: world.W, H: world.H });
         C.grids.clear();
     }
     const open = !!at && !!world.navOpen?.();

@@ -1936,7 +1936,7 @@ function questActionLabel(rt) {
     if (step.boss) return 'Khiêu chiến';
     if (step.task) return 'Làm ngay';
     const ev = fieldEventOf(step);
-    if (ev) return ev.loc !== state.location ? 'Đi ngay' : typeof fieldEventRunning === 'function' && fieldEventRunning(rt.id) ? 'Đang diễn ra' : 'Khởi sự';
+    if (ev) return ev.loc !== state.location ? 'Đi ngay' : typeof fieldEventRunning === 'function' && fieldEventRunning(rt.id) ? 'Đi tới chỗ cần làm' : 'Khởi sự';
     const loc =step.go || step.hunt?.loc || step.gather?.loc || step.loc;
     if (loc && loc !== state.location) return 'Đi ngay';
     if (step.talk) return 'Nói chuyện';

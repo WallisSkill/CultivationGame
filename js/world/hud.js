@@ -201,8 +201,7 @@ function hudMiniRing() {
 
 /* ---------- theo dõi nhiệm vụ ---------- */
 function hudQuestHTML() {
-    const list = (state.questActive || []).filter(rt => typeof QUEST_INDEX !== 'undefined' && QUEST_INDEX[rt.id]);
-    list.sort((a, b) => (b.id[0] === 'm') - (a.id[0] === 'm'));
+    const list = ChiDuong.list();
     const rows = list.slice(0, HUD_QUEST_MAX).map(rt => {
         const q = QUEST_INDEX[rt.id];
         const step = typeof questStepText === 'function' ? questStepText(rt) : '';

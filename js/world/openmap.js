@@ -214,14 +214,27 @@ const OpenMap = {
     guide(F, g, now) {
         const M = OpenWorld.mark; if (!M || OpenWorld.pocket) return; const P = OpenWorld.here(), x = M.x - P.x0, y = M.y - P.y0, p = F.player, d = Math.hypot(x - p.x, y - p.y);
         if (M.id ? OpenWorld.inside === M.id && d < 900 : d < 160) { OpenWorld.mark = null; return; }
-        const R = OpenWorld.route; if (R) { let left = 46; const pts = [p, ...R.pts.slice(R.i, R.i + 8)]; g.fillStyle = 'rgba(255,226,140,.75)'; for (let i = 1, n = 0; i < pts.length && n < 26; i++) { const a = pts[i - 1], b = pts[i], l = Math.hypot(b.x - a.x, b.y - a.y); while (left < l && n < 26) { const t = left / l, k = 0.55 + 0.45 * Math.sin(now / 220 - n * 0.6); g.globalAlpha = k * (1 - n / 28); g.beginPath(); g.ellipse(a.x + (b.x - a.x) * t, a.y + (b.y - a.y) * t, 6.5, 3.8, 0, 0, SCENERY_TAU); g.fill(); left += 46; n++; } left -= l; } g.globalAlpha = 1; }
-        if (F.inView(x, y, 300)) { const h = 620, w = 46 + Math.sin(now / 400) * 6, q = g.createLinearGradient(0, y - h, 0, y); q.addColorStop(0, 'rgba(255,214,120,0)'); q.addColorStop(1, 'rgba(255,214,120,.5)'); g.fillStyle = q; g.fillRect(x - w / 2, y - h, w, h); g.strokeStyle = 'rgba(255,230,160,.9)'; g.lineWidth = 3; g.beginPath(); g.ellipse(x, y, 60, 24, 0, 0, SCENERY_TAU); g.stroke(); F.label(g, M.label, x, y - 40, '#ffe9b0', 15, true); }
+        this.dots(F, g, now); this.beam(F, g, x, y, M.label, now);
     },
-    arrow(F, g) {
-        const M = OpenWorld.mark; if (!M || OpenWorld.pocket || !OpenWorld.active()) return; const P = OpenWorld.here(), x = (M.x - P.x0 - F.cam.x) * F.scale, y = (M.y - P.y0 - F.cam.y) * F.scale, w = F.cssW, h = F.cssH, touch = h > w; if (x > 40 && y > 90 && x < w - 40 && y < h - 40) return;
-        const cx = w / 2, cy = h * (touch ? 0.42 : 0.47), a = Math.atan2(y - cy, x - cx), rx = w / 2 - (touch ? 46 : 130), ry = h * (touch ? 0.26 : 0.33), k = 1 / Math.hypot(Math.cos(a) / rx, Math.sin(a) / ry), px = cx + Math.cos(a) * k, py = cy + Math.sin(a) * k, d = Math.hypot(M.x - P.x0 - F.player.x, M.y - P.y0 - F.player.y) / 24;
+    /* Chấm sáng dọc đường đang tự đi */
+    dots(F, g, now) {
+        const p = F.player; const R = OpenWorld.route; if (R) { let left = 46; const pts = [p, ...R.pts.slice(R.i, R.i + 8)]; g.fillStyle = 'rgba(255,226,140,.75)'; for (let i = 1, n = 0; i < pts.length && n < 26; i++) { const a = pts[i - 1], b = pts[i], l = Math.hypot(b.x - a.x, b.y - a.y); while (left < l && n < 26) { const t = left / l, k = 0.55 + 0.45 * Math.sin(now / 220 - n * 0.6); g.globalAlpha = k * (1 - n / 28); g.beginPath(); g.ellipse(a.x + (b.x - a.x) * t, a.y + (b.y - a.y) * t, 6.5, 3.8, 0, 0, SCENERY_TAU); g.fill(); left += 46; n++; } left -= l; } g.globalAlpha = 1; }
+    },
+    beam(F, g, x, y, label, now, wide = 46) {
+        if (F.inView(x, y, 300)) { const h = 620, w = wide + Math.sin(now / 400) * 6, q = g.createLinearGradient(0, y - h, 0, y); q.addColorStop(0, 'rgba(255,214,120,0)'); q.addColorStop(1, 'rgba(255,214,120,.5)'); g.fillStyle = q; g.fillRect(x - w / 2, y - h, w, h); g.strokeStyle = 'rgba(255,230,160,.9)'; g.lineWidth = 3; g.beginPath(); g.ellipse(x, y, 60, 24, 0, 0, SCENERY_TAU); g.stroke(); F.label(g, label, x, y - 40, '#ffe9b0', 15, true); }
+    },
+    arrow(F, g) { const M = OpenWorld.mark, P = OpenWorld.here(); if (M && !OpenWorld.pocket && OpenWorld.active()) this.pointer(F, g, M.x - P.x0, M.y - P.y0, M.label); },
+    /* Khung việc đang làm ở trên cùng: mũi tên phải nằm dưới khung, không chui ra sau */
+    hudBox(now) {
+        if (!this.box || Math.abs(now - this.box.at) > 400) { const r = document.querySelector('#combatHud .ch-top')?.getBoundingClientRect(); const q = document.body.classList.contains('phone') ? null : document.querySelector('.hud-top-left')?.getBoundingClientRect(); this.box = { at: now, r: r?.height > 4 ? r : null, side: q?.height > 4 ? q : null }; }
+        return this.box.r;
+    },
+    /* Mũi tên ở mép màn hình, kèm tên và khoảng cách; chỗ cần tới đã nằm trong màn hình thì thôi */
+    pointer(F, g, wx, wy, label) {
+        const x = (wx - F.cam.x) * F.scale, y = (wy - F.cam.y) * F.scale, w = F.cssW, h = F.cssH, touch = h > w; if (x > 40 && y > 90 && x < w - 40 && y < h - 40) return;
+        const cx = w / 2, cy = h * (touch ? 0.42 : 0.47), a = Math.atan2(y - cy, x - cx), rx = w / 2 - (touch ? 46 : 130), ry = h * (touch ? 0.26 : 0.33), k = 1 / Math.hypot(Math.cos(a) / rx, Math.sin(a) / ry), box = this.hudBox(F.now), qx = cx + Math.cos(a) * k, qy = cy + Math.sin(a) * k, under = box && qx > box.left - 24 && qx < box.right + 24 && qy < box.bottom + 26, tight = under && cy - box.bottom < 90, px = tight ? cx + (Math.cos(a) < 0 ? -84 : 84) : this.box.side && qy < this.box.side.bottom + 20 ? Math.max(qx, this.box.side.right + 90) : qx, py = under ? box.bottom + 26 : Math.min(qy, h * (touch ? 0.68 : 0.7)), d = Math.hypot(wx - F.player.x, wy - F.player.y) / 24;
         g.save(); g.setTransform(F.dpr, 0, 0, F.dpr, 0, 0); g.translate(px, py); g.save(); g.rotate(a); g.fillStyle = '#ffdf94'; g.strokeStyle = 'rgba(50,20,8,.9)'; g.lineWidth = 2.4; g.lineJoin = 'round'; g.beginPath(); g.moveTo(17, 0); g.lineTo(-7, -11); g.lineTo(-2, 0); g.lineTo(-7, 11); g.closePath(); g.stroke(); g.fill(); g.restore();
-        g.font = "600 13px 'Be Vietnam Pro',sans-serif"; g.textAlign = 'center'; g.textBaseline = 'middle'; const t = `${M.label} · ${d >= 1000 ? `${(d / 1000).toFixed(1)} km` : `${Math.round(d / 10) * 10} m`}`, tw = Math.min(260, g.measureText(t).width + 18), tx = Math.max(tw / 2 + 6 - px, Math.min(w - tw / 2 - 6 - px, 0)), ty = Math.sin(a) > 0.2 ? -27 : 27; g.fillStyle = 'rgba(26,15,8,.82)'; g.beginPath(); g.roundRect(tx - tw / 2, ty - 11, tw, 22, 6); g.fill(); g.fillStyle = '#f8e6b8'; g.fillText(t, tx, ty + 1, 250); g.restore();
+        g.font = "600 13px 'Be Vietnam Pro',sans-serif"; g.textAlign = 'center'; g.textBaseline = 'middle'; const t = `${label} · ${d >= 1000 ? `${(d / 1000).toFixed(1)} km` : `${Math.round(d / 10) * 10} m`}`, tw = Math.min(260, g.measureText(t).width + 18), tx = Math.max(tw / 2 + 6 - px, Math.min(w - tw / 2 - 6 - px, 0)), ty = Math.sin(a) > 0.2 ? -27 : 27; g.fillStyle = 'rgba(26,15,8,.82)'; g.beginPath(); g.roundRect(tx - tw / 2, ty - 11, tw, 22, 6); g.fill(); g.fillStyle = '#f8e6b8'; g.fillText(t, tx, ty + 1, 250); g.restore();
     }
 };
 

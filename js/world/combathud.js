@@ -41,7 +41,7 @@ const CombatHud = (() => {
         root.innerHTML = `
             <div class="ch-top">
                 <div class="ch-boss" hidden><b></b><div class="ui-bar"><u></u><i></i><s></s><span></span></div></div>
-                <div class="ch-event" hidden><b></b><span></span><div><i></i></div></div>
+                <button type="button" class="ch-event" data-act="goal" hidden><b></b><span></span><em></em><div><i></i></div></button>
                 <div class="ch-info" hidden></div>
             </div>
             <div class="ch-vit" hidden>
@@ -121,6 +121,7 @@ const CombatHud = (() => {
     function tapAction(act, A) {
         if (act === 'interact') A.interact?.();
         else if (act === 'fly') A.toggleFlight?.();
+        else if (act === 'goal') { if (typeof ActionField !== 'undefined' && A === ActionField) FieldEvents.go(); }
         else if (act.startsWith('passive:')) { if (ActionSkills.togglePassive(Number(act.slice(8)))) hudState.iconsAt = 0; }
         else if (act === 'auto') {
             state.autoHunt = !state.autoHunt;
@@ -224,6 +225,8 @@ const CombatHud = (() => {
         if (!e) return;
         put(event.children[0], 'text', e.title || '');
         put(event.children[1], 'text', e.line || '');
+        put(event.children[2], 'text', e.go || '');
+        put(event, '.go', !!e.go);
         put(event.querySelector('i'), 'width', `${(Math.max(0, Math.min(1, e.frac || 0)) * 100).toFixed(0)}%`);
     }
 

@@ -2023,6 +2023,8 @@ const ActionField = Object.assign(Object.create(ActionArena), {
         ThanThong.air(this, g, now);
         if (FX?.drawEffects) FX.drawEffects(g, now);
         if (owOn()) { OpenGround.barrier(this, g, now); OpenMap.guide(this, g, now); }
+        if (typeof FieldEvents !== 'undefined') FieldEvents.drawGuide(this, g, now);
+        if (typeof ChiDuong !== 'undefined') ChiDuong.draw(this, g, now);
         g.restore();
         if (typeof terrainDrawLight === 'function') terrainDrawLight(this, g, dpr, s);
         const hs = this.hudScale;
@@ -2067,7 +2069,10 @@ const ActionField = Object.assign(Object.create(ActionArena), {
         if (boss && (boss.boss || boss.worldBoss)) this.refillRelicsFor(boss);
         if (typeof FieldEvents !== 'undefined') FieldEvents.drawHud(this);
         this.drawMinimap(g);
-        if (owOn()) OpenMap.arrow(this, g);
+        if (!(typeof FieldEvents !== 'undefined' && FieldEvents.drawArrow(this, g))) {
+            if (owOn() && OpenWorld.mark) OpenMap.arrow(this, g);
+            else if (typeof ChiDuong !== 'undefined') ChiDuong.arrow(this, g);
+        }
         if (typeof CombatHud !== 'undefined') CombatHud.sync(this, now);
     },
 

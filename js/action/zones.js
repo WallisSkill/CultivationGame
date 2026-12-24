@@ -365,7 +365,16 @@ function actionZonesHuntNearest(name = null) {
     if (zoneState.locId !== state.location || zoneState.key !== zoneConfigKey(currentLocation())) actionZonesReset();
     const s = sceneState;
     const wanted = name || zoneWanted(currentLocation())?.name;
-    const pool = zoneState.monsters.filter(m => !wanted || m.name === wanted);
+    const match = () => zoneState.monsters.filter(m => !wanted || m.name === wanted);
+    /* Hết con đúng tên thì gọi thêm ngay, không dẫn người chơi tới nhầm con khác */
+    if (wanted && !match().length) {
+        zoneEnsureQuestTargets();
+        if (!match().length) {
+            const z = (zoneState.zones || []).filter(q => !q.wild && !q.guard).sort((a, b) => Math.hypot(a.x - s.x, a.y - s.y) - Math.hypot(b.x - s.x, b.y - s.y))[0];
+            if (z) zoneSpawn(z, wanted);
+        }
+    }
+    const pool = match();
     const list = pool.length ? pool : zoneState.monsters;
     if (!list.length) { showToast('Quanh đây tạm thời chưa thấy con mồi.', 'info'); return false; }
     const target = list.reduce((a, b) => Math.hypot(a.x - s.x, a.y - s.y) <= Math.hypot(b.x - s.x, b.y - s.y) ? a : b);
