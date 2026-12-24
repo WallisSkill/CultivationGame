@@ -3231,27 +3231,28 @@ const ActionPainter = (() => {
         g.restore();
     }
 
-    /* Đổi màu áo, tóc, đai, viền của bộ y phục dùng chung: thay đúng từng nấc màu, cùng công thức với bộ vẽ (charkit/kit.py) */
+    /* Đổi màu áo, tóc, đai, viền của bộ y phục dùng chung: thay đúng từng nấc màu, cùng công thức với bộ vẽ (charkit_v5/rig5.py) */
     const PIXEL_INK = [30, 22, 34];
     const rgbOf = c => [1, 3, 5].map(i => parseInt(c.slice(i, i + 2), 16));
     const clampByte = v => Math.trunc(Math.max(0, Math.min(255, v)));
-    function clothRamp(c, spread = 1) {
-        const q = rgbOf(c).map(v => v / 255), m = 0.3 * q[0] + 0.59 * q[1] + 0.11 * q[2], b = q.map(v => m + (v - m) * 0.86), mid = 4 * 0.58;
-        return [0, 1, 2, 3, 4].map(i => {
-            const t = (i - mid) / mid * spread, to = t < 0 ? [0.16, 0.10, 0.24] : [1, 0.96, 0.86], f = 0.62 * Math.abs(t);
-            return b.map((v, k) => Math.trunc(255 * Math.max(0, Math.min(1, v * (1 - f) + to[k] * f))));
-        });
-    }
-    const faceRamp = c => {
+    const mixRgb = (a, b, t) => a.map((x, k) => clampByte(x + (b[k] - x) * t));
+    /* Năm nấc: viền, bóng, nửa bóng, màu gốc, sáng. Vải nhạt ngả xám lam, vải đậm giữ sắc */
+    function clothRamp(c) {
         const b = rgbOf(c);
-        return [b.map((v, k) => v * 0.58 + [60, 10, 40][k] * 0.42), b.map((v, k) => v * 0.76 + [120, 40, 60][k] * 0.24), b.map((v, k) => v * 0.92 + [200, 110, 100][k] * 0.08), b, b.map(v => v * 0.5 + 127)].map(q => q.map(clampByte));
-    };
-    function hairRamp(c) {
-        const o = rgbOf(c), L = (o[0] + o[1] + o[2]) / 3, dark = L < 110, b = o.map(v => v * (L < 60 ? 0.86 : 1));
-        const hi = b.map((v, k) => dark ? v * 0.55 + [140, 158, 205][k] * 0.45 : v * 0.4 + [255, 250, 245][k] * 0.6);
-        const sh = o.map((v, k) => dark ? v * 0.4 + [8, 4, 16][k] : b[k] * 0.5 + [40, 24, 60][k] * 0.5);
-        return [sh, sh.map((v, k) => v * 0.5 + b[k] * 0.5), b, b.map((v, k) => v * 0.8 + hi[k] * 0.2), b.map((v, k) => v * 0.5 + hi[k] * 0.5), hi].map(q => q.map(clampByte));
+        if (0.3 * b[0] + 0.59 * b[1] + 0.11 * b[2] > 176) return [mixRgb(b, [52, 66, 96], 0.74), mixRgb(b, [112, 136, 168], 0.66), mixRgb(b, [164, 188, 210], 0.56), b, mixRgb(b, [255, 255, 252], 0.75)];
+        return [mixRgb(b, [24, 20, 46], 0.72), mixRgb(b, [34, 34, 72], 0.46), mixRgb(b, [38, 44, 86], 0.2), b, mixRgb(b, [255, 244, 214], 0.28)];
     }
+    /* Nấc cuối là má hồng */
+    function skinRamp(c) {
+        const b = rgbOf(c);
+        return [mixRgb(b, [96, 30, 36], 0.72), mixRgb(b, [190, 84, 66], 0.56), mixRgb(b, [224, 126, 92], 0.46), b, mixRgb(b, [255, 246, 232], b[0] + b[1] + b[2] > 600 ? 0.55 : 0.24), mixRgb(b, [240, 112, 104], 0.26)];
+    }
+    function hairRamp(c) {
+        const b = rgbOf(c);
+        if ((b[0] + b[1] + b[2]) / 3 < 110) return [mixRgb(b, [14, 10, 20], 0.62), mixRgb(b, [20, 16, 32], 0.28), mixRgb(b, [72, 74, 98], 0.24), mixRgb(b, [96, 100, 132], 0.4), mixRgb(b, [138, 146, 184], 0.62)];
+        return [mixRgb(b, [66, 40, 88], 0.66), mixRgb(b, [112, 88, 140], 0.42), mixRgb(b, [170, 150, 190], 0.22), b, mixRgb(b, [255, 255, 255], 0.7)];
+    }
+    const eyeRamp = c => { const b = rgbOf(c); return [b.map(v => clampByte(v * 0.5)), b, b.map(v => clampByte(v * 1.3 + 34))]; };
     const TINTS = [['robe', clothRamp], ['hair', hairRamp], ['sash', clothRamp], ['trim', clothRamp]];
     const tintMaps = new Map();
     function tintMap(from, L) {
@@ -3288,12 +3289,10 @@ const ActionPainter = (() => {
     const lastPixel = new Map();
     let blankCell = null;
 
-    /* ---------- Ngoại hình tự chọn: ghép thân, tóc, mặt, đồ trang sức từ các lớp (charkit/parts.py) ----------
+    /* ---------- Ngoại hình tự chọn: ghép thân, tóc, mặt, đồ trang sức từ các lớp (charkit_v5/export5.py) ----------
        Tấm k_<bộ> có thân không đầu và tóc, trang sức, mặt riêng của hệ tu; _hair_m, _hair_f, _face dùng chung.
        Hai bit thấp của mỗi màu ghi lớp trước sau (z) và chất liệu, nhờ vậy tóc nào cũng chen đúng chỗ và đổi được màu */
-    /* Da sẫm: phần sáng của mặt chỉ nhích nhẹ, không bị bạc như công thức dành cho da trắng */
-    const skinRamp = c => { const r = faceRamp(c), b = rgbOf(c); return (b[0] + b[1] + b[2]) / 3 > 200 ? r : [...r.slice(0, 4), b.map(v => clampByte(v + (255 - v) * 0.2))]; };
-    const PART_RAMPS = [null, ['robe', clothRamp], ['body', c => clothRamp(c, 0.8)], ['hair', hairRamp], ['eye', c => clothRamp(c, 0.9)], ['trim', clothRamp], ['sash', clothRamp], ['skin', faceRamp, skinRamp]];
+    const PART_RAMPS = [null, ['robe', clothRamp], ['body', skinRamp], ['hair', hairRamp], ['eye', eyeRamp], ['trim', clothRamp], ['sash', clothRamp], ['skin', skinRamp]];
     const inkEdge = q => q.map((v, n) => Math.trunc(v * 0.45 + PIXEL_INK[n] * 0.55));
     const partMaps = new Map();
     function partMap(ref, to) {
@@ -3303,7 +3302,7 @@ const ActionPainter = (() => {
         map = new Map();
         PART_RAMPS.forEach((P, m) => {
             if (!P || !ref[P[0]]) return;
-            const a = P[1](ref[P[0]]), b = to[P[0]] && to[P[0]] !== ref[P[0]] ? (P[2] || P[1])(to[P[0]]) : a;
+            const a = P[1](ref[P[0]]), b = to[P[0]] && to[P[0]] !== ref[P[0]] ? P[1](to[P[0]]) : a;
             const put = (x, y) => { const id = m << 18 | x[0] >> 2 << 12 | x[1] >> 2 << 6 | x[2] >> 2; if (!map.has(id)) map.set(id, y); };
             a.forEach((c, i) => put(c, b[i]));
             a.forEach((c, i) => put(inkEdge(c), inkEdge(b[i])));
@@ -3394,10 +3393,19 @@ const ActionPainter = (() => {
         lay('head');
         seams(n => zz[n] === 6, n => body[n] && body[n] < 7 && !head[n]);
         if (back) { lay('back'); seams((n, y) => zz[n] === 10 && y >= 40 + dy, n => zz[n] && zz[n] < 10); }
-        /* Viền ngoài một điểm ảnh; vệt kiếm và ánh sáng nằm ngoài viền */
+        /* Viền ngoài một điểm ảnh, hơi ngả theo màu bên trong; vệt kiếm và ánh sáng nằm ngoài viền */
         const solid = n => zz[n] > 1 && zz[n] < 15, rim = [];
-        for (let n = 0, y = 0; y < H; y++) for (let x = 0; x < W; x++, n++) if (zz[n] < 2 && round(n, x, y, solid)) rim.push(n);
-        rim.forEach(n => set(n, ...PIXEL_INK, 16));
+        for (let n = 0, y = 0; y < H; y++) for (let x = 0; x < W; x++, n++) {
+            if (zz[n] >= 2) continue;
+            let k = 0, R = 0, G = 0, B = 0;
+            const add = m => { if (solid(m)) { k++; R += q[m * 4]; G += q[m * 4 + 1]; B += q[m * 4 + 2]; } };
+            if (x > 0) add(n - 1);
+            if (x < W - 1) add(n + 1);
+            if (y > 0) add(n - W);
+            if (y < H - 1) add(n + W);
+            if (k) rim.push([n, ...[R, G, B].map((v, c) => Math.trunc(v / k * 0.2 + PIXEL_INK[c] * 0.8))]);
+        }
+        rim.forEach(([n, r, g, b]) => set(n, r, g, b, 16));
         c.getContext('2d').putImageData(img, 0, 0);
         return true;
     }
