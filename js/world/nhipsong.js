@@ -8,7 +8,7 @@
 const NhipSong = (() => {
     const WALK = 66, SEE = 1500, TALK = 520, NAME = 150;
     const actors = [], props = [], doors = [];
-    let key = null, grid = null, last = 0, talkAt = 0, pathAt = 0, rand = Math.random, clock = 0;
+    let mute = false, key = null, grid = null, last = 0, talkAt = 0, pathAt = 0, rand = Math.random, clock = 0;
     const makers = [];
     const pick = l => l[Math.floor(rand() * l.length)], val = (v, a) => (typeof v === 'function' ? v(a) : v);
     const hour = () => ThienQuang.hour(), within = (h, a, b) => (a <= b ? h >= a && h < b : h >= a || h < b);
@@ -49,9 +49,9 @@ const NhipSong = (() => {
 
     function reset() {
         const Q = typeof sceneryQuality === 'function' && sceneryQuality().light, room = sceneState.room;
-        actors.length = props.length = doors.length = taken.length = 0;
+        actors.length = props.length = doors.length = taken.length = 0; mute = false;
         const loc = currentLocation(); rand = sceneryRand(hashText(`${loc.id}|${room ? room.id : ''}`) % 99991);
-        const N = { loc, room, light: !!Q, rand, pick, area, spot, free, actor, prop, queue, look, within, hour, canh, doors, taken, P: room ? null : scenePlaza(loc), many: n => Math.max(1, Math.round(n * (Q ? 0.6 : 1))) };
+        const N = { loc, room, light: !!Q, rand, pick, area, spot, free, actor, prop, queue, look, within, hour, canh, doors, taken, quiet: () => { mute = true; }, P: room ? null : scenePlaza(loc), many: n => Math.max(1, Math.round(n * (Q ? 0.6 : 1))) };
         for (const m of makers) try { if (m(N) === true) break; } catch (err) { console.warn('NhipSong', err); }
         const h = hour(); actors.forEach(a => settle(a, h));
     }
@@ -179,6 +179,8 @@ const NhipSong = (() => {
         if (sceneState.locId !== state.location || OpenWorld.pocket) return;
         if (k !== key || g !== grid) { key = k; grid = g; last = now; reset(); }
         const dt = Math.min(0.12, Math.max(0, (now - last) / 1000)); last = now; clock += dt;
+        /* Nơi đã có người của nhịp sống thì bỏ khách qua đường đứng không của events.js */
+        if (mute && FieldEvents.ambient?.npcs.length) FieldEvents.ambient.npcs.length = 0;
         const h = hour(), p = field.player;
         actors.forEach(a => { tick(a, dt, h); });
         actors.forEach(a => { if (!a.hide && field.inView(a.x, a.y - (a.lift || 0), 90)) out.push({ y: a.y + (a.lift ? 1e4 : 0), draw: q => draw(q, a, now) }); });
