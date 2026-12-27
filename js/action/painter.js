@@ -85,6 +85,14 @@ const ActionPainter = (() => {
         wraith: { len: 1.18, sleeve: 'gauze', hem: 'jagged', collar: 'cross', flow: 1.5, gauze: 0.8, boots: 'cloth' },
         peasant: { len: 0.62, sleeve: 'narrow', hem: 'plain', collar: 'cross', flow: 0.85, straw: 1, belt: 1, trousers: 1, boots: 'cloth' },
         brawler: { len: 0.5, sleeve: 'bare', hem: 'plain', collar: 'cross', flow: 0.95, headband: 1, belt: 1, guards: 1, trousers: 1, boots: 'boots' },
+        tien: { len: 1.1, sleeve: 'huge', hem: 'plain', collar: 'cross', flow: 1.5, gauze: 1, boots: 'cloth' },
+        hoang: { len: 1.12, sleeve: 'huge', hem: 'plain', collar: 'round', flow: 0.9, dragon: 1, belt: 1, boots: 'boots' },
+        hac: { len: 1.1, sleeve: 'wide', hem: 'plain', collar: 'cross', flow: 1.2, coat: 1, boots: 'cloth' },
+        hy: { len: 1.1, sleeve: 'huge', hem: 'plain', collar: 'cross', flow: 1.3, boots: 'cloth' },
+        da: { len: 0.56, sleeve: 'narrow', hem: 'plain', collar: 'cross', flow: 1.1, scarf: 1, guards: 1, trousers: 1, boots: 'boots' },
+        bang: { len: 1.08, sleeve: 'wide', hem: 'plain', collar: 'fur', flow: 1.2, boots: 'cloth' },
+        moc: { len: 1.06, sleeve: 'wide', hem: 'plain', collar: 'cross', flow: 1.2, boots: 'cloth' },
+        kim: { len: 1, sleeve: 'narrow', hem: 'strips', collar: 'round', flow: 0.8, plates: 1, pauldron: 1, boots: 'greaves' },
         torn: { len: 0.95, sleeve: 'wide', hem: 'jagged', collar: 'cross', flow: 1, boots: 'boots' },
         giant: { len: 0.5, sleeve: 'bare', hem: 'jagged', collar: 'none', flow: 0.75, hide: 1, bare: 1, trousers: 1, boots: 'cloth' },
         vault: { len: 0.62, sleeve: 'narrow', hem: 'strips', collar: 'round', flow: 0.65, plates: 1, pauldron: 1, trousers: 1, bronze: 1, guards: 1, boots: 'greaves' }
@@ -3255,6 +3263,9 @@ const ActionPainter = (() => {
     }
     const eyeRamp = c => { const b = rgbOf(c); return [b.map(v => clampByte(v * 0.5)), b, b.map(v => clampByte(v * 1.3 + 34))]; };
     const TINTS = [['robe', clothRamp], ['hair', hairRamp], ['sash', clothRamp], ['trim', clothRamp]];
+    /* Áo nhuộm chuyển màu: bốn nấc giữa màu áo và màu viền, cùng công thức với charkit_v5/y6.py (dyed) */
+    const DYE_STEPS = 5;
+    const dyeRamp = (robe, trim) => clothRamp(robe).flatMap((c, i) => Array.from({ length: DYE_STEPS - 1 }, (_, k) => mixRgb(c, clothRamp(trim)[i], (k + 1) / DYE_STEPS)));
     const tintMaps = new Map();
     function tintMap(from, L) {
         const key = JSON.stringify(from) + L.robe + L.hair + L.sash + L.trim;
@@ -3270,6 +3281,10 @@ const ActionPainter = (() => {
                 put(c, b[i]);
                 put(edge(c), edge(b[i]));
             });
+        }
+        if (from.robe && from.trim && (isHex(L.robe) || isHex(L.trim))) {
+            const a = dyeRamp(from.robe, from.trim), b = dyeRamp(isHex(L.robe) ? L.robe : from.robe, isHex(L.trim) ? L.trim : from.trim), edge = q => q.map((v, n) => Math.trunc(v * 0.45 + PIXEL_INK[n] * 0.55));
+            a.forEach((c, i) => [[c, b[i]], [edge(c), edge(b[i])]].forEach(([x, y]) => { const id = x[0] << 16 | x[1] << 8 | x[2]; if (!map.has(id)) map.set(id, y); }));
         }
         if (tintMaps.size > 200) tintMaps.clear();
         tintMaps.set(key, map);
@@ -3308,6 +3323,10 @@ const ActionPainter = (() => {
             a.forEach((c, i) => put(c, b[i]));
             a.forEach((c, i) => put(inkEdge(c), inkEdge(b[i])));
         });
+        if (ref.robe && ref.trim) {
+            const a = dyeRamp(ref.robe, ref.trim), b = dyeRamp(to.robe || ref.robe, to.trim || ref.trim), put = (x, y) => { const id = 1 << 18 | x[0] >> 2 << 12 | x[1] >> 2 << 6 | x[2] >> 2; if (!map.has(id)) map.set(id, y); };
+            a.forEach((c, i) => { put(c, b[i]); put(inkEdge(c), inkEdge(b[i])); });
+        }
         if (partMaps.size > 200) partMaps.clear();
         partMaps.set(key, map);
         return map;

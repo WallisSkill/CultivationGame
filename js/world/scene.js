@@ -89,8 +89,8 @@ function sceneSpots(loc) {
     const add = (icon, label, action, available = true, id = null) => { if (available) spots.push({ icon, label, action, id }); };
     const huntable = (loc.enemies || []).length > 0;
     /* Tĩnh thất ở thành trấn và tông môn; vùng hoang không có, chỉ giữ chỗ cho lúc độ kiếp */
-    add(loc.seat ? '🪑' : '🧘', state.autoTrain && !linhMachSeated() ? 'Đứng dậy' : loc.seat ? `Ngồi ${loc.seat}` : 'Tĩnh thất', () => (loc.seat || state.autoTrain || tinhThatHere() ? toggleMeditate('meditate') : openDongPhu()), true, 'meditate');
-    spots[0].anchor = !loc.seatOnly && !loc.seat && loc.type !== 'town' && loc.type !== 'sect';
+    add(loc.seat ? '🪑' : '🧘', state.autoTrain && !linhMachSeated() ? 'Đứng dậy' : loc.seat ? `Ngồi ${loc.seat}` : loc.restCell || 'Tĩnh thất', () => (loc.seat || state.autoTrain || tinhThatHere() ? toggleMeditate('meditate') : openDongPhu()), true, 'meditate');
+    spots[0].anchor = !loc.seatOnly && !loc.seat && !loc.restCell && loc.type !== 'town' && loc.type !== 'sect';
     if (loc.seatOnly) {
         const hall = huVoHallSpots(spots[0]);
         if (typeof actionTravelSceneSpots === 'function') hall.push(...actionTravelSceneSpots(loc));
@@ -223,7 +223,7 @@ function toggleMeditate(at = null, wild = null) {
     const room = sceneState.room;
     if (wild) at = 'wild';
     else if (room) at = 'home';
-    else if (at !== 'meditate' || !tinhThatHere()) at = dongPhuSeat();
+    else if (at !== 'mach' && (at !== 'meditate' || !tinhThatHere())) at = dongPhuSeat();
     if (!at) return;
     /* Còn ở ngoài thì tự đi về động phủ, vào trong rồi mới ngồi */
     if (at === 'home' && !room) { goDongPhu(state.location, true); return; }
@@ -237,13 +237,14 @@ function toggleMeditate(at = null, wild = null) {
     state.veinSeat = room?.own ? state.location : null;
     state.phuKhach = !!room && !room.own;
     if (wild) { const at = OpenWild.at([wild.x, wild.y]); state.veinWild = { id: wild.id, bonus: OpenWild.vein(wild).bonus }; sceneState.x = at.x; sceneState.y = at.y + 20; }
-    const spot = meditateSpot();
+    const ham = at === 'mach' ? linhMachOf(state.location) : null, spot = ham ? sceneState.vein : meditateSpot();
+    if (ham) state.veinWild = { id: `ham:${state.location}`, bonus: ham.bonus };
     if (!wild) {
         sceneState.x = spot.x;
         sceneState.y = spot.y + 46;
     }
     sceneState.tx = sceneState.ty = null;
-    log(`🧘 Ngồi xuống bế quan ${wild ? `trên ${OpenWild.vein(wild).name} giữa đất hoang` : room ? `trong động phủ${room.own ? '' : ` của ${sectEscape(room.name)}`}, ${dongPhuRate(dongPhuMult())}` : 'trong tĩnh thất'}. ${room && !room.own ? 'Tu vi tăng trong lúc ngươi còn ở đây.' : 'Tu vi tăng theo thời gian thực, kể cả khi đóng game.'}`);
+    log(`🧘 Ngồi xuống bế quan ${ham ? `trên linh mạch ${ham.name} trong hầm` : wild ? `trên ${OpenWild.vein(wild).name} giữa đất hoang` : room ? `trong động phủ${room.own ? '' : ` của ${sectEscape(room.name)}`}, ${dongPhuRate(dongPhuMult())}` : 'trong tĩnh thất'}. ${room && !room.own ? 'Tu vi tăng trong lúc ngươi còn ở đây.' : 'Tu vi tăng theo thời gian thực, kể cả khi đóng game.'}`);
     renderAll();
 }
 

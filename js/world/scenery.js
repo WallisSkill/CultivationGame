@@ -680,7 +680,15 @@ const SceneryGround = {
             ring(bx, by + 20, 230, 128); g.save(); g.translate(bx, by + 20); g.scale(1, 0.56); g.strokeStyle = C.sigil; g.lineWidth = 5; g.beginPath(); g.arc(0, 0, 190, 0, SCENERY_TAU); g.stroke(); g.lineWidth = 3.4;
             for (let k = 0; k < 8; k++) { const a = k * SCENERY_TAU / 8; g.beginPath(); g.moveTo(Math.cos(a) * 190, Math.sin(a) * 190); g.lineTo(Math.cos(a + 2.356) * 190, Math.sin(a + 2.356) * 190); g.stroke(); } g.restore();
         }
-        if (h.x < X + S && h.x + h.w > X && h.y < Y + S && h.y + h.h > Y) {
+        const rails = D.theme === 'mine';
+        if (rails && h.x < X + S && h.x + h.w > X && h.y < Y + S && h.y + h.h > Y) {
+            /* Mỏ: đường ray xe quặng chạy dọc sảnh, tà vẹt gỗ, than vụn hai bên */
+            const cx = h.x + h.w / 2, y0 = h.y + 54, y1 = h.y + h.h, r = sceneryRand(this.seed + 77);
+            for (let y = y0; y < y1; y += 9) for (const k of [-1, 1]) { const x = cx + k * (18 + r() * 62), q = 2 + r() * 7; g.fillStyle = r() < 0.12 ? 'rgba(150,226,255,.75)' : ['#17131a', '#231d24', '#332b30'][r() * 3 | 0]; g.beginPath(); g.moveTo(x - q, y); g.lineTo(x - q * 0.3, y - q * 0.8); g.lineTo(x + q * 0.8, y - q * 0.4); g.lineTo(x + q, y + q * 0.4); g.fill(); }
+            for (let y = y0 + 8; y < y1; y += 30) { const t = (r() - 0.5) * 5; g.save(); g.translate(cx + t, y); g.rotate((r() - 0.5) * 0.05); g.fillStyle = '#17100c'; g.fillRect(-56, -8, 112, 17); g.fillStyle = r() < 0.5 ? '#5a3d28' : '#4b3221'; g.fillRect(-53, -6, 106, 12); g.fillStyle = 'rgba(255,220,170,.16)'; g.fillRect(-53, -6, 106, 3); g.restore(); }
+            for (const k of [-1, 1]) { const x = cx + k * 32; g.fillStyle = '#121016'; g.fillRect(x - 6, y0, 12, y1 - y0); g.fillStyle = '#6d7480'; g.fillRect(x - 4, y0, 8, y1 - y0); g.fillStyle = '#b9c2cc'; g.fillRect(x - 3, y0, 2.4, y1 - y0); }
+        }
+        if (!rails && h.x < X + S && h.x + h.w > X && h.y < Y + S && h.y + h.h > Y) {
             const cw = 128, cx = h.x + h.w / 2; g.fillStyle = C.ink; g.fillRect(cx - cw / 2 - 3, h.y + 54, cw + 6, h.h - 54); g.fillStyle = C.carpet; g.fillRect(cx - cw / 2, h.y + 54, cw, h.h - 54); g.fillStyle = 'rgba(255,220,160,.12)'; g.fillRect(cx - cw / 2, h.y + 54, cw * 0.3, h.h);
             g.strokeStyle = '#cfa24c'; g.lineWidth = 3; for (const k of [-1, 1]) { g.beginPath(); g.moveTo(cx + k * (cw / 2 - 9), h.y + 54); g.lineTo(cx + k * (cw / 2 - 9), h.y + h.h); g.stroke(); }
             g.lineWidth = 2; for (let y = h.y + 90; y < h.y + h.h; y += 64) { g.beginPath(); g.moveTo(cx, y - 18); g.lineTo(cx + 17, y); g.lineTo(cx, y + 18); g.lineTo(cx - 17, y); g.closePath(); g.stroke(); }

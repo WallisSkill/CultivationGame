@@ -20,6 +20,7 @@ function reviseQuest(id, part) {
 
 /* ---------- Tán Tiên: tiên nô, chỉ có bàn kiểm kê, hầm mỏ và con sông sau mỏ ---------- */
 reviseQuest('mc9_0', {
+    intro: [['narr', 'Người bị xích đứng thành hàng dài bên hồ. Không ai ngẩng đầu nhìn kẻ mới tới.'], ['me', 'Họ cũng là người phi thăng?']],
     steps: [
         { go: 'phi_thang_tri', say: [['narr', 'Không có tiên nhạc. Chỉ có xiềng xích, một hàng người dài và một chiếc bàn kiểm kê bằng ngọc đã mòn vẹt.'], ['tien_lai', 'Phải, Tiên Giới đó con. Chào mừng tới thiên đường. Đừng chống cự, chúng sẽ chuyển ngươi xuống mỏ thôi.'], ['me', 'Lão là ai?'], ['tien_lai', 'Một kẻ phi thăng trước con ba ngàn năm. Đứng sau lão, cúi đầu, đừng nhìn vào mắt giám binh.']] },
         { gather: { loc: 'phi_thang_tri', hours: 1, label: 'Xếp hàng chờ đóng dấu' }, say: [['narr', 'Giám binh ấn con dấu nung đỏ lên cổ tay ngươi. Mùi da cháy lẫn với mùi linh khí ngọt lịm của Tiên Giới.'], ['tien_lai', 'Đau thì cứ đau. Đừng kêu, kêu thì chúng nhớ mặt.']] }
@@ -43,6 +44,7 @@ reviseQuest('mc9_0', {
 });
 
 reviseQuest('mc9_1', {
+    intro: [['narr', 'Trên đầu không phải trời xanh mà là trần đá của một căn hầm vô tận. Cổ tay ngươi còn bỏng rát vết dấu nô.'], ['me', 'Phi thăng... là để tới đây sao?']],
     steps: [
         { go: 'tien_khoang', say: [['tien_lai', 'Ba ngàn năm rồi, ta đào linh tủy cho Thiên Đình. Cầm cuốc thấp xuống, đừng để đốc công thấy ngươi còn sức.'], ['me', 'Linh tủy là gì?'], ['tien_lai', 'Là thứ làm cho Tiên Giới sáng. Đào lên thì nó chảy đi, không ai biết chảy đi đâu. Hỏi nhiều là bị đánh.']] },
         { hunt: { loc: 'tien_khoang', name: 'Khoáng Thi', n: 3 }, say: [['tien_lai', 'Chúng từng là tiên nô như ta với ngươi. Đào đến chết rồi vẫn đào.'], ['me', 'Không ai chôn họ sao?'], ['tien_lai', 'Chôn ở đâu? Đất ở đây toàn là mỏ.']] }

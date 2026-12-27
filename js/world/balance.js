@@ -381,16 +381,17 @@ function gearBudget(realm) {
 
 /* Kiểu dáng đồ: mỗi món mang một kiểu cố định; áo nghiêng theo hệ tu và chủng tộc nhưng vẫn có món lạ */
 const GEAR_STYLES = {
-    armor: ['dao', 'scholar', 'martial', 'armor', 'kasaya', 'court', 'dancer', 'assassin', 'tribal', 'ma', 'phat', 'brawler'],
+    armor: ['dao', 'scholar', 'martial', 'armor', 'kasaya', 'court', 'dancer', 'assassin', 'tribal', 'ma', 'phat', 'brawler', 'tien', 'hoang', 'hac', 'hy', 'da', 'bang', 'moc', 'kim'],
     helm: ['guan', 'crown', 'hood', 'veil', 'phoenix', 'warhelm'],
     boots: ['cloth', 'boots', 'greaves'],
     amulet: ['jade', 'necklace', 'talisman']
 };
+const GEAR_STYLES_OLD = 12;
 const GEAR_STYLE_BIAS = {
     armor: {
-        kiem: ['dao', 'martial', 'scholar'], phat: ['phat', 'kasaya'], dan: ['scholar', 'dao'], phap: ['dao', 'court', 'dancer'], ma: ['ma', 'assassin'],
-        the: ['brawler', 'armor', 'martial'], tran: ['scholar', 'dao'], yeu: ['tribal', 'brawler', 'martial'], doc: ['assassin', 'dancer', 'tribal'], long: ['armor', 'court', 'tribal'],
-        cam: ['martial', 'dancer', 'tribal'], ho: ['dancer', 'tribal', 'court']
+        kiem: ['dao', 'martial', 'hac', 'tien'], phat: ['phat', 'kasaya'], dan: ['scholar', 'moc', 'dao'], phap: ['tien', 'bang', 'court', 'dancer'], ma: ['ma', 'da', 'assassin'],
+        the: ['brawler', 'armor', 'kim'], tran: ['scholar', 'dao', 'hac'], yeu: ['tribal', 'brawler', 'martial'], doc: ['da', 'moc', 'dancer'], long: ['kim', 'hoang', 'armor'],
+        cam: ['hy', 'dancer', 'hoang'], ho: ['hy', 'dancer', 'tien']
     },
     helm: { kiem: ['guan', 'hood'], phat: ['crown', 'veil'], dan: ['guan', 'veil'], phap: ['guan', 'phoenix', 'crown'], ma: ['hood', 'warhelm'], the: ['warhelm'], tran: ['guan', 'veil'], ho: ['phoenix', 'veil'], cam: ['phoenix', 'hood'] }
 };
@@ -410,7 +411,8 @@ function pickGearStyle(slot, seed, biased = true) {
     if (biased && !bias && slot === 'armor' && st && st.race === 'yeu') bias = ['tribal', 'martial'];
     const h = seed >>> 0;
     if (bias && h % 10 < 6) return bias[(h >>> 4) % bias.length];
-    return list[(h >>> 8) % list.length];
+    /* Món cũ không ghi kiểu thì chỉ suy trong mười hai kiểu ban đầu, để dáng không đổi */
+    return list[(h >>> 8) % (biased || slot !== 'armor' ? list.length : GEAR_STYLES_OLD)];
 }
 
 /* Món cũ chưa có kiểu thì suy ra từ uid hoặc tên, nên bản lưu cũ vẫn giữ một dáng cố định */

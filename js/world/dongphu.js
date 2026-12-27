@@ -211,7 +211,7 @@ function tinhThatLeft() {
 function tinhThatHere() {
     const loc = currentLocation();
     if (loc.seat || loc.seatOnly) return 'seat';
-    if (state.sect === loc.id) return 'sect';
+    if (state.sect === loc.id || loc.restCell) return 'sect';
     return tinhThatLeft() > 0 ? 'rent' : null;
 }
 
@@ -389,7 +389,7 @@ function openDongPhu() {
     } else if (fits) {
         rows.push(row(`Chọn chỗ ở ${loc.name}`, `${old ? `Bỏ chỗ cũ ở ${LOCATIONS[old.loc].name}, tụt một bậc, đồ vật mang theo hết.` : 'Cái đầu tiên ở Giới này không tốn linh thạch.'} Cửa động càng gần linh nhãn thì hưởng linh mạch càng nhiều.`));
         place(old ? DONG_PHU_MOVE_REFS : 0);
-    } else rows.push(row('Không dựng được động phủ ở đây', 'Cần một nơi ngoài trời có linh mạch. Trong hầm ngục thì không.'));
+    } else rows.push(row('Không dựng được động phủ ở đây', 'Cần một nơi ngoài trời có linh mạch. Trong hầm ngục thì tới thẳng linh mạch mà ngồi, không cần động phủ.', linhMachOf(loc.id) && sceneState.vein ? `<button onclick="goLinhMach()">Tới linh mạch</button>` : ''));
     if (!here) {
         const room = tinhThatHere();
         if (room === 'sect') rows.push(row('Tĩnh thất đệ tử', `Môn hạ ${loc.name} dùng miễn phí, nhưng đông người: ${dongPhuRate(TINH_THAT.sect)}.`, '<button onclick="dongPhuSit()">Vào ngồi</button>'));

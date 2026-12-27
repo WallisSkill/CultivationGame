@@ -837,7 +837,9 @@ body:not(.phone):has(#combatHud .ch-event:not([hidden])) #toastLayer { top: calc
     .phone #inventoryFilter > .inventory-filter-row { display: flex; flex-direction: row; gap: 14px; overflow-x: auto; scrollbar-width: none; }
     .phone #inventoryFilter .filter-chips { flex: none; overflow: visible; }
     .phone .ink-win header .controls { grid-template-columns: repeat(4, minmax(0, 1fr)); }
-    .phone .ink-win[data-win="hero"] .topline { grid-template-columns: 1fr; }
+    .phone .ink-win[data-win="hero"] .topline { grid-template-columns: minmax(0, 1fr); }
+    /* Một cột: ô nào vốn chiếm hai cột cũng về một, không thì sinh cột ngầm làm chữ đè nhau */
+    .phone .ink-win[data-win="hero"] #statsTop > * { grid-column: 1 / -1; }
     .phone #questPanel { grid-template-columns: minmax(0, 42%) minmax(0, 1fr); gap: 10px; }
     .phone .qd { grid-column: 2; grid-row: 1 / span 4; }
     .phone #questPanel > details { grid-column: 1; margin: 0; padding-block: 0; }

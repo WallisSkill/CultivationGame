@@ -302,6 +302,85 @@ const STAGE_REPORT_REMARKS = [
     [['narr', 'Người đó rót cho ngươi một chén trà nóng. Hai người ngồi im một lúc, không ai cần nói gì.']]
 ];
 
+/* Lời khớp nơi chốn: trong mỏ tiên nô không có trưởng thôn hay chó già; hầm ngục, cổng trời và các Giới trên không có làng xóm phàm trần */
+const PLACE_MINE = 'tien_khoang';
+const PLACE_POOLS = {
+    mine: new Map([
+        [STAGE_HUNT_HOOKS, [
+            [['narr', 'Ca đêm về thiếu ba người. Người đi sau cùng chỉ nói: "{enemy}, ở nhánh hầm phía tây."']],
+            [['narr', 'Một tiên nô già dúi vào tay ngươi nửa cái bánh đá.'], ['narr', '"Lán ta góp lại đấy. {enemy} canh ngay mạch nước, không ai dám ra múc."']],
+            [['narr', 'Tiếng cuốc ở hầm bên ngừng bặt. Rồi có tiếng kéo lê. Ai cũng biết đó là {enemy}, không ai dám nhìn.']]]],
+        [STAGE_HUNT_TALKS, [
+            [['me', 'Đốc công mặc kệ sao?'], ['narr', '"Chết một người thì sổ gạch một dòng. Gạch xong là hết việc của chúng."']],
+            [['me', 'Chúng đông không?'], ['narr', '"Mỗi năm một đông. Ở đây ai chết cũng thành chúng cả."']],
+            [['me', 'Cứ để ta.'], ['narr', 'Người kia liếc con số trên cổ tay ngươi, lẩm nhẩm cho thuộc.']]]],
+        [STAGE_HUNT_CLOSES, [
+            [['narr', 'Ngươi giấu cây cuốc đã mài nhọn vào tay áo rồi lẩn vào hầm tối.']],
+            [['narr', 'Còn nửa canh nữa đổi gác. Đủ để đi và về.']],
+            [['narr', '"Về kịp điểm danh nhé," có người thì thào phía sau.']]]],
+        [STAGE_HUNT_AFTERS, [
+            [['narr', 'Hầm im lại. Chỉ còn tiếng nước nhỏ và hơi thở của ngươi.']],
+            [['narr', 'Con cuối cùng ngã xuống, tay vẫn giữ tư thế cầm cuốc.']]]],
+        [STAGE_HUNT_MOMENTS, [
+            [['narr', 'Trên cổ tay xác khô còn mờ một con số. Ngươi nhớ lấy, để còn có người nhớ.']],
+            [['narr', 'Từ lán vọng ra tiếng ho, rồi tiếng ai đó cười khẽ. Đêm nay họ được ngủ yên.']],
+            [['me', 'Các ngươi cũng từng ngẩng đầu tìm trời như ta.'], ['narr', 'Trần đá không đáp.']]]],
+        [STAGE_GATHER_HOOKS, [
+            [['narr', 'Vách hầm số bảy ấm lạ. Linh tủy chảy bên trong, gần tới mức nghe được cả nhịp.']],
+            [['narr', 'Trên vách có những vạch khắc đếm ngày. Vạch cuối cùng mới khắc hôm qua, mà lán này trống đã trăm năm.']],
+            [['narr', 'Bạch Lão Đầu bảo dưới tầng ba có một ngách đốc công không biết. Lão chỉ đường bằng số bước chân.']]]],
+        [STAGE_GATHER_TALKS, [
+            [['me', 'Tới đó làm gì?'], ['narr', '"Ngồi. Ở đây ngồi yên được một canh là đã thắng chúng một ván."']],
+            [['me', 'Lỡ bị bắt gặp?'], ['narr', '"Thì bảo đang tìm cuốc. Lúc nào cũng bảo đang tìm cuốc."']]]],
+        [STAGE_GATHER_CLOSES, [
+            [['narr', 'Ngươi chờ tiếng roi xa dần rồi men theo vách mà đi.']],
+            [['narr', 'Đèn dầu còn cháy được một canh. Ngươi chỉ cần chừng ấy.']]]],
+        [STAGE_GATHER_AFTERS, [
+            [['narr', 'Một sợi linh khí rỉ từ vách đá thấm vào đan điền. Thứ này đốc công chưa kịp ghi vào sổ.']],
+            [['narr', 'Ngươi mở mắt. Dấu nô trên cổ tay nhạt đi một chút, hoặc ngươi mong là thế.']]]],
+        [STAGE_GATHER_MOMENTS, [
+            [['narr', 'Dưới lớp bụi quặng có khắc hai chữ "đã tới". Không ghi tên, chỉ ghi số.']],
+            [['narr', 'Trong bóng tối, ngươi lần đầu nghe thấy cả ngọn núi đang thở.'], ['me', 'Thì ra mỏ cũng còn sống.']]]],
+        [STAGE_REPORT_OPENS, [
+            [['narr', 'Ngươi về lán trước giờ điểm danh. Người nhờ việc nhích sang, nhường cho ngươi chỗ gần đèn nhất.']],
+            [['narr', 'Nghe xong, cả lán thở ra một hơi. Có người chia cho ngươi viên linh thạch vụn giấu dưới chiếu.']]]],
+        [STAGE_REPORT_REMARKS, [
+            [['narr', '"Ở dưới này mà còn có người giúp người," ai đó nói trong bóng tối.']],
+            [['me', 'Giữ lấy mà dùng.'], ['narr', '"Cầm đi. Lúc nào ra được thì tiêu hộ bọn ta."']]]]
+    ]),
+    upper: new Map([
+        [STAGE_HUNT_HOOKS, [
+            [['narr', 'Trước {loc} có tấm bảng ngọc vỡ góc: ai dẹp được {enemy} thì được trọng thưởng.'], ['narr', 'Dưới có ba cái tên đã bị gạch.']],
+            [['narr', 'Một tu sĩ bị thương dựa vào cột đá, chỉ kịp nói: "{enemy}... {loc}..."']],
+            [['narr', 'Đội tuần tra dừng lại trước {loc}, không ai chịu đi đầu. {enemy} đã chặn đường ba hôm.']],
+            [['narr', 'Người gác đêm chỉ cho ngươi xem một vết chém ăn sâu vào vách. "{enemy} đấy. Mới đêm qua."']]]],
+        [STAGE_HUNT_CLOSES, [
+            [['narr', 'Ngươi vận một vòng linh lực rồi bước tới.']],
+            [['narr', 'Khí tức phía trước đặc lại. Chúng ở không xa.']],
+            [['narr', 'Ngươi ghi nhớ lối ra, phòng khi phải rút.']]]],
+        [STAGE_HUNT_MOMENTS, [
+            [['narr', 'Trên xác một kẻ có vết thương cũ, như từng bị thứ gì mạnh hơn dồn tới đây.'], ['me', 'Vậy thứ đó đang ở đâu?']],
+            [['narr', 'Ngươi ngồi xuống điều tức. Linh lực chảy qua kinh mạch êm hơn trước.']],
+            [['narr', 'Trong góc còn mấy món đồ của người tới trước: một thanh kiếm gãy, một miếng ngọc nứt. Ngươi gói lại, mang trả cho ai còn nhận ra.']]]],
+        [STAGE_GATHER_HOOKS, [
+            [['narr', 'Linh khí ở {loc} chuyển động theo nhịp lạ. Ở tiểu cảnh này ngươi đã nghe được nó.']],
+            [['narr', 'Một miếng ngọc giản cũ nhắc tới {loc}, đoạn cuối bị xóa.']],
+            [['narr', 'Trong lúc tĩnh tọa, tâm ngươi cứ hướng về {loc}, như có ai gọi khẽ.']]]],
+        [STAGE_GATHER_CLOSES, [
+            [['narr', 'Muốn đi xa hơn thì trước tiên phải hiểu nơi mình đang đứng.']],
+            [['narr', 'Ngươi hít một hơi sâu. Lần này không phải để đánh nhau.']]]],
+        [STAGE_GATHER_MOMENTS, [
+            [['narr', 'Dưới lớp bụi là một phiến đá khắc chữ đã mờ. Ngươi chỉ đọc được hai chữ "đã tới".']],
+            [['narr', 'Linh khí ở đây không đứng yên. Nó trôi rất chậm về một phía.'], ['me', 'Đi đâu vậy?']],
+            [['narr', 'Ở đây yên tới mức ngươi nghe thấy tim mình đập, chậm và đều.']]]],
+        [STAGE_REPORT_REMARKS, [
+            [['narr', '"Lần sau có việc, ta biết tìm ai rồi."']],
+            [['me', 'Sợ thiếu à?'], ['narr', '"Sợ thừa. Thừa thì phải ghi sổ, mà ta ghét ghi sổ."']],
+            [['narr', 'Hai người đứng im một lúc, không ai cần nói gì.']]]]
+    ])
+};
+const placePools = loc => loc.id === PLACE_MINE ? PLACE_POOLS.mine : loc.type === 'dungeon' || (loc.world !== 'pham' && !['town', 'sect'].includes(loc.type)) ? PLACE_POOLS.upper : null;
+
 function stageFill(text, loc, enemy) {
     return text.replace(/\{loc\}/g, loc.name).replace(/\{enemy\}/g, enemy || '');
 }
@@ -315,11 +394,13 @@ function stagePick(pool, seed, salt, offset = 0) {
 }
 
 function stageLines(seed, offset, loc, enemy, ...pools) {
-    return pools.flatMap((pool, i) => stagePick(pool, seed, i * 7 + pools.length, offset)).map(([who, text]) => [who, stageFill(text, loc, enemy)]);
+    const own = placePools(loc);
+    return pools.map(pool => own?.get(pool) || pool).flatMap((pool, i) => stagePick(pool, seed, i * 7 + pools.length, offset)).map(([who, text]) => [who, stageFill(text, loc, enemy)]);
 }
 
 function stageQuest(realm, stage, slot) {
-    const sites = Object.values(LOCATIONS).filter(l => l.minR <= realm && l.maxR >= realm && (l.enemies || []).length);
+    /* Tán Tiên từ sơ kỳ tới hậu kỳ còn bị giam trong mỏ (tienno.js): việc phải ở trong mỏ mới làm được */
+    const sites = realm === 9 && stage < 3 ? [LOCATIONS[PLACE_MINE]] : Object.values(LOCATIONS).filter(l => l.minR <= realm && l.maxR >= realm && (l.enemies || []).length);
     const seed = realm * 31 + stage * 7 + slot * 3;
     const mix = realm * 1000 + stage * 10;
     const loc = sites[(seed + slot * Math.ceil(sites.length / STAGE_QUEST_COUNT)) % sites.length];
@@ -534,6 +615,7 @@ Object.values(LOCATIONS).forEach(loc => {
         name: `${RESIDENT_SURNAMES[seed % RESIDENT_SURNAMES.length]} ${RESIDENT_GIVEN[(seed >>> 4) % RESIDENT_GIVEN.length]}`,
         title: RESIDENT_ROLES[loc.type] || 'Người qua đường', look: npcLookFromSeed(seed)
     };
+    if (loc.id === PLACE_MINE) NPCS[residentKey(loc.id)] = { name: 'Số Chín Mươi Bảy', title: 'Tiên nô ca đêm', look: { ...npcLookFromSeed(seed), outfit: 'peasant', robe: '#5c5348', trim: '#3a322a', props: [] } };
     if ((loc.services || []).includes('forge') && !named.some(key => /thợ/i.test(NPCS[key].title || ''))) {
         const key = `ren_${loc.id}`;
         NPCS[key] = { name: freeDaoGia[1]?.name || SMITH_NAMES[smithCount++ % SMITH_NAMES.length], title: `Thợ ${forgeGradeOf(loc).name} ${loc.name}`, look: NPC_LOOK('m', 5, '#c9c9d6', '#55524a', { beard: true }) };

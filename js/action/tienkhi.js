@@ -1,76 +1,21 @@
 /* ===========================================================
    TIÊN KHÍ — phần cử động quanh nhân vật, vẽ đúng lưới điểm ảnh của tranh nên liền một thể với người.
-   - Phi bạch: hai dải lụa buông từ vai, có sức nặng thật: đi thì bay ngược lại, đứng thì phất phơ theo gió.
    - Hộ thân: mỗi hệ tu có vật bay quanh người từ Kim Đan (kiếm, đan hỏa, phù, tràng hạt, ma khí, cờ trận, âm phù, bướm độc, rồng, hồ hỏa...).
    Người chơi, người chơi khác và NPC có hào quang riêng đều có; quái thì không. Đồ họa Thấp: tắt.
 =========================================================== */
-const TIEN_KHI = { ribbonFrom: 1, wardFrom: 2, links: 21, gap: 2.6 };
+const TIEN_KHI = { wardFrom: 2 };
 
 const TienKhi = (() => {
     const TAU = Math.PI * 2, memo = new WeakMap();
     const low = () => typeof GameQuality !== 'undefined' && GameQuality.level() === 'thap';
-    const rgb = c => [1, 3, 5].map(i => parseInt(c.slice(i, i + 2), 16));
-    const isHex = c => /^#[0-9a-f]{6}$/i.test(c || '');
-    const tone = (c, k) => `rgb(${rgb(c).map(v => Math.round(k > 0 ? v + (255 - v) * k : v * (1 + k))).join()})`;
     const PATHS = ['kiem', 'phap', 'the', 'yeu', 'ma', 'phat', 'dan', 'tran', 'long', 'doc', 'cam', 'ho'];
-    const SILK = { kiem: '#8fd0ff', phap: '#b99cff', the: '#ff9a4a', yeu: '#a6e36a', ma: '#e0405a', phat: '#ffcf5a', dan: '#7ff0bc', tran: '#ffd47a', long: '#5fe0e8', doc: '#b6f05a', cam: '#ff8f7a', ho: '#ff9ad2' };
 
     /* Hệ tu của một hình: đọc từ tên bộ tranh (kiem_m, dan_f...) */
     const pathOf = L => { const id = String(L?.sprite || '').split('_')[0]; return PATHS.includes(id) ? id : null; };
 
     function of(e, look, rec) {
-        const L = ActionPainter.resolve(look), realm = look.ringRealm, path = pathOf(L), me = !e.isNpc && !e.look && e.side === 'player';
-        const noble = me || path || isHex(look.aura);
-        return { path, ribbon: noble && realm != null && realm >= TIEN_KHI.ribbonFrom, ward: path && realm != null && realm >= TIEN_KHI.wardFrom, plume: L.sprite === 'npc_ngo_khong', silk: isHex(look.aura) && !path ? look.aura : SILK[path] || '#cfe6ff', realm: realm || 0 };
-    }
-
-    /* ---------- dải lụa ---------- */
-    function sim(m, e, rec, now, px) {
-        const dt = Math.min(0.05, Math.max(0.001, (now - (m.at || now)) / 1000)), dx = m.x == null ? 0 : (e.x - m.x) / px, dy = m.x == null ? 0 : (e.y - m.y) / px, jump = Math.hypot(dx, dy) > 60;
-        m.at = now; m.x = e.x; m.y = e.y;
-        const h = rec.canvas.height ? rec.height / (rec.fh / rec.canvas.height) : 70, side = rec.view === 'side', back = rec.flip ? 1 : -1;
-        const anchors = side ? [[2 * back, -h * 0.6], [3 * back, -h * 0.52]] : [[-8, -h * 0.58], [8, -h * 0.58]];
-        const t = now / 1000, S = 2, step = dt / S;
-        (m.chains ||= anchors.map((a, k) => Array.from({ length: TIEN_KHI.links }, (_, i) => ({ x: a[0] + (k ? 1 : -1) * i * 1.4, y: a[1] + i * 2, ox: 0, oy: 0, fresh: true })))).forEach((c, k) => {
-            const out = side ? back : k ? 1 : -1;
-            c.forEach(p => { if (p.fresh) { p.ox = p.x; p.oy = p.y; p.fresh = false; } if (!jump) { p.x -= dx; p.y -= dy; p.ox -= dx * 0.93; p.oy -= dy * 0.93; } });
-            for (let s = 0; s < S; s++) {
-                c.forEach((p, i) => {
-                    if (!i) return;
-                    const u = i / c.length, z = m.seed, wind = Math.sin(t * 0.45 + z) * 0.5 + 0.7, gust = Math.sin(t * 1.35 + z + k * 2.4 - i * 0.36) * 58 + Math.sin(t * 3.1 + z * 1.7 - i * 0.7 + k * 1.1) * 26;
-                    const ax = out * (26 + 34 * wind * (1 - u * 0.4)) + gust * (0.35 + u) * wind, ay = 74 - u * 64 * wind + Math.cos(t * 1.8 + z - i * 0.44 + k * 1.7) * 66 * u * wind;
-                    const vx = (p.x - p.ox) * 0.965, vy = (p.y - p.oy) * 0.965;
-                    p.ox = p.x; p.oy = p.y; p.x += vx + ax * step * step * 26; p.y += vy + ay * step * step * 26;
-                });
-                for (let r = 0; r < 4; r++) {
-                    c[0].x = anchors[k][0]; c[0].y = anchors[k][1];
-                    for (let i = 1; i < c.length; i++) {
-                        const a = c[i - 1], b = c[i], ex = b.x - a.x, ey = b.y - a.y, l = Math.hypot(ex, ey) || 1, f = (l - TIEN_KHI.gap) / l, w = i === 1 ? 0 : 0.5;
-                        a.x += ex * f * w; a.y += ey * f * w; b.x -= ex * f * (1 - w); b.y -= ey * f * (1 - w);
-                    }
-                }
-                c.forEach(p => { if (p.y > 3) p.y = 3; });
-            }
-        });
-    }
-    function silk(g, m, color, now) {
-        const ink = tone(color, -0.62), dark = tone(color, -0.24), light = tone(color, 0.5), t = now / 1000;
-        m.chains.forEach((c, k) => {
-            const cells = [];
-            for (let i = 1; i < c.length; i++) {
-                const a = c[i - 1], b = c[i], n = Math.max(1, Math.ceil(Math.max(Math.abs(b.x - a.x), Math.abs(b.y - a.y))));
-                for (let s = 0; s < n; s++) {
-                    const q = s / n, u = (i - 1 + q) / (c.length - 1), twist = Math.sin(u * 7.5 - t * 2.2 + k * 1.9), wide = Math.max(1, Math.round((1.4 + 2.6 * Math.abs(twist)) * (1 - Math.pow(u, 5) * 0.6)));
-                    cells.push([Math.round(a.x + (b.x - a.x) * q), Math.round(a.y + (b.y - a.y) * q), wide, twist > 0.35 ? light : twist < -0.35 ? dark : color]);
-                }
-            }
-            /* Viền trước, lụa sau: dải khép kín, không đứt nét */
-            g.fillStyle = ink;
-            cells.forEach(([x, y, w]) => g.fillRect(x - 1, y - (w >> 1) - 1, 3, w + 2));
-            cells.forEach(([x, y, w, f]) => { g.fillStyle = f; g.fillRect(x, y - (w >> 1), 1, w); g.fillRect(x + 1, y - (w >> 1), 1, w); });
-            g.fillStyle = tone(color, 0.82);
-            cells.forEach(([x, y, w, f], i) => { if (f === light && w > 2 && i % 3) g.fillRect(x, y - (w >> 1), 1, 1); });
-        });
+        const L = ActionPainter.resolve(look), realm = look.ringRealm, path = pathOf(L);
+        return { path, ward: path && realm != null && realm >= TIEN_KHI.wardFrom, plume: L.sprite === 'npc_ngo_khong', realm: realm || 0 };
     }
 
     /* ---------- vật hộ thân: hình điểm ảnh nhỏ, chữ là chỉ số màu ---------- */
@@ -154,19 +99,18 @@ const TienKhi = (() => {
         if (!m) memo.set(e, m = { seed: Math.random() * 900 });
         if (m.look !== look) { m.look = look; m.info = of(e, look, rec); }
         const I = m.info;
-        if (!I.ribbon && !I.ward && !I.plume) return;
+        if (!I.ward && !I.plume) return;
         g.save();
         const n = ActionPainter.pixelSpace(g, { ...rec, flip: false }, x, y, scale);
         if (n) {
-            const h = rec.height / (rec.fh / rec.canvas.height), T = Math.max(0.2, rec.fh / rec.canvas.height * scale), lying = rec.state === 'meditate' ? 0.72 : 1;
+            const h = rec.height / (rec.fh / rec.canvas.height), lying = rec.state === 'meditate' ? 0.72 : 1;
             if (I.plume && !front) plume(g, m, e, rec, h, now);
-            if (!front && I.ribbon) { sim(m, e, rec, now, T); silk(g, m, I.silk, now); }
             if (I.ward) ward(g, I, h * lying, now, front, e.state === 'cast' || e.state === 'attack');
-            if (front && (I.ribbon || I.ward)) glint(g, m, h * lying, now);
+            if (front && I.ward) glint(g, m, h * lying, now);
         }
         g.restore();
     }
 
-    return { back: (g, e, look, rec, x, y, s, now) => draw(g, e, look, rec, x, y, s, now, false), front: (g, e, look, rec, x, y, s, now) => draw(g, e, look, rec, x, y, s, now, true), art, SILK };
+    return { back: (g, e, look, rec, x, y, s, now) => draw(g, e, look, rec, x, y, s, now, false), front: (g, e, look, rec, x, y, s, now) => draw(g, e, look, rec, x, y, s, now, true), art };
 })();
 if (typeof window !== 'undefined') window.TienKhi = TienKhi;

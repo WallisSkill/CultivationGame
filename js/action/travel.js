@@ -1008,7 +1008,8 @@ function actionTravelSceneSpots(loc) {
 }
 
 function noTeleportPlatform(loc) {
-    return !!loc.seatOnly && loc.world !== HU_VO_WORLD;
+    /* Đang bị giam thì trong mỏ không có Đài Dịch Chuyển (tienno.js) */
+    return (!!loc.seatOnly && loc.world !== HU_VO_WORLD) || (typeof tienNoHeld === 'function' && tienNoHeld() === loc.id);
 }
 
 function actionTravelSceneBusy() {

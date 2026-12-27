@@ -23,9 +23,9 @@ const AnhSang = (() => {
         let top = H, bot = 0;
         for (let y = 0; y < H; y++) for (let x = 0; x < W; x++) if (on(x, y)) { if (y < top) top = y; if (y > bot) bot = y; }
         if (bot <= top) return src;
-        /* who (người): tóc có dải bóng cong theo đầu, tà áo sáng dần xuống gấu và có hàng thêu */
+        /* who (người): tóc có dải bóng cong theo đầu, tà áo sáng dần xuống gấu (hoa văn gấu áo đã vẽ sẵn trong tranh) */
         const near = (r, e, b, c, d) => Math.abs(r - c[0]) + Math.abs(e - c[1]) + Math.abs(b - c[2]) < d, tall = bot - top;
-        const hem = who ? top + tall * 0.6 : H, boot = who ? top + tall * 0.875 : H, hemY = who ? Math.round(top + tall * 0.835) : -1;
+        const hem = who ? top + tall * 0.6 : H, boot = who ? top + tall * 0.875 : H;
         const far = (x, y, dx, dy, max) => { let n = 1; while (n < max && on(x + dx * n, y + dy * n)) n++; return n; };
         for (let y = top; y <= bot; y++) for (let x = 0; x < W; x++) {
             if (!on(x, y)) continue;
@@ -55,9 +55,8 @@ const AnhSang = (() => {
                     const k = off >= 0 && off < 1 ? ((x * 7 + 3) % 5 ? 0.6 : 0.25) : off >= 1 && off < 2 ? ((x * 3) % 4 ? 0.34 : 0.1) : off >= -1 && off < 0 ? 0.18 : 0;
                     r += (Math.min(255, o[n] * 1.5 + 92) - r) * k; e += (Math.min(255, o[n + 1] * 1.5 + 100) - e) * k; b += (Math.min(255, o[n + 2] * 1.5 + 128) - b) * k;
                 } else if (y > hem && y < boot && (dyed || lum > 120)) {
-                    const u = (y - hem) / (boot - hem), k = 0.34 * u * ((x + y) % 2 ? 1 : 0.78);
+                    const u = (y - hem) / (boot - hem), k = 0.13 * u;
                     r += (Math.min(255, o[n] * 1.22 + 46) - r) * k; e += (Math.min(255, o[n + 1] * 1.22 + 46) - e) * k; b += (Math.min(255, o[n + 2] * 1.22 + 58) - b) * k;
-                    if ((y === hemY && x % 4 !== 3) || (y === hemY - 1 && x % 4 === 1) || (y === hemY - 5 && x % 9 === 4)) { r += (who.trim[0] - r) * 0.72; e += (who.trim[1] - e) * 0.72; b += (who.trim[2] - b) * 0.72; }
                 }
             }
             d[n] = r; d[n + 1] = e; d[n + 2] = b;

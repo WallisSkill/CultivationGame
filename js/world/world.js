@@ -357,7 +357,7 @@ function activityBarHTML() {
         const q = currentLocationQi();
         return state.autoTrain
             ? `<b>🧘 Đang bế quan</b> <span class="small">tại ${currentLocation().name} · linh khí x${q.toFixed(2)}${linhMachSeated() || state.phuKhach ? ` · động phủ ${dongPhuRate(dongPhuMult())}` : ''} · ${formatNumber(Math.floor(getEstimatedXpPerSecond()))} tu vi/giây</span>`
-            : state.pham ? `<b>Người phàm</b> <span class="small">— ${phamWait()}</span>` : `<b>🚶 Rảnh rỗi</b> <span class="small">${sceneState.room ? '— ngồi chỗ nào trong động phủ này cũng bế quan được' : dongPhuAt() ? '— về động phủ rồi mới bế quan được (dấu nhà vàng trên bản đồ nhỏ)' : linhMachOf(state.location) && dongPhuFits(currentLocation()) ? `— nơi này có ${linhMachText(state.location)} (dấu thoi trên bản đồ nhỏ), khai mở động phủ để bế quan` : '— bế quan cần động phủ hoặc tĩnh thất'}</span>`;
+            : state.pham ? `<b>Người phàm</b> <span class="small">— ${phamWait()}</span>` : `<b>🚶 Rảnh rỗi</b> <span class="small">${typeof tienNoHeld === 'function' && tienNoHeld() ? tienNoStatus() : sceneState.room ? '— ngồi chỗ nào trong động phủ này cũng bế quan được' : dongPhuAt() ? '— về động phủ rồi mới bế quan được (dấu nhà vàng trên bản đồ nhỏ)' : linhMachOf(state.location) && dongPhuFits(currentLocation()) ? `— nơi này có ${linhMachText(state.location)} (dấu thoi trên bản đồ nhỏ), khai mở động phủ để bế quan` : linhMachOf(state.location) && !currentLocation().seatOnly ? '— tới linh mạch trong hầm mà ngồi bế quan (dấu thoi trên bản đồ nhỏ)' : '— bế quan cần động phủ hoặc tĩnh thất'}</span>`;
     }
     const remaining = activityRemaining();
     const pct = Math.max(0, Math.min(100, 100 * (1 - remaining / a.total)));

@@ -90,8 +90,9 @@ function linhMachSpot(loc) {
         id: 'vein', icon: '💠', x: at.x, y: at.y, grade: v,
         /* Cửa động nằm ngay trên linh nhãn thì bấm vào cửa, bệ đá chỉ còn là chỗ giữ */
         anchor: dongPhuOnVein(loc.id),
-        label: `Linh mạch ${v.name}${dongPhuAt(loc.id) ? '' : ' · khai mở động phủ'}`,
-        action: () => openDongPhu()
+        /* Hầm ngục không dựng được động phủ: ngồi thẳng lên linh mạch */
+        label: `Linh mạch ${v.name}${!dongPhuFits(loc) ? linhMachWild() ? ' · đứng dậy' : ` · ngồi tu luyện +${Math.round(v.bonus * 100)}%` : dongPhuAt(loc.id) ? '' : ' · khai mở động phủ'}`,
+        action: () => dongPhuFits(loc) ? openDongPhu() : toggleMeditate('mach')
     };
 }
 
