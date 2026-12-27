@@ -331,6 +331,7 @@ function roomSync() {
 }
 
 function renderRoomPanel() {
+    Voice.draw();
     const el = document.getElementById('roomPanel');
     if (!el) return;
     if (coop.joined) {
@@ -609,6 +610,7 @@ function handleCoopRelay(msg) {
                 rideRefresh(carriers);
             }
             break;
+        case 'vc': Voice.receive(msg); break;
         case 'ride_ask': rideOnAsk(msg, known.name); break;
         case 'ride_ok': rideOnOk(msg, known.name); break;
         case 'ride_no': rideRefused(msg); break;

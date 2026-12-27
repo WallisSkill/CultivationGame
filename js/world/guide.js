@@ -47,6 +47,8 @@ const GUIDE_SECTIONS = [
             ['Động phủ', 'Bế quan phải có chỗ. Tìm linh mạch của một nơi (dấu thoi trên bản đồ nhỏ) rồi khai mở động phủ ở đó: linh mạch phẩm càng cao, động phủ bậc càng lớn thì tu vi càng nhanh, kể cả khi tắt game. Mỗi Giới giữ được một động phủ. Chưa có thì dùng tĩnh thất của tông môn hoặc thuê ở thành trấn, nhưng chậm hơn.'],
             ['Đan tu vi', 'Đan và ngọc giản ghi "bằng N phút bế quan". Uống lúc đang bế quan thì nhân thêm theo linh khí, linh mạch và động phủ của chỗ đang ngồi; đứng uống thì chỉ được đúng N phút.'],
             ['Tối ưu trận', 'Nút ở đầu bảng Kỹ năng và trong túi đồ: chọn bộ pháp bảo mạnh nhất cho ô 1 đến 5 và ô R, rồi bán món yếu lấy linh thạch và nguyên liệu. Xem trước rồi mới bán, chạm vào món nào thì giữ món đó.'],
+            ['Tài khoản', 'Đăng nhập Google thì nhân vật tự lưu lên tài khoản, đổi máy vẫn chơi tiếp. Ai đang chơi trên máy thì bấm Liên kết Google trong bảng Hệ thống, nhân vật giữ nguyên.'],
+            ['Thoại tổ đội', 'Vào chung phòng tổ đội là có nút Thoại dưới thanh máu. Bấm để nghe, bấm mic để nói. Chỉ người trong tổ đội nghe được nhau, rời phòng là tắt.'],
             ['Tài nguyên', 'Linh thạch, nguyên liệu, linh ngọc và đan tu vi hiện ngay dưới thanh máu. Chạm vào để xem đủ từng loại.'],
             ['Điều khiển trận', (touchUI()
                 ? 'Kéo cần bên trái để đi, chạm quái để chọn mục tiêu, các nút bên phải để đánh, né, đỡ và thi triển chiêu. '

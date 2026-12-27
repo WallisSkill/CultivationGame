@@ -319,19 +319,25 @@ function createDefaultState() {
     };
 }
 
-window.addEventListener("load", () => {
+window.addEventListener("load", async () => {
+    /* Trang cũ thì mang nhân vật sang nhà mới; vừa sang tới thì nhận nhân vật rồi mở lại (taikhoan.js) */
+    if (await TaiKhoan.moveOut()) return;
+    await TaiKhoan.moveIn();
     const savedProfileId = localStorage.getItem('tt_profileId');
     if (savedProfileId && !state.profileId) state.profileId = savedProfileId;
 
+    const saved = hasSavedGame();
+    if (saved) await TaiKhoan.beforePlay();
+
     if (typeof initFriendsSystem === 'function') initFriendsSystem();
 
-    if (hasSavedGame()) {
+    if (saved) {
         loadProgress(true);
         fadeOutStartScreen();
         return;
     }
 
-    Creator.open(document.getElementById('creatorHost'));
+    TaiKhoan.gate(document.getElementById('creatorHost'));
 });
 
 /* Khai mở: tung linh căn và thể chất, phát đồ khởi đầu. Trả về lời kể, quản trị thì null vì vào thẳng */

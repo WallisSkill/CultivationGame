@@ -288,7 +288,7 @@ function updateBattleInfo(dmgData, enemy = false) {
 (function initPvpGlobals() {
     if (!('matchWS' in window)) window.matchWS = null;
     if (!('matchConnected' in window)) window.matchConnected = false;
-    if (!('MATCH_WS_URL' in window)) window.MATCH_WS_URL = location.hostname === '127.0.0.1' && new URLSearchParams(location.search).get('ws') || 'wss://cultivationserver.onrender.com';
+    if (!('MATCH_WS_URL' in window)) window.MATCH_WS_URL = location.hostname === '127.0.0.1' && new URLSearchParams(location.search).get('ws') || (location.hostname.endsWith('wis237.online') ? `wss://${location.host}/ws` : 'wss://cultivationserver.onrender.com');
     if (!('_findingMatch' in window)) window._findingMatch = false; // finding toggle
 })();
 const matchURL = window.MATCH_WS_URL;
@@ -422,7 +422,7 @@ function connectMatchWS(quiet = false) {
 
 function registerProfile() {
     const profile = buildPublicProfile();
-    wsSend({ type: 'register', profile });
+    wsSend({ type: 'register', profile, token: profileToken() });
 }
 
 function deriveSessionId(a, b) {
@@ -532,6 +532,8 @@ function onMatchMessage(ev) {
     let msg = {};
     try { msg = JSON.parse(ev.data || '{}'); } catch { return; }
 
+    if (msg.type === 'pong') return;
+    if (msg.type === 'not_yours') { TaiKhoan.refused(); return; }
     if (msg.type === 'info' && msg.message) { log(`ℹ️ PvP: ${msg.message}`); return; }
 
     if (msg.type === 'match_found' && msg.opponent) {
