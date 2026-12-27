@@ -2014,6 +2014,7 @@ const ActionField = Object.assign(Object.create(ActionArena), {
         if (typeof FieldEvents !== 'undefined') FieldEvents.drawGround(this, g, now);
         for (const a of this.areas) if (this.inView(a.x, a.y, (a.radius || 80) + (a.length || 0))) (FX?.drawArea ? FX.drawArea(g, a, now) : this.drawAreaFallback(g, a));
         if (typeof SceneryAir !== 'undefined') SceneryAir.ground(this, g, now);
+        if (typeof AnhSang !== 'undefined') { AnhSang.vat(this, g); AnhSang.buoc(this, g, now); }
         ThanThong.ground(this, g, now);
         this.collectUnits(now).sort((a, b) => a.y - b.y).forEach(u => u.draw(g));
         if (typeof SceneryAir !== 'undefined') SceneryAir.air(this, g, now);
@@ -2040,6 +2041,7 @@ const ActionField = Object.assign(Object.create(ActionArena), {
             g.fillStyle = '#e8dcc4';
             g.fillText(state.activity.label, this.viewW / 2, this.viewH / 2);
         }
+        if (typeof ThienQuang !== 'undefined') ThienQuang.field(this, now);
     },
 
     hintText() {

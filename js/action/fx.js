@@ -2653,6 +2653,7 @@ const ActionFx = (() => {
             case 'impact': return impact(opts.fx, x, y, opts);
             case 'splash': return inkSplash(x, y, opts.radius || 16, opts.color || INK, opts.tint || '#e8e4d8');
             case 'explosion': {
+                if ((opts.radius || 0) >= 110 && typeof ThienQuang !== 'undefined') ThienQuang.shock(x, y, 0.28, 0.5, 520);
                 const r = opts.radius || 50, col = opts.color || elementColor(opts.element, '#ef8a5a');
                 inkSplash(x, y, r * 0.5, INK, col);
                 burst(x, y, 26, { colors: [col, '#fff0c8'], kinds: [K.EMBER, K.SPARK], speed: r * 5, life: 0.6, size: 3.5, drag: 3 });
@@ -3541,6 +3542,7 @@ const ActionFx = (() => {
             if (due(m, now, 70)) emit(e.x + (Math.random() - 0.5) * w, e.y, 0, -70, 0.7, 2, col, K.GLOW, { drag: 0 });
         }
         if (!airborne) Sp.shadow(g, e.x, e.y, 17 * scale * (e.state === 'dodge' ? 0.8 : 1), 6 * scale);
+        if (!airborne && !dead && rec && typeof AnhSang !== 'undefined') AnhSang.bong(g, rec, e.x, e.y, scale);
         if (e.state === 'dodge' || now - m.trailAt < 220) {
             if (e.state === 'dodge' && (!m.trail.length || now - m.trail[m.trail.length - 1].t > 28)) {
                 m.trail.push({ x: e.x, y: e.y, t: now });

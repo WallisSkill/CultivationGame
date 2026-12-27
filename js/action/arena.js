@@ -1629,6 +1629,7 @@ const ActionArena = {
         g.restore();
         this.drawHud(g, now);
         g.restore();
+        if (typeof ThienQuang !== 'undefined') ThienQuang.arena(this, now);
     },
 
     drawBackgroundFallback(g) {

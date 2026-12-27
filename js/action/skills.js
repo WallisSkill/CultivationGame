@@ -3047,5 +3047,9 @@ if (typeof document !== 'undefined' && document.currentScript && !document.getEl
     const s = document.createElement('script');
     s.id = 'skillfx-js';
     s.src = document.currentScript.src.replace(/skills\.js/, 'skillfx.js');
+    /* Hào quang chung (phapquang.js) gắn sau cùng nên chờ lớp ảnh xong */
+    const q = document.createElement('script');
+    q.src = document.currentScript.src.replace(/skills\.js/, 'phapquang.js');
+    s.onload = s.onerror = () => document.head.append(q);
     document.head.appendChild(s);
 }

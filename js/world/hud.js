@@ -450,6 +450,8 @@ function hudFieldWidgets() {
     const zone = document.getElementById('hudZone');
     const shown = OpenWorld.zoneName && OpenWorld.wild() ? OpenWorld.zoneName : name;
     if (zone && zone.textContent !== shown) zone.textContent = shown;
+    const gio = typeof ThienQuang !== 'undefined' && ThienQuang.active ? `giờ ${ThienQuang.canhGio()}` : '';
+    if (zone && zone.dataset.gio !== gio) zone.dataset.gio = gio;
     document.body.classList.toggle('pre-start', !hudStarted());
     hudPlaceFeed();
 }

@@ -932,7 +932,9 @@ const SceneryAir = {
         if (!A) return;
         const Q = sceneryQuality(), t = now / 1000, span = 1900, cam = F.cam, cloud = A.cloud && this.puff(A.cloud);
         g.globalAlpha = 0.17;
-        for (let i = 0; cloud && i < Q.cloud; i++) {
+        /* Có lớp Thiên Quang thì bóng mây, sương và nắng do GPU lo */
+        const lit = typeof ThienQuang !== 'undefined' && ThienQuang.active;
+        for (let i = 0; !lit && cloud && i < Q.cloud; i++) {
             const w = 620 + i * 130, x = (((i * 830 + t * (13 + i * 2) - cam.x) % span) + span) % span - 420, y = (((i * 610 + t * 5 - cam.y) % 1400) + 1400) % 1400 - 320;
             g.drawImage(cloud, cam.x + x - w / 2, cam.y + y - w * 0.27, w, w * 0.54);
         }
@@ -980,7 +982,8 @@ const SceneryAir = {
             const s = this.puff('244,240,232');
             for (let i = 0; i < (Q.light ? 0 : 9); i++) { const k = (t * 0.16 + i / 9) % 1, w = 16 + k * 62; g.globalAlpha = 0.42 * Math.sin(Math.PI * Math.min(1, k * 1.15)) * (1 - k * 0.5); g.drawImage(s, d.x + Math.sin(k * 5 + t * 0.6 + i) * (4 + k * 22) - w / 2, d.y - 150 - k * 150 - w / 2, w, w); }
         });
-        if (A.mist) {
+        const lit = typeof ThienQuang !== 'undefined' && ThienQuang.active;
+        if (A.mist && !lit) {
             const m = this.puff(A.mist);
             for (let i = 0; i < Q.mist; i++) { const w = 700 + i * 90, x = (((i * 530 + t * (16 + i * 5) - cam.x * 1.08) % (W + 900)) + W + 900) % (W + 900) - 450, y = (((i * 337 - cam.y * 1.08) % (H + 300)) + H + 300) % (H + 300) - 150; g.globalAlpha = 0.2; g.drawImage(m, cam.x + x - w / 2, cam.y + y - w * 0.13, w, w * 0.26); }
         }
@@ -1008,7 +1011,7 @@ const SceneryAir = {
             const big = Math.max(w, h), low = m.createRadialGradient(w * 0.42, h * 0.42, Math.min(w, h) * 0.5, w * 0.5, h * 0.5, big * 0.72);
             low.addColorStop(0, `rgba(${A.shade},0)`); low.addColorStop(1, `rgba(${A.shade},${A.shadeA})`); m.fillStyle = low; m.fillRect(0, 0, w, h);
         }
-        g.drawImage(this.mood, cam.x, cam.y, W, H);
+        if (!lit) g.drawImage(this.mood, cam.x, cam.y, W, H);
         g.restore();
     }
 };

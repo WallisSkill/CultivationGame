@@ -63,6 +63,8 @@ const Ascend = (() => {
         window.removeEventListener('keydown', close);
         old.classList.add('out');
         setTimeout(() => { old.remove(); layer = null; }, FADE_MS);
+        /* Màn báo vừa khép là thấy đất trời đổi theo */
+        if (typeof ThienQuang !== 'undefined') ThienQuang.dotPha(old.classList.contains('realm'));
     }
 
     /* Lời kể chỉ lấy vài câu đầu; câu báo chỉ số đã có bảng riêng */

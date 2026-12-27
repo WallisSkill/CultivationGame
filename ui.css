@@ -1137,3 +1137,15 @@ body:not(.phone):has(#combatHud .ch-event:not([hidden])) #toastLayer { top: calc
 .stat-phys .phys-list { display: grid; grid-template-columns: repeat(auto-fill, minmax(min(100%, 200px), 1fr)); gap: 1px 24px; }
 .stat-phys .mini-btn { margin-left: 0; }
 .back-ring svg { position: absolute; inset: 0; width: 100%; height: 100%; animation: ascend-turn 14s linear infinite; }
+#thienQuang { pointer-events: none !important; }
+#tqName { position: fixed; z-index: 8000; left: 50%; top: 21%; width: min(620px, 92vw); height: calc(min(620px, 92vw) * 0.25); transform: translateX(-50%); display: grid; place-content: center; justify-items: center; pointer-events: none; animation: tq-name 5.2s ease both; }
+#tqName svg { position: absolute; inset: 0; width: 100%; height: 100%; opacity: 0.9; -webkit-mask: linear-gradient(100deg, #000 45%, transparent 55%) right / 230% 100% no-repeat; mask: linear-gradient(100deg, #000 45%, transparent 55%) right / 230% 100% no-repeat; animation: tq-brush 1s 0.15s cubic-bezier(0.3, 0.7, 0.3, 1) both; }
+#tqName b { position: relative; font: 700 clamp(32px, 7.4vw, 58px)/1.1 var(--f-head); letter-spacing: 0.06em; color: #ffe9b4; text-shadow: 0 0 18px rgba(255, 205, 110, 0.55), 0 2px 3px #000; white-space: nowrap; animation: tq-write 0.9s 0.65s ease both; }
+#tqName span { position: relative; margin-top: 4px; font: 600 clamp(14px, 3.4vw, 17px)/1.3 var(--f-body); letter-spacing: 0.12em; color: #cfe9dc; text-shadow: 0 1px 2px #000; animation: tq-write 0.8s 1.1s ease both; }
+#tqName i { position: absolute; right: 9%; bottom: 14%; width: 34px; height: 34px; display: grid; place-items: center; font: 700 22px/1 "Noto Serif", serif; font-style: normal; color: #ffe6d8; background: #b3261c; border-radius: 4px; box-shadow: 0 0 0 2px #b3261c, inset 0 0 0 2px rgba(255, 230, 216, 0.7); animation: tq-seal 0.35s 1.55s cubic-bezier(0.2, 1.6, 0.4, 1) both; }
+.phone #tqName { top: 25%; }
+@keyframes tq-name { 0%, 78% { opacity: 1; } 100% { opacity: 0; } }
+@keyframes tq-brush { from { -webkit-mask-position: right; mask-position: right; } to { -webkit-mask-position: left; mask-position: left; } }
+@keyframes tq-write { from { opacity: 0; transform: translateY(6px); filter: blur(6px); } to { opacity: 1; transform: none; filter: none; } }
+@keyframes tq-seal { from { opacity: 0; transform: scale(2.4) rotate(-14deg); } to { opacity: 1; transform: rotate(-4deg); } }
+#hudZone[data-gio]:not([data-gio=""])::after { content: attr(data-gio); position: absolute; top: 100%; left: 50%; transform: translate(-50%, 1px); padding: 1px 9px; font: 600 13px/1.35 var(--f-body); color: #e8dcc4; background: rgba(20, 11, 5, 0.72); border-radius: 8px; }

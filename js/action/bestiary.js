@@ -2417,6 +2417,7 @@ const ActionBestiary = (() => {
                 }
                 g.putImageData(px, 0, 0);
             }
+            if (typeof AnhSang !== 'undefined') c = AnhSang.nuong(c);
             a.cells.set(key, c);
         }
         return c;
