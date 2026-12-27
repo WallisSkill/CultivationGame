@@ -459,8 +459,9 @@ function openPlayerCard(id) {
         <div class="loc-actions">
             ${isFriend ? `<button onclick="openChat('${id}')">💬 Chat</button>` : `<button id="playerFriendBtn">🤝 Kết bạn</button>`}
             ${PhuKhach.pvpBar(id) ? '' : `<button onclick="inviteFriendToPvP('${id}', document.querySelector('#playerCardModal b').textContent)">⚔️ Thách đấu</button>`}
+            ${PhaKiep.cardButton(id)}
             ${sceneState.room?.own && PhuKhach.guests.has(id) ? `<button onclick="PhuKhach.kick('${id}');document.getElementById('playerCardModal').style.display='none'">Mời ra ngoài</button>` : ''}
-        </div>${PhuKhach.pvpBar(id) ? `<p class="small">${PhuKhach.pvpBar(id)}</p>` : ''}`);
+        </div>${PhuKhach.pvpBar(id) ? `<p class="small">${PhuKhach.pvpBar(id)}</p>` : ''}${PhaKiep.cardNote(id)}`);
     const btn = document.getElementById('playerFriendBtn');
     if (btn) btn.onclick = () => { sendFriendRequest(id, p.name); document.getElementById('playerCardModal').style.display = 'none'; };
 }

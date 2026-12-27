@@ -72,7 +72,7 @@ function thienPhuApply(e) {
     return e;
 }
 
-const thienPhuDuel = A => !!A.foes?.some(f => f.remote);
+const thienPhuDuel = A => !!A.foes?.some(f => f.remote && !f.kiep);
 const thienPhuCd = () => (state.thienPhu = state.thienPhu || {});
 
 function thienPhuTick(A, p, now, dt) {

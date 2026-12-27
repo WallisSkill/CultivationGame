@@ -112,7 +112,10 @@ function trialStrike(a, seconds) {
     a.boltClock = (a.boltClock || 0) + seconds;
     while (a.boltClock >= TRIAL_BOLT_SECONDS) {
         a.boltClock -= TRIAL_BOLT_SECONDS;
-        state.hp -= trialBoltDamage(trial);
+        /* Càng đông người đứng trong vòng kiếp, sét càng nặng; vừa bị người khác đánh thì đạo lôi này có thể làm đứt kiếp */
+        const crowded = typeof PhaKiep !== 'undefined';
+        state.hp -= Math.floor(trialBoltDamage(trial) * (crowded ? PhaKiep.boltMult() : 1));
+        if (crowded && PhaKiep.bolt()) return false;
         if (state.hp <= 0) {
             failTrial(a);
             return false;
@@ -151,6 +154,7 @@ function trialCardHTML() {
         <div class="small">${trialText(trial)}.${busy ? ' Đang chịu kiếp, đứng dậy là phải chịu lại từ đầu.' : ''}</div>
         <div class="small">${trialBolts(trial)} đạo lôi, mỗi đạo trừ ${formatNumber(hit)} máu, tổng ${formatNumber(total)} / máu hiện có ${formatNumber(Math.floor(state.hp || 0))}.${weak ? ' <b style="color:#ff7a7a">Không đủ máu chịu hết kiếp: rèn đồ, hồi máu trước.</b>' : ''}</div>
         <div class="small">Trong lúc chịu kiếp máu không tự hồi. Thể chất có hồi máu, đan dược và chiêu hồi đã bật từ trước vẫn có tác dụng.</div>
+        <div class="small">Người khác tới phá được: bị đánh còn ${PHA_KIEP.cut * 100}% máu là đứt kiếp, tổn ${PHA_KIEP.flaw}% căn cơ. Mỗi người đứng trong vòng kiếp làm sét nặng thêm ${PHA_KIEP.crowdStep * 100}%.</div>
         ${busy ? '' : `<button class="mini-btn" onclick="startTrial()">${here ? 'Độ kiếp' : 'Đi ngay'}</button>`}</div>`;
 }
 
@@ -394,7 +398,7 @@ function drawTrialProgress(ctx, a, w, h) {
     const trial = trialFor(a.realm);
     const pct = Math.max(0, Math.min(1, 1 - a.remaining / a.total));
     if (typeof ActionField !== 'undefined' && ActionField.running) {
-        ActionField.hudEvent = { title: a.label, line: `${Math.floor(pct * 100)}%`, frac: pct };
+        ActionField.hudEvent = { title: a.label, frac: pct, ...PhaKiep.hud(Math.floor(pct * 100)) };
         return;
     }
     ctx.fillStyle = 'rgba(0,0,0,.6)';

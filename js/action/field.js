@@ -722,6 +722,7 @@ const ActionField = Object.assign(Object.create(ActionArena), {
         if (typeof sceneRevealNpcs === 'function' && this.player) sceneRevealNpcs(this.player.x, this.player.y);
         actionZonesUpdate(dt, true);
         this.wakeMonsters(dt);
+        PhaKiep.step(this);
         const p = this.player;
         this.livingCache = this.foes.filter(f => f.state !== 'dead' && (!f.idleWander || Math.hypot(f.x - p.x, f.y - p.y) < FIELD_TARGET_R));
         this.ctx.allFoes = this.foes;
@@ -1105,7 +1106,8 @@ const ActionField = Object.assign(Object.create(ActionArena), {
             out.push({ x: spot.x, y, label: spot.label, run: () => spot.action?.(), spot });
         });
         if (typeof playersHere === 'function') playersHere().forEach(pl => {
-            if (pl.x == null) return;
+            /* Đang nhắm phá kiếp thì chạm vào là đánh, không mở thẻ nữa */
+            if (pl.x == null || PhaKiep.engaged(pl.id)) return;
             out.push({ x: pl.x, y: pl.y, label: `Gặp ${pl.name}`, run: () => (typeof openPlayerCard === 'function' ? openPlayerCard(pl.id) : null) });
         });
         this.loot.forEach(item => {
@@ -1838,7 +1840,7 @@ const ActionField = Object.assign(Object.create(ActionArena), {
         this.nameOnly = small ? closest || {} : null;
         const ink = (e, after) => units.push({ y: e.y, draw: g => { this.drawEnt(g, e, now); if (after) after(g); } });
         for (const e of this.foes) {
-            if (!this.inView(e.x, e.y)) continue;
+            if (e.kiep || !this.inView(e.x, e.y)) continue;
             if (e.state === 'dead' && now - e.deadAt > FIELD_CORPSE_MS) continue;
             ink(e, g => this.foeLabel(g, e));
         }
@@ -1875,8 +1877,9 @@ const ActionField = Object.assign(Object.create(ActionArena), {
             const moving = pl.tx != null && Math.hypot(pl.tx - pl.x, pl.ty - pl.y) > 2;
             const prev = this.peerEnts.get(pl.id);
             const facing = moving ? Math.atan2(pl.ty - pl.y, pl.tx - pl.x) : prev?.facing ?? Math.PI / 2;
+            const trial = !!PhaKiep.of(pl.id);
             const seat = sceneState.spots.find(spot => spot.seatOf === pl.id && Math.hypot(spot.x - pl.x, spot.y + 46 - pl.y) < SEAT_NEAR);
-            const e = fieldPseudo(this.peerEnts, pl.id, { x: seat ? seat.x : pl.x, y: seat ? seat.y + 10 : pl.y, look: peerLook(pl) || (typeof defaultLook === 'function' ? defaultLook() : null), name: pl.name, state: seat || pl.sit && !moving ? 'cast' : moving ? 'run' : 'idle', facing });
+            const e = fieldPseudo(this.peerEnts, pl.id, { x: seat ? seat.x : pl.x, y: seat ? seat.y + 10 : pl.y, look: peerLook(pl) || (typeof defaultLook === 'function' ? defaultLook() : null), name: pl.name, state: seat || trial || pl.sit && !moving ? 'cast' : moving ? 'run' : 'idle', castType: trial ? 'meditate' : null, facing });
             ink(e, g => {
                 this.label(g, pl.name, e.x, e.y - 84, '#a8d8c0', 13, true);
                 if (pl.bubble && Date.now() < pl.bubbleUntil) this.bubble(g, e.x, e.y - 92, pl.bubble);
@@ -1887,6 +1890,7 @@ const ActionField = Object.assign(Object.create(ActionArena), {
             const e = fieldPseudo(this.peerEnts, `seat:${spot.seatOf}`, { x: spot.x, y: spot.y + 10, look: spot.look || (typeof defaultLook === 'function' ? defaultLook() : null), name: spot.seatName, state: 'cast' });
             ink(e, g => this.label(g, spot.seatName || '', e.x, e.y - 84, '#d9c2ff', 13, true));
         });
+        PhaKiep.units(this, units, now);
         /* Đang ở trên cao thì nổi trước cây và mái nhà */
         units.push({ y: p.y + (p.flying ? 1e5 : 0), draw: g => this.drawSelf(g, now) });
         linhMachUnits(this, units, now);

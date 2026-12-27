@@ -225,7 +225,7 @@ const CombatHud = (() => {
         if (!e) return;
         put(event.children[0], 'text', e.title || '');
         put(event.children[1], 'text', e.line || '');
-        put(event.children[2], 'text', e.go || '');
+        put(event.children[2], 'text', e.go || e.note || '');
         put(event, '.go', !!e.go);
         put(event.querySelector('i'), 'width', `${(Math.max(0, Math.min(1, e.frac || 0)) * 100).toFixed(0)}%`);
     }
