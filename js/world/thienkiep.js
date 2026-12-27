@@ -2,7 +2,7 @@
    THIÊN KIẾP — khung cảnh độ kiếp trên cánh đồng.
    Ba lớp: đất (trận đồ chín vòng, đất nứt sáng, đá vụn bay lên), quanh người (màn hộ thể, vật riêng của từng kiếp),
    trời (xoáy kiếp vân phủ trên đầu, mắt bão, trận đồ treo ngược, sét). Mỗi đạo lôi trừ máu là một tia lớn đánh đúng lúc đó.
-   Kiếp càng về cuối mây càng dày, sét càng dữ; ba nhịp cuối hiện lôi long. Mười kiểu kiếp theo trials.js: mỗi kiểu một cảnh.
+   Kiếp càng về cuối mây càng dày, sét càng dữ; gần dứt thì lôi long hiện (rong.js). Mười kiểu kiếp theo trials.js: mỗi kiểu một cảnh.
    Chỉ là hình: thời gian, sát thương, thắng thua vẫn ở trials.js.
 =========================================================== */
 const THIEN_KIEP = { skyY: 352, skyR: 440, boltMs: 520, camLift: 134 };
@@ -85,6 +85,7 @@ const ThienKiep = (() => {
     let T = null;
     function ground(F, g, now) {
         T = tick(F, now);
+        dragons(F, now);
         if (power < 0.02) return;
         const p = F.player, C = T?.t.color || '#c58bff', el = THIEN_KIEP_EL[T?.t.effect] || 'hon', k = T?.k || 0, t = now / 1000, hit = clamp(1 - (now - hitAt) / 900);
         g.save();
@@ -145,34 +146,23 @@ const ThienKiep = (() => {
         }
         g.restore();
     }
-    /* Rồng (lửa, sét) lượn xoáy lên quanh người: thân thon có vảy bụng, vây lưng, đầu có sừng, bờm, râu.
-       front: chỉ vẽ nửa đang ở trước mặt; hai lượt ghép lại thì rồng thật sự quấn quanh */
-    function serpent(g, p, t, c, hot, phase, front, size = 1, speed = 1) {
-        const n = 64, head = t * 1.35 * speed + phase, at = u => { const a = head - u * 6.3, r = (104 + 22 * Math.sin(t * 1.1 + u * 5)) * size; return [p.x + Math.cos(a) * r, p.y - 58 - 118 * size * (0.35 + 0.65 * Math.sin(t * 0.6 + phase - u * 1.7)) + Math.sin(a) * r * 0.36, Math.sin(a)]; };
-        const wide = u => size * (u < 0.1 ? 10 + 70 * u : 17 * Math.pow(1 - (u - 0.1) / 0.9, 0.7)) + 0.8, deep = mix('#120610', c, 0.45), pts = Array.from({ length: n + 1 }, (_, i) => at(i / n));
-        g.save(); g.lineCap = 'round';
-        const run = (w, col, a, op, off = 0) => { g.globalCompositeOperation = op; g.strokeStyle = col; g.globalAlpha = power * a; for (let i = n; i > 0; i--) { if (pts[i][2] > 0 !== front) continue; g.lineWidth = Math.max(0.8, wide(i / n) * w); g.beginPath(); g.moveTo(pts[i][0], pts[i][1] + off * wide(i / n)); g.lineTo(pts[i - 1][0], pts[i - 1][1] + off * wide((i - 1) / n)); g.stroke(); } };
-        run(3.2, c, 0.13, 'lighter');
-        /* Vây lưng */
-        g.globalCompositeOperation = 'source-over'; g.globalAlpha = power;
-        for (let i = 3; i < n - 3; i += 2) { const [x, y, z] = pts[i]; if (z > 0 !== front) continue; const [bx, by] = pts[i + 2], w = wide(i / n); g.fillStyle = i % 4 === 1 ? c : hot; g.beginPath(); g.moveTo(x, y - w * 0.42); g.lineTo((x + bx * 2) / 3, (y + by * 2) / 3 - w * (1.15 + 0.2 * Math.sin(t * 7 + i))); g.lineTo(bx, by - w * 0.42); g.fill(); }
-        run(1.16, deep, 1, 'source-over'); run(0.92, c, 1, 'source-over'); run(0.42, hot, 0.95, 'source-over', 0.2);
-        g.globalCompositeOperation = 'source-over'; g.strokeStyle = deep; g.globalAlpha = power * 0.6; g.lineWidth = 1.2;
-        for (let i = 4; i < n - 6; i += 1) { const [x, y, z] = pts[i]; if (z > 0 !== front) continue; const w = wide(i / n); g.beginPath(); g.moveTo(x, y + w * 0.02); g.lineTo(x, y + w * 0.44); g.stroke(); }
-        const [hx, hy, hz] = pts[0], [qx, qy] = pts[2];
-        if (hz > 0 === front) {
-            const turn = Math.atan2(hy - qy, hx - qx), f = Math.cos(turn) < 0 ? -1 : 1, z = 15 * size;
-            g.translate(hx, hy); g.scale(f, 1); g.rotate(Math.max(-0.7, Math.min(0.7, f < 0 ? Math.PI - turn - (turn > 0 ? 0 : TAU) + 0 : turn)) * (f < 0 ? 1 : 1)); g.scale(z / 10, z / 10); g.globalAlpha = power;
-            const fill = (col, d) => { g.fillStyle = col; g.fill(new Path2D(d)); g.strokeStyle = deep; g.lineWidth = 1.1; g.stroke(new Path2D(d)); };
-            const wave = 2 * Math.sin(t * 6);
-            fill(hot, `M-4 -6Q-14 ${-14 + wave} -26 ${-11 + wave}Q-17 -8 -13 -4Q-22 ${-3 - wave} -29 ${2 - wave}Q-18 2 -12 3Q-19 ${8 + wave} -24 ${13 + wave}Q-12 10 -4 6Z`);
-            fill(hot, 'M-2 -8Q-6 -18 -16 -22Q-13 -17 -12 -13L-17 -14Q-9 -8 -1 -5Z');
-            fill(c, 'M-8 -6Q0 -11 9 -7Q16 -6 21 -3Q24 -1 21 1L6 3Q12 6 18 6Q14 11 5 9Q-4 9 -9 5Z');
-            g.fillStyle = '#ffffff'; g.fill(new Path2D('M9 2L10.500 5L12 2ZM15 1.500L16.300 4.500L17.600 1ZM12 6L13 3.500L14.200 6Z'));
-            g.beginPath(); g.ellipse(4, -3.600, 2.300, 1.700, 0.2, 0, TAU); g.fill(); g.fillStyle = '#1a0408'; g.beginPath(); g.arc(4.800, -3.500, 0.900, 0, TAU); g.fill();
-            g.strokeStyle = hot; g.lineWidth = 1.200; g.beginPath(); g.moveTo(20, -2); g.bezierCurveTo(30, -10 + wave, 30, 6 - wave, 40, -4 + wave * 2); g.moveTo(17, 2); g.bezierCurveTo(24, 8, 22, 16 + wave, 32, 15 - wave); g.stroke();
+    /* Rồng (rong.js): hoả kiếp có song long từ đầu, các kiếp khác gọi lôi long khi sắp dứt. Trúng sét thì gầm, xong kiếp thì bay về trời */
+    let herd = [], herdAt = 0, herdLoc = null;
+    /* Đáy mây che rồng; mây tan thì trần bay cao dần, rồng lên trời mà không tắt giữa chừng */
+    const ceiling = d => THIEN_KIEP.skyY + d + (T ? 0 : 1600 * (1 - power));
+    function dragons(F, now) {
+        const dt = Math.min(0.05, (now - herdAt) / 1000); herdAt = now;
+        if (typeof Rong === 'undefined' || herdLoc !== F.locId) { herd = []; herdLoc = F.locId; }
+        if (typeof Rong === 'undefined') return;
+        const reach = clamp((F.viewWorldW / 2 - 20) / 350, 0.5, 1), size = 0.62 + 0.38 * reach, alive = herd.some(d => !d.left);
+        if (T) for (const kind of T.t.effect === 'fire' ? ['hoa', 'kim'] : ['loi']) if (!Rong.warm(kind)) break;
+        if (T && !alive) {
+            if (T.t.effect === 'fire') herd.push(Rong.make('hoa', { size: 0.8 * size, reach: reach * 0.96, len: 760 }), Rong.make('kim', { size: 0.8 * size, reach: reach * 0.96, len: 760, phase: Math.PI, start: -4.2 }));
+            else if (T.k > 0.82) herd.push(Rong.make('loi', { size: 1.08 * size, reach, len: 900 }));
         }
-        g.restore();
+        if (!T || (T.k < 0.8 && T.t.effect !== 'fire')) herd.forEach(d => { if (!d.left) { d.left = true; d.leave(); } });
+        herd.forEach(d => { if (now - hitAt < 60) d.roar(); d.step(dt); });
+        herd = herd.filter(d => !d.gone);
     }
     const AROUND = {
         lightning(g, p, t, c, k, front) {
@@ -182,7 +172,7 @@ const ThienKiep = (() => {
             for (let i = 0; i < 7; i++) { const s = Math.floor(t * 13) + i * 17, a = rnd(s) * TAU, b = a + 0.7 + rnd(s + 1) * 1.1; if (Math.sin(a) > 0 !== front) continue; drawBolt(g, forge(p.x + Math.cos(a) * 66, p.y - 44 + Math.sin(a) * 62, p.x + Math.cos(b) * 74, p.y - 44 + Math.sin(b) * 66, s, 0.4, 0), c, 0.75 * power, 1.4); }
             g.restore();
         },
-        fire(g, p, t, c, k, front) { serpent(g, p, t, '#ff6a22', '#ffe690', 0, front, 1); serpent(g, p, t, '#f0401c', '#ffc766', Math.PI, front, 0.84, 1.12); if (front) rise(g, p, t, '#ffa040', low() ? 10 : 46, 210, 230, 3); },
+        fire(g, p, t, c, k, front) { if (front) rise(g, p, t, '#ffa040', low() ? 10 : 46, 210, 230, 3); },
         snow(g, p, t, c, k, front) {
             if (front) { ice(g, p, t, k, true); g.save(); g.lineCap = 'round'; g.strokeStyle = '#f4fbff'; for (let i = 0; i < (low() ? 20 : 90); i++) { const u = (t * (0.55 + 0.5 * rnd(i)) + rnd(i * 3)) % 1, x = p.x + 460 - u * 920 + (rnd(i * 5) - 0.5) * 200, y = p.y - 330 + rnd(i * 7) * 470 + u * 90; g.globalAlpha = power * 0.75 * Math.sin(Math.PI * u); g.lineWidth = 1 + 1.6 * rnd(i * 11); g.beginPath(); g.moveTo(x, y); g.lineTo(x + 15, y - 4); g.stroke(); } g.restore(); }
             /* Băng hoa lớn sau lưng */
@@ -246,12 +236,12 @@ const ThienKiep = (() => {
     };
 
     function back(F, g, now) {
-        if (power < 0.02 || !T) return;
-        AROUND[T.t.effect]?.(g, F.player, now / 1000, T.t.color, T.k, false);
+        if (T && power > 0.02) AROUND[T.t.effect]?.(g, F.player, now / 1000, T.t.color, T.k, false);
+        herd.forEach(d => d.draw(g, F.player, false, 1, ceiling(90)));
     }
     /* Trước người: màn hộ thể, rồi trời và sét ở trên cùng */
     function sky(F, g, now) {
-        if (power < 0.02) return;
+        if (power < 0.02) { herd.forEach(d => d.draw(g, F.player, true, 1, ceiling(14))); return; }
         const p = F.player, C = T?.t.color || '#c58bff', k = T?.k || 0, t = now / 1000, hit = clamp(1 - (now - hitAt) / 650), cy = p.y - THIEN_KIEP.skyY;
         if (T) {
             AROUND[T.t.effect]?.(g, p, t, C, k, true);
@@ -278,8 +268,7 @@ const ThienKiep = (() => {
         g.save(); g.globalCompositeOperation = 'lighter'; g.globalAlpha = power * (0.3 + 0.3 * hit); g.fillStyle = beam; g.beginPath(); g.moveTo(p.x - 40, cy + 16); g.lineTo(p.x + 40, cy + 16); g.lineTo(p.x + 84, p.y - 30); g.lineTo(p.x - 84, p.y - 30); g.fill(); g.restore();
         /* Chớp ngầm trong mây */
         for (let i = 0; i < 4; i++) { const s = Math.floor(t * 2.6 + i * 0.7), f = (t * 2.6 + i * 0.7) % 1; if (rnd(s * 3 + i) < 0.5) glowAt(g, p.x + (rnd(s + i * 9) - 0.5) * R * 1.5, cy + (rnd(s * 5 + i) - 0.5) * R * 0.4, 110, mix(C, '#ffffff', 0.4), 0.7 * (1 - f)); }
-        /* Lôi long: khi kiếp sắp dứt, một con rồng sét quấn trong mây rồi vòng xuống quanh người */
-        if (T && k > 0.82 && !low()) { const a = smooth((k - 0.82) / 0.06), keep = power; power *= a; const L = { x: p.x, y: p.y - 46 }, blue = mix(C, '#5a6cff', 0.35); serpent(g, L, t, blue, '#f2f6ff', 1, false, 1.75, 0.8); serpent(g, L, t, blue, '#f2f6ff', 1, true, 1.75, 0.8); power = keep; }
+        herd.forEach(d => d.draw(g, p, true, 1, ceiling(14)));
         bolts = bolts.filter(b => now - b.at < b.ms);
         bolts.forEach(b => { const u = (now - b.at) / b.ms; if (u < 0) return; const re = Math.floor(u * (b.main ? 6 : 3)); if (b.re !== re) { b.re = re; b.shape = forge(b.x1, b.y1, b.x2, b.y2, b.seed + re * 101, 0.2, b.main ? 6 : 2); } drawBolt(g, b.shape, mix(C, '#ffffff', b.main ? 0.12 : 0), Math.pow(1 - u, 0.7) * (0.72 + 0.28 * rnd(b.seed + re)), b.w); });
     }

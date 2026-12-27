@@ -1932,10 +1932,11 @@ const ActionField = Object.assign(Object.create(ActionArena), {
     drawSelf(g, now) {
         const p = this.player;
         const trial = typeof trialActive === 'function' ? trialActive() : null;
-        if (trial && typeof drawTrialEffect === 'function' && typeof trialFor === 'function') {
+        /* Gọi cả khi vừa hết kiếp: rồng còn đang bay về trời */
+        if (typeof ThienKiep !== 'undefined') ThienKiep.back(this, g, now);
+        else if (trial && typeof drawTrialEffect === 'function' && typeof trialFor === 'function') {
             const t = trialFor(trial.realm);
-            if (typeof ThienKiep !== 'undefined') ThienKiep.back(this, g, now);
-            else drawTrialEffect(g, p.x, p.y, t.effect, t.color, performance.now());
+            drawTrialEffect(g, p.x, p.y, t.effect, t.color, performance.now());
         }
         if (state.autoTrain || trial) {
             const breath = Math.sin(now / 600) * 3;
