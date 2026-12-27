@@ -153,8 +153,7 @@ function physiqueName(phys = currentPhysique(), withStage = true) {
 function physiqueHtml(phys = currentPhysique()) {
     const def = physiqueDef(phys);
     const tier = PHYSIQUE_TIERS[def.tier];
-    const fight = PHYSIQUE_COMBAT[phys?.id]?.text;
-    let html = `<span style="color:${tier.color}" title="${def.desc}${fight ? ' Trong trận: ' + fight + '.' : ''}${def.flaw ? ' — Nhược điểm: ' + def.flaw : ''}">${physiqueName(phys)}</span>`;
+    let html = `<span style="color:${tier.color}">${physiqueName(phys)}</span>`;
     if (def.tier) html += ` <small style="opacity:.75">(${tier.name})</small>`;
     if (!def.tier && phys?.hidden && phys.sensed) html += ' <small style="opacity:.75" title="Đá Thử Thể từng rung động — trong thân có gì đó đang ngủ yên">(?)</small>';
     return html;
@@ -407,28 +406,76 @@ function physiqueRollDrop(enemy) {
 
 /* ---------- Nội tại trong trận (nhẹ, an toàn cho cân bằng); mỗi mốc trưởng thành +25% ---------- */
 const PHYSIQUE_COMBAT = {
-    kim_cuong: { guardProc: 0.12, text: '12% đòn nhận vào chỉ còn một nửa' },
-    liet_diem: { crit: 0.04, text: '+4% chí mạng' },
-    bang_tam: { regen: 0.002, text: 'hồi 0,2% HP mỗi giây' },
-    phong_linh: { dodge: 0.04, text: '+4% né tránh' },
-    moc_linh: { regen: 0.003, text: 'hồi 0,3% HP mỗi giây' },
-    hau_tho: { dmgReduce: 0.04, text: 'giảm 4% sát thương nhận vào' },
-    thuan_duong: { crit: 0.05, critMult: 0.1, text: '+5% chí mạng, +10% sát thương chí mạng' },
-    thai_am: { trueDmg: 0.06, text: '6% sát thương xuyên giáp (hàn khí)' },
-    loi_linh: { chainHit: 0.15, text: '15% đòn trúng phóng lôi sang kẻ gần nhất' },
-    kiem_cot: { crit: 0.04, critMult: 0.2, text: '+4% chí mạng, +20% sát thương chí mạng' },
-    bat_diet: { lifesteal: 0.05, text: 'hút 5% máu' },
-    hoang_co: { dmgReduce: 0.05, regen: 0.002, text: 'giảm 5% sát thương nhận vào, hồi 0,2% HP mỗi giây' },
-    tien_thien_dao: { cdr: 0.06, text: 'giảm 6% hồi chiêu' },
-    cuu_u_ma: { lifesteal: 0.03, crit: 0.03, text: 'hút 3% máu, +3% chí mạng' },
-    hon_don: { dmgReduce: 0.06, chainHit: 0.1, lifesteal: 0.03, text: 'giảm 6% sát thương nhận, 10% phóng lôi, hút 3% máu' }
+    kim_cuong: { guardProc: 0.12 },
+    liet_diem: { crit: 0.04 },
+    bang_tam: { regen: 0.002 },
+    phong_linh: { dodge: 0.04 },
+    moc_linh: { regen: 0.003 },
+    hau_tho: { dmgReduce: 0.04 },
+    thuan_duong: { crit: 0.05, critMult: 0.1 },
+    thai_am: { trueDmg: 0.06 },
+    loi_linh: { chainHit: 0.15 },
+    kiem_cot: { crit: 0.04, critMult: 0.2 },
+    bat_diet: { lifesteal: 0.05 },
+    hoang_co: { dmgReduce: 0.05, regen: 0.002 },
+    tien_thien_dao: { cdr: 0.06 },
+    cuu_u_ma: { lifesteal: 0.03, crit: 0.03 },
+    hon_don: { dmgReduce: 0.06, chainHit: 0.1, lifesteal: 0.03 }
 };
+
+/* ---------- Bảng thể chất: nói rõ làm được gì, tính đúng theo cảnh giới và mốc đang có ---------- */
+const PHYSIQUE_MOD_TEXT = {
+    guardProc: n => `${n} đòn nhận vào chỉ còn một nửa`, dmgReduce: n => `Giảm ${n} sát thương nhận vào`, regen: n => `Hồi ${n} máu mỗi giây, cả lúc đánh và lúc độ kiếp`,
+    dodge: n => `+${n} né tránh`, crit: n => `+${n} chí mạng`, critMult: n => `+${n} sát thương chí mạng`, trueDmg: n => `${n} sát thương xuyên giáp`,
+    chainHit: n => `${n} đòn trúng phóng lôi sang kẻ gần nhất`, lifesteal: n => `Hút máu bằng ${n} sát thương gây ra`, cdr: n => `Giảm ${n} hồi chiêu`
+};
+const PHYSIQUE_STAT_LABEL = { power: 'Sức mạnh', defense: 'Phòng thủ', hp: 'Máu' };
+
+/* [{ text, bad }]: nội tại trong trận, rồi chỉ số và tốc độ tu luyện so với Phàm thể */
+function physiqueEffects(phys = currentPhysique(), realm = state.realmIndex || 0, realmStage = state.realmStage || 0) {
+    const def = physiqueDef(phys);
+    if (!def.tier) return [];
+    const pct = v => `${(Math.abs(v) * 100).toLocaleString('vi-VN', { maximumFractionDigits: Math.abs(v) < 0.01 ? 2 : 1 })}%`, scale = 1 + 0.25 * (phys.stage || 0), out = [];
+    Object.entries(PHYSIQUE_COMBAT[phys.id] || {}).forEach(([k, v]) => out.push({ text: PHYSIQUE_MOD_TEXT[k](pct(v * scale)), fight: true }));
+    const line = (label, v) => { if (Math.abs(v) >= 0.0005) out.push({ text: `${label} ${v > 0 ? '+' : '−'}${pct(v)}`, bad: v < 0 }); };
+    const factor = physiqueStatFactor(phys, realm, realmStage);
+    Object.entries(PHYSIQUE_STAT_LABEL).forEach(([k, label]) => line(label, factor[k] - 1));
+    line('Tốc độ tu luyện', physiqueXpFactor(realm, phys) - 1);
+    if (def.brk) line(def.brkAt ? 'Tỉ lệ đột phá ở vài mốc đại cảnh' : 'Tỉ lệ đột phá', def.brk);
+    return out;
+}
+
+const physiqueEffectHTML = list => list.map(e => `<li class="${e.bad ? 'bad' : ''}">${e.text}</li>`).join('');
+
+/* Trong bảng nhân vật: kể ngay dưới tên */
+function physiqueBriefHTML() {
+    const list = physiqueEffects();
+    return list.length ? `<ul class="phys-list">${physiqueEffectHTML(list)}</ul><button class="mini-btn" onclick="openPhysique()">Xem các mốc</button>` : '<div class="small">Không có tác dụng riêng</div>';
+}
+
+function openPhysique() {
+    const phys = state.physique, def = physiqueDef();
+    if (!def.tier) return;
+    const now = phys.stage || 0, realm = state.realmIndex || 0;
+    /* Thánh thể đầu đường thua Phàm thể: chỉ rõ từ cảnh giới nào thì vượt lên */
+    const turn = def.bloom ? REALMS.findIndex((_, r) => r >= realm && ['power', 'defense', 'hp'].every(k => physiqueStatFactor(phys, r, 0)[k] >= 1) && physiqueXpFactor(r, phys) >= 1) : -1;
+    const steps = PHYSIQUE_STAGES.map((name, i) => {
+        if (i < now) return '';
+        const need = PHYSIQUE_STAGE_REALM[i], at = Math.max(realm, need);
+        const list = physiqueEffects({ ...phys, stage: i }, at, at === realm ? state.realmStage || 0 : 0);
+        return `<section class="${i === now ? 'on' : ''}"><h4>${name}<span>${i === now ? 'Đang có' : `Cần ${REALMS[need]} và thắng Thể Khôi ở nơi luyện thể`}</span></h4><ul class="phys-list">${physiqueEffectHTML(list)}</ul></section>`;
+    }).join('');
+    openWorldModal('physModal', 'Thể chất', `<div class="phys-all"><p><b style="color:${PHYSIQUE_TIERS[def.tier].color}">${def.name}</b> (${PHYSIQUE_TIERS[def.tier].name}). ${def.desc}</p>
+        ${def.bloom ? `<p>Thánh thể trưởng thành muộn: lúc đầu yếu và tu chậm hơn Phàm thể, càng lên cao càng mạnh${turn > realm ? `, từ ${REALMS[turn]} trở đi thì vượt hẳn` : ''}.</p>` : ''}
+        ${def.flaw ? `<p class="bad">${def.flaw}</p>` : ''}
+        <p class="small">Phần trăm chỉ số và tốc độ tu luyện là so với Phàm thể cùng cảnh giới, đã tính sẵn vào chỉ số của ngươi.${now < 3 ? ' Mốc sau tính ở cảnh giới mở được mốc đó.' : ''}</p>${steps}</div>`);
+}
 
 function physiqueApplyCombat(e, phys = currentPhysique()) {
     const mods = PHYSIQUE_COMBAT[phys?.id];
     if (!e || !mods) return e;
     const scale = 1 + 0.25 * (phys.stage || 0);
-    Object.entries(mods).forEach(([k, v]) => { if (k !== 'text') e[k] = (e[k] || 0) + v * scale; });
+    Object.entries(mods).forEach(([k, v]) => { e[k] = (e[k] || 0) + v * scale; });
     return e;
 }
 

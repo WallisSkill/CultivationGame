@@ -454,7 +454,7 @@ body:not(.phone):has(#combatHud .ch-event:not([hidden])) #toastLayer { top: calc
 .ui-slot > b { position: absolute; right: 8px; bottom: 9px; font: 700 14px/1 var(--f-body); color: #fff; text-shadow: 0 0 3px #000, 0 1px 2px #000, 0 0 2px #000; }
 
 /* ---------- 8. nhân vật ---------- */
-.ink-win[data-win="hero"] .win-body { display: grid; grid-template-columns: minmax(0, 520px) minmax(0, 1fr); grid-template-rows: auto auto; gap: 14px 22px; align-items: start; }
+.ink-win[data-win="hero"] .win-body { display: grid; grid-template-columns: minmax(0, min(520px, 50%)) minmax(0, 1fr); grid-template-rows: auto auto; gap: 14px 22px; align-items: start; }
 .ink-win[data-win="hero"] .panel-hero { grid-row: 1 / span 2; margin: 0; padding: 0; border-image: none; }
 .ink-win[data-win="hero"] .panel-realm { margin: 0; }
 .doll { display: grid; grid-template-columns: auto minmax(0, 1fr) auto; gap: 12px; align-items: stretch; }
@@ -1114,3 +1114,14 @@ body:not(.phone):has(#combatHud .ch-event:not([hidden])) #toastLayer { top: calc
 .tk-code { width: 100%; }
 .tk-code input, input.tk-paste { width: 100%; box-sizing: border-box; min-height: 44px; margin: 6px 0; padding: 0 12px; font: 500 16px/1.3 var(--f-body); color: var(--tx); background: rgba(12, 6, 2, 0.7); border: 1px solid var(--g500); border-radius: 6px; user-select: text; }
 .cc-carry { display: block; margin: 0 0 8px; padding: 6px 0; background: none; border: 0; box-shadow: none; font: 500 15px/1.3 var(--f-body); color: var(--g300); text-decoration: underline; cursor: pointer; }
+.phys-list { margin: 4px 0 6px; padding: 0 0 0 16px; font: 500 14.5px/1.45 var(--f-body); color: var(--tx); list-style: disc; }
+.phys-list .bad, .phys-all p.bad { color: #ff9d86; }
+.phys-all p { margin: 0 0 8px; font: 500 16px/1.5 var(--f-body); }
+.phys-all p.small { font-size: 14px; color: var(--tx2); }
+.phys-all section { margin: 10px 0 0; padding: 8px 12px; border: 1px solid rgba(194, 147, 74, 0.35); border-radius: 6px; }
+.phys-all section.on { border-color: var(--g300); background: rgba(243, 213, 140, 0.08); }
+.phys-all h4 { display: flex; flex-wrap: wrap; justify-content: space-between; gap: 2px 12px; margin: 0; font: 700 17px/1.35 var(--f-head); color: var(--g300); }
+.phys-all h4 span { font: 500 14px/1.5 var(--f-body); color: var(--tx2); }
+.topline .stat.stat-phys { grid-column: 1 / -1; }
+.stat-phys .phys-list { display: grid; grid-template-columns: repeat(auto-fill, minmax(min(100%, 200px), 1fr)); gap: 1px 24px; }
+.stat-phys .mini-btn { margin-left: 0; }

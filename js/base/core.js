@@ -1072,8 +1072,8 @@ function renderTopStats() {
             <div id="rootTxt">${state.pham && !state.pham.known ? 'Chưa thử linh' : state.root.elements.map(colorizeElement).join(' ')} (${rootRankDisplay})${state.flaw ? ` · Căn cơ ${100 - state.flaw}%` : ''}</div>${!state.pham && rootCanAdvance() ? `<button class="mini-btn" onclick="advanceRoot()" title="Ngũ hành quy về hệ gốc ${rootBase()}, lên ${ROOT_RANKS[state.root.rank + 1]}">🌟 Tiến giai ${rootBase()} ${ROOT_RANKS[state.root.rank + 1]}</button>` : ''}
         </div>
 
-        <div class="stat"><b>Thể chất</b>
-            <div id="physiqueTxt">${state.pham ? 'Chưa rõ' : physiqueHtml()}</div>${state.pham ? '' : physiqueActionHTML()}
+        <div class="stat stat-phys"><b>Thể chất</b>
+            <div id="physiqueTxt">${state.pham ? 'Chưa rõ' : physiqueHtml()}</div>${state.pham ? '' : physiqueBriefHTML() + physiqueActionHTML()}
         </div>
 
         <div class="stat"><b>Phi hành</b>
