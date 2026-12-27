@@ -166,6 +166,66 @@ function hudBars() {
     hudBarSet(root.querySelector('.hs-qi'), qiFrac, v.qiMax ? `${hudNumber(Math.floor(v.qi))} / ${hudNumber(v.qiMax)}` : 'Linh lực', 'Linh lực');
 }
 
+/* ---------- tài nguyên dưới thanh trạng thái: linh thạch, nguyên liệu, linh ngọc, đan tu vi ---------- */
+const HUD_RES_SHOW_MS = 1800;
+
+function hudCount(test) {
+    return (state.inventory || []).reduce((n, it) => n + (it && test(it) ? it.count || 1 : 0), 0);
+}
+
+/* Số ngắn cho vừa ô nhỏ: 923K, 1.2M */
+function hudShort(n) {
+    if (n < 10000) return Math.floor(n).toLocaleString();
+    if (n < 1e6) return `${(n / 1e3).toFixed(n < 1e5 ? 1 : 0)}K`;
+    return formatNumber(n).replace(/(\.\d)\d(?=[MBTe])/, '$1');
+}
+
+function hudResList() {
+    const world = currentLocation().world;
+    return [
+        { id: 'gold', icon: 'pouch', name: 'Linh thạch', n: state.gold || 0 },
+        { id: 'mat', icon: 'ore', name: MATERIAL_NAMES[world] || 'Nguyên liệu', n: state.mats?.[world] || 0, key: world },
+        { id: 'gem', icon: 'gem_haste', name: 'Linh ngọc', n: hudCount(it => it.type === 'gem') },
+        { id: 'xp', icon: 'pill_xp', name: 'Đan tu vi', n: hudCount(it => it.type === 'xp') }
+    ];
+}
+
+/* Tăng thì hiện số vừa nhận một lúc; đổi Giới (loại nguyên liệu khác) thì không tính là tăng */
+function hudRes() {
+    const el = document.getElementById('hudRes');
+    if (!el) return;
+    /* Lúc nạp bản lưu thì số nhảy từ 0 lên, không phải vừa nhận được */
+    const list = hudResList(), now = performance.now(), old = (hudStarted() && HUD.res) || {};
+    HUD.res = {};
+    list.forEach(r => {
+        const was = old[r.id], same = was && was.key === r.key;
+        const up = same && r.n > was.n ? r.n - was.n + (was.until > now ? was.up : 0) : same && was.until > now ? was.up : 0;
+        HUD.res[r.id] = { n: r.n, key: r.key, up, until: same && r.n > was.n ? now + HUD_RES_SHOW_MS : same ? was.until || 0 : 0 };
+    });
+    hudSetHtml(el, list.map(r => {
+        const up = HUD.res[r.id].up;
+        return `<span class="hr-chip ${r.id}${up ? ' up' : ''}" title="${hudEscape(r.name)}: ${formatNumber(r.n)}">${ItemIcons.html(r.icon, 22)}<b>${hudShort(r.n)}</b>${up ? `<i>+${hudShort(up)}</i>` : ''}</span>`;
+    }).join(''));
+}
+
+/* Bảng đầy đủ: mọi nguyên liệu của các Giới đã tới, ngọc, đan, mảnh linh căn */
+function openResources() {
+    const row = (icon, name, n, note = '') => `<div class="hr-row">${ItemIcons.html(icon, 32)}<div><b>${hudEscape(name)}</b>${note ? `<span>${hudEscape(note)}</span>` : ''}</div><em>${formatNumber(n)}</em></div>`;
+    const group = (title, rows) => rows.length ? `<h4>${title}</h4><div class="hr-grid">${rows.join('')}</div>` : '';
+    const stack = types => {
+        const by = new Map();
+        (state.inventory || []).forEach(it => { if (!it || !types.includes(it.type)) return; const old = by.get(it.name); if (old) old.n += it.count || 1; else by.set(it.name, { it, n: it.count || 1 }); });
+        return [...by.values()].sort((a, b) => (b.it.tier || 0) - (a.it.tier || 0) || b.n - a.n);
+    };
+    const mats = WORLD_TIERS.filter(w => MATERIAL_NAMES[w.id] && (state.mats?.[w.id] || worldUnlocked(w.id))).map(w => row('ore', MATERIAL_NAMES[w.id], state.mats?.[w.id] || 0, `Rèn đồ ở ${w.name}`));
+    openWorldModal('resModal', 'Tài nguyên', `<div class="hr-all">
+        ${group('Linh thạch và nguyên liệu', [row('pouch', 'Linh thạch', state.gold || 0), ...mats])}
+        ${group('Linh ngọc', stack(['gem']).map(({ it, n }) => row(it, it.name, n)))}
+        ${group('Đan dược', stack(['xp', 'dan', 'consumable', 'heal', 'power', 'defense', 'life', 'luck', 'phys_pill', 'phys_stone']).map(({ it, n }) => row(it, it.name, n)))}
+        ${group('Linh căn', stack(['root', 'root_frag']).map(({ it, n }) => row(it, it.name, n)))}
+        <div class="loc-actions"><button onclick="document.getElementById('resModal').style.display='none';openGameWindow('bag')">Mở túi đồ</button></div></div>`);
+}
+
 /* Nút menu: icon SVG, nhãn dưới nút; nút "Thêm" mở các mục ít dùng */
 const HUD_MENU_ICON = { hero: 'hero', bag: 'bag', skills: 'skill', quest: 'quest', map: 'map', loc: 'zone', sect: 'sect', friends: 'friend', log: 'log', system: 'system' };
 
@@ -353,6 +413,7 @@ function hudPlaceField() {
 function hudRender() {
     if (typeof state === 'undefined' || !state) return;
     hudSetHtml(document.getElementById('hudStatus'), hudStatusHTML());
+    hudRes();
     const quest = document.getElementById('hudQuest');
     if (quest) {
         const at = quest.querySelector('.hq-list')?.scrollTop || 0;
@@ -435,6 +496,7 @@ function hudKeydown(event) {
         status.addEventListener('keydown', e => { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); toggleGameWindow('hero'); } });
     }
     document.getElementById('hudQuest')?.addEventListener('click', hudQuestClick);
+    document.getElementById('hudRes')?.addEventListener('click', openResources);
     window.addEventListener('pointerdown', ev => { if (!ev.target.closest?.('#hudQuest')) hudQuestFold(); }, true);
     document.getElementById('hudChatInput')?.addEventListener('keydown', hudChatKey);
     window.addEventListener('keydown', hudKeydown, true);

@@ -50,8 +50,23 @@ function tagXpItem(it) {
     return it;
 }
 
+/* Uống lúc đang bế quan thì dược lực đi cùng nhịp ngồi: nhân theo linh khí, linh mạch, động phủ của chỗ đang ngồi. Đứng uống thì như thường */
+function xpSeatMult() {
+    return state.autoTrain ? Math.max(1, currentLocationQi()) : 1;
+}
+
 function xpItemGain(it, count = 1) {
-    return gainXpAmount(cultivationSecondsXp((it.minutes || XP_ITEM_MINUTES) * 60 * count, it.realm));
+    return gainXpAmount(Math.floor(cultivationSecondsXp((it.minutes || XP_ITEM_MINUTES) * 60 * count, it.realm) * xpSeatMult()));
+}
+
+function xpItemText(it) {
+    const mult = xpSeatMult();
+    return `Bằng ${it.minutes || XP_ITEM_MINUTES} phút bế quan. ${mult > 1 ? `Đang bế quan, uống bây giờ được x${mult.toFixed(2)}` : 'Uống lúc đang bế quan trong động phủ được nhiều hơn'}`;
+}
+
+function xpSeatNote() {
+    const mult = xpSeatMult();
+    return mult > 1 ? ` (đang bế quan x${mult.toFixed(2)})` : '';
 }
 
 function gainXpAmount(amount) {
@@ -91,7 +106,7 @@ function useAllXp(index) {
     const count = it.count || 1;
     const gained = xpItemGain(it, count);
     state.inventory.splice(index, 1);
-    log(`📘 Dùng ${count} ${it.name}, tu vi +${formatNumber(gained)}.`);
+    log(`📘 Dùng ${count} ${it.name}, tu vi +${formatNumber(gained)}${xpSeatNote()}.`);
     renderTopStats();
     renderInventory();
 }
@@ -105,7 +120,7 @@ function useItem(index) {
     if (it.type === 'xp') {
         if (window._battleActive) { showToast('Đang chiến đấu, chưa thể bế quan.', 'warn'); return; }
         const gained = xpItemGain(it);
-        log(`📘 Dùng ${it.name}, tu vi +${formatNumber(gained)}.`);
+        log(`📘 Dùng ${it.name}, tu vi +${formatNumber(gained)}${xpSeatNote()}.`);
         renderTopStats();
     }
 
@@ -407,7 +422,7 @@ function shopItemDesc(si) {
         case 'armor': return gearStatText(si);
         case 'dan': return danText(si);
         case 'consumable': return `Hồi ${Math.round(si.healPct * 100)}% HP`;
-        case 'xp': return `Bằng ${si.minutes} phút bế quan của ${REALMS[si.realm]}`;
+        case 'xp': return `Bằng ${si.minutes} phút bế quan của ${REALMS[si.realm]}, uống lúc đang bế quan được nhiều hơn`;
         case 'power': return `Sức mạnh vĩnh viễn +${formatNumber(si.value)}`;
         case 'defense': return `Phòng thủ vĩnh viễn +${formatNumber(si.value)}`;
         case 'life': return `Tuổi thọ +${si.value}`;

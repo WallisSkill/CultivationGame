@@ -45,6 +45,9 @@ const GUIDE_SECTIONS = [
             ['Đạo lộ', 'Hướng phát triển chọn lúc tạo nhân vật: Tông Môn, Ẩn Tu, Sát Đạo, Tán Tu, Khai Tông. Mỗi đường kể truyện khác nhau và có cách tăng tu vi riêng, xem ở nút Đạo lộ cạnh chỗ Bế quan hoặc trong sổ Nhiệm vụ. Phần tu vi riêng có hạn cho mỗi tiểu kỳ. Muốn đổi đường thì gặp Lão Mặc ở vài mốc truyện, và phải trả giá.'],
             ['Khả năng cảnh giới', 'Mỗi đại cảnh giới mở một khả năng giữ mãi về sau: Kim Đan tự dựng hộ thuẫn lúc nguy, Nguyên Anh ngã xuống còn đứng dậy được... Xem trong cửa sổ Nhân vật.'],
             ['Động phủ', 'Bế quan phải có chỗ. Tìm linh mạch của một nơi (dấu thoi trên bản đồ nhỏ) rồi khai mở động phủ ở đó: linh mạch phẩm càng cao, động phủ bậc càng lớn thì tu vi càng nhanh, kể cả khi tắt game. Mỗi Giới giữ được một động phủ. Chưa có thì dùng tĩnh thất của tông môn hoặc thuê ở thành trấn, nhưng chậm hơn.'],
+            ['Đan tu vi', 'Đan và ngọc giản ghi "bằng N phút bế quan". Uống lúc đang bế quan thì nhân thêm theo linh khí, linh mạch và động phủ của chỗ đang ngồi; đứng uống thì chỉ được đúng N phút.'],
+            ['Tối ưu trận', 'Nút ở đầu bảng Kỹ năng và trong túi đồ: chọn bộ pháp bảo mạnh nhất cho ô 1 đến 5 và ô R, rồi bán món yếu lấy linh thạch và nguyên liệu. Xem trước rồi mới bán, chạm vào món nào thì giữ món đó.'],
+            ['Tài nguyên', 'Linh thạch, nguyên liệu, linh ngọc và đan tu vi hiện ngay dưới thanh máu. Chạm vào để xem đủ từng loại.'],
             ['Điều khiển trận', (touchUI()
                 ? 'Kéo cần bên trái để đi, chạm quái để chọn mục tiêu, các nút bên phải để đánh, né, đỡ và thi triển chiêu. '
                 : 'WASD đi, chuột ngắm, chuột phải đánh thường, Shift lộn tránh, F đỡ gạt, phím 1-5 thi triển chiêu. ') + 'Né và đỡ tốn thể lực, chiêu tốn linh lực; cả hai tự hồi. Tốc độ quyết định nhịp ra đòn của cả hai bên.'],

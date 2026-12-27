@@ -58,6 +58,8 @@ function linhMachMult() {
    Chỉ dựa vào thứ cố định của nơi đó nên lần nào vào cũng ra một chỗ; người đứng trùng chỗ thì tự né (sceneSpots) */
 function linhMachPlace(loc) {
     sceneState.vein = null;
+    /* Cửa động mở ngay trên linh nhãn đứng theo linh mạch: linh mạch vừa đặt lại thì vị trí cửa nhớ từ trước không còn đúng */
+    phuForgetDoors();
     if (!linhMachOf(loc.id)) return;
     const P = LINH_MACH_PLACE, rand = linhMachRand(loc.id, 1), plaza = scenePlaza(loc), boss = sceneBossSpot(loc);
     const zones = typeof actionZonesFixed === 'function' ? actionZonesFixed(loc) : [];

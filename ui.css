@@ -1051,3 +1051,30 @@ body:not(.phone):has(#combatHud .ch-event:not([hidden])) #toastLayer { top: calc
 /* ---------- phàm nhân: chưa có linh lực ---------- */
 .pham :is(.ch-slot, .ch-tt, .ch-sr) { filter: grayscale(1) brightness(0.6); }
 .pham .hs-qi { opacity: 0.35; }
+
+/* ---------- tài nguyên trên màn hình ---------- */
+.hud-res.hud-res { display: flex; gap: 6px; min-height: 0; margin: 0; padding: 0; background: none; border: 0; box-shadow: none; cursor: pointer; font: 600 14px/1 var(--f-body); color: var(--g200); }
+.hr-chip { position: relative; display: flex; align-items: center; height: 26px; box-sizing: border-box; padding: 0 9px 0 2px; background: rgba(20, 11, 5, 0.82); border: 1px solid rgba(201, 162, 90, 0.55); border-radius: 13px; white-space: nowrap; text-shadow: 0 1px 2px #000; }
+.hr-chip .ii { margin-right: 5px; box-shadow: none; }
+.hr-chip b { font-weight: 700; font-variant-numeric: tabular-nums; }
+.hr-chip.up { border-color: var(--g300); }
+.hr-chip i { position: absolute; left: 24px; top: 100%; z-index: 2; padding: 2px 7px; font: 700 13px/1.2 var(--f-body); color: #b9f5c6; background: rgba(12, 26, 14, 0.92); border-radius: 8px; pointer-events: none; }
+.hud-res:hover .hr-chip { border-color: var(--g300); }
+.phone .hud-res.hud-res { gap: 4px; }
+.phone .hr-chip { height: 24px; padding-right: 7px; }
+.phone .hr-chip.xp { display: none; }
+.hr-all h4, .tu h4 { margin: 14px 0 6px; font: 700 17px/1.2 var(--f-head); color: var(--g300); }
+.hr-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(230px, 1fr)); gap: 6px; }
+.hr-row { display: flex; align-items: center; gap: 4px; padding: 6px 10px 6px 6px; background: rgba(20, 11, 5, 0.5); border: 1px solid rgba(201, 162, 90, 0.3); border-radius: 6px; }
+.hr-row div { flex: 1; min-width: 0; }
+.hr-row b { display: block; font-size: 15px; line-height: 1.25; color: var(--tx); }
+.hr-row span:not(.ii) { font-size: 13px; color: var(--tx2); }
+.hr-row em { font: 700 15px/1 var(--f-body); color: var(--g300); }
+.tu-row { display: grid; grid-template-columns: 130px 1fr; gap: 10px; padding: 6px 0; border-bottom: 1px solid rgba(201, 162, 90, 0.2); font-size: 15px; line-height: 1.35; }
+.tu-row s { opacity: 0.6; }
+.tu-chips { display: flex; flex-wrap: wrap; gap: 6px; max-height: 34vh; overflow-y: auto; margin: 6px 0 8px; }
+.tu-sum { margin: 10px 0 4px; font-size: 16px; color: var(--tx); }
+.tu-sum b { color: var(--g300); }
+.phone .tu-row { grid-template-columns: 1fr; gap: 1px; }
+.tu .loc-actions { position: sticky; bottom: -16px; z-index: 2; margin: 8px -16px -16px; padding: 10px 16px 14px; background: linear-gradient(transparent, rgba(30, 17, 8, 0.96) 26%); }
+.phone .tu-chips { max-height: none; }

@@ -370,6 +370,7 @@ function renderActionSkillsModal() {
         <div class="ask-hint">Ô 1-5 là năm loại chiêu: Võ kỹ, Linh kỹ, Thân pháp, Pháp thuật, Thần thông; mỗi ô chỉ nhận chiêu đúng loại. Bốn ô ◇ là tâm pháp tự phát theo tier: ◇1 Căn cơ, ◇2 Hộ thể, ◇3 Sát phạt, ◇4 Áo nghĩa; mỗi ô chỉ nhận tâm pháp đúng tier. Mở ô ◇ là tự lĩnh ngộ tâm pháp theo hệ tu và linh căn, phẩm linh căn quyết định độ hiếm; đổi hệ tu, thêm hay tiến giai linh căn thì tâm pháp đổi theo; nhiệm vụ chính, phụ thưởng tâm pháp thay thế. Chung Nguyên Chí Lực đặt được mọi ô. R là Tuyệt kỹ. Chiêu hiếm hơn mạnh hơn; chiêu của dải cảnh giới thấp sẽ lỗi thời khi ngươi vượt dải, giảm sát thương. ${touchUI() ? 'Chạm giữ nút chiêu của một cặp hợp chiêu' : 'Giữ Alt rồi bấm phím của một cặp hợp chiêu'} để phát Song Kỹ.</div>
         </details>
         ${actionUiRoleHint()}
+        <div class="ask-tools tu-open"><button class="ask-btn main" onclick="openToiUuTran()">Tối ưu trận, bán món yếu</button></div>
         ${actionSkillBarHTML(false)}
         <div class="ask-rows">${rows.join('')}</div>
         <div class="ask-h">Tuyệt kỹ${touchUI() ? '' : ' (phím R)'}</div>

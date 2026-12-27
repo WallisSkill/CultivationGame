@@ -156,7 +156,7 @@ function phuClearDecor() {
 /* Cửa động vừa đổi (của mình hoặc của người khác): dựng lại điểm bấm, vật cản, vòng an toàn */
 function phuDoorsChanged() {
     if (sceneState.room || sceneState.locId !== state.location) return;
-    phuNearCache = phuFarCache = null;
+    phuForgetDoors();
     refreshSceneSpots();
     phuClearDecor();
     if (owOn()) OpenWild.refresh();
@@ -437,6 +437,7 @@ function phuDoorsHere() {
 /* Như trên, thêm cửa động đặt ở vùng hoang thuộc các nơi lân cận, đổi về tọa độ của nơi đang đứng: đứng gần ranh giới vẫn thấy đủ.
    far: mọi cửa trong cõi, cho bản đồ lớn */
 let phuNearCache = null, phuFarCache = null;
+function phuForgetDoors() { phuNearCache = phuFarCache = null; }
 function phuNearDoors(far = false) {
     if (sceneState.room && !far) return phuDoorsHere();
     if (!owOn(currentLocation())) return phuDoorsHere();
