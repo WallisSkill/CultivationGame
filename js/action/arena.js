@@ -443,6 +443,7 @@ const ActionArena = {
     /* ---------- sát thương ---------- */
     dealDamage(source, target, power, opts = {}) {
         if (!source || !target || target.state === 'dead' || target.ttHide || !(power > 0)) return 0;
+        if (target.kiep) return PhaKiep.strike(this, source, target, power, opts);
         const now = this.now;
         const fx = this.ctx.fx;
         if (now < target.dodgeUntil || now < target.invulnUntil) {

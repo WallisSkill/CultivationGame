@@ -173,6 +173,7 @@ function roomPlayer(data) {
 }
 
 function handleWorldMessage(msg) {
+    if (msg.type.startsWith('world_trial')) { PhaKiep.receive(msg); return; }
     switch (msg.type) {
         case 'world_players':
             worldServer.active = true;
@@ -209,6 +210,7 @@ function handleWorldMessage(msg) {
             serverBoards[msg.loc] = msg.board || [];
             break;
     }
+    if (['world_players', 'world_join', 'world_leave'].includes(msg.type)) PhaKiep.receive(msg);
 }
 
 function relayWorld(to, kind, data) {
@@ -258,7 +260,7 @@ function handleWorldRelay(msg) {
         const text = data.text.slice(0, SAY_MAX_LENGTH);
         showSceneBubble(player, text);
         log(`💬 ${sectEscape(player.name)}: ${sectEscape(text)}`);
-    }
+    } else if (msg.kind === 'kiep') PhaKiep.answer(player, data);
 }
 
 if (typeof window !== 'undefined') Object.assign(window, { sendSay });

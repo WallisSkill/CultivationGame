@@ -178,7 +178,7 @@ const ThanThong = (() => {
         bind(A);
         const p = A.player, t = current();
         if (!t) { A.say(`${REALMS[THAN_THONG[0].realm]} mới lĩnh ngộ được Đại Thần Thông`); return false; }
-        if (A.foes.some(f => f.remote)) { A.say('Tỷ thí cấm dùng Đại Thần Thông'); return false; }
+        if (A.foes.some(f => f.remote && !f.kiep)) { A.say('Tỷ thí cấm dùng Đại Thần Thông'); return false; }
         const left = leftOf(t.id), cost = p.qiMax * t.qi;
         if (left > 0) { A.say(`${t.name} còn ${Math.ceil(left)} giây`); return false; }
         if (p.qi < cost) { A.say('Không đủ linh lực'); return false; }
@@ -196,7 +196,7 @@ const ThanThong = (() => {
     /* Đang mang Lục Đạo mà ngã xuống: luân hồi trở lại */
     function save(A, p) {
         const t = current();
-        if (!t || t.id !== 'luc_dao' || leftOf(t.id) > 0 || A.foes.some(f => f.remote)) return false;
+        if (!t || t.id !== 'luc_dao' || leftOf(t.id) > 0 || A.foes.some(f => f.remote && !f.kiep)) return false;
         bind(A);
         spend(t);
         p.hp = Math.max(1, Math.floor(p.maxHp * C.wheel.hp));
@@ -625,7 +625,7 @@ const ThanThong = (() => {
         const t = current();
         if (!t) return null;
         const left = leftOf(t.id);
-        return { id: t.id, name: t.name, glyph: t.glyph, color: t.color, left, total: waitOf(t), poor: A.player.qi < A.player.qiMax * t.qi, on: !!running(t.id), pvp: A.foes.some(f => f.remote) };
+        return { id: t.id, name: t.name, glyph: t.glyph, color: t.color, left, total: waitOf(t), poor: A.player.qi < A.player.qiMax * t.qi, on: !!running(t.id), pvp: A.foes.some(f => f.remote && !f.kiep) };
     }
 
     function equip(id) {

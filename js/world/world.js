@@ -319,6 +319,8 @@ function activityRemaining() {
 function cancelActivity() {
     const a = state.activity;
     if (!a || a.type === 'rest') return;
+    /* Đang bị đánh thì không thu công để né mất căn cơ được */
+    if (a.type === 'trial' && typeof PhaKiep !== 'undefined' && PhaKiep.last && Date.now() - PhaKiep.last.at < PHA_KIEP.creditMs) { showToast(`${PhaKiep.last.name} đang phá kiếp, không thu công được.`, 'warn'); return; }
     state.autoHunt = false;
     state.activity = null;
     log(a.type === 'travel' ? `🛑 Dừng chân tại ${currentLocation().name}.` : `🛑 Bỏ dở: ${a.label}.`);
