@@ -1,7 +1,7 @@
 /* ===========================================================
    TIÊN NÔ — phi thăng lên Tiên Giới là bị bắt: vây ở Phi Thăng Trì, ghi sổ, gạch tên thay bằng số, áp giải xuống Vô Quang Tiên Khoáng.
    - Hai đầu nhiệm vụ mc9_0 được chèn cảnh diễn, dùng chung cho mọi tuyến truyện; người chơi không phải tự đi bộ xuống mỏ.
-   - Đang bị giam thì không rời nơi giam được (đi bộ, dịch chuyển, đồng đội đưa, cổng giới). Hạ Đốc Công ở m11 thì thoát theo Yêu Hà.
+   - Đang bị giam thì không rời nơi giam được (đi bộ ra mép, dịch chuyển, đồng đội đưa, cổng giới). Hạ Đốc Công ở m11 thì thoát theo Yêu Hà.
    state.tienNo: số tù. Nơi giam tính từ tiến độ nhiệm vụ nên bản lưu cũ cũng đúng.
 =========================================================== */
 const TIEN_NO = { realm: 9, dock: 'phi_thang_tri', mine: 'tien_khoang', river: 'yeu_ha', first: 'mc9_0', last: 'm11', boss: 'doc_cong' };
@@ -26,8 +26,74 @@ function tienNoText() {
         : `Ngươi là tiên nô số ${tienNoNumber()}. Cửa mỏ khóa từ bên ngoài, muốn ra phải hạ được Đốc Công.`;
 }
 
+/* Đốc Công nằm ở nhiệm vụ nào và còn thiếu gì, để người bị giam biết đường mà tính */
+function tienNoGoal() {
+    const q = QUEST_INDEX[TIEN_NO.last], main = mainQuestRuntime();
+    if (main?.id === TIEN_NO.last) return `Đang ở nhiệm vụ "${q.title}": hạ Đốc Công là thoát`;
+    return needsMet(q) ? `Đốc Công ở nhiệm vụ "${q.title}", xong việc chính đang làm là tới` : `Đốc Công ở nhiệm vụ "${q.title}", mở khi đạt ${realmRankText(...q.needs)}`;
+}
+
 function tienNoStatus() {
-    return tienNoHeld() === TIEN_NO.dock ? '— đang bị giám binh canh giữ' : `— ⛓ tiên nô số ${tienNoNumber()}, hạ Đốc Công mới ra được khỏi mỏ. Tu luyện: ngồi ở hốc đá hoặc trên linh mạch`;
+    return tienNoHeld() === TIEN_NO.dock ? '— đang bị giám binh canh giữ' : `— ⛓ tiên nô số ${tienNoNumber()}. ${tienNoGoal()}. Tu luyện: ngồi ở hốc đá hoặc trên linh mạch`;
+}
+
+/* ---------- cửa giam ở thế giới mở ---------- */
+/* Dải chắn sát mép nơi giam: quái ngoài kia vẫn đi lại, chỉ không ai qua được mép */
+const TIEN_NO_WALL = 120;
+function tienNoWall(x, y) {
+    if (OpenWorld.pocket || !OpenWorld.outside(x, y) || Math.max(-x, -y, x - SCENE_W, y - SCENE_H) > TIEN_NO_WALL) return false;
+    return tienNoHeld() === state.location;
+}
+
+/* Cửa song sắt chắn lối ra của mỏ: hai trụ đá, xích bắt chéo, bùa niêm phong */
+function tienNoGate(g, x, y, now) {
+    const { line, glow } = SCENERY_PEN, P = sceneryPoly, INK = SCENERY_INK, H = 124, W = 122, beat = 0.6 + 0.4 * Math.sin(now / 620);
+    g.save(); g.translate(x, y);
+    g.fillStyle = 'rgba(8,6,16,.45)'; g.beginPath(); g.ellipse(0, 6, W + 34, 15, 0, 0, SCENERY_TAU); g.fill();
+    for (let i = -5; i <= 5; i++) {
+        const q = i * 20;
+        line(g, [[q, 2], [q, -H + 14]], INK, 9); line(g, [[q, 2], [q, -H + 14]], '#5b6274', 5.4); line(g, [[q - 1.4, 0], [q - 1.4, -H + 16]], '#a3adc0', 1.4);
+        P(g, [[q - 6, -H + 16], [q, -H - 4], [q + 6, -H + 16]], '#7c869a', 1.6);
+    }
+    for (const k of [-24, -H + 34]) { line(g, [[-W, k], [W, k]], INK, 11); line(g, [[-W, k], [W, k]], '#4a5062', 7.4); line(g, [[-W, k - 2], [W, k - 2]], '#8d97ab', 1.6); for (let i = -5; i <= 5; i++) { g.fillStyle = '#c3ccdb'; g.beginPath(); g.arc(i * 20, k, 2.1, 0, SCENERY_TAU); g.fill(); } }
+    for (const f of [-1, 1]) for (let i = 0; i <= 15; i++) { const t = i / 15, cx = f * (-W + t * W * 2), cy = -H + 26 + t * (H - 34) + Math.sin(t * Math.PI) * 9; g.lineWidth = 5.4; g.strokeStyle = INK; g.beginPath(); g.ellipse(cx, cy, i % 2 ? 7.4 : 3.6, i % 2 ? 4.4 : 5.4, f * 0.42, 0, SCENERY_TAU); g.stroke(); g.lineWidth = 2.6; g.strokeStyle = i % 2 ? '#b98a4a' : '#8a6434'; g.stroke(); }
+    for (const f of [-1, 1]) {
+        P(g, [[f * (W - 4), 8], [f * (W - 1), -H - 20], [f * (W + 31), -H - 20], [f * (W + 36), 8]], '#6d6880', 3);
+        P(g, [[f * (W + 18), 6], [f * (W + 17), -H - 18], [f * (W + 30), -H - 18], [f * (W + 34), 6]], '#4c485e', 0);
+        for (const k of [-24, -62, -100]) line(g, [[f * (W - 1), k], [f * (W + 33), k + 3]], 'rgba(20,16,34,.6)', 2);
+        P(g, [[f * (W - 9), -H - 18], [f * (W - 5), -H - 34], [f * (W + 35), -H - 34], [f * (W + 40), -H - 18]], '#8a859e', 3);
+        glow(g, f * (W + 15), -H - 46, 46, '255,150,70', 0.7 * beat + 0.2); P(g, [[f * (W + 7), -H - 34], [f * (W + 8), -H - 45], [f * (W + 15), -H - 62 - beat * 5], [f * (W + 22), -H - 45], [f * (W + 23), -H - 34]], '#ffb44d', 1.6);
+    }
+    glow(g, 0, -62, 60, '255,70,50', 0.35 + beat * 0.3); P(g, [[-19, -96], [19, -96], [19, -28], [0, -20], [-19, -28]], '#e8c868', 2.4); g.strokeStyle = '#a8322a'; g.lineWidth = 1.6; g.strokeRect(-14, -91, 28, 58);
+    g.fillStyle = '#a8241e'; g.font = '700 27px "Noto Serif SC","Noto Serif TC",serif'; g.textAlign = 'center'; g.textBaseline = 'middle'; g.fillText('禁', 0, -62);
+    g.restore();
+}
+
+/* Phi Thăng Trì không có tường: vòng sáng phù văn chạy dọc mép */
+function tienNoRing(F, g, now) {
+    const beat = 0.6 + 0.4 * Math.sin(now / 700), run = (ax, ay, bx, by) => {
+        const n = Math.floor(Math.hypot(bx - ax, by - ay) / 92);
+        for (let i = 0; i <= n; i++) {
+            const t = ((i + (now / 9000) % 1) / n) % 1, x = ax + (bx - ax) * t, y = ay + (by - ay) * t; if (!F.inView(x, y, 90)) continue;
+            const h = 60 + 34 * Math.sin(i * 2.1 + now / 600), d = g.createLinearGradient(0, y - h, 0, y); d.addColorStop(0, 'rgba(255,120,90,0)'); d.addColorStop(1, 'rgba(255,120,90,.42)'); g.fillStyle = d; g.fillRect(x - 13, y - h, 26, h);
+        }
+    };
+    g.save(); g.globalCompositeOperation = 'lighter';
+    for (const [w, a] of [[26, 0.12], [11, 0.24], [3.2, 0.95]]) { g.strokeStyle = `rgba(255,130,96,${a * (0.7 + beat * 0.3)})`; g.lineWidth = w; g.strokeRect(0, 0, SCENE_W, SCENE_H); }
+    run(0, 0, SCENE_W, 0); run(0, SCENE_H, SCENE_W, SCENE_H); run(0, 0, 0, SCENE_H); run(SCENE_W, 0, SCENE_W, SCENE_H);
+    g.restore();
+}
+
+/* Đã lọt ra ngoài mép (bản lưu cũ, chiêu dịch thân): đặt lại vào trong */
+function tienNoPull(id) {
+    const F = ActionField;
+    if (OpenWorld.pocket) OpenWild.leave(F, true);
+    tienNoEnter(id);
+    const at = sceneEntry();
+    Object.assign(OpenWorld, { route: null, mark: null, inside: null });
+    Object.assign(sceneState, { x: at.x, y: at.y, tx: null, ty: null });
+    if (F.player) Object.assign(F.player, { x: at.x, y: at.y, px: at.x, py: at.y, nav: null });
+    F.sx = at.x; F.sy = at.y; F.camReady = false;
 }
 
 /* ---------- cảnh diễn ---------- */
@@ -226,10 +292,27 @@ function tienNoEnter(id) {
     setInterval(() => {
         if (typeof state === 'undefined' || !state.root?.elements || state.dead) return;
         const held = tienNoHeld();
-        if (!held || state.location === held || state.activity || window._battleActive || window.ActionCutscene?.playing) return;
+        const strayed = held && state.location === held && OpenWorld.active() && !!OpenWorld.wild();
+        if (!held || state.location === held && !strayed || state.activity || window._battleActive || window.ActionCutscene?.playing) return;
         log(`⛓ ${held === TIEN_NO.mine ? 'Giám binh lần theo dấu nô trên cổ tay, lôi ngươi về Vô Quang Tiên Khoáng.' : 'Giám binh áp ngươi về bàn kiểm kê ở Phi Thăng Trì.'}`);
         if (held === TIEN_NO.mine) playDialogue([['narr', `Dấu nô trên cổ tay nóng rực lên. Giám binh tìm thấy ngươi trước khi ngươi kịp nhìn rõ trời. Số ${tienNoNumber()} bị lôi về Vô Quang Tiên Khoáng.`]]);
-        tienNoEnter(held);
+        strayed ? tienNoPull(held) : tienNoEnter(held);
     }, 1500);
+
+    /* Thế giới mở: lý do khóa, điểm đi tới và hình cửa giam */
+    const reason = OpenWorld.lockReason, go = OpenWorld.goPoint, units = ActionField.collectUnits;
+    OpenWorld.lockReason = function (loc) { return shut(loc.id) ? 'đang là tiên nô, chưa đi đâu được' : reason.call(this, loc); };
+    OpenWorld.goPoint = function (X, Y, ...rest) {
+        const P = this.here();
+        if (P && tienNoHeld() && this.outside(X - P.x0, Y - P.y0)) { showToast(tienNoText(), 'warn'); return false; }
+        return go.call(this, X, Y, ...rest);
+    };
+    ActionField.collectUnits = function (now) {
+        const out = units.call(this, now);
+        if (!owOn() || OpenWorld.pocket || tienNoHeld() !== state.location) return out;
+        if (state.location === TIEN_NO.dock) out.push({ y: 1e9, draw: g => tienNoRing(this, g, now) });
+        else { const P = OpenWorld.here(); P.exits.forEach(e => { const x = e.x - P.x0, y = e.y - P.y0; if (this.inView(x, y, 220)) out.push({ y, draw: g => tienNoGate(g, x, y, now) }); }); }
+        return out;
+    };
 })();
 if (typeof window !== 'undefined') Object.assign(window, { TIEN_NO, TIEN_NO_SCENES, tienNoHeld, tienNoNumber });

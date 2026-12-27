@@ -1305,7 +1305,7 @@ const ActionField = Object.assign(Object.create(ActionArena), {
     blocked(x, y, r) {
         if (x < this.minX + r || y < this.minY + r || x > this.maxX - r || y > this.maxY - r) return true;
         if (owOn() && OpenWorld.outside(x, y)) {
-            if (OpenWorld.barrier(x, y, r)) return true;
+            if (OpenWorld.barrier(x, y, r) || tienNoWall(x, y)) return true;
             if (this.airborne) return OpenWorld.land().rim(...OpenWorld.world(x, y)) < 30;
         } else if (this.airborne) return false;
         return typeof sceneDecorHit === 'function' && sceneDecorHit(x, y, Math.max(4, r - 8));

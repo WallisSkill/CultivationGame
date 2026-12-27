@@ -864,6 +864,7 @@ function mythicSceneStep(rt) {
 }
 
 function mythicSceneTitle(id) {
+    if (typeof TIEN_NO_SCENES !== 'undefined' && TIEN_NO_SCENES[id]) return TIEN_NO_SCENES[id].title;
     const s = (typeof window !== 'undefined' && window.CUTSCENES && window.CUTSCENES[id]) || MYTHIC_SCENES[id];
     return s ? s.title || id : id;
 }
