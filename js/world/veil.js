@@ -41,7 +41,7 @@ function peerSeen(p) {
 function peerRealmText(p) {
     const s = peerSeen(p);
     if (!s) return VEIL_HIDDEN;
-    return `${REALMS[s.realm] || ''} ${STAGES[s.stage] || ''}${s.true ? ' (đang giấu tu vi, ngươi nhìn thấu)' : ''}`;
+    return `${realmRankText(s.realm, s.stage)}${s.true ? ' (đang giấu tu vi, ngươi nhìn thấu)' : ''}`;
 }
 
 /* Hình người chơi khác: vòng theo điều mình thấy được */

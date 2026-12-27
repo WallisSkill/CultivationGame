@@ -340,6 +340,7 @@ const OpenWorld = {
         return this.lockList;
     },
     lockReason(loc) {
+        if (placeSealed(loc)) return 'sương mù dày đặc, phàm tu không nhìn thấu';
         if ((state.realmIndex || 0) < loc.minR) return `cần đạt ${REALMS[loc.minR]}`;
         return typeof storyAreaOpen === 'function' && !storyAreaOpen(loc.id) ? `mở sau nhiệm vụ "${QUEST_INDEX[STORY_AREA_UNLOCK[loc.id]].title}"` : 'chưa đến lúc vào';
     },

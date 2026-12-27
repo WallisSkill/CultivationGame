@@ -46,7 +46,7 @@ function tagXpItem(it) {
     if (it?.type !== 'xp' || it.tagged) return it;
     it.realm = it.realm ?? (state.realmIndex || 0);
     it.tagged = true;
-    it.name = `${it.name} [${REALMS[it.realm]}]`;
+    it.name = `${it.name} [${REALM_TRUE_NAMES[it.realm]}]`;
     return it;
 }
 

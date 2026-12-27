@@ -555,7 +555,8 @@ function actionBandOfRealm(realm) {
 function actionBandLabel(band) {
     const b = ACTION_BANDS[band] || ACTION_BANDS[0];
     const name = r => (typeof REALMS !== 'undefined' && REALMS[r]) || `cảnh giới ${r + 1}`;
-    return `${b.name} (${name(b.lo)} – ${name(Math.min(b.hi, 31))})`;
+    const from = name(b.lo), to = name(Math.min(b.hi, 31));
+    return `${b.name} (${from === to ? from : `${from} – ${to}`})`;
 }
 function actionFalloff(item, realm = actionRealm()) {
     if (item && item.huVo) return 1;

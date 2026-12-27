@@ -5,7 +5,7 @@ const GUIDE_SECTIONS = [
     {
         title: '📊 Chỉ số nhân vật',
         items: [
-            ['Cảnh giới', '29 đại cảnh giới, mỗi cảnh có 4 tiểu kỳ: Sơ Kỳ, Trung Kỳ, Hậu Kỳ, Đại Viên Mãn. Đây là thứ quyết định sức mạnh nhiều nhất.'],
+            ['Cảnh giới', 'Mỗi đại cảnh giới có 4 tiểu kỳ: Sơ Kỳ, Trung Kỳ, Hậu Kỳ, Đại Viên Mãn. Đây là thứ quyết định sức mạnh nhiều nhất.'],
             ['Tu vi', 'Đầy thanh này thì lên tiểu kỳ tiếp theo. Có được từ bế quan, đánh quái và làm nhiệm vụ.'],
             ['Bình cảnh', 'Tu vi đầy nhưng chưa đủ điều kiện đột phá. Dòng cảnh báo ở thẻ Tu vi cho biết phải làm gì.'],
             ['Độ kiếp', 'Lên đại cảnh giới mới không tự xảy ra. Tu vi viên mãn rồi thì phải tới đúng nơi (Trúc Cơ tùy đạo lộ, Tán Tiên ở Phi Thăng Đài...), bấm Độ kiếp và ngồi chịu đủ số phút thật: lôi kiếp, chân hỏa, tuyết, sao rơi tùy cảnh giới. Lúc chịu kiếp không làm gì khác được, đứng dậy thì phải chịu lại từ đầu. Chịu đủ thì đột phá chắc chắn thành công.'],
@@ -16,7 +16,7 @@ const GUIDE_SECTIONS = [
             ['Linh căn', 'Các hệ ngũ hành và phẩm chất của ngươi. Phẩm càng cao chỉ số gốc càng lớn.'],
             ['Căn cơ', 'Mặc định 100%. Cấm vật ở Chợ Đen làm tổn căn cơ vĩnh viễn, giảm mọi chỉ số bản thể theo đúng phần trăm đó; Bổ Căn Đan hồi lại một ít. Dưới 50% thì không dùng thêm cấm vật được.'],
             ['Chủng tộc', 'Chọn khi tạo nhân vật, không đổi được. Nhân tộc tu vi nhanh hơn 10%, có 7 hệ tu. Yêu tộc HP +10%, phòng thủ +5%, có 5 hệ tu, bắt đầu ở Vạn Thú Sơn.'],
-            ['Hệ tu', 'Mỗi hệ thuộc một hành. Kim khắc Mộc, Mộc khắc Thổ, Thổ khắc Thủy, Thủy khắc Hỏa, Hỏa khắc Kim: đánh hệ bị khắc +25%, đánh hệ khắc mình -20%. Đổi hệ ở điểm Truyền thừa của đúng chủng tộc; Bờ Hỗn Độn, Tử Khí Thiên Nguyên và Trường Hà Tận Cùng dạy mọi hệ của chủng tộc ngươi.'],
+            ['Hệ tu', 'Mỗi hệ thuộc một hành. Kim khắc Mộc, Mộc khắc Thổ, Thổ khắc Thủy, Thủy khắc Hỏa, Hỏa khắc Kim: đánh hệ bị khắc +25%, đánh hệ khắc mình -20%. Đổi hệ ở điểm Truyền thừa của đúng chủng tộc. Bờ Hỗn Độn, Tử Khí Thiên Nguyên và Trường Hà Tận Cùng dạy mọi hệ của chủng tộc ngươi.'],
             ['Đồng đội sinh khắc', 'Mộc sinh Hỏa, Hỏa sinh Thổ, Thổ sinh Kim, Kim sinh Thủy, Thủy sinh Mộc. Đội có người sinh cho ngươi: sức mạnh +10%. Đội có người khắc ngươi: phòng thủ -5%. Đủ cả 5 hành: sức mạnh và HP +15%. Hộ pháp và đệ tử mang hệ ngẫu nhiên cùng chủng tộc.'],
             ['Tuổi thọ', 'Hết tuổi thọ là chết. Cảnh giới càng cao tuổi trôi càng nhanh, đột phá giúp thọ nguyên tăng thêm. Lúc đi đường tuổi trôi rất chậm, đi xa cũng không tốn mấy năm. Vắng mặt không làm chết vì già, tuổi dừng ở 90% thọ nguyên.'],
             ['Linh thạch', 'Tiền để mua đồ, rèn đúc và mua ở Chợ Đen.'],
@@ -94,6 +94,13 @@ const GUIDE_SECTIONS = [
     }
 ];
 
+/* Chưa thành tiên thì sổ không chép chuyện của các tầng trên: bỏ câu nào nhắc tới, mục nào hết câu thì bỏ cả mục */
+const GUIDE_ABOVE = /Thánh|Thiên Cảnh|(?:Chuẩn|Diệt|cấp|giới) Thiên(?! Phẩm)|Hỗn Độn|Hồng Mông|Chung Nguyên|Hư Vô|Tiên Giới|Tiên Cảnh|Ngoại Vực|Tiên Đế|Thiên Đình/;
+function guideItems(items) {
+    if (tienKnown()) return items;
+    return items.filter(([name]) => !GUIDE_ABOVE.test(name)).map(([name, text]) => [name, text.split(/(?<=\.)\s+/).filter(line => !GUIDE_ABOVE.test(line)).join(' ')]).filter(([, text]) => text);
+}
+
 /* Cảnh giới hiện dần theo Giới đã tới; nhiệm vụ ẩn chỉ hiện tên sau khi làm xong */
 function guideRealmSection() {
     const items = REALM_TIERS.flatMap(world => {
@@ -109,7 +116,7 @@ function guideRealmSection() {
 }
 
 function openGuide() {
-    const body = [...GUIDE_SECTIONS, guideRealmSection()].map((section, i) => `<details class="guide-section" ${i === 0 ? 'open' : ''}>
+    const body = [...GUIDE_SECTIONS.map(s => ({ ...s, items: guideItems(s.items) })), guideRealmSection()].map((section, i) => `<details class="guide-section" ${i === 0 ? 'open' : ''}>
         <summary>${section.title}</summary>
         ${section.items.map(([name, text]) => `<div class="guide-row"><b>${name}</b><span>${text}</span></div>`).join('')}
     </details>`).join('');

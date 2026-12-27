@@ -267,11 +267,11 @@ const OpenWild = {
 
     /* Cảnh giới: theo nơi gần nhất, càng xa nơi có người càng mạnh thêm vài tiểu kỳ */
     spec(z) {
-        const loc = LOCATIONS[z.base] || currentLocation(), wanted = z.base === state.location ? zoneWanted(loc) : null, order = z.base === state.location ? zoneOrder(loc, wanted) : null;
+        const loc = wildBase(z.base) || currentLocation(), wanted = z.base === state.location ? zoneWanted(loc) : null, order = z.base === state.location ? zoneOrder(loc, wanted) : null;
         if (order && !z.king && z.solo < 0.35) return { name: order.name, kind: (loc.enemies || []).find(e => e.name === order.name)?.kind, realmIndex: order.realm, realmStage: order.stage, tier: rollEnemyTier(), order: true };
         const R = owRealm(loc.world), fauna = R.fauna[Object.keys(SCENERY_BIOMES).find(k => SCENERY_BIOMES[k] === sceneryBiome(z.base))] || R.fauna[R.fallback] || [], own = loc.enemies || [], roll = rollLocationRealm(loc), top = enemyRealmRange(loc)[1];
         const local = own.length && (z.solo < 0.45 || !fauna.length), pick = wanted && !z.king && z.solo < 0.5 ? { name: wanted.name, kind: own.find(e => e.name === wanted.name)?.kind } : local ? own[Math.floor(z.solo * 997) % own.length] : { name: fauna[Math.floor(z.solo * 991) % fauna.length][0], kind: fauna[Math.floor(z.solo * 991) % fauna.length][1] };
-        const steps = Math.min((top + 1) * 4 + 3, roll.realmIndex * 4 + roll.realmStage + Math.floor((z.far || 0) / 1300) + (z.king ? 3 : 0) + (z.deep || 0));
+        const steps = Math.min(loc.world === 'pham' && !tienKnown() ? TIEN_NAME_FROM * 4 - 1 : Infinity, (top + 1) * 4 + 3, roll.realmIndex * 4 + roll.realmStage + Math.floor((z.far || 0) / 1300) + (z.king ? 3 : 0) + (z.deep || 0));
         return { name: z.king ? `${owRealm(loc.world).king || 'Thú Vương'} ${pick.name}` : pick.name, kind: pick.kind, realmIndex: Math.floor(steps / 4), realmStage: steps % 4, tier: z.king || z.boss ? 'Thống lĩnh' : z.elite ? 'Tinh anh' : rollEnemyTier(), order: false };
     },
     spawn(zone) {
@@ -287,7 +287,7 @@ const OpenWild = {
         const r = zoneState.respawns.find(x => x.zone === m.zone); if (r) { r.at = at; r.wild = true; }
         const z = zoneState.zones.find(x => x.id === m.zone); if (z?.guard || z?.pocket) zoneState.respawns = zoneState.respawns.filter(x => x.zone !== m.zone);
         if (!m.king) return;
-        const text = fieldGrantLoot({ kind: 'chest' }, LOCATIONS[z?.base] || currentLocation()); this.gain('mid', `hạ ${m.name}`);
+        const text = fieldGrantLoot({ kind: 'chest' }, wildBase(z?.base) || currentLocation()); this.gain('mid', `hạ ${m.name}`);
         F.ctx.fx.number?.(m.x, m.y - 60, text, 'heal'); F.say(`Hạ được ${m.name}`);
         if (Math.random() < 0.5) grantLinhBaoDrop({ source: m.name });
     },
@@ -359,7 +359,7 @@ const OpenWild = {
 
     use(F, s) {
         this.discover(s, false);
-        const st = this.status(s.id), loc = LOCATIONS[s.base] || currentLocation();
+        const st = this.status(s.id), loc = wildBase(s.base) || currentLocation();
         if (s.kind === 'cave' || s.kind === 'grotto') return this.enter(F, s);
         if (OW_SPOTS[s.kind].guide) return this.follow(F, s);
         if (OW_SPOTS[s.kind].tale) return this.tell(s, st);
@@ -405,7 +405,7 @@ const OpenWild = {
             if (q === 0) { this.gain('big', `${name} chỉ điểm`); gift = 'Vài câu nói bâng quơ, đi một quãng mới thấy ngấm. Tu vi tăng thêm.'; }
             else if (q === 1) { const n = this.hint(s.x, s.y, 9000, 3); this.gain('small', `${name} chỉ điểm`); gift = n ? `${name} chấm thêm ${n} chỗ lạ vào bản đồ của ngươi.` : 'Quanh đây không còn chỗ nào ngươi chưa biết.'; }
             else if (q === 2) { grantLinhBaoDrop({ source: name }); gift = 'Trước khi ngươi đi, người ấy dúi vào tay một món cũ: "Để đây cũng chỉ bám bụi."'; }
-            else { const got = fieldGrantMaterial(LOCATIONS[s.base] || currentLocation(), fieldLootRealm(LOCATIONS[s.base] || currentLocation()), 4); gift = `Người ấy chia cho ngươi ${got}.`; }
+            else { const got = fieldGrantMaterial(wildBase(s.base) || currentLocation(), fieldLootRealm(wildBase(s.base) || currentLocation()), 4); gift = `Người ấy chia cho ngươi ${got}.`; }
             this.done(s);
         } else gift = 'Người ấy gật đầu chào như chào người quen cũ.';
         openWorldModal('owSpotModal', name, `<p style="line-height:1.7">"${text}"</p><p class="small" style="line-height:1.6">${gift}</p>`);
@@ -415,7 +415,7 @@ const OpenWild = {
         const s = this.byId(id), F = ActionField, m = document.getElementById('owSpotModal'); if (m) m.style.display = 'none'; if (!s || this.status(id) >= 2) return;
         this.done(s);
         if (!dig) { this.gain('mid', 'lòng an, khí thuận'); if (s.k < 0.4) this.hint(s.x, s.y, 9000, 1); F.say('Gió lặng. Có tiếng ai cảm ơn rất khẽ'); return; }
-        fieldGrantLoot({ kind: 'chest' }, LOCATIONS[s.base] || currentLocation());
+        fieldGrantLoot({ kind: 'chest' }, wildBase(s.base) || currentLocation());
         this.ambush(F, s, 'Thủ Mộ Thi/spirit'); F.say('Đất nứt ra, kẻ giữ mộ đứng dậy!');
     },
 
@@ -450,14 +450,14 @@ const OpenWild = {
         this.chunks.forEach(C => { const s = C.spot, T = s?.trip; if (!T) return;
             const D = OW_SPOTS[s.kind], P = OpenWorld.here(), p = F.player, dx = T.to[0] - T.x, dy = T.to[1] - T.y, d = Math.hypot(dx, dy), gap = Math.hypot(T.x - P.x0 - p.x, T.y - P.y0 - p.y);
             if (gap > 1500) { s.trip = null; F.say(D.guide.lost); return; }
-            if (d < 30) { if (gap < 170) { s.trip = null; this.done(s); const text = fieldGrantLoot({ kind: 'chest' }, LOCATIONS[s.base] || currentLocation()); if (s.k > 0.4) grantLinhBaoDrop({ source: D.name }); this.gain('mid', D.name); F.ctx.fx.number?.(p.x, p.y - 60, text, 'heal'); F.say(D.guide.end); } return; }
+            if (d < 30) { if (gap < 170) { s.trip = null; this.done(s); const text = fieldGrantLoot({ kind: 'chest' }, wildBase(s.base) || currentLocation()); if (s.k > 0.4) grantLinhBaoDrop({ source: D.name }); this.gain('mid', D.name); F.ctx.fx.number?.(p.x, p.y - 60, text, 'heal'); F.say(D.guide.end); } return; }
             if (gap > 380) return; const v = 235 * (p.flying ? 1.8 : 1) * dt; T.x += dx / d * Math.min(v, d); T.y += dy / d * Math.min(v, d); T.flip = dx < 0;
         });
     },
 
     searchRuin(F, s, i) {
         this.discover(s, false); s.done = (s.done || 0) | (1 << i);
-        const q = owHash(Math.floor(s.x), Math.floor(s.y), i), loc = LOCATIONS[s.base] || currentLocation(), text = fieldGrantLoot({ kind: q < 0.35 ? 'gold' : q < 0.75 ? 'ore' : q < 0.9 ? 'lore' : 'gem' }, loc);
+        const q = owHash(Math.floor(s.x), Math.floor(s.y), i), loc = wildBase(s.base) || currentLocation(), text = fieldGrantLoot({ kind: q < 0.35 ? 'gold' : q < 0.75 ? 'ore' : q < 0.9 ? 'lore' : 'gem' }, loc);
         F.ctx.fx.number?.(F.player.x, F.player.y - 60, text || 'Chỉ có bụi', 'heal');
         if (s.done === 7) { this.gain('small', 'đọc được vài nét trận văn trên nền cũ'); this.done(s); }
     },
@@ -500,7 +500,7 @@ const OpenWild = {
     },
     openPocketChest(F) {
         const K = OpenWorld.pocket, left = zoneState.monsters.filter(m => m.zone.startsWith('owp')).length; if (left) { F.say(`Còn ${left} kẻ giữ nơi này`); return; }
-        K.opened = true; const loc = LOCATIONS[K.spot.base] || currentLocation(), text = fieldGrantLoot({ kind: 'chest' }, loc), rich = K.spot.kind === 'grotto';
+        K.opened = true; const loc = wildBase(K.spot.base) || currentLocation(), text = fieldGrantLoot({ kind: 'chest' }, loc), rich = K.spot.kind === 'grotto';
         this.gain(rich ? 'big' : 'mid', `linh khí ${K.name}`); if (rich || Math.random() < 0.35) grantLinhBaoDrop({ source: K.name }); F.ctx.fx.number?.(K.chest.x, K.chest.y - 50, text, 'heal'); this.done(K.spot);
     },
 

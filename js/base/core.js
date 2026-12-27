@@ -17,6 +17,39 @@ const THIEN_MASK_NAMES = ['Thần Minh', 'Đại Đạo Chí Thượng'];
 const THIEN_MASK_SHORT = ['Thần', 'Đại Đạo Chí Thượng'];
 const THIEN_TEXT_HINT = /Thiên Cảnh|Sáng Thế Cảnh|Chuẩn Thiên|cảnh giới Thiên|cấp Thiên/;
 
+/* Tiên lộ là chuyện của người đã thành tiên: chưa phi thăng thì mọi bậc trên Đại Thừa chỉ là "Tiên Nhân", không ai kể được bậc nào ra bậc nào.
+   Lộ ra khi xong nhiệm vụ Phi Thăng; vừa độ kiếp thành tiên thì mới biết đúng bậc của mình */
+const TIEN_NAME_FROM = 9;
+const TIEN_MASK_NAME = 'Tiên Nhân';
+const RANK_UNSEEN = 'Không nhìn thấu';
+const TIEN_MASK_LIST = REALM_TRUE_NAMES.map((name, index) => ({ name, index })).filter(r => r.index >= TIEN_NAME_FROM && r.name !== 'Tiên Đế').sort((a, b) => b.name.length - a.name.length);
+/* Tên người và tên hội có lẫn chữ cảnh giới thì giữ nguyên */
+const TIEN_TEXT_PATTERN = new RegExp(`(?:${TIEN_MASK_LIST.map(r => r.name).join('|')})(?! Minh| Đế)`, 'g');
+
+const TIEN_TEXT_HINT = new RegExp(`${TIEN_MASK_LIST.map(r => r.name).join('|')}|(?:Tiên Nhân|Thần Minh)(?: Sơ Kỳ| Trung Kỳ| Hậu Kỳ| Đại Viên Mãn|,| –| và)`);
+
+function tienKnown() {
+    if (typeof state === 'undefined' || !state) return true;
+    return (state.realmIndex || 0) > TIEN_NAME_FROM || !!state.flags?.world_tien;
+}
+
+/* Bậc này người chơi chưa đủ tầm để gọi tên */
+function realmUnknown(index) {
+    return index >= TIEN_NAME_FROM && !tienKnown() && index > (state.realmIndex || 0);
+}
+
+/* Cảnh giới kèm tiểu kỳ; bậc chưa biết thì không kể tiểu kỳ */
+function realmRankText(realm, stage) {
+    return realmUnknown(realm) ? REALMS[realm] : `${REALMS[realm] || ''} ${STAGES[stage] || ''}`.trim();
+}
+
+function maskTienText(text) {
+    if (tienKnown() || !TIEN_TEXT_HINT.test(text)) return text;
+    return text.replace(TIEN_TEXT_PATTERN, name => shownRealmName(REALM_TRUE_NAMES.indexOf(name)))
+        .replace(/(Tiên Nhân|Thần Minh) (?:Sơ Kỳ|Trung Kỳ|Hậu Kỳ|Đại Viên Mãn)/g, '$1')
+        .replace(/(Tiên Nhân|Thần Minh)(?:(?:, | – | và )\1)+/g, '$1');
+}
+
 function realmMaskLevel() {
     if (typeof state === 'undefined' || !state) return 0;
     const realm = state.realmIndex || 0;
@@ -25,13 +58,16 @@ function realmMaskLevel() {
 }
 
 function shownRealmName(index) {
+    if (realmUnknown(index)) return index >= THIEN_NAME_FROM ? THIEN_MASK_NAMES[0] : TIEN_MASK_NAME;
     const level = realmMaskLevel();
     if (level === 2 || index < THIEN_NAME_FROM || index > THIEN_NAME_TO) return REALM_TRUE_NAMES[index];
     return THIEN_MASK_NAMES[level];
 }
 
 function maskRealmText(text) {
-    if (typeof text !== 'string' || !THIEN_TEXT_HINT.test(text)) return text;
+    if (typeof text !== 'string') return text;
+    text = maskTienText(text);
+    if (!THIEN_TEXT_HINT.test(text)) return text;
     const level = realmMaskLevel();
     if (level === 2) return text;
     let out = text;
@@ -55,7 +91,7 @@ function maskRealmNode(node) {
         if (next !== node.nodeValue) node.nodeValue = next;
         return;
     }
-    if (node.nodeType !== 1 || !THIEN_TEXT_HINT.test(node.textContent || '')) return;
+    if (node.nodeType !== 1 || !(THIEN_TEXT_HINT.test(node.textContent || '') || (!tienKnown() && TIEN_TEXT_HINT.test(node.textContent || '')))) return;
     const walker = document.createTreeWalker(node, NodeFilter.SHOW_TEXT);
     for (let t = walker.nextNode(); t; t = walker.nextNode()) maskRealmNode(t);
 }

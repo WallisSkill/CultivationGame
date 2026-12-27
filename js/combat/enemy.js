@@ -147,7 +147,7 @@ function unitRealmText(e) {
     if (!e) return '';
     const realm = e.shownRealm ?? e.ref?.shownRealm ?? e.realmIndex ?? e.realm ?? 0;
     const stage = e.realmStage ?? e.stage ?? 0;
-    return `${REALMS[realm] || ''} ${STAGES[stage] || ''}`.trim();
+    return realmUnknown(realm) ? RANK_UNSEEN : realmRankText(realm, stage);
 }
 
 function unitRankText(e) {

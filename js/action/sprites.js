@@ -647,7 +647,7 @@ const ActionSprites = (() => {
             if (enemy.realmIndex != null && typeof REALMS !== 'undefined' && typeof STAGES !== 'undefined') {
                 const mine = typeof state !== 'undefined' ? (state.realmIndex || 0) * 4 + (state.realmStage || 0) : 0;
                 const theirs = enemy.realmIndex * 4 + (enemy.realmStage || 0);
-                const rank = `${REALMS[enemy.realmIndex]} ${STAGES[enemy.realmStage || 0] || ''}`.trim();
+                const rank = realmUnknown(enemy.realmIndex) ? RANK_UNSEEN : realmRankText(enemy.realmIndex, enemy.realmStage || 0);
                 g.font = `11px 'Noto Serif', "Times New Roman", serif`;
                 g.strokeText(rank, x, y - h + 11);
                 g.fillStyle = theirs > mine + 1 ? '#ff7a6a' : theirs > mine ? '#f2c87a' : '#bfe0c8';

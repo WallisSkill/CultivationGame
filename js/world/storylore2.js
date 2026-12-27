@@ -158,7 +158,9 @@ const STORY_LORE_STEPS = {
         ],
         'go:phi_thang': [
             ['narr', 'Linh khí trong thân ngươi bị kéo đi trước cả thân xác, như nước chảy vào một cái miệng rất lớn ở đầu kia cột sáng.'],
-            ['narr', 'Trước khi mây khép lại, ngươi thấy dưới chân núi nơi ngươi lớn lên có một chấm nhỏ đứng yên. Một người cầm chổi đang ngẩng lên nhìn.']
+            ['narr', 'Trước khi mây khép lại, ngươi thấy dưới chân núi nơi ngươi lớn lên có một chấm nhỏ đứng yên. Một người cầm chổi đang ngẩng lên nhìn.'],
+            ['narr', 'Rồi ngươi thấy năm đám sương mù mà phàm giới gọi là cấm địa. Nhìn từ trên này xuống, chúng mỏng như khói.'],
+            ['narr', 'Bên dưới là một ngọn núi đầy đào, năm ngọn núi như năm ngón tay, một đạo quán có cái cây lớn, một điện đá cao tới mây, một dòng sông toàn cát. Tiên nhân vẫn luôn ở ngay dưới phàm giới. Chỉ là mắt phàm không thấy.']
         ]
     },
 

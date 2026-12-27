@@ -639,13 +639,14 @@ const ThanThong = (() => {
 
     function rowsHTML() {
         const on = current()?.id;
-        return THAN_THONG.map(t => {
+        const shown = THAN_THONG.filter(t => open(t.id) || !realmUnknown(t.realm)), more = shown.length < THAN_THONG.length;
+        return shown.map(t => {
             const ok = open(t.id), rule = t.id === 'dao_vuc' && DAO_VUC_RULE[state.daoPath];
             return `<div class="tt-row${ok ? '' : ' locked'}${on === t.id ? ' on' : ''}"><span class="tt-seal" style="--tt:${t.color}">${t.glyph}</span>
                 <div><b>${t.name}</b><p>${t.desc}${rule ? ` Của ngươi là ${rule.name}: ${rule.text}.` : ''}</p>
                 <small>${ok ? `Hồi ${waitOf(t)} giây · tốn ${Math.round(t.qi * 100)}% linh lực` : `Lĩnh ngộ ở ${REALMS[t.realm]}`}</small></div>
                 ${ok ? `<button class="ask-btn" ${on === t.id ? 'disabled' : `onclick="ThanThong.equip('${t.id}');renderActionSkillsModal()"`}>${on === t.id ? 'Đang dùng' : 'Chọn'}</button>` : ''}</div>`;
-        }).join('');
+        }).join('') + (more ? '<p class="small">Còn những phép mà phàm giới chưa ai từng thấy. Thành tiên rồi mới biết.</p>' : '');
     }
 
     return { list: THAN_THONG, cast, step, save, ground, air, self, foe, hud, equip, rowsHTML, clear, busy: () => rt.act.map(a => a.id) };

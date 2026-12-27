@@ -155,5 +155,5 @@ function npcRealmRemarkHTML(key) {
     const ring = mine == null ? '' : ringName(mine);
     const words = { me: REALMS[mine ?? realm], below: REALMS[Math.max(0, (mine ?? realm) - 1)], npc: REALMS[shown.realm], ring, Ring: ring && capitalize(ring), Me: REALMS[mine ?? realm], loc: currentLocation().name, veil: veilText().replace(/^Đang giả /, '') };
     const line = voiceText(lines[(NPC_SEED(key) + realm) % lines.length], words);
-    return `<div class="small">🔘 ${REALMS[shown.realm]}${shown.stage != null ? ` ${STAGES[shown.stage]}` : ''} · ${ringName(shown.realm)}</div><div class="small"><i>“${line}”</i></div>`;
+    return `<div class="small">🔘 ${shown.stage != null ? realmRankText(shown.realm, shown.stage) : REALMS[shown.realm]} · ${ringName(shown.realm)}</div><div class="small"><i>“${line}”</i></div>`;
 }

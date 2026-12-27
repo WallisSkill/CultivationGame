@@ -549,7 +549,7 @@ function renderFriendsUI() {
         const unread = chatState.unread[f.id];
         return `<div class="fr-row ${f.online ? 'on' : ''}">
             <div class="fr-who"><b><i class="fr-dot"></i>${chatEscape(f.name)}</b>
-                <span>${colorizeWithMap(REALMS[f.realmIndex] || 'Luyện Khí')} ${STAGES[f.realmStage] || 'Sơ Kỳ'} · linh căn ${colorizeWithMap(ROOT_RANKS[f.rootRank] || 'Phế Phẩm')}</span>
+                <span>${colorizeWithMap(REALMS[f.realmIndex] || 'Luyện Khí')}${realmUnknown(f.realmIndex) ? '' : ` ${STAGES[f.realmStage] || 'Sơ Kỳ'}`} · linh căn ${colorizeWithMap(ROOT_RANKS[f.rootRank] || 'Phế Phẩm')}</span>
                 <span>${f.online ? 'Đang trực tuyến' : 'Vắng mặt, tin nhắn sẽ gửi khi đạo hữu trở lại'}</span></div>
             <div class="fr-acts"><button onclick="friendAct('chat', ${i})">Nhắn tin${unread ? ` (${unread})` : ''}</button>
                 ${f.online ? `<button onclick="friendAct('pvp', ${i})">Thách đấu</button>` : ''}

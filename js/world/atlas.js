@@ -201,3 +201,40 @@ Object.values(LOCATIONS).forEach(loc => {
         if (loc.type === 'sect') loc.type = 'wild';
     }
 });
+
+/* Tiên địa dưới Phàm Giới: chưa thành tiên thì chỉ thấy sương mù và kết giới, không biết bên trong là đâu.
+   Tên thật hiện ra khi xong nhiệm vụ Phi Thăng. Che bằng getter nên bản đồ, kết giới, sổ sách đều theo */
+const TIEN_DIA = {
+    hoa_qua: { name: 'Cấm Địa Cực Đông', desc: 'Dân chài ngoài khơi bảo đêm nào cũng nghe tiếng khỉ hú trong mây. Ai chèo vào tìm cũng thấy mình quay về đúng bến cũ.' },
+    ngu_hanh: { name: 'Cấm Địa Đông Bắc', desc: 'Sương dày không tan, thấp thoáng năm cái bóng dựng đứng. Có người nói đó là núi, có người nói đó là ngón tay.' },
+    ngu_trang: { name: 'Cấm Địa Phía Nam', desc: 'Gió từ trong sương thổi ra thơm mùi quả chín. Đi mãi về phía mùi thơm thì chỉ gặp lại dấu chân của chính mình.' },
+    ban_co_dien: { name: 'Cấm Địa Đông Nam', desc: 'Đất ở đây thỉnh thoảng nảy lên một nhịp, như có tim đập bên dưới. Không ai ở lại đủ lâu để đếm.' },
+    luu_sa: { name: 'Cấm Địa Tây Nam', desc: 'Nghe như có sông chảy, mà cả vùng không có lấy một giọt nước. Chim bay ngang cũng vòng đường khác.' }
+};
+
+function placeSealed(loc) {
+    return !!loc && loc.id in TIEN_DIA && !tienKnown();
+}
+
+/* Nơi quyết định quái và của rơi ngoài hoang: tiên thú còn bị kết giới giữ bên trong, đất quanh đó theo nơi phàm gần nhất */
+function wildBase(id) {
+    const loc = LOCATIONS[id];
+    if (!placeSealed(loc)) return loc;
+    return Object.values(LOCATIONS).filter(l => l.world === loc.world && !(l.id in TIEN_DIA) && !l.seatOnly && (l.enemies || []).length)
+        .reduce((best, l) => (Math.hypot(l.x - loc.x, l.y - loc.y) < Math.hypot(best.x - loc.x, best.y - loc.y) ? l : best));
+}
+
+/* Gắn sau khi mọi tệp đã nạp, để tên trong nhiệm vụ dựng sẵn vẫn là tên thật */
+function sealTienDia() {
+    Object.entries(TIEN_DIA).forEach(([id, mask]) => {
+        const loc = LOCATIONS[id];
+        Object.entries({ name: mask.name, desc: mask.desc, icon: '🌫️' }).forEach(([key, hidden]) => {
+            const real = loc[key];
+            Object.defineProperty(loc, key, { get: () => (placeSealed(loc) ? hidden : real), enumerable: true, configurable: true });
+        });
+    });
+}
+if (typeof document !== 'undefined') {
+    if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', sealTienDia);
+    else sealTienDia();
+}

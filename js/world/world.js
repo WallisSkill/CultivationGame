@@ -819,7 +819,7 @@ function renderMapDestination() {
     const route = findPath(state.location, mapSelected);
     if (!canEnterLocation(mapSelected)) {
         return `<div class="map-dest"><div><b>${loc.icon} ${loc.name}</b>
-            <div class="small">🔒 ${(state.realmIndex || 0) < loc.minR ? `Cần đạt ${REALMS[loc.minR]} mới có thể đặt chân tới.` : storyAreaLockText(loc.id)}</div></div></div>`;
+            <div class="small">🔒 ${placeSealed(loc) ? 'Sương mù dày đặc, phàm tu không nhìn thấu.' : (state.realmIndex || 0) < loc.minR ? `Cần đạt ${REALMS[loc.minR]} mới có thể đặt chân tới.` : storyAreaLockText(loc.id)}</div></div></div>`;
     }
     const teleport = canTeleport(mapSelected)
         ? '<span class="small">🌀 Dịch chuyển tại Đài Dịch Chuyển</span>'
@@ -902,7 +902,7 @@ function questBlockReasons(q, seen = new Set()) {
     seen.add(q.id);
     if (state.questActive.some(rt => rt.id === q.id)) return [`Đang làm "${q.title}". Xong việc rồi báo lại ${questGiverText(q)}.`];
     const reasons = [];
-    if (!needsMet(q)) reasons.push(`"${q.title}" cần đạt ${REALMS[q.needs[0]]} ${STAGES[q.needs[1]]}.`);
+    if (!needsMet(q)) reasons.push(`"${q.title}" cần đạt ${realmRankText(...q.needs)}.`);
     [...new Set(questLocations(q, pickBranch(q)))].filter(id => !storyAreaOpen(id)).forEach(id => reasons.push(`${LOCATIONS[id].name}: ${storyAreaLockText(id)}`));
     [q.afterMain, q.after].filter(id => id && !state.questDone.includes(id)).forEach(id => {
         const need = QUEST_INDEX[id];
@@ -1962,7 +1962,7 @@ function renderQuestPanel() {
         const q = nextMainQuest();
         const blocker = q && QUEST_INDEX[mainQuestBlocker(q)];
         if (q) cards.unshift(`<div class="quest-card" data-quest="${q.id}"><div class="small">${ACTS[q.act - 1].name}</div><b>${q.title}</b>
-            <div class="small">${blocker && needsMet(q) ? `Trước hết hãy xong "${blocker.title}": gặp ${NPCS[questGiver(blocker)].name} tại ${LOCATIONS[blocker.loc].name}.` : `Cần đạt ${REALMS[q.needs[0]]} ${STAGES[q.needs[1]]} — hãy bế quan.`}</div>${questRewardHTML(q)}</div>`);
+            <div class="small">${blocker && needsMet(q) ? `Trước hết hãy xong "${blocker.title}": gặp ${NPCS[questGiver(blocker)].name} tại ${LOCATIONS[blocker.loc].name}.` : `Cần đạt ${realmRankText(...q.needs)} — hãy bế quan.`}</div>${questRewardHTML(q)}</div>`);
         else if (state.endingId) cards.unshift(`<div class="quest-card main"><b>${state.realmIndex === REALM_COUNT - 1 ? `🌌 Đại Kết Cục${huVoThrone ? ` · Hư Vô Chi Chủ: ${huVoThrone.name}` : ''}` : `Đã kết thúc: ${storyText(ENDINGS.find(e => e.id === state.endingId).text)}`}</b></div>`);
     }
     const trialCard = trialCardHTML();
