@@ -169,7 +169,7 @@ const NhipSong = (() => {
         a.over?.(g, a, x, y, dir, now, rec);
         if (a.fx && !a.moving) FX[a.fx]?.(g, a, x, y, dir, now);
         const me = F().player, d = me ? Math.hypot(me.x - a.x, me.y - a.y) : 999; a.headH = rec.height * k;
-        if (a.name && d < NAME && (!F().nameOnly || !F().nameOnly.x)) F().label(g, a.name, x, y - rec.height * k - 8, '#cfc6b0', 11);
+        if (a.name && d < (a.nameR || NAME) && (!F().nameOnly || !F().nameOnly.x)) F().label(g, a.name, x, y - rec.height * k - 8, '#cfc6b0', 11);
         if (a.bubble && now < a.bubbleTo) F().bubble(g, x, y - rec.height * k - 14, a.bubble); else a.bubble = null;
     }
     /* Hiệu ứng theo nhịp tay làm */
