@@ -554,7 +554,7 @@ const SCENE_NPC_FOOT = 22;
 
 function drawNpc(ctx, spot) {
     const npc = NPCS[spot.npc];
-    const image = sceneImage(`npc:${spot.npc}:${npc.look?.ringRealm ?? ''}`, humanoidSvg(npc.look || defaultLook(), { title: npc.name }));
+    const image = sceneImage(`npc:${spot.npc}:${npc.look?.ringRealm ?? ''}:${npc.look?.ringStage ?? ''}`, humanoidSvg(npc.look || defaultLook(), { title: npc.name }));
     const y = spot.y + SCENE_NPC_FOOT;
     drawUnit(ctx, image, spot.x, y, npc.name, spot.mark ? '#ffe066' : '#e8e8e8');
     if (!spot.mark) return;

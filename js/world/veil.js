@@ -50,7 +50,7 @@ function peerLook(p) {
     if (!p.look) return null;
     const s = peerSeen(p), key = s ? `${s.realm}|${s.stage}` : 'x', old = peerLooks.get(p.look);
     if (old?.key === key) return old.look;
-    const look = { ...p.look, ringRealm: s && !p.look.pham ? s.realm : null, ringStage: s && s.realm === REALM_COUNT - 1 ? s.stage : 0 };
+    const look = { ...p.look, ringRealm: s && !p.look.pham ? s.realm : null, ringStage: s ? s.stage : null };
     peerLooks.set(p.look, { key, look });
     return look;
 }
@@ -61,7 +61,7 @@ function veilLook(look) {
     if (!v) return look;
     look.veil = v;
     look.ringRealm = v.hide ? null : v.realm;
-    look.ringStage = !v.hide && v.realm === REALM_COUNT - 1 ? v.stage : 0;
+    look.ringStage = v.hide ? null : v.stage;
     return look;
 }
 
@@ -88,9 +88,9 @@ function openVeil() {
     if (realm < VEIL_FROM) { showToast(`${REALMS[VEIL_FROM]} mới biết thu liễm khí tức.`, 'warn'); return; }
     const pick = v && !v.hide ? v : { realm: Math.max(0, realm - 1), stage: 0 };
     const option = (label, i, on) => `<option value="${i}" ${on ? 'selected' : ''}>${label}</option>`;
-    const see = pickRealm => `<span class="veil-ring">${pickRealm == null ? '' : LinhQuang.html(pickRealm, 0)}</span>`;
+    const see = (pickRealm, stage) => `<span class="veil-ring">${pickRealm == null ? '' : LinhQuang.html(pickRealm, stage)}</span>`;
     openWorldModal('veilModal', 'Thu liễm khí tức', `<div class="veil">
-        <div class="veil-now">${see(v ? (v.hide ? null : v.realm) : realm)}<div><b>${v ? veilText() : `Đang để lộ ${REALMS[realm]} ${STAGES[state.realmStage || 0]}`}</b>
+        <div class="veil-now">${see(v ? (v.hide ? null : v.realm) : realm, v ? v.stage : state.realmStage || 0)}<div><b>${v ? veilText() : `Đang để lộ ${REALMS[realm]} ${STAGES[state.realmStage || 0]}`}</b>
             <p>Người đời nhìn vòng sau lưng mà đoán tu vi. Ai cao hơn cảnh giới thật của ngươi thì nhìn thấu.</p></div></div>
         <div class="loc-actions"><button ${v ? '' : 'disabled'} onclick="setVeil(null)">Để lộ tu vi thật</button><button ${v?.hide ? 'disabled' : ''} onclick="setVeil({ hide: true })">Giấu hẳn</button></div>
         <div class="veil-pick"><label>Giả làm <select id="veilRealm">${Array.from({ length: realm + 1 }, (_, i) => option(REALMS[i], i, i === pick.realm)).join('')}</select></label>

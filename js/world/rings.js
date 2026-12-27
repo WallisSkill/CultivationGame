@@ -93,7 +93,7 @@ function npcShownRealm(npc, key) {
     const truth = NPC_TRUE_RANK[key];
     if (truth && (state.realmIndex || 0) >= truth.from) return { realm: truth.realm, stage: truth.stage };
     const hit = [...(HH_RANK_STEPS[key] || [])].reverse().find(s => s.quest ? state.questDone.includes(s.quest) : (state.realmIndex || 0) >= s.at);
-    if (hit) return { realm: hit.realm, stage: hit.stage ?? null };
+    if (hit) return { realm: hit.realm, stage: hit.stage ?? npc.daoStage ?? null };
     const mask = HH_DISGUISE[key];
     if (mask && !hhRevealed(mask)) return { realm: mask.realm, stage: null };
     if (NPC_STAGE[key] != null && (state.realmIndex || 0) < SAINT_REVEAL_REALM) return { realm: SAINT_REALM, stage: null };
@@ -102,8 +102,17 @@ function npcShownRealm(npc, key) {
 
 function syncHiddenSaints() {
     syncDisguises();
+    /* Ai cũng có tiểu kỳ để vòng sau lưng hiện đủ; truyện chưa định thì lấy cố định theo tên */
+    Object.entries(NPCS).forEach(([key, npc]) => {
+        if (npc.daoRealm == null || !npc.look || NPC_NO_RING.includes(key)) return;
+        npc.daoStage ??= NPC_SEED(key) % STAGES.length;
+        npc.look.ringStage = npc.daoStage;
+    });
+    NPC_NO_RING.forEach(key => { if (NPCS[key]?.look) NPCS[key].look.ringStage = null; });
     [...Object.keys(NPC_STAGE), ...Object.keys(NPC_TRUE_RANK), ...Object.keys(HH_RANK_STEPS), ...Object.keys(HH_DISGUISE)].forEach(key => {
-        if (NPCS[key]?.look) NPCS[key].look.ringRealm = npcShownRealm(NPCS[key], key).realm;
+        if (!NPCS[key]?.look) return;
+        const shown = npcShownRealm(NPCS[key], key);
+        Object.assign(NPCS[key].look, { ringRealm: shown.realm, ringStage: shown.stage });
     });
 }
 

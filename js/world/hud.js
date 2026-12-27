@@ -93,9 +93,21 @@ function hudPortrait() {
     return HUD.portrait;
 }
 
-function hudLevel() {
-    const per = typeof STAGES !== 'undefined' ? STAGES.length : 10;
-    return (state.realmIndex || 0) * per + (state.realmStage || 0) + 1;
+/* Đạo danh và cảnh giới hiện đủ chữ: dài quá khung thì thu nhỏ chữ, đo lại khi khung đổi cỡ */
+function hudFitText(root) {
+    root?.querySelectorAll('.hs-name, .hs-rank').forEach(el => {
+        if (!el.clientWidth || el.dataset.w === String(el.clientWidth)) return;
+        el.style.fontSize = '';
+        if (el.scrollWidth > el.clientWidth) el.style.fontSize = `${Math.max(9.4, Math.floor(parseFloat(getComputedStyle(el).fontSize) * el.clientWidth / el.scrollWidth * 9.7) / 10)}px`;
+        el.dataset.w = el.clientWidth;
+    });
+}
+
+/* Bốn đoạn quanh ảnh, theo chiều kim đồng hồ từ đỉnh: Sơ Kỳ, Trung Kỳ, Hậu Kỳ, Đại Viên Mãn. Tới đâu sáng tới đó, đủ bốn thì cả vòng đổi sang ngọc */
+function hudStageRing() {
+    const lit = state.pham ? 0 : (state.realmStage || 0) + 1, r = 58.5, gap = 0.15;
+    const at = a => `${(70 + r * Math.sin(a)).toFixed(2)} ${(70 - r * Math.cos(a)).toFixed(2)}`;
+    return `<svg class="hs-stage ${lit >= 4 ? 'full' : ''}" viewBox="0 0 140 140" aria-hidden="true">${[0, 1, 2, 3].map(i => `<path class="${i < lit ? 'on' : ''}" d="M${at(Math.PI / 2 * i + gap)}A${r} ${r} 0 0 1 ${at(Math.PI / 2 * (i + 1) - gap)}"/>`).join('')}</svg>`;
 }
 
 function hudStatusHTML() {
@@ -103,13 +115,14 @@ function hudStatusHTML() {
     const stage = typeof STAGES !== 'undefined' ? STAGES[state.realmStage] : '';
     return `<div class="hs-plate"></div>
         <div class="hs-main">
-            <div class="hs-top"><span class="hs-name">${hudEscape(state.name || 'Vô Danh Tu Sĩ')}</span><span class="hs-realm">${state.pham ? `${phamWord()} · ${phamRealmText()}` : `${hudEscape(realm)} · ${hudEscape(stage)}`}</span></div>
+            <div class="hs-top"><span class="hs-name">${hudEscape(state.name || 'Vô Danh Tu Sĩ')}</span></div>
+            <div class="hs-rank">${state.pham ? `<b>${phamWord()}</b><span>${phamRealmText()}</span>` : `<b>${hudEscape(realm)}</b><span>${hudEscape(stage).replace(/^Đại /, '<i>Đại </i>')}</span>`}</div>
             <div class="ui-bar hs-hp"><i class="hs-trail"></i><i class="hs-fill"></i><s class="hs-shield"></s><em></em></div>
             <div class="ui-bar qi hs-qi"><i class="hs-fill"></i><em></em></div>
             <div class="ui-bar xp hs-xp"><i class="hs-fill"></i></div>
         </div>
         <div class="hs-dans"></div>
-        <div class="hs-ring"><div class="hs-portrait">${hudPortrait()}</div><b class="hs-lv">${state.pham ? 'Phàm' : `Cấp ${hudLevel()}`}</b></div>`;
+        <div class="hs-ring"><div class="hs-portrait">${hudPortrait()}</div>${hudStageRing()}</div>`;
 }
 
 /* Số sinh lực / linh lực lấy từ nhân vật trên cánh đồng (hoặc sàn đấu); không có thì dùng trạng thái đã lưu */
@@ -413,6 +426,7 @@ function hudPlaceField() {
 function hudRender() {
     if (typeof state === 'undefined' || !state) return;
     hudSetHtml(document.getElementById('hudStatus'), hudStatusHTML());
+    hudFitText(document.getElementById('hudStatus'));
     hudRes();
     const quest = document.getElementById('hudQuest');
     if (quest) {

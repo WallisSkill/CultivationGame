@@ -278,6 +278,21 @@ const HU_VO_RING_STAGES = [
         + `<circle cx="${BACK_RING_C[0]}" cy="${BACK_RING_C[1]}" r="55.5" fill="none" stroke="${c}" stroke-width="1"/>`
 ];
 
+/* Vòng tiểu kỳ ôm ngoài cùng, chia bốn cung từ đỉnh theo chiều kim đồng hồ: Sơ Kỳ sáng một cung, Đại Viên Mãn sáng đủ bốn.
+   stage null (chưa ai nhìn ra tiểu kỳ) thì không có vòng này */
+const RING_ARC_GAP = 0.13;
+const ringArcRadius = style => Math.min(56.5, style.radii[style.radii.length - 1] + 7);
+const ringArcColor = style => style.name === 'vàng' ? BACK_RING_EDGE : style.edge || style.color;
+
+function ringStageLayer(realm, stage) {
+    if (realm == null || stage == null) return '';
+    const style = backRingStyle(realm), r = ringArcRadius(style), c = ringArcColor(style), [cx, cy] = BACK_RING_C;
+    const at = a => `${(cx + r * Math.sin(a)).toFixed(2)} ${(cy - r * Math.cos(a)).toFixed(2)}`;
+    const arc = i => `M${at(Math.PI / 2 * i + RING_ARC_GAP)}A${r} ${r} 0 0 1 ${at(Math.PI / 2 * (i + 1) - RING_ARC_GAP)}`;
+    const lit = [0, 1, 2, 3].filter(i => i <= stage).map(arc).join(''), dim = [0, 1, 2, 3].filter(i => i > stage).map(arc).join('');
+    return `<g fill="none">${dim ? `<path d="${dim}" stroke="${c}" stroke-width="1" opacity=".4"/>` : ''}<path d="${lit}" stroke="#0a1420" stroke-width="5" opacity=".35"/><path d="${lit}" stroke="${c}" stroke-width="3"/></g>`;
+}
+
 function backRingLayer(realm, stage = 0) {
     const style = backRingStyle(realm);
     const [cx, cy] = BACK_RING_C;
@@ -450,7 +465,7 @@ function humanoidSvg(look, opts = {}) {
         ${auraLayer(l.aura, id)}
         ${gear?.armor ? huVoWingLayer(trim) : wingLayer(l.wing)}
         ${l.crown === 'huvo' ? huVoHaloLayer(l.crownColor || trim, l.crownStage) : ''}
-        ${ringed ? backRingLayer(l.ringRealm, l.ringStage) : ''}
+        ${ringed ? backRingLayer(l.ringRealm, l.ringStage || 0) + ringStageLayer(l.ringRealm, l.ringStage) : ''}
         <ellipse cx="60" cy="153" rx="34" ry="4" fill="#000" opacity=".28"/>
         ${ribbonLayer(l.aura)}
         ${avatarWindLayer(out, L, R, shawl, bare)}
@@ -670,7 +685,7 @@ function playerLook() {
         look.crownColor = GEAR_QUALITIES[helm.quality || 0].color;
     }
     look.ringRealm = state.realmIndex || 0;
-    look.ringStage = look.ringRealm === REALM_COUNT - 1 ? state.realmStage || 0 : 0;
+    look.ringStage = state.realmStage || 0;
     if (typeof veilLook === 'function') veilLook(look);
     if (state.pham) { look.ringRealm = null; look.pham = 1; }
     if ((state.realmIndex || 0) >= 9) look.wing = shadeColor(look.aura || '#ffffff', 0.2);
@@ -680,7 +695,7 @@ function playerLook() {
     if (helm?.huVo) {
         look.crown = 'huvo';
         look.crownColor = HU_VO_GLOW;
-        look.crownStage = look.ringStage;
+        look.crownStage = look.ringRealm === REALM_COUNT - 1 ? look.ringStage : 0;
     }
     if (typeof gearStyleOf === 'function') {
         if (armor) look.outfit = gearStyleOf(armor);

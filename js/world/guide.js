@@ -8,6 +8,7 @@ const GUIDE_SECTIONS = [
             ['Cảnh giới', 'Mỗi đại cảnh giới có 4 tiểu kỳ: Sơ Kỳ, Trung Kỳ, Hậu Kỳ, Đại Viên Mãn. Đây là thứ quyết định sức mạnh nhiều nhất.'],
             ['Tu vi', 'Đầy thanh này thì lên tiểu kỳ tiếp theo. Có được từ bế quan, đánh quái và làm nhiệm vụ.'],
             ['Bình cảnh', 'Tu vi đầy nhưng chưa đủ điều kiện đột phá. Dòng cảnh báo ở thẻ Tu vi cho biết phải làm gì.'],
+            ['Nhìn vòng đoán tu vi', 'Số vòng sau lưng cho biết đại cảnh giới. Vòng ngoài cùng chia bốn cung cho biết tiểu kỳ: sáng một cung là Sơ Kỳ, hai là Trung Kỳ, ba là Hậu Kỳ, đủ bốn là Đại Viên Mãn. Ai cũng xem được như vậy, trừ người đang giấu tu vi. Vòng quanh ảnh của ngươi ở góc trái cũng chia y như thế.'],
             ['Độ kiếp', 'Lên đại cảnh giới mới không tự xảy ra. Tu vi viên mãn rồi thì phải tới đúng nơi (Trúc Cơ tùy đạo lộ, Tán Tiên ở Phi Thăng Đài...), bấm Độ kiếp và ngồi chịu đủ số phút thật: lôi kiếp, chân hỏa, tuyết, sao rơi tùy cảnh giới. Lúc chịu kiếp không làm gì khác được, đứng dậy thì phải chịu lại từ đầu. Chịu đủ thì đột phá chắc chắn thành công.'],
             ['HP', 'Máu của ngươi, về 0 là thua trận. Số trong ngoặc là phần trang bị cộng thêm.'],
             ['Sức mạnh', 'Sát thương gốc, pháp bảo đánh càng mạnh khi chỉ số này càng cao.'],

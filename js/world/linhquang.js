@@ -55,6 +55,25 @@ const LinhQuang = (() => {
         g.restore();
     }
 
+    /* Bốn cung tiểu kỳ ôm ngoài các vòng, đứng yên để đếm được ngay; vẽ thẳng bằng nét nên không tốn thêm ảnh */
+    function arcs(g, realm, stage, x, y, r, wide = 1) {
+        if (stage == null) return;
+        const style = backRingStyle(realm), k = r / INNER, R = ringArcRadius(style) * k, c = ringArcColor(style);
+        const path = keep => { g.beginPath(); for (let i = 0; i < 4; i++) if (keep(i)) { const a = Math.PI / 2 * (i - 1); g.moveTo(Math.cos(a + RING_ARC_GAP) * R, Math.sin(a + RING_ARC_GAP) * R); g.arc(0, 0, R, a + RING_ARC_GAP, a + Math.PI / 2 - RING_ARC_GAP); } };
+        const line = (color, width, alpha) => { g.strokeStyle = color; g.lineWidth = width * k; g.globalAlpha = base * alpha; g.stroke(); };
+        g.save();
+        const base = g.globalAlpha;
+        g.translate(x, y);
+        g.scale(wide, 1);
+        if (stage < 3) { path(i => i > stage); line('#0a1420', 2.4, 0.22); line(c, 1.1, 0.5); }
+        path(i => i <= stage);
+        line('#0a1420', 5.4, 0.3);
+        line(c, 5, 0.3);
+        line(c, 3, 1);
+        if (stage >= 3) line('#ffffff', 1.1, 0.9);
+        g.restore();
+    }
+
     /* Vòng của một người, vẽ ngay trước khung hình rec tại đúng (x, y) và cỡ của khung đó.
        memo giữ độ dạt đang có để lúc quay người vòng lướt sang chứ không nhảy. Vừa đột phá thì vòng bung ra rồi thu về */
     const BACK = { back: 1, qback: 1 };
@@ -76,16 +95,18 @@ const LinhQuang = (() => {
         if (overBack(rec)) g.globalAlpha *= look.ringRealm >= 32 ? 0.5 : look.ringRealm >= 22 ? 0.72 : 0.92;
         if (rec.pixel === 2 && ActionPainter.pixelSpace(g, rec, x, y, scale)) {
             draw(g, look.ringRealm, stage, rec.headX + (rec.flip ? -at[0] : at[0]), rec.headY, LINH_QUANG.r * grow, now, at[1]);
+            arcs(g, look.ringRealm, look.ringStage, rec.headX + (rec.flip ? -at[0] : at[0]), rec.headY, LINH_QUANG.r * grow, at[1]);
         } else {
             const h = rec.height * scale;
             draw(g, look.ringRealm, stage, x + at[0] * h / 78, y - h * LINH_QUANG.headY, h * LINH_QUANG.headR * grow, now, at[1]);
+            arcs(g, look.ringRealm, look.ringStage, x + at[0] * h / 78, y - h * LINH_QUANG.headY, h * LINH_QUANG.headR * grow, at[1]);
         }
         g.restore();
     }
 
     /* Khung nhân vật và popup đột phá */
     function html(realm = playerLook().ringRealm, stage = playerLook().ringStage) {
-        return realm == null ? '' : `<i class="back-ring" aria-hidden="true"><img src="${image(realm, stage || 0).src}" alt="" draggable="false"></i>`;
+        return realm == null ? '' : `<i class="back-ring" aria-hidden="true"><img src="${image(realm, stage || 0).src}" alt="" draggable="false"><svg viewBox="0 -22 120 120">${ringStageLayer(realm, stage)}</svg></i>`;
     }
 
     /* Hình vòng của người này đã dựng xong chưa (không có vòng thì coi như xong) */
