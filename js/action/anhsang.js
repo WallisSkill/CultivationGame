@@ -80,14 +80,14 @@ const AnhSang = (() => {
         out.width = W; out.height = H;
         const g = out.getContext('2d', { willReadFrequently: true }), a = src.getContext('2d', { willReadFrequently: true }).getImageData(0, 0, W, H), b = g.createImageData(W, H);
         const wide = y => { const q = y - oy, R = K.rows; if (q <= R[0][0]) return 1; for (let i = 1; i < R.length; i++) if (q <= R[i][0]) { const k = (q - R[i - 1][0]) / (R[i][0] - R[i - 1][0]); return R[i - 1][1] + (R[i][1] - R[i - 1][1]) * k; } return R[R.length - 1][1]; };
-        const most = Math.max(...K.rows.map(r => r[1])), side = view === 'side';
+        const most = Math.max(...K.rows.map(r => r[1])), side = view === 'side', held = kind === 'beo' || kind === 'sa', rake = held ? cao(a, W, H, cx, Math.round(oy + K.rows[0][0])) : null;
         for (let y = 0; y < H; y++) {
             const s = wide(y);
             for (let x = 0; x < W; x++) {
                 const d = x - cx, dir = d < 0 ? -1 : 1, q = Math.abs(d), lean = side ? (dir > 0 ? K.front : K.back) : 1;
                 /* Tranh nghiêng gốc nhìn sang phải: bụng dồn về trước */
                 const w0 = K.half, w1 = w0 * (1 + (s - 1) * lean), S = w0 * (most - 1) * lean;
-                const from = y - oy < K.rows[0][0] ? q > 16 + S ? q - S : q > 16 ? -1 : q : q <= w1 ? q * w0 / w1 : q <= K.arm + S ? w0 + (q - w1) * (K.arm - w0) / (K.arm + S - w1) : q - S;
+                const from = y - oy < K.rows[0][0] ? held ? (q <= 20 ? q : q <= 20 + 2 * S ? 20 + (q - 20) / 2 : q - S) : q > 16 + S ? q - S : q > 16 ? -1 : q : q <= w1 ? q * w0 / w1 : q <= K.arm + S ? w0 + (q - w1) * (K.arm - w0) / (K.arm + S - w1) : q - S;
                 if (from < 0) continue;
                 const sx = Math.round(cx + dir * from);
                 if (sx < 0 || sx >= W) continue;
@@ -95,10 +95,37 @@ const AnhSang = (() => {
                 b.data[n] = a.data[m]; b.data[n + 1] = a.data[m + 1]; b.data[n + 2] = a.data[m + 2]; b.data[n + 3] = a.data[m + 3];
             }
         }
+        if (rake) {
+            const S = Math.round(K.half * (most - 1) * (side ? (rake.dir > 0 ? K.front : K.back) : 1)) * rake.dir;
+            for (const [x, y, n] of rake.dots) { const X = x + S; if (X < 0 || X >= W) continue; const m = (y * W + X) * 4; for (let i = 0; i < 3; i++) b.data[m + i] = n[i]; b.data[m + 3] = 255; }
+        }
         if (kind === 'sa' || kind === 'duong') dau(b, W, H, cx, oy, view, kind);
         if (kind === 'beo' && view !== 'back') bung(b, W, H, Math.round(cx + (side ? 7 : 0)), Math.round(oy + 57), side ? 13 : 16, 13, a, cx, oy);
         g.putImageData(b, 0, 0);
         return out;
+    }
+    /* Bồ cào chống thẳng của Bát Giới nằm khuất sau tai: nhấc cả đầu bồ cào ra khỏi tranh, nửa bị che soi gương từ nửa ngoài.
+       Trả về các điểm để đặt lại sau khi nắn; đang vung thì không có cán đứng, trả về null */
+    function cao(a, W, H, cx, neck) {
+        const D = a.data, at = (x, y) => { const n = (y * W + x) * 4; return x >= 0 && x < W && D[n + 3] > 128 ? [D[n], D[n + 1], D[n + 2]] : null; };
+        const wood = c => c && c[0] > c[1] + 22 && c[1] > c[2] + 8 && c[0] > 80 && c[0] < 140, tine = c => c && Math.min(...c) > 170 && c[2] >= c[0];
+        let pole = null;
+        for (let x = 4; x < W - 4 && pole == null; x++) if (Math.abs(x - cx) > 14 && [80, 83, 86].every(y => wood(at(x, y)) && wood(at(x + 1, y)))) pole = x;
+        if (pole == null) return null;
+        const dir = pole < cx ? -1 : 1, mid = pole + 0.5, out = i => Math.round(mid + dir * (i + 0.5)), into = i => Math.round(mid - dir * (i + 0.5));
+        let top = -1, low = -1;
+        for (let y = 4; y < 50; y++) if (tine(at(out(6), y)) || tine(at(out(4), y))) { if (top < 0) top = y; low = y; }
+        const dots = [], wipe = [];
+        /* Thiền trượng thì không bị khuất, nhấc nguyên đầu trượng */
+        if (top < 0) for (let y = 0; y <= neck; y++) for (let x = pole - 9; x <= pole + 10; x++) { const c = Math.abs(x - cx) > 10 && at(x, y); if (c) { dots.push([x, y, c]); wipe.push([x, y]); } }
+        else for (let y = top - 8; y <= low + 1; y++) for (let i = 0; i < 12; i++) {
+            const c = at(out(i), y); if (!c) continue;
+            dots.push([out(i), y, c], [into(i), y, c]); wipe.push([out(i), y]);
+            const q = at(into(i), y); if (q && Math.abs(q[0] - c[0]) + Math.abs(q[1] - c[1]) + Math.abs(q[2] - c[2]) < 60 || tine(q) || q && q[0] > q[2] + 100) wipe.push([into(i), y]);
+        }
+        for (let y = top < 0 ? neck + 1 : low + 2; y < H; y++) for (let x = pole - 1; x <= pole + 2; x++) { const c = at(x, y); if (c && (wood(c) || (x < pole || x > pole + 1) && Math.max(...c) < 75 && (wood(at(x + 1, y)) || wood(at(x - 1, y))))) { dots.push([x, y, c]); wipe.push([x, y]); } }
+        for (const [x, y] of wipe) D[(y * W + x) * 4 + 3] = 0;
+        return { dots, dir };
     }
     /* Sa Tăng: râu đỏ xồm, vòng đầu lâu. Đường Tăng: mũ Tỳ Lư năm cánh sen */
     function dau(b, W, H, cx, oy, view, kind) {
@@ -118,9 +145,14 @@ const AnhSang = (() => {
     }
     /* Bụng phệ để trần: một khối tròn có sáng tối, ngấn thịt và rốn, trùm lên thắt lưng */
     function bung(b, W, H, cx, cy, rx, ry, a, hx, oy) {
-        /* Màu da lấy ở má */
-        let skin = [240, 176, 168];
-        for (let q = 0; q < 9; q++) { const n = ((Math.round(oy) + 27 + (q / 3 | 0)) * W + Math.round(hx) - 7 + q % 3) * 4; if (a.data[n + 3] > 200 && a.data[n] > 170 && a.data[n] > a.data[n + 2]) { skin = [a.data[n], a.data[n + 1], a.data[n + 2]]; break; } }
+        /* Màu da: màu có nhiều nhất trên mặt, nên má hồng, răng nanh hay râu không làm bụng đổi màu */
+        let skin = [240, 176, 168], best = 0; const seen = {};
+        for (let y = Math.round(oy) + 12; y < oy + 34; y++) for (let x = Math.round(hx) - 9; x <= hx + 9; x++) {
+            const n = (y * W + x) * 4, [r, e, l, o] = a.data.subarray(n, n + 4);
+            if (o < 200 || r < 170 || r - l < 24 || r - l > 110 || e < l - 6) continue;
+            const k = seen[r << 16 | e << 8 | l] = (seen[r << 16 | e << 8 | l] || 0) + 1;
+            if (k > best) { best = k; skin = [r, e, l]; }
+        }
         const put = (x, y, k, ink = 0) => { if (x < 0 || y < 0 || x >= W || y >= H) return; const n = (y * W + x) * 4; skin.forEach((v, i) => { b.data[n + i] = Math.min(255, v * k * (1 - ink) + [70, 30, 40][i] * ink); }); b.data[n + 3] = 255; };
         for (let y = -ry; y <= ry; y++) for (let x = -rx; x <= rx; x++) {
             const d = (x / rx) ** 2 + (y / ry) ** 2;
