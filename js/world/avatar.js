@@ -231,6 +231,7 @@ function ringDash(r, c) {
 
 function ringLowDetail(realm, style) {
     const r = style.radii[style.radii.length - 1];
+    if (r == null) return '';
     const c = style.edge || style.color;
     if (realm <= BACK_RING_MORTAL) return realm ? ringDots(r, 2 + realm, c) : '';
     const dots = ringDots(r, 6 + (realm - BACK_RING_MORTAL - 1) * 2, c);
@@ -278,28 +279,29 @@ const HU_VO_RING_STAGES = [
         + `<circle cx="${BACK_RING_C[0]}" cy="${BACK_RING_C[1]}" r="55.5" fill="none" stroke="${c}" stroke-width="1"/>`
 ];
 
-/* Vòng tiểu kỳ ôm ngoài cùng, chia bốn cung từ đỉnh theo chiều kim đồng hồ: Sơ Kỳ sáng một cung, Đại Viên Mãn sáng đủ bốn.
-   stage null (chưa ai nhìn ra tiểu kỳ) thì không có vòng này */
+/* Vòng ngoài cùng là vòng đang tu: chưa liền mà gồm các dải xoay, Sơ Kỳ một dải, Trung Kỳ hai, Hậu Kỳ ba, Đại Viên Mãn bốn.
+   Lên đại cảnh giới thì nó khép thành vòng liền và một vòng mới mở ra bên ngoài. stage null (chưa ai nhìn ra tiểu kỳ): vẽ liền hết */
 const RING_ARC_GAP = 0.13;
-const ringArcRadius = style => Math.min(56.5, style.radii[style.radii.length - 1] + 7);
+const RING_ARC_WIDTH = 2.6;
+const ringArcRadius = style => style.radii[style.radii.length - 1];
 const ringArcColor = style => style.name === 'vàng' ? BACK_RING_EDGE : style.edge || style.color;
 
 function ringStageLayer(realm, stage) {
     if (realm == null || stage == null) return '';
-    const style = backRingStyle(realm), r = ringArcRadius(style), c = ringArcColor(style), [cx, cy] = BACK_RING_C;
+    const style = backRingStyle(realm), r = ringArcRadius(style), [cx, cy] = BACK_RING_C;
     const at = a => `${(cx + r * Math.sin(a)).toFixed(2)} ${(cy - r * Math.cos(a)).toFixed(2)}`;
-    const arc = i => `M${at(Math.PI / 2 * i + RING_ARC_GAP)}A${r} ${r} 0 0 1 ${at(Math.PI / 2 * (i + 1) - RING_ARC_GAP)}`;
-    const lit = [0, 1, 2, 3].filter(i => i <= stage).map(arc).join(''), dim = [0, 1, 2, 3].filter(i => i > stage).map(arc).join('');
-    return `<g fill="none">${dim ? `<path d="${dim}" stroke="${c}" stroke-width="1" opacity=".4"/>` : ''}<path d="${lit}" stroke="#0a1420" stroke-width="5" opacity=".35"/><path d="${lit}" stroke="${c}" stroke-width="3"/></g>`;
+    const d = Array.from({ length: stage + 1 }, (_, i) => `M${at(Math.PI / 2 * i + RING_ARC_GAP)}A${r} ${r} 0 0 1 ${at(Math.PI / 2 * (i + 1) - RING_ARC_GAP)}`).join('');
+    return `<g fill="none"><path d="${d}" stroke="#0a1420" stroke-width="${RING_ARC_WIDTH + 1.8}" opacity=".3"/><path d="${d}" stroke="${ringArcColor(style)}" stroke-width="${RING_ARC_WIDTH}"/></g>`;
 }
 
-function backRingLayer(realm, stage = 0) {
-    const style = backRingStyle(realm);
+/* Các vòng liền; biết tiểu kỳ thì chừa vòng ngoài cùng cho ringStageLayer */
+function backRingLayer(realm, stage = null) {
+    const full = backRingStyle(realm), style = stage == null ? full : { ...full, radii: full.radii.slice(0, -1) };
     const [cx, cy] = BACK_RING_C;
     const circles = style.radii.map((r, i) => `<circle cx="${cx}" cy="${cy}" r="${r}" fill="none" stroke="${style.color}" stroke-width="${style.thick || 1.5 - Math.min(i, 2) * 0.25}"/>${style.edge ? `<circle cx="${cx}" cy="${cy}" r="${r + (style.thick || 1.4) / 2}" fill="none" stroke="${style.edge}" stroke-width=".35"/>` : ''}`).join('');
     const detail = realm <= BACK_RING_IMMORTAL ? ringLowDetail(realm, style) : realm <= BACK_RING_LAST
         ? BACK_RING_MOTIFS.slice(0, Math.max(0, realm - BACK_RING_FULL)).map(draw => draw(cx, cy, style.color)).join('')
-        : ringHighDetail(realm, style, stage);
+        : ringHighDetail(realm, style, stage || 0);
     const disc = realm === 32 ? `<circle cx="${cx}" cy="${cy}" r="56" fill="#050308" opacity=".82"/>` : '';
     return `<g opacity=".92">${disc}${circles}${detail}</g>`;
 }
@@ -465,7 +467,7 @@ function humanoidSvg(look, opts = {}) {
         ${auraLayer(l.aura, id)}
         ${gear?.armor ? huVoWingLayer(trim) : wingLayer(l.wing)}
         ${l.crown === 'huvo' ? huVoHaloLayer(l.crownColor || trim, l.crownStage) : ''}
-        ${ringed ? backRingLayer(l.ringRealm, l.ringStage || 0) + ringStageLayer(l.ringRealm, l.ringStage) : ''}
+        ${ringed ? backRingLayer(l.ringRealm, l.ringStage) + ringStageLayer(l.ringRealm, l.ringStage) : ''}
         <ellipse cx="60" cy="153" rx="34" ry="4" fill="#000" opacity=".28"/>
         ${ribbonLayer(l.aura)}
         ${avatarWindLayer(out, L, R, shawl, bare)}

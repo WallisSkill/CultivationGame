@@ -5,7 +5,7 @@
    Bộ pixel cho biết đầu nằm đâu trong từng khung hình, vòng bám đúng chỗ đó: r là bán kính vòng trong cùng tính theo
    điểm ảnh của tranh. Quay ngang thì vòng dạt ra sau gáy và hẹp lại (turn: [dạt, bề ngang]).
 =========================================================== */
-const LINH_QUANG = { r: 19, turn: { front: [0, 1], qfront: [4, 0.88], side: [12, 0.64], qback: [4, 0.88], back: [0, 1] }, easeMs: 90, headY: 0.86, headR: 0.22, turnMs: 60000, flashMs: 12000 };
+const LINH_QUANG = { r: 19, turn: { front: [0, 1], qfront: [4, 0.88], side: [12, 0.64], qback: [4, 0.88], back: [0, 1] }, easeMs: 90, headY: 0.86, headR: 0.22, turnMs: 60000, spinMs: 14000, flashMs: 12000 };
 const LINH_QUANG_EL = { 'Kim': '255,226,140', 'Mộc': '96,226,150', 'Thủy': '120,204,255', 'Hỏa': '255,150,96', 'Thổ': '226,190,120' };
 
 const LinhQuang = (() => {
@@ -29,8 +29,8 @@ const LinhQuang = (() => {
         return c;
     }
 
-    function image(realm, stage = 0) {
-        const key = `${realm}|${realm >= 32 ? stage : 0}`;
+    function image(realm, stage = null) {
+        const key = `${realm}|${stage == null ? 'lien' : realm >= 32 ? stage : 0}`;
         let im = cache.get(key);
         if (!im) {
             im = new Image();
@@ -55,22 +55,24 @@ const LinhQuang = (() => {
         g.restore();
     }
 
-    /* Bốn cung tiểu kỳ ôm ngoài các vòng, đứng yên để đếm được ngay; vẽ thẳng bằng nét nên không tốn thêm ảnh */
-    function arcs(g, realm, stage, x, y, r, wide = 1) {
+    /* Các dải tiểu kỳ ở vòng ngoài cùng, xoay nhanh hơn mấy vòng liền; vẽ thẳng bằng nét nên không tốn thêm ảnh */
+    function arcs(g, realm, stage, x, y, r, now, wide = 1) {
         if (stage == null) return;
         const style = backRingStyle(realm), k = r / INNER, R = ringArcRadius(style) * k, c = ringArcColor(style);
-        const path = keep => { g.beginPath(); for (let i = 0; i < 4; i++) if (keep(i)) { const a = Math.PI / 2 * (i - 1); g.moveTo(Math.cos(a + RING_ARC_GAP) * R, Math.sin(a + RING_ARC_GAP) * R); g.arc(0, 0, R, a + RING_ARC_GAP, a + Math.PI / 2 - RING_ARC_GAP); } };
-        const line = (color, width, alpha) => { g.strokeStyle = color; g.lineWidth = width * k; g.globalAlpha = base * alpha; g.stroke(); };
         g.save();
-        const base = g.globalAlpha;
+        const base = g.globalAlpha, line = (color, width, alpha) => { g.strokeStyle = color; g.lineWidth = width * k; g.globalAlpha = base * alpha; g.stroke(); };
         g.translate(x, y);
         g.scale(wide, 1);
-        if (stage < 3) { path(i => i > stage); line('#0a1420', 2.4, 0.22); line(c, 1.1, 0.5); }
-        path(i => i <= stage);
-        line('#0a1420', 5.4, 0.3);
-        line(c, 5, 0.3);
-        line(c, 3, 1);
-        if (stage >= 3) line('#ffffff', 1.1, 0.9);
+        g.rotate(now / LINH_QUANG.spinMs * Math.PI * 2);
+        g.beginPath();
+        for (let i = 0; i <= stage; i++) {
+            const a = Math.PI / 2 * (i - 1) + RING_ARC_GAP;
+            g.moveTo(Math.cos(a) * R, Math.sin(a) * R);
+            g.arc(0, 0, R, a, a + Math.PI / 2 - RING_ARC_GAP * 2);
+        }
+        line('#0a1420', RING_ARC_WIDTH + 1.8, 0.28);
+        line(c, RING_ARC_WIDTH + 1.8, 0.3);
+        line(c, RING_ARC_WIDTH, 1);
         g.restore();
     }
 
@@ -83,7 +85,7 @@ const LinhQuang = (() => {
     function behind(g, look, rec, x, y, scale, now, { me = false, memo = null } = {}) {
         if (look?.ringRealm == null || !rec || rec.blank) return;
         const flash = me ? Math.max(0, 1 - (performance.now() - flashAt) / LINH_QUANG.flashMs) : 0;
-        const grow = 1 + flash * 0.5, stage = look.ringStage || 0;
+        const grow = 1 + flash * 0.5, stage = look.ringStage ?? null;
         const [back, wide] = LINH_QUANG.turn[rec.view] || LINH_QUANG.turn.front;
         const want = [rec.flip ? back : -back, wide];
         const was = memo?.ring;
@@ -95,22 +97,22 @@ const LinhQuang = (() => {
         if (overBack(rec)) g.globalAlpha *= look.ringRealm >= 32 ? 0.5 : look.ringRealm >= 22 ? 0.72 : 0.92;
         if (rec.pixel === 2 && ActionPainter.pixelSpace(g, rec, x, y, scale)) {
             draw(g, look.ringRealm, stage, rec.headX + (rec.flip ? -at[0] : at[0]), rec.headY, LINH_QUANG.r * grow, now, at[1]);
-            arcs(g, look.ringRealm, look.ringStage, rec.headX + (rec.flip ? -at[0] : at[0]), rec.headY, LINH_QUANG.r * grow, at[1]);
+            arcs(g, look.ringRealm, look.ringStage, rec.headX + (rec.flip ? -at[0] : at[0]), rec.headY, LINH_QUANG.r * grow, now, at[1]);
         } else {
             const h = rec.height * scale;
             draw(g, look.ringRealm, stage, x + at[0] * h / 78, y - h * LINH_QUANG.headY, h * LINH_QUANG.headR * grow, now, at[1]);
-            arcs(g, look.ringRealm, look.ringStage, x + at[0] * h / 78, y - h * LINH_QUANG.headY, h * LINH_QUANG.headR * grow, at[1]);
+            arcs(g, look.ringRealm, look.ringStage, x + at[0] * h / 78, y - h * LINH_QUANG.headY, h * LINH_QUANG.headR * grow, now, at[1]);
         }
         g.restore();
     }
 
     /* Khung nhân vật và popup đột phá */
     function html(realm = playerLook().ringRealm, stage = playerLook().ringStage) {
-        return realm == null ? '' : `<i class="back-ring" aria-hidden="true"><img src="${image(realm, stage || 0).src}" alt="" draggable="false"><svg viewBox="0 -22 120 120">${ringStageLayer(realm, stage)}</svg></i>`;
+        return realm == null ? '' : `<i class="back-ring" aria-hidden="true"><img src="${image(realm, stage ?? null).src}" alt="" draggable="false"><svg viewBox="0 -22 120 120">${ringStageLayer(realm, stage)}</svg></i>`;
     }
 
     /* Hình vòng của người này đã dựng xong chưa (không có vòng thì coi như xong) */
-    const ready = look => look?.ringRealm == null || !!image(look.ringRealm, look.ringStage || 0).lit;
+    const ready = look => look?.ringRealm == null || !!image(look.ringRealm, look.ringStage ?? null).lit;
 
     return { behind, overBack, draw, html, ready, flash() { flashAt = performance.now(); } };
 })();
