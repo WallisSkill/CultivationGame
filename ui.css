@@ -1105,3 +1105,12 @@ body:not(.phone):has(#combatHud .ch-event:not([hidden])) #toastLayer { top: calc
 .phone .vc-btn.vc-btn { min-width: 40px; height: 36px; }
 #creatorHost:has(> .tk-gate) { display: grid; grid-template: 1fr / 1fr; place-items: center; width: 100%; min-height: 100%; box-sizing: border-box; padding: 12px; }
 #creatorHost > .tk-gate { margin: auto; }
+.tk-move { gap: 10px; box-sizing: border-box; }
+.tk-move p b { font: inherit; font-weight: 700; }
+.tk-move button { width: min(320px, 100%); min-height: 46px; margin: 0; }
+.tk-move .cc-next { color: #3a210c; background: linear-gradient(#f3d58c, #c9983f); border-color: var(--g300); font-weight: 700; }
+.tk-move .tk-link { min-height: 0; background: none; border: 0; box-shadow: none; color: var(--tx2); text-decoration: underline; }
+.tk-move [hidden] { display: none; }
+.tk-code { width: 100%; }
+.tk-code input, input.tk-paste { width: 100%; box-sizing: border-box; min-height: 44px; margin: 6px 0; padding: 0 12px; font: 500 16px/1.3 var(--f-body); color: var(--tx); background: rgba(12, 6, 2, 0.7); border: 1px solid var(--g500); border-radius: 6px; user-select: text; }
+.cc-carry { display: block; margin: 0 0 8px; padding: 6px 0; background: none; border: 0; box-shadow: none; font: 500 15px/1.3 var(--f-body); color: var(--g300); text-decoration: underline; cursor: pointer; }

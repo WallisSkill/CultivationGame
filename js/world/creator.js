@@ -129,7 +129,7 @@ const Creator = (() => {
 
     function identitySide() {
         const paths = pathsOfRace(state.race);
-        return `<label class="cc-name"><span>Đạo danh</span><input id="playerNameInput" type="text" maxlength="20" autocomplete="off" placeholder="Ví dụ: Thiên Đạo đại nhân" value="${esc(name)}" oninput="Creator.rename(this.value)"></label>
+        return `<label class="cc-name"><span>Đạo danh</span><input id="playerNameInput" type="text" maxlength="20" autocomplete="off" placeholder="Ví dụ: Thiên Đạo đại nhân" value="${esc(name)}" oninput="Creator.rename(this.value)"></label>${TaiKhoan.me.on ? '<button type="button" class="cc-carry" onclick="TaiKhoan.paste()">Đã có nhân vật ở trang cũ? Mang sang đây</button>' : ''}
             ${bodyRow(draft)}
             <div class="cc-h">Chủng tộc</div>
             <div class="race-grid">${Object.entries(RACES).map(([id, race]) => `<button type="button" class="race-card ${state.race === id ? 'active' : ''}" aria-pressed="${state.race === id}" onclick="Creator.race('${id}')"><b>${race.icon} ${race.name}</b><span class="small">${race.desc}</span></button>`).join('')}</div>

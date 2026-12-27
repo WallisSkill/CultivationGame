@@ -33,7 +33,7 @@ const TaiKhoan = {
         window.__skipAutosave = true;
         this.keys().forEach(k => localStorage.removeItem(k));
         Object.entries(keys).forEach(([k, v]) => localStorage.setItem(k, v));
-        this.mark(rev);
+        if (rev > 0) this.mark(rev); else localStorage.removeItem(TK_CLOUD_KEY);
         location.replace(location.pathname);
         return new Promise(() => { });
     },
@@ -167,13 +167,13 @@ const TaiKhoan = {
         const next = async () => {
             const save = this.me.save;
             if (!save) { create(false); return; }
-            host.innerHTML = `<div class="tk-gate"><h2>Chào ngươi trở lại</h2><p>${this.describe(save.info, save.at)}</p><button type="button" class="cc-next">Chơi tiếp</button><button type="button" class="tk-link">Tạo nhân vật mới</button></div>`;
+            host.innerHTML = `<div class="tk-gate"><h2>Chào ngươi trở lại</h2><p>${this.describe(save.info, save.at)}</p><button type="button" class="cc-next">Chơi tiếp</button><button type="button" class="tk-link">Tạo nhân vật mới</button><button type="button" class="tk-link" onclick="TaiKhoan.paste()">Mang nhân vật từ trang cũ sang</button></div>`;
             const [go, fresh] = host.querySelectorAll('button');
             go.onclick = () => { go.disabled = true; this.load().catch(e => { go.disabled = false; showToast(e.message, 'warn'); }); };
             fresh.onclick = async () => { if (await showConfirm('Tạo nhân vật mới thì nhân vật cũ trên tài khoản sẽ bị thay. Chắc chưa?', { confirmText: 'Tạo mới', cancelText: 'Thôi' })) create(true); };
         };
         if (this.me.user) { await next(); return; }
-        host.innerHTML = '<div class="tk-gate"><h2>Đăng nhập để bắt đầu</h2><p>Nhân vật được giữ trên tài khoản của ngươi, đổi máy hay đổi điện thoại vẫn chơi tiếp được.</p><div class="tk-btn"></div><p class="small">Game chỉ nhận mã số tài khoản, không lưu email hay tên thật.</p></div>';
+        host.innerHTML = '<div class="tk-gate"><h2>Đăng nhập để bắt đầu</h2><p>Nhân vật được giữ trên tài khoản của ngươi, đổi máy hay đổi điện thoại vẫn chơi tiếp được.</p><div class="tk-btn"></div><p class="small">Game chỉ nhận mã số tài khoản, không lưu email hay tên thật.</p><button type="button" class="tk-link" onclick="TaiKhoan.paste()">Mang nhân vật từ trang cũ sang</button></div>';
         await this.button(host.querySelector('.tk-btn'), next);
     },
 
@@ -187,8 +187,8 @@ const TaiKhoan = {
     open() {
         const here = this.mine(), user = this.me.user, save = this.me.save;
         openWorldModal('tkModal', 'Tài khoản', user
-            ? `<div class="tk-box"><p>Nhân vật đang được giữ trên tài khoản Google của ngươi${save ? `, bản mới nhất lúc ${this.when(save.at)}` : ''}.</p><div class="loc-actions"><button class="primary" onclick="TaiKhoan.saveNow()">Lưu lên ngay</button><button onclick="TaiKhoan.logout()">Đăng xuất</button></div></div>`
-            : `<div class="tk-box"><p>${this.describe(here.info)} hiện chỉ nằm trên máy này. Xóa dữ liệu trình duyệt hay đổi máy là mất.</p><p>Liên kết với Google thì nhân vật giữ nguyên, và đăng nhập ở đâu cũng chơi tiếp được.</p><div class="tk-btn"></div><p class="small">Game chỉ nhận mã số tài khoản, không lưu email hay tên thật.</p><div class="loc-actions"><button onclick="document.getElementById('tkModal').style.display='none'">Để sau</button></div></div>`);
+            ? `<div class="tk-box"><p>Nhân vật đang được giữ trên tài khoản Google của ngươi${save ? `, bản mới nhất lúc ${this.when(save.at)}` : ''}.</p><div class="loc-actions"><button class="primary" onclick="TaiKhoan.saveNow()">Lưu lên ngay</button><button onclick="TaiKhoan.paste()">Dán nhân vật từ trang cũ</button><button onclick="TaiKhoan.logout()">Đăng xuất</button></div></div>`
+            : `<div class="tk-box"><p>${this.describe(here.info)} hiện chỉ nằm trên máy này. Xóa dữ liệu trình duyệt hay đổi máy là mất.</p><p>Liên kết với Google thì nhân vật giữ nguyên, và đăng nhập ở đâu cũng chơi tiếp được.</p><div class="tk-btn"></div><p class="small">Game chỉ nhận mã số tài khoản, không lưu email hay tên thật.</p><div class="loc-actions"><button onclick="TaiKhoan.paste()">Dán nhân vật từ trang cũ</button><button onclick="document.getElementById('tkModal').style.display='none'">Để sau</button></div></div>`);
         if (!user) this.button(document.querySelector('#tkModal .tk-btn'), async out => {
             document.getElementById('tkModal').style.display = 'none';
             if (window.matchWS) try { window.matchWS.close(4000, 'login'); } catch { }
@@ -227,23 +227,66 @@ const TaiKhoan = {
     },
 
     /* ---------- chuyển nhà ---------- */
-    /* Trang cũ: gửi nhân vật lên máy chủ mới, nhận mã dùng một lần rồi sang đó. Không gửi được thì vẫn chơi tiếp ở đây */
+    home: TK_HOME,
+    /* Trang cũ: không có nhân vật thì sang thẳng nhà mới; có thì hiện bảng để mang sang ngay hoặc sao chép đường dẫn.
+       Đường dẫn chứa mã dùng một lần, nhân vật ở trang cũ vẫn còn nguyên. */
     async moveOut() {
         if (location.hostname !== TK_OLD_HOST) return false;
-        const go = (q = '') => { window.__skipAutosave = true; location.replace(`${TK_HOME}/${q}`); return new Promise(() => { }); };
-        if (!hasSavedGame()) return go();
-        const note = document.createElement('div');
-        note.className = 'epoch-note';
-        note.innerHTML = '<b>Game đã chuyển sang nhà mới</b><p>Đang mang nhân vật của ngươi sang cultivation.wis237.online…</p>';
-        document.body.append(note);
-        try {
-            const res = await fetch(`${TK_HOME}/api/move`, { method: 'POST', body: await this.pack() }), { code } = await res.json();
-            if (!res.ok || !code) throw new Error('move');
-            return go(`?chuyen=${code}`);
-        } catch (e) { console.warn(e); note.remove(); return false; }
+        if (!hasSavedGame()) { location.replace(`${this.home}/`); return new Promise(() => { }); }
+        return this.movePanel();
     },
-    async moveIn() {
-        const code = new URLSearchParams(location.search).get('chuyen');
+    async moveLink() {
+        const res = await fetch(`${this.home}/api/move`, { method: 'POST', body: await this.pack() }), { code } = await res.json();
+        if (!res.ok || !code) throw new Error('move');
+        return `${this.home}/?chuyen=${code}`;
+    },
+    movePanel() {
+        const here = this.mine(), box = document.createElement('div');
+        box.className = 'epoch-note tk-move';
+        box.innerHTML = `<b>Game đã chuyển sang nhà mới</b><p>${this.describe(here.info, here.at)}</p>
+            <button type="button" class="cc-next" data-go>Mang nhân vật sang ngay</button>
+            <button type="button" data-copy>Sao chép đường dẫn chuyển</button>
+            <div class="tk-code" hidden><input readonly aria-label="Đường dẫn chuyển nhân vật"><p class="small">Mở đường dẫn này ở trình duyệt hay điện thoại khác để chơi tiếp. Dùng được một lần, trong 15 phút.</p></div>
+            <p class="small" data-err hidden>Chưa gửi được nhân vật. Kiểm tra mạng rồi bấm lại, nhân vật ở đây vẫn còn nguyên.</p>
+            <button type="button" class="tk-link" data-stay hidden>Chơi tạm ở trang cũ</button>`;
+        document.body.append(box);
+        const $ = q => box.querySelector(q), go = $('[data-go]'), copy = $('[data-copy]'), field = $('input');
+        const run = async fn => {
+            go.disabled = copy.disabled = true;
+            $('[data-err]').hidden = true;
+            try { await fn(); } catch (e) { console.warn(e); $('[data-err]').hidden = $('[data-stay]').hidden = false; }
+            go.disabled = copy.disabled = false;
+        };
+        const put = async () => {
+            const ok = await navigator.clipboard.writeText(field.value).then(() => true, () => { field.focus(); field.select(); return document.execCommand('copy'); }).catch(() => false);
+            copy.textContent = ok ? 'Đã sao chép, bấm để chép lại' : 'Bấm để sao chép';
+        };
+        return new Promise(done => {
+            go.onclick = () => run(async () => { const url = await this.moveLink(); window.__skipAutosave = true; location.replace(url); });
+            copy.onclick = () => field.value ? put() : run(async () => {
+                field.value = await this.moveLink();
+                $('.tk-code').hidden = false;
+                await put();
+                setTimeout(() => { field.value = ''; $('.tk-code').hidden = true; copy.textContent = 'Sao chép đường dẫn chuyển'; }, 14 * 60000);
+            });
+            $('[data-stay]').onclick = () => { box.remove(); done(false); };
+        });
+    },
+    /* Nhà mới: dán đường dẫn (hoặc chỉ mã) đã sao chép ở trang cũ */
+    async paste() {
+        let text = '';
+        const ask = showDialog({
+            message: '<b>Dán đường dẫn chuyển nhân vật</b><br>Ở trang cũ bấm "Sao chép đường dẫn chuyển", rồi dán vào đây.<input class="tk-paste" autocomplete="off" aria-label="Đường dẫn chuyển nhân vật" placeholder="https://…/?chuyen=…">',
+            buttons: [{ text: 'Thôi', value: false }, { text: 'Mang sang', value: true, variant: 'primary' }]
+        }), field = document.querySelector('.tk-paste');
+        field.oninput = () => { text = field.value; };
+        field.focus();
+        if (!await ask) return;
+        const code = (/chuyen=([\w-]+)/.exec(text) || /^\s*([\w-]{16,})\s*$/.exec(text) || [])[1];
+        if (!code) { showToast('Đường dẫn chưa đúng. Mở trang cũ và bấm "Sao chép đường dẫn chuyển".', 'warn'); return; }
+        await this.moveIn(code);
+    },
+    async moveIn(code = new URLSearchParams(location.search).get('chuyen')) {
         if (!code) return;
         history.replaceState(null, '', location.pathname);
         try {
@@ -253,7 +296,7 @@ const TaiKhoan = {
             if (hasSavedGame()) {
                 const here = this.mine();
                 /* Mở lại đường cũ sau khi đã chuyển: ở đây đã chơi tiếp chính nhân vật đó rồi */
-                if (keys.tt_profileId === localStorage.getItem('tt_profileId') && here.at >= (s.lastSeen || 0)) return;
+                if (keys.tt_profileId === localStorage.getItem('tt_profileId') && here.at >= (s.lastSeen || 0)) { showToast('Nhân vật này đã ở đây rồi, chơi tiếp thôi.', 'good'); return; }
                 const ok = await showDialog({
                     message: `<b>Máy này đã có một nhân vật ở nhà mới</b><br><br>Mang sang: ${this.describe({ name: s.name, realm: s.realmIndex, stage: s.realmStage, pham: !!s.pham }, s.lastSeen)}<br>Đang có: ${this.describe(here.info, here.at)}`,
                     buttons: [{ text: 'Giữ cái đang có', value: false }, { text: 'Dùng cái mang sang', value: true, variant: 'primary' }]
