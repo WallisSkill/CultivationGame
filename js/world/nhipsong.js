@@ -1,7 +1,7 @@
 /* ===========================================================
    NHỊP SỐNG — người ở mỗi nơi có việc, có giờ giấc: đào mỏ theo ca, luyện võ, quét sân, đổi gác, bái nhập...
    Không ai đứng không: mỗi người (actor) có when(giờ) -> khóa, plan[khóa] -> chuỗi bước lặp lại.
-   Bước: { go: [x, y], v, carry, run } đi tới · { do: tư thế, s: giây, face, per, sync, say, carry, fx } làm tại chỗ
+   Bước: { go: [x, y], v, carry, run } đi tới · { do: tư thế, s: giây, face, per, sync, say, carry, fx } làm tại chỗ. go kèm fly: 1 thì ngự kiếm bay thẳng (tự đặt a.lift)
          { q: hàng } xếp hàng tới lượt · { fn } gọi một lần. Người có follow thì đi sau vết chân người dẫn.
    Giờ lấy từ ThienQuang.hour() (24 phút thật = một ngày, mọi người chơi cùng giờ). Bố trí từng loại nơi ở nhipsong_noi.js.
 =========================================================== */
@@ -77,14 +77,14 @@ const NhipSong = (() => {
             const s = a.step = a.steps[a.i]; a.path = null; a.fx = s.fx || null; a.carry = s.carry ?? null;
             if (s.fn) { s.fn(a); if (!s.go && !s.do && !s.q) continue; }
             if (s.say && Math.random() < (s.p ?? 0.5)) say(a, val(s.say, a));
-            if (s.go) { a.to = val(s.go, a); a.pose = 'walk'; return; }
+            if (s.go) { a.to = val(s.go, a); a.pose = s.fly ? 'fly' : 'walk'; return; }
             if (s.q) { if (!s.q.list.includes(a)) s.q.list.push(a); a.pose = 'idle'; return; }
             a.pose = s.do; a.left = (s.s || 3) * (s.fix ? 1 : 0.8 + Math.random() * 0.4); a.per = s.per || 1.2; a.sync = !!s.sync; if (s.face != null) a.face = val(s.face, a); return;
         }
     }
     const clear = (x0, y0, x1, y1) => { const d = Math.hypot(x1 - x0, y1 - y0), n = Math.ceil(d / 26); for (let i = 1; i < n; i++) if (sceneDecorHit(x0 + (x1 - x0) * i / n, y0 + (y1 - y0) * i / n, 9)) return false; return true; };
     function route(a, x, y) {
-        const p = F().player; if (sceneState.room || clear(a.x, a.y, x, y) || !p || Math.hypot(p.x - a.x, p.y - a.y) > SEE) return [[x, y]];
+        const p = F().player; if (a.pose === 'fly' || sceneState.room || clear(a.x, a.y, x, y) || !p || Math.hypot(p.x - a.x, p.y - a.y) > SEE) return [[x, y]];
         const t = performance.now(); if (t - pathAt < 120) return null;
         pathAt = t; const r = OpenWorld.innerPath(a.x, a.y, x, y, 14); return r.ok ? r.pts.filter((_, i, l) => i % 2 === 1 || i === l.length - 1) : [[x, y]];
     }
@@ -111,7 +111,7 @@ const NhipSong = (() => {
         if (s.go) { if (walk(a, a.to[0], a.to[1], WALK * (s.v || 1) * (a.pace || 1), dt)) next(a); if (a.lead) trail(a); return; }
         if (s.q) {
             const Q = s.q, i = Q.list.indexOf(a); if (i < 0) { next(a); return; }
-            const [x, y, f] = Q.at(i), there = walk(a, x, y, WALK * 0.85, dt); a.pose = a.moving ? 'walk' : 'idle'; if (there && f != null) a.face = f;
+            const [x, y, f] = Q.at(i), there = walk(a, x, y, WALK * 0.85, dt); a.pose = a.moving ? 'walk' : 'idle'; if (there && f != null) a.face = f; if (a.lead) trail(a);
             if (!i && there) { Q.t += dt; if (Q.t > Q.time) { Q.t = 0; Q.list.shift(); Q.done?.(a); next(a); } } return;
         }
         a.moving = false; a.left -= dt; if (a.left <= 0) next(a); if (a.lead) trail(a);
@@ -121,7 +121,7 @@ const NhipSong = (() => {
     const TAU = Math.PI * 2;
     function poseAt(a, now) {
         const t = now / 1000 + (a.sync ? 0 : a.seed), P = a.pose;
-        if (a.moving || P === 'walk') return { pose: 'walk', t: t * (a.pace || 1) };
+        if (P !== 'fly' && (a.moving || P === 'walk')) return { pose: 'walk', t: t * (a.pace || 1) };
         if (P === 'work') { const q = (t % a.per) / a.per; return q < 0.62 ? { pose: 'attack', t: q / 0.62 * 0.299 } : { pose: 'idle', t: 0 }; }
         if (P === 'sit') return { pose: 'meditate', t };
         if (P === 'bow') return { pose: 'death', t: 0.36 + 0.12 * (0.5 + 0.5 * Math.sin(t * 1.5)) };
@@ -135,6 +135,9 @@ const NhipSong = (() => {
         if (c === 'ganh' || c === 'ganhnuoc') {
             L(g, [[x - 34, y - 39 + sw], [x, y - 43], [x + 34, y - 39 - sw]], ink, 5); L(g, [[x - 34, y - 39 + sw], [x, y - 43], [x + 34, y - 39 - sw]], '#a87c4a', 3);
             for (const s of [-1, 1]) { const X = x + s * 33, Y = y - 39 - s * sw; L(g, [[X, Y], [X - 6, Y + 17], [X, Y], [X + 6, Y + 17]], '#4a3826', 1.2); sceneryPoly(g, [[X - 8, Y + 17], [X + 8, Y + 17], [X + 6.4, Y + 30], [X - 6.4, Y + 30]], c === 'ganh' ? '#a8804a' : '#7a5638', 1.6); g.fillStyle = c === 'ganh' ? '#8fd4ff' : '#5ab0dc'; g.beginPath(); g.ellipse(X, Y + 17, 7, 2.4, 0, 0, TAU); g.fill(); g.stroke(); }
+        } else if (c === 'cui') {
+            L(g, [[x - 32, y - 40 + sw], [x, y - 43], [x + 32, y - 40 - sw]], ink, 5); L(g, [[x - 32, y - 40 + sw], [x, y - 43], [x + 32, y - 40 - sw]], '#a87c4a', 3);
+            for (const s of [-1, 1]) { const X = x + s * 31, Y = y - 32 - s * sw; for (let i = 0; i < 5; i++) { const o = (i - 2) * 3.6, h = 15 + (i * 7) % 5; L(g, [[X + o, Y - h * 0.5], [X + o * 0.8, Y + h]], ink, 5); L(g, [[X + o, Y - h * 0.5], [X + o * 0.8, Y + h]], ['#8a6238', '#a87c4a', '#74502c'][i % 3], 3.2); } L(g, [[X - 10, Y + 4], [X + 10, Y + 4]], '#d8c08c', 2); }
         } else if (c === 'sot') {
             const X = x - dir * 11, Y = y - 32 + sw * 0.4; sceneryPoly(g, [[X - 10, Y - 9], [X + 10, Y - 9], [X + 7.4, Y + 12], [X - 7.4, Y + 12]], '#97703f', 1.7); for (const k of [-3, 3]) L(g, [[X - 9 + k * 0.2, Y + k], [X + 9 - k * 0.2, Y + k]], 'rgba(50,30,14,.6)', 1.1);
             for (const [i, h] of [[-6, 7], [0, 11], [6, 8]]) sceneryPoly(g, [[X + i - 3.4, Y - 8], [X + i, Y - 8 - h], [X + i + 3.4, Y - 8]], '#9fe2ff', 1.1);
@@ -161,7 +164,7 @@ const NhipSong = (() => {
         if (a.chain) { g.strokeStyle = '#2a2c34'; g.lineWidth = 2.6; g.beginPath(); g.moveTo(x - 6, y - 3); g.quadraticCurveTo(x, y + 4, x + 7, y - 2); g.stroke(); g.strokeStyle = '#8d97a6'; g.lineWidth = 1.1; g.stroke(); }
         if (a.fx && !a.moving) FX[a.fx]?.(g, a, x, y, dir, now);
         const me = F().player, d = me ? Math.hypot(me.x - a.x, me.y - a.y) : 999; a.headH = rec.height * k;
-        if (a.name && d < NAME && (!F().nameOnly || !F().nameOnly.x)) F().label(g, a.name, x, y - rec.height * k - 8, '#cfc6b0', 11);
+        if (a.name && d < (a.nameR || NAME) && (!F().nameOnly || !F().nameOnly.x)) F().label(g, a.name, x, y - rec.height * k - 8, '#cfc6b0', 11);
         if (a.bubble && now < a.bubbleTo) F().bubble(g, x, y - rec.height * k - 14, a.bubble); else a.bubble = null;
     }
     /* Hiệu ứng theo nhịp tay làm */
@@ -170,6 +173,7 @@ const NhipSong = (() => {
         spark(g, a, x, y, dir, now) { const q = beatOf(a, now); if (q < 0.36 || q > 0.72) return; const k = (q - 0.36) / 0.36, X = x + dir * 42, Y = y - 30; SCENERY_PEN.glow(g, X, Y, 22 * (1 - k), '180,232,255', 0.8 * (1 - k)); for (let i = 0; i < 6; i++) { const s = i * 1.05 + a.seed; g.fillStyle = i % 2 ? '#e8f8ff' : '#8a8496'; g.globalAlpha = 1 - k; g.fillRect(X + Math.cos(s) * 26 * k * -dir - 1.4, Y - Math.sin(s * 1.7) * 16 * k + 30 * k * k, 3, 3); } g.globalAlpha = 1; },
         forge(g, a, x, y, dir, now) { const q = beatOf(a, now); if (q < 0.36 || q > 0.72) return; const k = (q - 0.36) / 0.36, X = x + dir * 40, Y = y - 26; SCENERY_PEN.glow(g, X, Y, 30 * (1 - k), '255,170,80', 0.9 * (1 - k)); g.globalAlpha = 1 - k; for (let i = 0; i < 9; i++) { const s = i * 0.72 + a.seed; g.fillStyle = i % 2 ? '#fff0b0' : '#ff9a3a'; g.fillRect(X + Math.cos(s) * 34 * k, Y - Math.abs(Math.sin(s)) * 26 * k + 24 * k * k, 2.6, 2.6); } g.globalAlpha = 1; },
         dust(g, a, x, y, dir, now) { const q = beatOf(a, now); if (q < 0.3 || q > 0.9) return; const k = (q - 0.3) / 0.6; for (let i = 0; i < 4; i++) { g.fillStyle = `rgba(214,196,150,${0.42 * (1 - k)})`; g.beginPath(); g.ellipse(x + dir * (30 + k * 30 + i * 7), y - 3 - k * 8 - i % 2 * 5, 5 + k * 7, 3 + k * 4, 0, 0, TAU); g.fill(); } if (Math.floor(now / a.per / 1000) % 2) { g.fillStyle = '#a8803a'; g.fillRect(x + dir * (34 + k * 32), y - 6 - Math.sin(k * 3.1) * 14, 4, 2.4); } },
+        khoc(g, a, x, y, dir, now) { const h = (a.headH || 60) * (a.pose === 'bow' ? 0.42 : 0.72); for (let i = 0; i < 4; i++) { const k = (now / 900 + i / 4 + a.seed) % 1, s = i % 2 ? 1 : -1; g.fillStyle = `rgba(150,215,255,${0.95 * (1 - k)})`; g.beginPath(); g.ellipse(x + dir * 4 + s * (5 + k * 9), y - h - Math.sin(k * 2.6) * 7 + k * 20, 1.7, 2.6, 0, 0, TAU); g.fill(); } },
         splash(g, a, x, y, dir, now) { const k = (now / 900 + a.seed) % 1; g.strokeStyle = `rgba(190,232,255,${0.8 * (1 - k)})`; g.lineWidth = 1.8; g.beginPath(); g.ellipse(x + dir * 30, y - 2, 6 + k * 16, 3 + k * 7, 0, 0, TAU); g.stroke(); },
         qi(g, a, x, y, dir, now) { for (let i = 0; i < 5; i++) { const k = (now / 2400 + i / 5 + a.seed) % 1, s = i * 1.26 + a.seed; g.fillStyle = `rgba(200,240,255,${Math.sin(k * 3.14) * 0.75})`; g.beginPath(); g.arc(x + Math.cos(s) * 46 * (1 - k), y - 26 + Math.sin(s) * 26 * (1 - k), 2, 0, TAU); g.fill(); } }
     };
@@ -183,7 +187,7 @@ const NhipSong = (() => {
         if (mute && FieldEvents.ambient?.npcs.length) FieldEvents.ambient.npcs.length = 0;
         const h = hour(), p = field.player;
         actors.forEach(a => { tick(a, dt, h); });
-        actors.forEach(a => { if (!a.hide && field.inView(a.x, a.y - (a.lift || 0), 90)) out.push({ y: a.y + (a.lift ? 1e4 : 0), draw: q => draw(q, a, now) }); });
+        actors.forEach(a => { if (!a.hide && field.inView(a.x, a.y - (a.lift || 0), 90)) out.push({ y: a.y + (a.lift > 30 ? 1e4 : 0), draw: q => draw(q, a, now) }); });
         props.forEach(o => {
             if (o.show && !o.show(h)) return; if (!field.inView(o.x, o.y, (o.w || 100) + 40)) return;
             out.push({ y: o.flat ? -1e9 : o.y + (o.up || 0), draw: q => {
@@ -194,7 +198,7 @@ const NhipSong = (() => {
             } });
         });
     }
-    return { units, actors, props, doors, say, makers, pick: l => l[Math.floor(Math.random() * l.length)], within, hour, canh, spot, free, look, reset: () => { key = null; }, get key() { return key; }, near(x, y, r, test) { return actors.filter(a => !a.hide && (!test || test(a)) && Math.hypot(a.x - x, a.y - y) < r); } };
+    return { units, actors, props, doors, say, makers, FX, pick: l => l[Math.floor(Math.random() * l.length)], within, hour, canh, spot, free, look, reset: () => { key = null; }, get key() { return key; }, near(x, y, r, test) { return actors.filter(a => !a.hide && (!test || test(a)) && Math.hypot(a.x - x, a.y - y) < r); } };
 })();
 
 (() => {
