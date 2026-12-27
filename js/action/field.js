@@ -1842,7 +1842,7 @@ const ActionField = Object.assign(Object.create(ActionArena), {
         const people = small ? [...sceneState.spots.filter(s => s.npc && !s.hidden), ...((typeof FieldEvents !== 'undefined' && FieldEvents.ambient?.npcs) || [])] : [];
         const closest = people.reduce((best, s) => { const d = Math.hypot(p.x - s.x, p.y - s.y); return d < best.d ? { d, s } : best; }, { d: FIELD_LABEL_R }).s;
         this.nameOnly = small ? closest || {} : null;
-        const ink = (e, after) => units.push({ y: e.y, draw: g => { this.drawEnt(g, e, now); if (after) after(g); } });
+        const ink = (e, after, ve) => units.push({ y: e.y, draw: g => { const paint = () => this.drawEnt(g, e, now); if (ve) ve(g, paint); else paint(); if (after) after(g); } });
         for (const e of this.foes) {
             if (e.kiep || !this.inView(e.x, e.y)) continue;
             if (e.state === 'dead' && now - e.deadAt > FIELD_CORPSE_MS) continue;
@@ -1865,13 +1865,14 @@ const ActionField = Object.assign(Object.create(ActionArena), {
                 x: spot.x, y, look: npc.look || (typeof defaultLook === 'function' ? defaultLook() : null), name: npc.name, isNpc: true,
                 facing: near ? Math.atan2(p.y - y, p.x - spot.x) : Math.PI / 2
             });
+            const ve = NhipSong.habit?.(spot, e, near, now); /* việc đang làm tại chỗ: nhipsong_thanh.js */
             ink(e, g => {
                 if (this.near?.spot === spot) { g.strokeStyle = '#f2e2b0'; g.lineWidth = 2; g.beginPath(); g.ellipse(spot.x, y, 28, 10, 0, 0, Math.PI * 2); g.stroke(); }
                 if (small && !spot.mark && spot !== closest) return;
                 this.label(g, npc.name, spot.x, y - 84, spot.mark ? '#f2d070' : '#e8dcc4', 13, true);
                 if (spot.situation) this.label(g, `(${spot.situation})`, spot.x, y - 66, '#e89a8a', 11);
                 if (spot.mark) this.label(g, '!', spot.x, y - 102, '#ffd040', 26, true);
-            });
+            }, ve);
         });
         const walking = new Set();
         if (typeof playersHere === 'function') playersHere().forEach(pl => {
