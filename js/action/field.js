@@ -730,6 +730,7 @@ const ActionField = Object.assign(Object.create(ActionArena), {
         this.afterStep(now, dt);
         if (typeof FieldEvents !== 'undefined') FieldEvents.step(this, now, dt);
         OpenWorld.step(this, now, dt);
+        VaDap.settle(this);
         this.ctx.allFoes = this.foes;
     },
 
@@ -997,11 +998,7 @@ const ActionField = Object.assign(Object.create(ActionArena), {
         /* Đang trên mặt nước hay ngọn cây thì đáp xuống chỗ trống gần nhất */
         p.flying = false;
         p.flyState = null;
-        if (!owOn() || !this.blocked(p.x, p.y, p.r)) return;
-        for (let i = 1; i < 260; i++) {
-            const a = i * 2.4, d = 26 * Math.sqrt(i), x = p.x + Math.cos(a) * d, y = p.y + Math.sin(a) * d;
-            if (!this.blocked(x, y, p.r)) { p.x = p.px = x; p.y = p.py = y; this.syncPos(); return; }
-        }
+        if (VaDap.solid(this, p, p.x, p.y)) VaDap.put(this, p, { x: p.x, y: p.y });
     },
 
     queueRender() {
@@ -1302,12 +1299,19 @@ const ActionField = Object.assign(Object.create(ActionArena), {
         this.airborne = this.walker = false;
     },
 
-    blocked(x, y, r) {
+    /* Thứ mà bay cũng không qua được: mép thế giới, kết giới, cửa giam; air: thêm biển và tường thành sự kiện */
+    hardWall(x, y, r, air = false) {
         if (x < this.minX + r || y < this.minY + r || x > this.maxX - r || y > this.maxY - r) return true;
         if (owOn() && OpenWorld.outside(x, y)) {
             if (OpenWorld.barrier(x, y, r) || tienNoWall(x, y)) return true;
-            if (this.airborne) return OpenWorld.land().rim(...OpenWorld.world(x, y)) < 30;
-        } else if (this.airborne) return false;
+            if (air && OpenWorld.land().rim(...OpenWorld.world(x, y)) < 30) return true;
+        }
+        return air && typeof FieldEvents !== 'undefined' && FieldEvents.wallHit(x, y, r);
+    },
+
+    blocked(x, y, r) {
+        if (this.airborne) return this.hardWall(x, y, r, true);
+        if (this.hardWall(x, y, r)) return true;
         return typeof sceneDecorHit === 'function' && sceneDecorHit(x, y, Math.max(4, r - 8));
     },
 
@@ -1903,8 +1907,14 @@ const ActionField = Object.assign(Object.create(ActionArena), {
         return units;
     },
 
-    /* Cây, đá, nhà: vật của bố cục có bề ngang d.w, vật rải ngẫu nhiên vẽ theo bán kính */
+    /* Vật vừa bị ai đập vào thì rung và nứt (vadap.js) */
     drawDecor(g, d, now) {
+        if (d.vdAt == null) this.paintDecor(g, d, now);
+        else VaDap.decor(g, d, now, () => this.paintDecor(g, d, now));
+    },
+
+    /* Cây, đá, nhà: vật của bố cục có bề ngang d.w, vật rải ngẫu nhiên vẽ theo bán kính */
+    paintDecor(g, d, now) {
         /* Vật trong bố cục: bề ngang d.w, chân ảnh thấp hơn tâm va chạm d.foot */
         const art = d.w && typeof sceneryScaled === 'function' ? sceneryScaled(d.kind, d.v ?? Math.floor(d.k * 40), d.w, this.scaleNow || 1, d.flip, d.f ?? sceneryFilter(d.kind, sceneryBiome(this.locId))) : null;
         if (art) {
@@ -2022,12 +2032,14 @@ const ActionField = Object.assign(Object.create(ActionArena), {
         if (typeof AnhSang !== 'undefined') { AnhSang.vat(this, g); AnhSang.buoc(this, g, now); }
         if (typeof ThienKiep !== 'undefined') ThienKiep.ground(this, g, now);
         ThanThong.ground(this, g, now);
+        VaDap.ground(this, g, now);
         this.collectUnits(now).sort((a, b) => a.y - b.y).forEach(u => u.draw(g));
         if (typeof SceneryAir !== 'undefined') SceneryAir.air(this, g, now);
         this.drawHoldBars(g, [this.player, ...this.foes.filter(e => e.castHold && this.inView(e.x, e.y))], now);
         for (const p of this.projectiles) if (this.inView(p.x, p.y, 60)) (FX?.drawProjectile ? FX.drawProjectile(g, p, now) : this.drawProjectileFallback(g, p));
         if (typeof ActionSkills !== 'undefined' && ActionSkills.draw) ActionSkills.draw(g, now);
         ThanThong.air(this, g, now);
+        VaDap.air(this, g, now);
         if (FX?.drawEffects) FX.drawEffects(g, now);
         if (typeof ThienKiep !== 'undefined') ThienKiep.sky(this, g, now);
         if (owOn()) { OpenGround.barrier(this, g, now); OpenMap.guide(this, g, now); }

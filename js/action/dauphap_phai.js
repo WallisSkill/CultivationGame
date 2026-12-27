@@ -64,7 +64,7 @@ const DAU_PHAP_SECTS = (() => {
             if (d.huyet < 100) return;
             d.huyet = 0;
             A().note(F, t, 'Phá thể quyền!', 'crit', 60);
-            A().blast(F, t.x, t.y, KIM.r, KIM.power, { dpWard: KIM.ward, shake: 9 }).forEach(e => { if (!e.boss) A().push(e, actionAngle(p, e), 70); });
+            A().blast(F, t.x, t.y, KIM.r, KIM.power, { dpWard: KIM.ward, shake: 9 }).forEach(e => { if (!e.boss) VaDap.shove(F, e, actionAngle(p, e), 70, { by: p, ram: true, t: 0.18 }); });
         },
         gauge: (p, d, now) => ({ text: now < d.kimUntil ? 'Kim thân' : `Khí huyết ${pct(d.huyet)}`, frac: now < d.kimUntil ? (d.kimUntil - now) / KIM.ms : d.huyet / 100, color: d.huyet >= 100 || now < d.kimUntil ? '#ffd257' : '#ff8a5c' }),
         over(g, F, p, d, now) {
@@ -622,8 +622,9 @@ const DAU_PHAP_SECTS = (() => {
             const x = p.x, y = p.y, q = d.decoys.reduce((b, z) => (!b || actionDist(p, z) > actionDist(p, b) ? z : b), null);
             A().ward(F, HO.place);
             F.ctx.fx.spawn?.('explosion', x, y - 24, { element: 'Hỏa', radius: 36, shake: 0 });
-            if (!q) { this.leave(F, p, d, x, y); const a = p.facing + Math.PI; if (!F.blocked(x + Math.cos(a) * 60, y + Math.sin(a) * 60, p.r)) { p.x = p.px = x + Math.cos(a) * 60; p.y = p.py = y + Math.sin(a) * 60; } return true; }
+            if (!q) { this.leave(F, p, d, x, y); const a = p.facing + Math.PI; VaDap.travel(F, p, Math.cos(a) * 60, Math.sin(a) * 60); p.px = p.x; p.py = p.y; return true; }
             Object.assign(p, { x: q.x, y: q.y, px: q.x, py: q.y, dash: null, dodgeUntil: now + 260 });
+            if (VaDap.solid(F, p, p.x, p.y)) VaDap.put(F, p, { x: p.x, y: p.y }, { snap: true });
             Object.assign(q, { x, y, px: x, py: y, until: now + HO.ms });
             F.ctx.fx.spawn?.('explosion', p.x, p.y - 24, { element: 'Hỏa', radius: 36, shake: 0 });
             return true;

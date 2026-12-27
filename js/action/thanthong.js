@@ -110,19 +110,15 @@ const ThanThong = (() => {
     const CAST = {
         suc_dia(A, p, now) {
             const aim = A.input.aim, a = Math.atan2(aim.y - p.y, aim.x - p.x), want = Math.min(C.blink.range, Math.hypot(aim.x - p.x, aim.y - p.y));
-            let to = null;
-            for (let d = want; d > 60 && !to; d -= 24) {
-                const x = p.x + Math.cos(a) * d, y = p.y + Math.sin(a) * d;
-                const edge = x < (A.minX || 0) + p.r + 20 || y < (A.minY || 0) + p.r + A.top || x > (A.maxX || A.W) - p.r - 20 || y > (A.maxY || A.H) - p.r - 20;
-                if (!edge && !(A.blocked && A.blocked(x, y, p.r))) to = { x, y };
-            }
-            if (!to) { A.say('Không gian phía trước bị khóa'); return false; }
+            /* Gập không gian thì xuyên được vật, nhưng điểm hiện ra phải là chỗ trống nối với lối đi, và không lọt qua kết giới hay cửa giam */
+            const to = want > 60 ? VaDap.free(A, p, { x: p.x + Math.cos(a) * want, y: p.y + Math.sin(a) * want }, null, p) : null;
+            if (!to || dist(to, p) < 50 || dist(to, p) > C.blink.range + 160) { A.say('Không gian phía trước bị khóa'); return false; }
             const from = { x: p.x, y: p.y };
             [from, to].forEach((at, i) => {
                 show('rift', at.x, at.y, 900, { a, wait: i * 80 });
                 around(A, at, C.blink.r).forEach(t => hit(A, t, C.blink.dmg, { knockback: 30 }));
             });
-            Object.assign(p, { x: to.x, y: to.y, px: to.x, py: to.y, dash: null, vx: 0, vy: 0, facing: a, invulnUntil: Math.max(p.invulnUntil || 0, now + C.blink.safeMs) });
+            Object.assign(p, { x: to.x, y: to.y, px: to.x, py: to.y, vdEase: null, nav: null, dash: null, vx: 0, vy: 0, facing: a, invulnUntil: Math.max(p.invulnUntil || 0, now + C.blink.safeMs) });
             A.syncPos?.();
         },
         nguyen_than(A, p) { return { x: p.x, y: p.y - 6, facing: p.facing, nextHit: 0, trail: [] }; },
@@ -260,12 +256,15 @@ const ThanThong = (() => {
             const cx = p.x + Math.cos(ang) * d, cy = p.y + Math.sin(ang) * d;
             a.held.forEach((h, i) => {
                 const spin = i / a.held.length * TAU, x = cx + Math.cos(spin) * 46, y = cy + Math.sin(spin) * 32;
-                const bad = A.blocked && A.blocked(x, y, h.e.r);
+                const bad = VaDap.solid(A, h.e, x, y), at = VaDap.free(A, h.e, { x, y }, null, p) || h;
                 h.e.ttShrink = 1;
-                release(h.e, bad ? p.x + Math.cos(spin) * 50 : x, bad ? p.y + Math.sin(spin) * 40 : y);
+                h.e.vdEase = null;
+                release(h.e, at.x, at.y);
                 if (h.e.state === 'dead') return;
                 h.e.stunUntil = A.now + C.sleeve.stun * 1000;
-                hit(A, h.e, C.sleeve.dmg);
+                const dealt = hit(A, h.e, C.sleeve.dmg);
+                /* Quăng thẳng vào đá, tường: đập mạnh hết cỡ */
+                if (bad && dealt > 0) { const w = Math.atan2(y - at.y, x - at.x); VaDap.shove(A, h.e, w, 90, { by: p, dealt }); }
             });
             show('burst', cx, cy, 700, { r: 150 });
             A.ctx.fx.shake?.(7);
@@ -275,8 +274,7 @@ const ThanThong = (() => {
             if (R.pull) inside.forEach(t => {
                 const d = dist(t, a);
                 if (isBoss(t) || d < 60) return;
-                const x = t.x + (a.x - t.x) / d * R.pull * dt, y = t.y + (a.y - t.y) / d * R.pull * dt;
-                if (!A.blocked || !A.blocked(x, y, t.r)) { t.x = x; t.y = y; }
+                VaDap.travel(A, t, (a.x - t.x) / d * R.pull * dt, (a.y - t.y) / d * R.pull * dt);
             });
             if (now < a.next) return;
             a.next = now + C.domain.every;
