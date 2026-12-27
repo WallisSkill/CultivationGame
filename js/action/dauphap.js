@@ -137,12 +137,8 @@ const DauPhap = (() => {
         d[on ? 'airAt' : 'landAt'] = F.now;
         if (e === F.player) { e.flying = on; e.flyState = on ? (B('flightMode', F) || BAY.modes[2]).state : null; }
         F.ctx.fx.spawn?.(on ? 'takeoff' : 'landing', e.x, e.y);
-        if (on || !F.blocked(e.x, e.y, e.r)) return;
-        /* Hạ xuống giữa đá hay cây thì dạt ra chỗ trống gần nhất */
-        for (let q = 20; q <= 400; q += 20) for (let i = 0; i < 12; i++) {
-            const x = e.x + Math.cos(i * TAU / 12) * q, y = e.y + Math.sin(i * TAU / 12) * q;
-            if (!F.blocked(x, y, e.r)) { e.x = x; e.y = y; return; }
-        }
+        /* Hạ xuống giữa đá hay cây thì dạt ra chỗ trống gần nhất nối được với lối đi */
+        if (!on && VaDap.solid(F, e, e.x, e.y)) VaDap.put(F, e, { x: e.x, y: e.y });
     }
 
     /* ---------- cận chiến ---------- */
@@ -168,6 +164,7 @@ const DauPhap = (() => {
         if (q.dive) fly(F, p, false);
         if (!alive(t) || !alive(p) || actionDist(p, t) > contact(p, t) + 60 || airOf(p) !== airOf(t)) return;
         slash(F, t, q.power, 2, q.ward);
+        VaDap.ram(F, p, t, actionAngle(p, t), 0, q.dive ? 96 : 74);
         F.ctx.fx.shake?.(q.dive ? 7 : 4);
         note(F, t, q.dive ? 'Bổ nhào!' : 'Đột kích!', 'crit', 52);
         if (q.dive) F.ctx.fx.spawn?.('explosion', t.x, t.y, { element: p.elements?.[0], radius: 80, shake: 6 });
@@ -183,7 +180,7 @@ const DauPhap = (() => {
         t.brain.until = now + 520;
         t.lockUntil = 0;
         F.cancelVisuals(t);
-        for (const [e, dir, k] of [[p, a + Math.PI, 1], [t, a, t.boss ? 0.4 : 0.8]]) AS_RT.pushes.push({ e, vx: Math.cos(dir) * C.melee.clashPush * k / 0.16, vy: Math.sin(dir) * C.melee.clashPush * k / 0.16, t: 0.16 });
+        for (const [e, dir, k] of [[p, a + Math.PI, 1], [t, a, t.boss ? 0.4 : 0.8]]) VaDap.shove(F, e, dir, C.melee.clashPush * k, { t: 0.16, by: e === t ? p : t, ram: e === t });
         F.ctx.fx.spawn?.('parry', (p.x + t.x) / 2, (p.y + t.y) / 2 - liftOf(p), { element: 'Kim' });
         F.ctx.fx.shake?.(6);
         note(F, t, 'Giao phong!', 'crit', 52);
@@ -684,8 +681,8 @@ const DauPhap = (() => {
             else fly(this, p, false);
         },
         flightMode() { return B('flightMode', this) || (trial || sectOf(this.player).airFree ? BAY.modes[2] : null); },
-        blocked(x, y, r) { return ghost ? x < r || y < r || x > this.W - r || y > this.H - r : B('blocked', this, [x, y, r]); },
-        moveEntity(e, now, dt) { ghost = airOf(e); try { return B('moveEntity', this, [e, now, dt]); } finally { ghost = false; } },
+        blocked(x, y, r) { return ghost ? this.hardWall(x, y, r, true) : B('blocked', this, [x, y, r]); },
+        moveEntity(e, now, dt) { ghost = VaDap.aloft(this, e); try { return B('moveEntity', this, [e, now, dt]); } finally { ghost = false; } },
         barTop(e) { return B('barTop', this, [e]) - liftOf(e); },
 
         /* Kiếm tu bấm là ra chiêu; Pháp tu giữ phím để niệm chú lên bậc rồi thả */
@@ -1356,7 +1353,7 @@ const DauPhap = (() => {
             const x = p.x + Math.cos(a) * dist, y = p.y + Math.sin(a) * dist * 0.8;
             if (!F.blocked(x, y, 34)) return { x, y };
         }
-        return { x: p.x + 90, y: p.y };
+        return VaDap.free(F, { r: 34, side: 'foe' }, { x: p.x + 90, y: p.y }, { x: p.x, y: p.y }) || { x: p.x + 90, y: p.y };
     }
 
     function trialBlock() {

@@ -188,6 +188,7 @@ const ActionArena = {
         this.msg = null;
         this.input = { keys: new Set(), aim: { x: this.W / 2, y: this.H / 2 }, attackHeld: false, queue: [], touch: false, stickId: null, stick: { x: 0, y: 0 }, attackId: null };
         this.placeUnits();
+        VaDap.reset();
         this.now = actionNow();
         this.last = this.now;
         this.acc = 0;
@@ -420,9 +421,11 @@ const ActionArena = {
         for (const e of list) {
             e.rx = e.x;
             e.ry = e.y;
-            if (e.px == null || e.remote || Math.abs(e.x - e.px) + Math.abs(e.y - e.py) > ACTION_LERP_SNAP) continue;
-            e.x = e.px + (e.x - e.px) * alpha;
-            e.y = e.py + (e.y - e.py) * alpha;
+            if (e.px != null && !e.remote && Math.abs(e.x - e.px) + Math.abs(e.y - e.py) <= ACTION_LERP_SNAP) {
+                e.x = e.px + (e.x - e.px) * alpha;
+                e.y = e.py + (e.y - e.py) * alpha;
+            }
+            if (e.vdEase) VaDap.ease(e, this.now);
         }
         try { this.draw(); } catch (err) { console.warn(err); }
         for (const e of list) { e.x = e.rx; e.y = e.ry; }
@@ -493,7 +496,7 @@ const ActionArena = {
             target.hitAt = now;
             return 0;
         }
-        const dealt = this.applyRaw(target, dmg, crit ? 'crit' : null);
+        const dealt = this.applyRaw(target, dmg, opts.kind || (crit ? 'crit' : null));
         const thorns = actionStatusValue(target, 'thorns', now);
         if (dealt > 0 && thorns > 0 && source !== target && source.state !== 'dead') {
             if (source.remote) this.emitLocal({ kind: 'reflect', amount: dealt * thorns });
@@ -511,9 +514,10 @@ const ActionArena = {
             fx.spawn?.('splash', target.x, target.y, { radius: 12 + Math.min(10, capped * 2) });
         }
         if (opts.knockback && target.state !== 'dead' && !target.boss) {
-            const a = actionAngle(source, target);
-            const nx = target.x + Math.cos(a) * opts.knockback, ny = target.y + Math.sin(a) * opts.knockback;
-            if (!this.blocked || !this.blocked(nx, ny, target.r)) { target.x = nx; target.y = ny; }
+            /* Đẩy nhẹ thì dời ngay; hất mạnh thì văng trong chớp mắt, đập vào vật là chịu thêm (vadap.js) */
+            const a = actionAngle(source, target), k = opts.knockback;
+            if (k >= VA_DAP.min) VaDap.shove(this, target, a, k, { by: source, dealt, t: 0.1 });
+            else if (!target.structure) VaDap.travel(this, target, Math.cos(a) * k, Math.sin(a) * k, true);
         }
         if (opts.status && target.state !== 'dead') actionAddStatus(target, opts.status, now);
         if (target.state === 'dead' && source.killRefund > 0) this.refundCooldowns(source, source.killRefund);
@@ -564,8 +568,8 @@ const ActionArena = {
         }
         target.hp = Math.max(0, target.hp - dmg);
         target.hitAt = this.now;
-        const shown = kind || (target.side === 'foe' ? 'dmg' : 'hurt');
-        if (dmg > 0 || amount > 0) this.ctx.fx.number?.(target.x + (Math.random() - 0.5) * 16, target.y - target.r - 14, dmg, shown);
+        const bump = kind === 'vadap', shown = bump ? (target.side === 'foe' ? 'crit' : 'hurt') : kind || (target.side === 'foe' ? 'dmg' : 'hurt');
+        if (dmg > 0 || amount > 0) this.ctx.fx.number?.(bump && this === ActionArena ? Math.max(90, Math.min(this.W - 90, target.x)) : target.x + (Math.random() - 0.5) * 16, target.y - (bump ? (this.ctx.fx.headHeight?.(target) || target.r * 3.6) + 50 : target.r + 14), bump ? `Va đập ${actionFmt(dmg)}` : dmg, shown);
         if (target === this.player && dmg > 0) this.ctx.fx.shake?.(Math.min(8, 2 + dmg / Math.max(1, target.maxHp) * 40));
         if (target === this.player && target.charge && dmg >= target.maxHp * ACTION_HEAVY_HIT_FRAC) this.cancelHold('Bị trọng kích, tụ lực tan biến');
         if (target.hp <= 0 && target === this.player && typeof ActionSkills !== 'undefined' && typeof ActionSkills.relicSave === 'function' && ActionSkills.relicSave(target, this.ctx)) return dmg;
@@ -692,6 +696,7 @@ const ActionArena = {
         if (typeof ActionFx !== 'undefined' && typeof ActionFx.update === 'function') ActionFx.update(dt, now);
         this.regenResources(now, dt);
         if (typeof ThanThong !== 'undefined') ThanThong.step(this, now, dt);
+        if (this === ActionArena) VaDap.settle(this);
         if (typeof thienPhuTick === 'function') thienPhuTick(this, this.player, now, dt);
         if (this === ActionArena && typeof danTick === 'function') danTick(this.player, dt);
         this.floats = this.floats.filter(f => now - f.born < ACTION_FLOAT_MS);
@@ -718,14 +723,12 @@ const ActionArena = {
         } else if (now < e.staggerUntil || now < e.stunUntil) {
             e.vx = 0; e.vy = 0;
         }
-        let nx = Math.max((this.minX || 0) + e.r + ACTION_EDGE, Math.min((this.maxX || this.W) - e.r - ACTION_EDGE, e.x + e.vx * dt));
-        let ny = Math.max((this.minY || 0) + e.r + this.top, Math.min((this.maxY || this.H) - e.r - ACTION_EDGE, e.y + e.vy * dt));
-        if (this.blocked) {
-            if (this.blocked(nx, e.y, e.r)) nx = e.x;
-            if (this.blocked(nx, ny, e.r)) ny = e.y;
+        const dash = e.dash, { hit } = VaDap.travel(this, e, e.vx * dt, e.vy * dt, !!dash);
+        if (dash) {
+            if (hit && e.side !== 'foe') VaDap.graze(this, e, dash, hit);
+            else if (hit && VaDap.crash(this, e, hit)) { e.dash = null; e.vx = e.vy = 0; }
+            if (dash.dodge && e === this.player) VaDap.dashThrough(this, e);
         }
-        e.x = nx;
-        e.y = ny;
         e.flip = Math.cos(e.facing) < 0 ? -1 : 1;
     },
 
@@ -751,6 +754,7 @@ const ActionArena = {
     separate(list) {
         /* Quái đang bị thu vào tay áo (thần thông) không chen đẩy ai */
         const alive = list.filter(e => e.state !== 'dead' && !e.ttHide && !(e.ttShrink < 1));
+        for (const e of alive) { e.sepX = e.x; e.sepY = e.y; }
         for (let i = 0; i < alive.length; i++) {
             for (let j = i + 1; j < alive.length; j++) {
                 const a = alive[i], b = alive[j];
@@ -764,6 +768,14 @@ const ActionArena = {
                 b.x += dx / d * overlap * (1 - wa);
                 b.y += dy / d * overlap * (1 - wa);
             }
+        }
+        /* Chen nhau cũng không được đẩy ai vào đá */
+        for (const e of alive) {
+            const dx = e.x - e.sepX, dy = e.y - e.sepY;
+            if (e.remote || (!dx && !dy)) continue;
+            e.x = e.sepX;
+            e.y = e.sepY;
+            VaDap.travel(this, e, dx, dy);
         }
     },
 
@@ -926,9 +938,9 @@ const ActionArena = {
             }
             if (a.active && a.pull) {
                 for (const t of this.sideOpponents(a.side)) {
-                    if (t.boss || actionDist(a, t) > a.radius + t.r) continue;
-                    t.x += (a.x - t.x) * Math.min(1, a.pull * dt);
-                    t.y += (a.y - t.y) * Math.min(1, a.pull * dt);
+                    if (t.boss || t.structure || actionDist(a, t) > a.radius + t.r) continue;
+                    const k = Math.min(1, a.pull * dt);
+                    VaDap.travel(this, t, (a.x - t.x) * k, (a.y - t.y) * k);
                 }
             }
             if (a.active && now >= a.activeAt + Math.max(0.05, a.duration) * 1000) a.dead = true;
@@ -1613,6 +1625,7 @@ const ActionArena = {
         if (FX?.applyShake) FX.applyShake(g);
         for (const a of this.areas) FX?.drawArea ? FX.drawArea(g, a, now) : this.drawAreaFallback(g, a);
         if (typeof ThanThong !== 'undefined') ThanThong.ground(this, g, now);
+        VaDap.ground(this, g, now);
         const units = [...this.foes, ...this.allies, this.player].sort((a, b) => a.y - b.y);
         for (const e of units) {
             if (e.state === 'dead' && now - e.deadAt > 1500) continue;
@@ -1625,6 +1638,7 @@ const ActionArena = {
         for (const p of this.projectiles) FX?.drawProjectile ? FX.drawProjectile(g, p, now) : this.drawProjectileFallback(g, p);
         if (typeof ActionSkills !== 'undefined' && ActionSkills.draw) ActionSkills.draw(g, now);
         if (typeof ThanThong !== 'undefined') ThanThong.air(this, g, now);
+        VaDap.air(this, g, now);
         if (FX?.drawEffects) FX.drawEffects(g, now);
         this.drawFloats(g, now);
         g.restore();

@@ -1691,7 +1691,7 @@ function asOnHit(caster, target, def, p, ctx, dealt) {
     if (p.knock) {
         const a = Math.atan2(target.y - caster.y, target.x - caster.x);
         const k = p.knock * (asIsBoss(target) ? 0.3 : 1);
-        AS_RT.pushes.push({ e: target, vx: Math.cos(a) * k / 0.15, vy: Math.sin(a) * k / 0.15, t: 0.15 });
+        VaDap.shove(ctx.arena, target, a, k, { by: caster, dealt, t: 0.15 });
     }
     if (p.sunder) asAddStatus(ctx, target, 'vulnerable', p.sunder[1] * control, p.sunder[0], caster, 'hu_vo_sunder');
     if (p.lifesteal && dealt > 0 && typeof ctx.heal === 'function') ctx.heal(caster, dealt * p.lifesteal);
@@ -1845,21 +1845,26 @@ const ACTION_TYPE_HANDLERS = {
         const sx = c.x, sy = c.y;
         const tp = asTargetPoint(c, aim, p.distance), end = asClamp(tp.x, tp.y, ctx);
         const time = p.time || 0.18;
-        AS_RT.pushes.push({ e: c, vx: (end.x - sx) / time, vy: (end.y - sy) / time, t: time });
+        const lunge = { e: c, vx: (end.x - sx) / time, vy: (end.y - sy) / time, t: time, lunge: def, hit: null };
+        AS_RT.pushes.push(lunge);
         c.invulnUntil = Math.max(c.invulnUntil || 0, asNowMs(ctx) + (time + 0.05) * 1000);
         c.anim = { name: 'dash', t: 0, skill: def.id };
         asSpawnFx(ctx, 'dodge', sx, sy, { element: def.element, elements: asElements(def), angle: Math.atan2(end.y - sy, end.x - sx) });
-        const strike = mult => {
-            const once = new Set();
+        const strike = (mult, first) => {
+            /* Vướng vật giữa đường thì chỉ chém tới chỗ dừng thật */
+            if (lunge.hit) { end.x = c.x; end.y = c.y; }
+            const once = new Set(), dir = Math.atan2(lunge.vy, lunge.vx);
             asEnemiesOf(c, ctx).forEach(e => {
                 if (once.has(e) || !asBodySeg(e, sx, sy, end.x, end.y, p.width || 30)) return;
                 once.add(e);
-                asHit(c, e, mult, def, p, ctx);
+                const dealt = asHit(c, e, mult, def, p, ctx);
+                /* Kẻ đứng ngay mũi lướt bị húc văng đi tiếp */
+                if (first && c.side !== 'foe' && ctx.arena && asDist(c.x, c.y, e.x, e.y) < 110 && Math.cos(Math.atan2(e.y - sy, e.x - sx) - dir) > 0.5) VaDap.ram(ctx.arena, c, e, dir, dealt);
             });
             asArea(ctx, c, def, (sx + end.x) / 2, (sy + end.y) / 2, asDist(sx, sy, end.x, end.y) / 2, 0, 0.3, { angle: Math.atan2(end.y - sy, end.x - sx), line: { x1: sx, y1: sy, x2: end.x, y2: end.y } });
             asShake(ctx, p.shake);
         };
-        asAfter(time, () => strike(def.power));
+        asAfter(time, () => strike(def.power, true));
         for (let i = 1; i <= (p.slashes || 0); i++) asAfter(time + i * (p.slashGap || 0.12), () => strike(def.power * (p.slashPower || 0.3)));
         if (p.haste) asAddStatus(ctx, c, 'buffSpeed', p.hasteDur || 3, p.haste, c, def.id);
     },
@@ -2417,8 +2422,7 @@ function asChannelPulse(ch, ctx) {
         if (p.pull) asEnemiesOf(c, ctx).forEach(e => {
             if (asIsBoss(e) || asDist(e.x, e.y, a.x, a.y) > (p.radius || 140) + (e.r || 16)) return;
             const k = Math.min(1, p.pull * ACTION_CHANNEL_TICK * ACTION_CHANNEL_PULL / Math.max(1, asDist(e.x, e.y, a.x, a.y)));
-            e.x += (a.x - e.x) * k;
-            e.y += (a.y - e.y) * k;
+            VaDap.travel(ctx.arena, e, (a.x - e.x) * k, (a.y - e.y) * k);
         });
     } else if (def.type === 'nova') {
         asCircle(c, c.x, c.y, p.radius || 150, m, def, ch.pt, ctx);
@@ -2557,6 +2561,18 @@ function actionFoeSkills(enemy) {
     return out;
 }
 
+/* Chiêu lướt lao vào vật cứng: phe ta dội chấn động ra quanh, địch thì choáng vì tự húc. Trả false là dừng hẳn */
+function asLungeHit(m, hit, ctx) {
+    const c = m.e, def = m.lunge, A = ctx.arena;
+    m.hit = m.hit || hit;
+    if (c.side === 'foe') return !VaDap.crash(A, c, hit);
+    const z = def.power > 0 ? VaDap.shock(A, c, hit) : null;
+    if (z) asEnemiesOf(c, ctx).forEach(e => {
+        if (asDist(e.x, e.y, z.x, z.y) <= z.r + (e.r || 16)) VaDap.dem.dmg += asDealFlat(c, e, asBaseAtk(c, def, ctx) * def.power * z.share, def, ctx, { kind: 'vadap', noCrit: true, forceCrit: false });
+    });
+    return hit.cos < 0.8;
+}
+
 /* ---------- mỗi khung hình ---------- */
 function asUpdate(dt, ctx) {
     AS_RT.clock += dt;
@@ -2567,14 +2583,20 @@ function asUpdate(dt, ctx) {
     due.forEach(t => { try { t.fn(); } catch (err) { console.error(err); } });
     asChannelUpdate(dt, ctx);
 
-    AS_RT.pushes = AS_RT.pushes.filter(m => {
+    /* Lướt và bị hất: quét từng bước nhỏ, tới mép vật thì dừng hoặc trượt theo mép; đập mạnh thì vadap.js tính lực.
+       Cú va có thể sinh thêm cú hất mới nên danh sách cũ được lấy ra trước */
+    const pushes = AS_RT.pushes;
+    AS_RT.pushes = [];
+    const going = pushes.filter(m => {
         if (!asAlive(m.e) || m.t <= 0) return false;
         const step = Math.min(dt, m.t);
-        const pt = asClamp(m.e.x + m.vx * step, m.e.y + m.vy * step, ctx);
-        m.e.x = pt.x; m.e.y = pt.y;
+        const r = VaDap.travel(ctx.arena, m.e, m.vx * step, m.vy * step, true);
         m.t -= step;
+        if (m.lunge && r.hit) return asLungeHit(m, r.hit, ctx) && m.t > 0;
+        if (m.vd && VaDap.strike(ctx.arena, m, r)) return false;
         return m.t > 0;
     });
+    AS_RT.pushes = going.concat(AS_RT.pushes);
 
     AS_RT.dots = AS_RT.dots.filter(d => {
         if (!asAlive(d.target) || now > d.until + 0.001) return false;
@@ -2687,8 +2709,7 @@ const ACTION_CONSTRUCT_UPDATE = {
             const d = asDist(e.x, e.y, k.x, k.y);
             if (d > p.radius + (e.r || 16) || d < 6 || !p.pull) return;
             const step = Math.min(d - 4, p.pull * (asIsBoss(e) ? 0.3 : 1) * dt);
-            const pt = asClamp(e.x + (k.x - e.x) / d * step, e.y + (k.y - e.y) / d * step, ctx);
-            e.x = pt.x; e.y = pt.y;
+            VaDap.travel(ctx.arena, e, (k.x - e.x) / d * step, (k.y - e.y) / d * step);
         });
         while (k.next <= Math.min(now, k.until)) {
             asCircle(k.owner, k.x, k.y, p.radius, k.def.power, k.def, p, ctx);
