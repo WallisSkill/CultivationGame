@@ -4,6 +4,8 @@
    Bước: { go: [x, y], v, carry, run } đi tới · { do: tư thế, s: giây, face, per, sync, say, carry, fx } làm tại chỗ. go kèm fly: 1 thì ngự kiếm bay thẳng (tự đặt a.lift)
          { q: hàng } xếp hàng tới lượt · { fn } gọi một lần. Người có follow thì đi sau vết chân người dẫn.
    Thêm cho từng người: free (đi thẳng, không né nước và vật), under/over(g, a, x, y, dir, now) vẽ thêm trước/sau người, carry là hàm (g, x, y, dir, now, sw, a).
+         do: 'tend' là lúi húi làm tay không (người đeo kiếm mà 'work' thì thành vung kiếm).
+         rest (kèm do sit, lie): kê cao bao nhiêu khi ngồi ghế, nằm giường; vẫn xếp lớp theo chân. chan: màu chăn đắp khi nằm. Trong gian có room.path thì đi vòng qua đồ đạc.
    Giờ lấy từ ThienQuang.hour() (24 phút thật = một ngày, mọi người chơi cùng giờ). Bố trí từng loại nơi ở nhipsong_noi.js.
 =========================================================== */
 const NhipSong = (() => {
@@ -85,6 +87,7 @@ const NhipSong = (() => {
     }
     const clear = (x0, y0, x1, y1) => { const d = Math.hypot(x1 - x0, y1 - y0), n = Math.ceil(d / 26); for (let i = 1; i < n; i++) if (sceneDecorHit(x0 + (x1 - x0) * i / n, y0 + (y1 - y0) * i / n, 9)) return false; return true; };
     function route(a, x, y) {
+        if (sceneState.room?.path) return sceneState.room.path(a.x, a.y, x, y);
         if (a.free) return [[x, y]];
         const p = F().player; if (a.pose === 'fly' || sceneState.room || clear(a.x, a.y, x, y) || !p || Math.hypot(p.x - a.x, p.y - a.y) > SEE) return [[x, y]];
         const t = performance.now(); if (t - pathAt < 120) return null;
@@ -152,12 +155,12 @@ const NhipSong = (() => {
     }
     function draw(g, a, now) {
         const S = ActionSprites, fig = S.figureOf(a.unit, now); if (!fig) return;
-        const dir = Math.cos(a.face) < -0.05 ? -1 : 1, sn = Math.sin(a.face), z = a.lift || 0, x = a.x, y = a.y - z, k = a.scale;
+        const dir = Math.cos(a.face) < -0.05 ? -1 : 1, sn = Math.sin(a.face), seat = !a.moving && (a.pose === 'sit' || a.pose === 'lie') ? a.step?.rest || 0 : 0, z = (a.lift || 0) + seat, tend = a.pose === 'tend' && !a.moving ? Math.max(0, Math.sin((now / 1000 + a.seed) * 6.283 / a.per)) : 0, x = a.x + dir * tend * 1.6, y = a.y - z - tend * 2.2, k = a.scale;
         const lie = a.pose === 'lie' && !a.moving, p = lie ? { pose: 'idle', t: 0 } : poseAt(a, now);
         const band = p.pose === 'meditate' || lie ? 'front' : sn < -0.72 ? 'back' : sn > 0.6 ? 'front' : 'side';
         const rec = S.frameFor(fig, { state: p.pose, t: p.t, facing: `${band}-${dir < 0 ? 'left' : 'right'}` }); if (!rec) return;
-        S.shadow(g, a.x, a.y, (lie ? 34 : 17) * k * (1 - Math.min(0.5, z / 500)), 6 * k, z ? 0.22 : 0.32);
-        if (lie) { g.save(); g.translate(x - 32, y - 5); g.rotate(-Math.PI / 2); g.scale(-1, 1); S.drawFrame(g, rec, 0, 0, { scale: k }); g.restore(); if (now % 5200 < 2600) F().label(g, 'z z', x - 34, y - 26 - (now % 2600) / 260, '#cfe0f0', 11); return; }
+        if (!seat) S.shadow(g, a.x, a.y, (lie ? 34 : 17) * k * (1 - Math.min(0.5, z / 500)), 6 * k, z ? 0.22 : 0.32);
+        if (lie) { g.save(); g.translate(x - 32, y - 5); g.rotate(-Math.PI / 2); g.scale(-1, 1); S.drawFrame(g, rec, 0, 0, { scale: k }); g.restore(); if (a.step?.chan) quilt(g, x, y, k, a.step.chan, now / 1000 + a.seed); if (now % 5200 < 2600) F().label(g, 'z z', x - 34, y - 26 - (now % 2600) / 260, '#cfe0f0', 11); return; }
         if (a.pose === 'fly') { const c = '#dff2ff', w = 34; SCENERY_PEN.glow(g, x, y + 3, 54, '170,220,255', 0.6); sceneryPoly(g, [[x - w * dir, y - 1], [x + (w - 10) * dir, y - 4], [x + (w + 8) * dir, y + 1], [x + (w - 10) * dir, y + 5], [x - w * dir, y + 3]], c, 1.6); }
         a.under?.(g, a, x, y, dir, now);
         const back = a.carry && band === 'back'; if (a.carry && !back && a.carry === 'sot') carryArt(g, a, x, y, dir, now);
@@ -169,9 +172,11 @@ const NhipSong = (() => {
         a.over?.(g, a, x, y, dir, now, rec);
         if (a.fx && !a.moving) FX[a.fx]?.(g, a, x, y, dir, now);
         const me = F().player, d = me ? Math.hypot(me.x - a.x, me.y - a.y) : 999; a.headH = rec.height * k;
-        if (a.name && d < (a.nameR || NAME) && (!F().nameOnly || !F().nameOnly.x)) F().label(g, a.name, x, y - rec.height * k - 8, '#cfc6b0', 11);
+        if (a.name && d < (a.nameR || NAME) && !(a.bubble && now < a.bubbleTo) && (!F().nameOnly || !F().nameOnly.x)) F().label(g, a.name, x, y - rec.height * k - 8, '#cfc6b0', 11);
         if (a.bubble && now < a.bubbleTo) F().bubble(g, x, y - rec.height * k - 14, a.bubble); else a.bubble = null;
     }
+    /* Chăn đắp ngang người đang nằm, phập phồng theo hơi thở */
+    function quilt(g, x, y, k, c, t) { const b = Math.sin(t * 1.9) * 1.2, l = x - 32 - 47 * k, q = x - 27, m = y - 5; g.beginPath(); g.moveTo(l, m - 15 * k - b); g.quadraticCurveTo((l + q) / 2, m - 21 * k - b, q, m - 14 * k); g.lineTo(q + 2, m + 14 * k); g.quadraticCurveTo((l + q) / 2, m + 18 * k, l - 2, m + 15 * k); g.closePath(); g.fillStyle = c; g.fill(); g.strokeStyle = SCENERY_INK; g.lineWidth = 1.7; g.stroke(); g.fillStyle = 'rgba(255,246,222,.75)'; g.fillRect(l - 1, m - 14 * k - b, 7, 28 * k); g.strokeStyle = 'rgba(20,12,20,.25)'; g.lineWidth = 1.2; for (const s of [0.42, 0.68]) { g.beginPath(); g.moveTo(l + (q - l) * s, m - 16 * k); g.lineTo(l + (q - l) * s, m + 15 * k); g.stroke(); } }
     /* Hiệu ứng theo nhịp tay làm */
     const beatOf = (a, now) => ((now / 1000 + (a.sync ? 0 : a.seed)) % a.per) / a.per;
     const FX = {
