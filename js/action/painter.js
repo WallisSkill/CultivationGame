@@ -181,6 +181,8 @@ const ActionPainter = (() => {
     /* Người chưa được gán bộ tranh (quái hình người, lính gác, khách qua đường): chọn bộ pixel hợp dáng nhất.
        Hình dạng thần thoại không phải người vẫn dùng hình vẽ tay */
     const HAND_DRAWN = { formless: 1, nine: 1, destroyer: 1, yinyang: 1, cocoon: 1, chaos_lord: 1 };
+    /* Dáng riêng của người có tên trong truyện (AnhSang.dang) */
+    const BODY_SHAPE = { npc_bat_gioi: 'beo', npc_ban_co: 'luc', npc_thiet_lao: 'luc', foe_a_tu_la: 'luc' };
     const MYTH_ART = { monkey: 'npc_ngo_khong', pig: 'npc_bat_gioi', child: 'npc_na_tra', snake_tail: 'npc_nu_oa', giant: 'npc_ban_co' };
     function spriteFor(r, l) {
         if (r.special === 'monk') return 'out_phat';
@@ -226,7 +228,7 @@ const ActionPainter = (() => {
             motif: l.motif || null, ring: ringOf(l.ringRealm), huvo: !!(l.huVoGear && l.huVoGear.armor),
             special: SPECIALS[l.special] ? l.special : null, dh: l.style === 'donghua', props: {}, tail: col(l.tail, '#3e7d5a'), fire: col(l.fire, '#ff7a2a'),
             sprite: typeof l.sprite === 'string' && !l.special ? l.sprite : null,
-            pixelHelm: l.crown === 'huvo' ? 'huvo' : l.helmStyle || null
+            pixelHelm: l.crown === 'huvo' ? 'huvo' : l.helmStyle || null, shape: l.shape || null
         };
         r.custom = customLook(l);
         (Array.isArray(l.props) ? l.props : []).forEach(p => { if (PROPS[p]) r.props[p] = 1; });
@@ -3430,8 +3432,9 @@ const ActionPainter = (() => {
         const row = cell / D.cols | 0;
         /* Người tự chọn ngoại hình thì ghép từ các lớp; thiếu tấm nào thì dùng bộ tranh sẵn của hệ tu */
         const K = L.custom && atlas.defs._parts && atlas.defs['k_' + L.sprite], parts = !!K && !['k_' + L.sprite, '_face', L.fem ? '_hair_f' : '_hair_m'].some(id => broken.has(id));
-        const who = L.sprite + (parts ? '|' + L.custom.key : '');
-        const key = 'P:' + who + '#' + cell + (D.tint ? L.robe + L.hair + L.sash + L.trim : '') + (him ? '^' + L.pixelHelm : '') + (v.flip ? '~' : '');
+        const shape = L.shape || BODY_SHAPE[L.sprite] || null;
+        const who = L.sprite + (parts ? '|' + L.custom.key : '') + (shape || '');
+        const key = 'P:' + who + '#' + cell + (D.tint ? L.robe + L.hair + L.sash + L.trim : '') + (him ? '^' + L.pixelHelm : '') + (v.flip ? '~' : '') + (shape || '');
         let c = frames.get(key), made = null, pending = false, blank = false;
         if (!c && parts && ((!o.force && frames.has(lastPixel.get(who)) && partTurnFull()) || !partCompose(made = canvasOf(D.cw, D.ch), L, D, K, cell, view, him))) made = null;
         const im = c ? null : parts ? made : atlasRow(L.sprite, D, row), hm = c || !him ? null : atlasRow('_helms', { ...D, ...H }, hc / D.cols | 0);
@@ -3451,7 +3454,13 @@ const ActionPainter = (() => {
                 const [dx, dy] = D.heads[cell] || [0, 0];
                 g.drawImage(hm.im, (hc % D.cols) * D.cw, hm.y, D.cw, D.ch, dx, dy, D.cw, D.ch);
             }
-            if (typeof AnhSang !== 'undefined') c = AnhSang.nuong(c, !!v.flip);
+            if (typeof AnhSang !== 'undefined') {
+                const [ox, oy] = D.heads?.[cell] || [0, 0];
+                if (shape && kind !== 'death') c = AnhSang.dang(c, shape, D.ax + ox * 0.5, oy, view, !!v.flip);
+                const num = h => [1, 3, 5].map(q => parseInt(h.slice(q, q + 2), 16));
+                const hair = K?.ref?.hair || atlas.defs['k_' + L.sprite]?.ref?.hair || L.hair;
+                c = AnhSang.nuong(c, !!v.flip, { hx: D.ax + ox, hy: HEAD_MID + oy, hair: Array.isArray(L.custom?.hair ? num(L.custom.hair) : hair) ? (L.custom?.hair ? num(L.custom.hair) : hair) : num(L.custom?.hair || hair), trim: [255, 214, 122] });
+            }
             keepFrame(key, c);
             lastPixel.set(who, key);
         } else { frames.delete(key); frames.set(key, c); lastPixel.set(who, key); }

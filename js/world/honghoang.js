@@ -41,6 +41,9 @@ Object.assign(NPCS, {
 });
 Object.assign(NPCS.bich_tieu, { title: 'Tam muội Tam Tiêu, Tiệt Giáo', look: NPC_LOOK('f', 1, '#1b1b22', '#3e7d5a', { weapon: 'orb', weaponColor: '#7be4a8' }) });
 Object.assign(NPCS.di_lac, { title: 'Vị Lai Phật' });
+if (NPCS.di_lac.look) NPCS.di_lac.look.shape = 'beo';
+Object.assign(NPCS.sa_tang.look, { sprite: 'out_phat_m', shape: 'sa' });
+Object.assign(NPCS.kim_thien.look, { shape: 'duong' });
 
 /* Ai sống ở đâu, ngoài người giao việc: storyscenes.js đưa vào LOCATION_NPCS */
 const HH_HOMES = {

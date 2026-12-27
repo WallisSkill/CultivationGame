@@ -12,7 +12,7 @@ const AnhSang = (() => {
     const clamp01 = v => (v < 0 ? 0 : v > 1 ? 1 : v);
 
     /* flip: khung sẽ bị lật khi vẽ, nên nắng phải nướng từ phía ngược lại */
-    function nuong(src, flip = false) {
+    function nuong(src, flip = false, who = null) {
         const W = src.width, H = src.height, out = document.createElement('canvas');
         out.width = W; out.height = H;
         const g = out.getContext('2d', { willReadFrequently: true });
@@ -23,6 +23,9 @@ const AnhSang = (() => {
         let top = H, bot = 0;
         for (let y = 0; y < H; y++) for (let x = 0; x < W; x++) if (on(x, y)) { if (y < top) top = y; if (y > bot) bot = y; }
         if (bot <= top) return src;
+        /* who (người): tóc có dải bóng cong theo đầu, tà áo sáng dần xuống gấu và có hàng thêu */
+        const near = (r, e, b, c, d) => Math.abs(r - c[0]) + Math.abs(e - c[1]) + Math.abs(b - c[2]) < d, tall = bot - top;
+        const hem = who ? top + tall * 0.6 : H, boot = who ? top + tall * 0.875 : H, hemY = who ? Math.round(top + tall * 0.835) : -1;
         const far = (x, y, dx, dy, max) => { let n = 1; while (n < max && on(x + dx * n, y + dy * n)) n++; return n; };
         for (let y = top; y <= bot; y++) for (let x = 0; x < W; x++) {
             if (!on(x, y)) continue;
@@ -45,22 +48,103 @@ const AnhSang = (() => {
                 if (dark <= 4) { const k = [0, 0.3, 0.3, 0.2, 0.1][dark] * soft; r = r * (1 - k) + ANH_SANG.cool[0] * k * (0.5 + lum / 300); e = e * (1 - k) + ANH_SANG.cool[1] * k * (0.5 + lum / 300); b = b * (1 - k * 0.72) + ANH_SANG.cool[2] * k * (0.5 + lum / 300); }
                 if (lit <= 3 && !(dark <= 2)) { const k = [0, 0.5, 0.42, 0.16][lit] * (lum < 60 ? 0.42 : 1) * (skin ? 0.6 : 1) * (1 - deep * 0.35), c = lum < 60 ? [138, 170, 226] : ANH_SANG.inner; r += (c[0] - r) * k; e += (c[1] - e) * k; b += (c[2] - b) * k; }
             }
+            if (who && !edge) {
+                const dyed = !skin && Math.max(o[n], o[n + 1], o[n + 2]) - Math.min(o[n], o[n + 1], o[n + 2]) > 26;
+                if (y < who.hy + 13 && near(o[n], o[n + 1], o[n + 2], who.hair, 150) && !skin) {
+                    const arc = who.hy - 6 + Math.pow((x - who.hx) / 11, 2) * 3.2, off = y - arc;
+                    const k = off >= 0 && off < 1 ? ((x * 7 + 3) % 5 ? 0.6 : 0.25) : off >= 1 && off < 2 ? ((x * 3) % 4 ? 0.34 : 0.1) : off >= -1 && off < 0 ? 0.18 : 0;
+                    r += (Math.min(255, o[n] * 1.5 + 92) - r) * k; e += (Math.min(255, o[n + 1] * 1.5 + 100) - e) * k; b += (Math.min(255, o[n + 2] * 1.5 + 128) - b) * k;
+                } else if (y > hem && y < boot && (dyed || lum > 120)) {
+                    const u = (y - hem) / (boot - hem), k = 0.34 * u * ((x + y) % 2 ? 1 : 0.78);
+                    r += (Math.min(255, o[n] * 1.22 + 46) - r) * k; e += (Math.min(255, o[n + 1] * 1.22 + 46) - e) * k; b += (Math.min(255, o[n + 2] * 1.22 + 58) - b) * k;
+                    if ((y === hemY && x % 4 !== 3) || (y === hemY - 1 && x % 4 === 1) || (y === hemY - 5 && x % 9 === 4)) { r += (who.trim[0] - r) * 0.72; e += (who.trim[1] - e) * 0.72; b += (who.trim[2] - b) * 0.72; }
+                }
+            }
             d[n] = r; d[n + 1] = e; d[n + 2] = b;
         }
         g.putImageData(img, 0, 0);
         return out;
     }
 
+    /* ---------- nắn dáng: bộ tranh người dùng chung một khung xương, ai béo hay vạm vỡ thì nắn từng hàng điểm ảnh ----------
+       Thân nở quanh trục, tay dời ra theo, binh khí ở ngoài dời đều một đoạn nên cán vẫn thẳng */
+    const DANG = {
+        beo: { rows: [[34, 1], [40, 1.34], [47, 1.72], [55, 1.98], [63, 1.9], [72, 1.62], [80, 1.42], [92, 1.3]], half: 10.5, front: 1.24, back: 0.72, arm: 21 },
+        duong: { rows: [[0, 1], [92, 1]], half: 11, front: 1, back: 1, arm: 21 },
+        sa: { rows: [[33, 1.1], [38, 1.42], [46, 1.4], [54, 1.24], [66, 1.2], [92, 1.16]], half: 11, front: 1.06, back: 1, arm: 21 },
+        luc: { rows: [[33, 1.1], [38, 1.5], [46, 1.46], [54, 1.26], [66, 1.22], [92, 1.2]], half: 11, front: 1.06, back: 1, arm: 21 }
+    };
+    function dang(src, kind, cx, oy, view, flip) {
+        const K = DANG[kind], W = src.width, H = src.height, out = document.createElement('canvas');
+        if (!K) return src;
+        out.width = W; out.height = H;
+        const g = out.getContext('2d', { willReadFrequently: true }), a = src.getContext('2d', { willReadFrequently: true }).getImageData(0, 0, W, H), b = g.createImageData(W, H);
+        const wide = y => { const q = y - oy, R = K.rows; if (q <= R[0][0]) return 1; for (let i = 1; i < R.length; i++) if (q <= R[i][0]) { const k = (q - R[i - 1][0]) / (R[i][0] - R[i - 1][0]); return R[i - 1][1] + (R[i][1] - R[i - 1][1]) * k; } return R[R.length - 1][1]; };
+        const most = Math.max(...K.rows.map(r => r[1])), side = view === 'side';
+        for (let y = 0; y < H; y++) {
+            const s = wide(y);
+            for (let x = 0; x < W; x++) {
+                const d = x - cx, dir = d < 0 ? -1 : 1, q = Math.abs(d), lean = side ? (dir > 0 ? K.front : K.back) : 1;
+                /* Tranh nghiêng gốc nhìn sang phải: bụng dồn về trước */
+                const w0 = K.half, w1 = w0 * (1 + (s - 1) * lean), S = w0 * (most - 1) * lean;
+                const from = y - oy < K.rows[0][0] ? q > 16 + S ? q - S : q > 16 ? -1 : q : q <= w1 ? q * w0 / w1 : q <= K.arm + S ? w0 + (q - w1) * (K.arm - w0) / (K.arm + S - w1) : q - S;
+                if (from < 0) continue;
+                const sx = Math.round(cx + dir * from);
+                if (sx < 0 || sx >= W) continue;
+                const n = (y * W + x) * 4, m = (y * W + sx) * 4;
+                b.data[n] = a.data[m]; b.data[n + 1] = a.data[m + 1]; b.data[n + 2] = a.data[m + 2]; b.data[n + 3] = a.data[m + 3];
+            }
+        }
+        if (kind === 'sa' || kind === 'duong') dau(b, W, H, cx, oy, view, kind);
+        if (kind === 'beo' && view !== 'back') bung(b, W, H, Math.round(cx + (side ? 7 : 0)), Math.round(oy + 57), side ? 13 : 16, 13, a, cx, oy);
+        g.putImageData(b, 0, 0);
+        return out;
+    }
+    /* Sa Tăng: râu đỏ xồm, vòng đầu lâu. Đường Tăng: mũ Tỳ Lư năm cánh sen */
+    function dau(b, W, H, cx, oy, view, kind) {
+        const put = (x, y, c) => { x = Math.round(cx + x); y = Math.round(oy + y); if (x < 0 || y < 0 || x >= W || y >= H) return; const n = (y * W + x) * 4; b.data[n] = c[0]; b.data[n + 1] = c[1]; b.data[n + 2] = c[2]; b.data[n + 3] = 255; };
+        const lean = view === 'side' ? 3 : 0;
+        if (kind === 'duong') {
+            const gold = [255, 206, 84], deep = [150, 84, 20], red = [206, 44, 40], pale = [255, 240, 184];
+            for (let y = 0; y < 4; y++) for (let x = -10; x <= 10; x++) put(x, 15 + y, y === 0 || y === 3 ? deep : y === 1 ? pale : gold);
+            for (let i = -2; i <= 2; i++) { const px = i * 4.4, tall = 10 - Math.abs(i) * 1.4; for (let y = 0; y < tall; y++) { const w = y < tall * 0.45 ? 2.2 : 2.2 * (1 - (y - tall * 0.45) / (tall * 0.55)); for (let x = -Math.ceil(w); x <= Math.ceil(w); x++) put(px + x, 14 - y, Math.abs(x) >= w ? deep : y > 2 && y < tall * 0.7 && Math.abs(x) < 1 ? red : gold); } }
+            if (view !== 'back') for (const s of [-1, 1]) for (let y = 0; y < 15; y++) put(s * 11 + (view === 'side' ? -4 : 0), 18 + y, y % 4 === 3 ? deep : red);
+            return;
+        }
+        if (view !== 'back') {
+            for (let y = 0; y < 12; y++) { const w = y < 4 ? 8 : 8 - (y - 4) * 0.9; for (let x = -Math.round(w); x <= Math.round(w); x++) { if (y < 3 && Math.abs(x) < 5) continue; put(lean + x, 28 + y, (x * 3 + y) % 4 === 0 ? [226, 96, 48] : Math.abs(x) >= w - 1 || y > 9 ? [92, 24, 16] : [176, 54, 28]); } }
+        }
+        for (let i = -4; i <= 4; i++) { const x = i * 3.1, y = 45 - Math.abs(i) * 1.5 + (view === 'back' ? -3 : 0); for (let u = -1; u <= 1; u++) for (let v = -1; v <= 1; v++) put(lean * 0.5 + x + u, y + v, v === 1 && u === 0 ? [70, 60, 50] : [236, 226, 200]); put(lean * 0.5 + x - 1, y, [50, 40, 36]); put(lean * 0.5 + x + 1, y, [50, 40, 36]); }
+    }
+    /* Bụng phệ để trần: một khối tròn có sáng tối, ngấn thịt và rốn, trùm lên thắt lưng */
+    function bung(b, W, H, cx, cy, rx, ry, a, hx, oy) {
+        /* Màu da lấy ở má */
+        let skin = [240, 176, 168];
+        for (let q = 0; q < 9; q++) { const n = ((Math.round(oy) + 27 + (q / 3 | 0)) * W + Math.round(hx) - 7 + q % 3) * 4; if (a.data[n + 3] > 200 && a.data[n] > 170 && a.data[n] > a.data[n + 2]) { skin = [a.data[n], a.data[n + 1], a.data[n + 2]]; break; } }
+        const put = (x, y, k, ink = 0) => { if (x < 0 || y < 0 || x >= W || y >= H) return; const n = (y * W + x) * 4; skin.forEach((v, i) => { b.data[n + i] = Math.min(255, v * k * (1 - ink) + [70, 30, 40][i] * ink); }); b.data[n + 3] = 255; };
+        for (let y = -ry; y <= ry; y++) for (let x = -rx; x <= rx; x++) {
+            const d = (x / rx) ** 2 + (y / ry) ** 2;
+            if (d > 1) continue;
+            if (d > 0.84 && y > -ry * 0.55) { put(cx + x, cy + y, 0.5, 0.45); continue; }
+            const l = 1.06 - ((x + 4) / rx) * 0.12 - ((y + 4) / ry) * 0.15 - (d > 0.62 && y > 0 ? 0.1 : 0);
+            put(cx + x, cy + y, (x + 6) ** 2 / 20 + (y + 6) ** 2 / 9 < 1 ? 1.16 : l);
+        }
+        put(cx, cy + 3, 0.5, 0.5); put(cx + 1, cy + 3, 0.5, 0.5); put(cx, cy + 4, 0.6, 0.35);
+        for (let x = -7; x <= 7; x++) put(cx + x, cy + 8 + (Math.abs(x) < 4 ? 1 : 0), 0.8, 0.12);
+        for (const s of [-1, 1]) for (let x = 2; x <= 7; x++) put(cx + s * x, cy - 8 + (x > 5 ? -1 : 0), 0.82, 0.15);
+    }
+
     /* ---------- bóng đổ ---------- */
     const sun = () => (typeof ThienQuang !== 'undefined' && ThienQuang.active ? ThienQuang.shadow() : null);
-    function bong(g, rec, x, y, scale, key) {
+    /* lift: người đang ở trên cao thì bóng rời chân, trượt xa theo hướng nắng */
+    function bong(g, rec, x, y, scale, lift = 0) {
         const S = sun();
         if (!S || !rec?.canvas || rec.blank) return;
-        const ink = ActionSprites.tinted(rec.canvas, '#0a0e22', rec.key || key);
+        const ink = ActionSprites.tinted(rec.canvas, '#0a0e22', rec.key);
         if (!ink) return;
         g.save();
-        g.globalAlpha *= S.a;
-        g.translate(x, y - 1);
+        g.globalAlpha *= S.a * (1 - Math.min(0.45, lift / 200));
+        g.translate(x + lift * S.kx, y - 1 + lift * (1 - S.ky));
         g.transform(1, 0, -S.kx, S.ky, 0, 0);
         if (rec.flip) g.scale(-1, 1);
         g.imageSmoothingEnabled = true;
@@ -150,6 +234,35 @@ const AnhSang = (() => {
         marks.push({ x: e.x + Math.cos(a + Math.PI / 2) * 7 * was.side, y: e.y + Math.sin(a + Math.PI / 2) * 4 * was.side, at: now, realm, tone: TONE[backRingStyle(realm).name] || TONE['trắng'], spin: a + was.side * 0.4 });
         if (marks.length > ANH_SANG.stepMax) marks.shift();
     }
+    /* Đạp Không: mỗi nhịp chân ấn xuống khoảng không thì nở một bậc sen, đỡ người một nhịp rồi vỡ thành bụi sáng ở phía sau */
+    const stairs = new WeakMap();
+    function bac(g, e, y, beat, now) {
+        let m = stairs.get(e);
+        if (!m) stairs.set(e, m = { beat: -1, list: [] });
+        const ring = e.look?.ringRealm ?? (typeof playerLook === 'function' ? playerLook().ringRealm : null), tone = TONE[backRingStyle(ring ?? 0).name] || TONE['trắng'];
+        if (beat !== m.beat) {
+            m.beat = beat; m.side = -(m.side || 1);
+            m.list.push({ x: e.x + m.side * 3, y: y + 3, at: now, tone, turn: beat * 0.7 });
+            if (m.list.length > 5) m.list.shift();
+            if (e === ActionField?.player && typeof ThienQuang !== 'undefined' && ThienQuang.active) { ThienQuang.shock(e.x, y, 0.13, 0.22, 420); ThienQuang.spark(e.x, y, tone[1], 170, 0.5, 520); }
+        }
+        m.list = m.list.filter(q => now - q.at < 1900);
+        m.list.forEach(q => {
+            const k = (now - q.at) / 1900, open = 1 - Math.pow(1 - Math.min(1, k * 7), 3), gone = clamp01((k - 0.42) / 0.58), size = 34 * (0.4 + 0.6 * open) * (1 + gone * 0.35), sink = gone * gone * 16;
+            g.save();
+            g.translate(q.x, q.y + sink);
+            /* Lòng bậc: đĩa sáng mỏng có mép, nhìn ra độ dày */
+            g.globalCompositeOperation = 'lighter';
+            g.globalAlpha = (1 - gone) * 0.5; g.fillStyle = q.tone[1]; g.beginPath(); g.ellipse(0, 4, size * 0.95, size * 0.4, 0, 0, Math.PI * 2); g.fill();
+            g.globalAlpha = (1 - gone) * 0.9; g.strokeStyle = q.tone[0]; g.lineWidth = 1.6; g.beginPath(); g.ellipse(0, 0, size * 0.98, size * 0.42, 0, 0, Math.PI * 2); g.stroke();
+            g.globalCompositeOperation = 'source-over';
+            g.globalAlpha = 1 - gone; g.save(); g.scale(1, 0.44); g.rotate(q.turn + k * 0.6); g.drawImage(flower(q.tone), -size, -size, size * 2, size * 2); g.restore();
+            /* Bụi sáng rơi xuống từ mép bậc */
+            g.fillStyle = q.tone[0];
+            for (let i = 0; i < 9; i++) { const f = clamp01((k - 0.08 - i * 0.035) / 0.7); if (!f || f >= 1) continue; const a = i * 2.4 + q.turn; g.globalAlpha = (1 - f) * 0.9; g.fillRect(Math.cos(a) * size * 0.9, Math.sin(a) * size * 0.38 + f * 58, 2, 3 + 3 * (1 - f)); }
+            g.restore();
+        });
+    }
     function buoc(F, g, now) {
         if (typeof GameQuality !== 'undefined' && GameQuality.level() === 'thap') { marks.length = 0; return; }
         const p = F.player, mine = typeof playerLook === 'function' && !state.pham ? playerLook().ringRealm : null;
@@ -180,6 +293,6 @@ const AnhSang = (() => {
         g.restore();
     }
 
-    return { nuong, bong, vat, buoc };
+    return { nuong, dang, bac, bong, vat, buoc };
 })();
 if (typeof window !== 'undefined') window.AnhSang = AnhSang;

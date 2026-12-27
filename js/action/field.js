@@ -1245,21 +1245,19 @@ const ActionField = Object.assign(Object.create(ActionArena), {
             if (action === 'parry') { this.playerParry(now); continue; }
             if (!this.readyToFight(fight)) continue;
             if (state.pham) { if (!action.startsWith('link')) this.say('Người phàm chưa có linh lực để ra chiêu'); continue; }
-            this.land();
             if (action === 'relic') this.playerRelic();
             else if (action === 'thanthong') ThanThong.cast(this);
             else if (action.startsWith('link:')) this.playerLink(Number(action.slice(5)));
             else if (action.startsWith('skill')) this.skillAction(action, now);
         }
-        if ((inp.attackHeld || queue.some(a => a.startsWith('skill') || a === 'relic')) && fight && !p.flying) {
+        if ((inp.attackHeld || queue.some(a => a.startsWith('skill') || a === 'relic')) && fight) {
             const boss = this.bossNear();
             if (boss) { inp.attackHeld = false; this.touchBoss(boss); return; }
         }
         this.updateHold(now);
         const holding = this.holding(p);
-        if (inp.attackHeld && p.flying) this.land();
-        else if (inp.attackHeld && !holding && canAct && !p.dash && now >= (p.cooldowns.basic || 0) && this.readyToFight(fight)) this.playerBasic(now);
-        else if (state.autoHunt && !inp.attackHeld && !holding && !p.flying && fight && canAct && !p.dash && now >= (p.cooldowns.basic || 0)) this.autoAttack(now);
+        if (inp.attackHeld && !holding && canAct && !p.dash && now >= (p.cooldowns.basic || 0) && this.readyToFight(fight)) this.playerBasic(now);
+        else if (state.autoHunt && !inp.attackHeld && !holding && fight && canAct && !p.dash && now >= (p.cooldowns.basic || 0)) this.autoAttack(now);
     },
 
     /* Không có chuột: ngắm kẻ địch gần nhất trong tầm, không có thì ngắm theo hướng mặt */
@@ -1414,7 +1412,7 @@ const ActionField = Object.assign(Object.create(ActionArena), {
         /* Mép dưới bản đồ được cuộn thêm đúng phần bị khung kỹ năng che, để người chơi đứng ở cổng khu vực luôn lộ ra */
         const cover = this.hudCover() / this.scale;
         const clampY = y => (open ? Math.max(T0, Math.min(B0 + cover - vh, y)) : vh >= this.H + cover ? (this.H + cover - vh) / 2 : Math.max(0, Math.min(this.H + cover - vh, y)));
-        const tx = clampX(p.x + lx - vw / 2), ty = clampY(p.y - 40 + ly - vh / 2);
+        const tx = clampX(p.x + lx - vw / 2), ty = clampY(p.y - 40 + ly - vh / 2 - (typeof ThienKiep !== 'undefined' ? ThienKiep.lift : 0));
         const cam = this.cam || { x: tx, y: ty };
         if (!this.camReady || Math.abs(tx - cam.x) + Math.abs(ty - cam.y) > FIELD_CAM_SNAP) {
             this.cam = { x: tx, y: ty };
@@ -1889,7 +1887,8 @@ const ActionField = Object.assign(Object.create(ActionArena), {
             const e = fieldPseudo(this.peerEnts, `seat:${spot.seatOf}`, { x: spot.x, y: spot.y + 10, look: spot.look || (typeof defaultLook === 'function' ? defaultLook() : null), name: spot.seatName, state: 'cast' });
             ink(e, g => this.label(g, spot.seatName || '', e.x, e.y - 84, '#d9c2ff', 13, true));
         });
-        units.push({ y: p.y, draw: g => this.drawSelf(g, now) });
+        /* Đang ở trên cao thì nổi trước cây và mái nhà */
+        units.push({ y: p.y + (p.flying ? 1e5 : 0), draw: g => this.drawSelf(g, now) });
         linhMachUnits(this, units, now);
         (sceneState.decor || []).forEach(d => {
             if (d.kind === 'block' || !this.inView(d.x, d.y, Math.max(160, d.w || 0))) return;
@@ -1935,7 +1934,8 @@ const ActionField = Object.assign(Object.create(ActionArena), {
         const trial = typeof trialActive === 'function' ? trialActive() : null;
         if (trial && typeof drawTrialEffect === 'function' && typeof trialFor === 'function') {
             const t = trialFor(trial.realm);
-            drawTrialEffect(g, p.x, p.y, t.effect, t.color, performance.now());
+            if (typeof ThienKiep !== 'undefined') ThienKiep.back(this, g, now);
+            else drawTrialEffect(g, p.x, p.y, t.effect, t.color, performance.now());
         }
         if (state.autoTrain || trial) {
             const breath = Math.sin(now / 600) * 3;
@@ -2015,6 +2015,7 @@ const ActionField = Object.assign(Object.create(ActionArena), {
         for (const a of this.areas) if (this.inView(a.x, a.y, (a.radius || 80) + (a.length || 0))) (FX?.drawArea ? FX.drawArea(g, a, now) : this.drawAreaFallback(g, a));
         if (typeof SceneryAir !== 'undefined') SceneryAir.ground(this, g, now);
         if (typeof AnhSang !== 'undefined') { AnhSang.vat(this, g); AnhSang.buoc(this, g, now); }
+        if (typeof ThienKiep !== 'undefined') ThienKiep.ground(this, g, now);
         ThanThong.ground(this, g, now);
         this.collectUnits(now).sort((a, b) => a.y - b.y).forEach(u => u.draw(g));
         if (typeof SceneryAir !== 'undefined') SceneryAir.air(this, g, now);
@@ -2023,6 +2024,7 @@ const ActionField = Object.assign(Object.create(ActionArena), {
         if (typeof ActionSkills !== 'undefined' && ActionSkills.draw) ActionSkills.draw(g, now);
         ThanThong.air(this, g, now);
         if (FX?.drawEffects) FX.drawEffects(g, now);
+        if (typeof ThienKiep !== 'undefined') ThienKiep.sky(this, g, now);
         if (owOn()) { OpenGround.barrier(this, g, now); OpenMap.guide(this, g, now); }
         if (typeof FieldEvents !== 'undefined') FieldEvents.drawGuide(this, g, now);
         if (typeof ChiDuong !== 'undefined') ChiDuong.draw(this, g, now);

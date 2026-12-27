@@ -3415,21 +3415,24 @@ const ActionFx = (() => {
     }
 
     /* Người đang bay: nâng khỏi mặt đất, bóng ở lại dưới chân.
-       fly_sword đứng trên phi kiếm; fly_step (Độ Kiếp) nhún từng nhịp, mỗi nhịp đạp xuống đẩy ra một vòng khí; fly (Tán Tiên) lướt đi */
-    const AIR = { fly_sword: 34, fly_step: 40, fly: 40 };
+       fly_sword đứng trên phi kiếm; fly_step (Độ Kiếp) bước lên từng bậc sen sáng nở giữa trời; fly (Tán Tiên) lướt đi.
+       Đang bay mà ra đòn, đỡ, né thì vẫn ở trên không: độ cao theo e.flying chứ không theo tư thế */
+    const AIR = { fly_sword: 64, fly_step: 62, fly: 78 }, AIR_EASE_MS = 170;
+    const airKind = e => (AIR[e.state] ? e.state : e.flying ? e.flyState || 'fly_sword' : null);
+    const liftOf = e => (e ? e.dp ? e.dp.lift || 0 : entMemo.get(e)?.lift || 0 : 0);
     const STEP_MS = 760;
-    function airLift(e, now, seed) {
+    function airLift(e, now, seed, kind) {
         const t = now + seed * 1000;
-        if (e.state === 'fly_sword') return 17 + Math.sin(t / 420) * 2.2 - (e.wobble || 0) * 5 * Math.abs(Math.sin(t / 130));
-        if (e.state === 'fly') return 24 + Math.sin(t / 560) * 3;
+        if (kind === 'fly_sword') return AIR.fly_sword + Math.sin(t / 420) * 2.6 - (e.wobble || 0) * 12 * Math.abs(Math.sin(t / 130));
+        if (kind === 'fly') return AIR.fly + Math.sin(t / 560) * 4;
         const p = t % STEP_MS / STEP_MS;
-        return 9 + 23 * Math.pow(Math.sin(Math.PI * p), 0.75);
+        return AIR.fly_step + 15 * Math.pow(Math.sin(Math.PI * p), 0.75);
     }
 
-    function drawUnderFoot(g, e, now, seed, lift, col) {
+    function drawUnderFoot(g, e, now, seed, lift, col, kind) {
         const Sp = SP(), t = now + seed * 1000, dir = Math.cos(Sp.facingAngle(e.facing)) < -0.05 ? -1 : 1;
         g.save();
-        if (e.state === 'fly_sword') {
+        if (kind === 'fly_sword') {
             const wob = (e.wobble || 0) * Math.sin(t / 130) * 0.3;
             g.translate(e.x, e.y - lift + 1);
             g.scale(dir, 1);
@@ -3438,12 +3441,13 @@ const ActionFx = (() => {
             glow(g, 0, 0, 40, '#7fd4ff', 0.34 + Math.sin(t / 160) * 0.08);
             g.globalCompositeOperation = 'source-over';
             Sp.swordShape(g, 88, 3.4, '#a9dcff');
-        } else if (e.state === 'fly_step') {
-            /* Vòng khí bị đạp ra ở đầu nhịp, tản rộng rồi tan */
+        } else if (kind === 'fly_step') {
+            /* Bậc sen dưới chân, rồi vòng khí bị đạp ra ở đầu nhịp, tản rộng rồi tan */
+            if (typeof AnhSang !== 'undefined') AnhSang.bac(g, e, e.y - lift + 15 * Math.pow(Math.sin(Math.PI * (t % STEP_MS / STEP_MS)), 0.75), Math.floor(t / STEP_MS), now);
             for (const back of [0, 1]) {
                 const p = (t % STEP_MS) / STEP_MS + back, k = clamp(p / 1.15, 0, 1);
                 if (k >= 1) continue;
-                const y = e.y - 9 + back * 3, r = 9 + k * 30;
+                const y = e.y - lift + 15 * Math.pow(Math.sin(Math.PI * (t % STEP_MS / STEP_MS)), 0.75) + 2 + back * 3, r = 9 + k * 30;
                 g.strokeStyle = rgba('#e8f6ff', 0.75 * (1 - k));
                 g.lineWidth = 3.2 * (1 - k) + 0.6;
                 g.beginPath(); g.ellipse(e.x, y, r, r * 0.34, 0, 0, TAU); g.stroke();
@@ -3466,17 +3470,28 @@ const ActionFx = (() => {
     }
 
     function drawEntity(g, e, now) {
-        if (!AIR[e.state] || e.dp) return drawBody(g, e, now);
-        const m = memoOf(entMemo, e, now), lift = airLift(e, now, m.seed);
-        const scale = clamp((e.r || 16) / 16, 0.75, 2.4), near = 1 - lift / 90;
+        const kind = airKind(e), m = memoOf(entMemo, e, now), dress = ELEMENT_COLORS[elementOf(e.elements || SP().sourceOf(e).elements)] || '#d8ecff';
+        if (e.dp) {
+            /* Đấu Pháp đã nâng cả hình lên rồi: ở đây chỉ thêm vật dưới chân */
+            if (!kind || (e.dp.lift || 0) < 8) return drawBody(g, e, now);
+            drawUnderFoot(g, e, now, m.seed, 0, dress, kind);
+            return drawBody(g, e, now, true);
+        }
+        /* Cất cánh và đáp xuống lướt êm, không nhảy phắt */
+        const want = kind && e.state !== 'dead' ? airLift(e, now, m.seed, kind) : 0;
+        if (kind) m.airKind = kind;
+        m.lift = (m.lift || 0) + (want - (m.lift || 0)) * (1 - Math.exp(-Math.max(0, now - (m.liftAt || now)) / AIR_EASE_MS));
+        m.liftAt = now;
+        const lift = m.lift;
+        if (lift < 1) { m.lift = kind ? lift : 0; return drawBody(g, e, now); }
+        const scale = clamp((e.r || 16) / 16, 0.75, 2.4), near = 1 - lift / 190;
         SP().shadow(g, e.x, e.y, 16 * scale * near, 5.5 * scale * near, 0.26);
-        const dress = ELEMENT_COLORS[elementOf(e.elements || SP().sourceOf(e).elements)] || '#d8ecff';
-        drawUnderFoot(g, e, now, m.seed, lift, dress);
+        drawUnderFoot(g, e, now, m.seed, lift, dress, m.airKind);
         g.save();
         g.translate(0, -lift);
         drawBody(g, e, now, true);
         g.restore();
-        m.headH = Math.max(m.headH || 0, (m.bodyH || 70) + AIR[e.state]);
+        m.headH = (m.bodyH || 70) + lift + 6;
     }
 
     function drawBody(g, e, now, airborne = false) {
@@ -3542,7 +3557,7 @@ const ActionFx = (() => {
             if (due(m, now, 70)) emit(e.x + (Math.random() - 0.5) * w, e.y, 0, -70, 0.7, 2, col, K.GLOW, { drag: 0 });
         }
         if (!airborne) Sp.shadow(g, e.x, e.y, 17 * scale * (e.state === 'dodge' ? 0.8 : 1), 6 * scale);
-        if (!airborne && !dead && rec && typeof AnhSang !== 'undefined') AnhSang.bong(g, rec, e.x, e.y, scale);
+        if (!dead && rec && typeof AnhSang !== 'undefined') AnhSang.bong(g, rec, e.x, e.y, scale, airborne ? liftOf(e) : 0);
         if (e.state === 'dodge' || now - m.trailAt < 220) {
             if (e.state === 'dodge' && (!m.trail.length || now - m.trail[m.trail.length - 1].t > 28)) {
                 m.trail.push({ x: e.x, y: e.y, t: now });
@@ -3594,10 +3609,13 @@ const ActionFx = (() => {
             ? () => LinhQuang.behind(g, fig.look, rec, x, y, scale, now, { me: !(e.look || src.look) && e.side === 'player', memo: m }) : null;
         const ringOver = ring && LinhQuang.overBack(rec);
         if (ring && !ringOver) ring();
+        const tien = rec && fig.type === 'char' && !boss && typeof TienKhi !== 'undefined' ? TienKhi : null;
+        tien?.back(g, e, fig.look, rec, x, y, scale, now);
         if (rec) {
             Sp.drawFrame(g, rec, x, y, opts);
             if (ht < 0.14) Sp.drawFrame(g, rec, x, y, { ...opts, alpha: (1 - ht / 0.14) * 0.85, canvas: Sp.tinted(rec.canvas, '#ffffff', rec.key) });
             if (ringOver) ring();
+            tien?.front(g, e, fig.look, rec, x, y, scale, now);
         } else Sp.drawSprite(g, null, x, y, { w, h, color: foe ? '#6a5a5a' : '#5a6a72' });
 
         const status = statusNames(e);
@@ -4255,6 +4273,7 @@ const ActionFx = (() => {
         frozen: () => performance.now() < freezeUntil,
         shakeOffset: () => shakeOff,
         headHeight: e => entMemo.get(e)?.headH ?? null,
+        liftOf,
         elementColor, elementOf, styleOf: id => STYLES[id] || null,
         particleCount: () => live,
         has: id => !!STYLES[id]

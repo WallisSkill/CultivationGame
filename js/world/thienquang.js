@@ -33,6 +33,7 @@ const THIEN_QUANG = {
 const ThienQuang = (() => {
     const T = THIEN_QUANG;
     let gl = null, view = null, prog = {}, tex = {}, fbo = {}, quad = null, dead = false, size = '', host = null;
+    let gale = { k: 0, c: [1, 1, 1], at: -1e9 };
     let sparks = [], dim = { at: -1e9, ms: 1, k: 0 };
     let shocks = [], ink = null, inkSeen = new Set(), inkLoc = null, walkAt = null, deadAt = 0, reviveAt = 0, forced = null, flare = { at: -1e9, power: 0, color: [1, 1, 1] };
     const inv = v => Math.max(0, Math.min(1, v)), smooth = v => { v = inv(v); return v * v * (3 - 2 * v); };
@@ -277,13 +278,13 @@ const ThienQuang = (() => {
 
     function lamps(F, now, night, dungeon) {
         const list = [], t = now / 1000, add = (x, y, r, c, k) => { if (k > 0.01 && F.inView(x, y, r)) list.push([x, y, r, c, k]); };
-        const p = F.player, faint = 0.18 + 0.82 * night, real = performance.now();
+        const p = F.player, faint = 0.18 + 0.82 * night, real = performance.now(), high = typeof ActionFx !== 'undefined' && ActionFx.liftOf ? ActionFx.liftOf(p) : 0;
         /* Chớp của chiêu thức được ưu tiên trước đèn cảnh */
         sparks = sparks.filter(s => real - s.at < s.ms);
         sparks.slice(-9).forEach(s => add(s.x, s.y, s.r, s.c, s.k * Math.pow(1 - (real - s.at) / s.ms, 1.3) * (0.55 + 0.45 * night)));
         if (p && p.state !== 'dead') {
             const look = typeof playerLook === 'function' && !state.pham ? playerLook() : null, ring = look?.ringRealm;
-            if (ring != null) { const st = backRingStyle(ring); add(p.x, p.y - 40, 190 + Math.min(9, st.radii.length) * 26, RING_LIGHT[st.name] || [1, 1, 1], (0.62 + 0.05 * Math.sin(t * 1.6)) * faint); }
+            if (ring != null) { const st = backRingStyle(ring); add(p.x, p.y - 40 - high, 190 + Math.min(9, st.radii.length) * 26, RING_LIGHT[st.name] || [1, 1, 1], (0.62 + 0.05 * Math.sin(t * 1.6)) * faint); }
             else add(p.x, p.y - 30, 210, [1, 0.86, 0.66], 0.5 * night);
             if (state.autoTrain) add(p.x, p.y - 40, 330, [0.7, 0.55, 1], 0.55 + 0.12 * Math.sin(t * 1.1));
         }
@@ -389,6 +390,9 @@ const ThienQuang = (() => {
         /* Đất trắng (tuyết, mây, tiên cảnh sáng): bớt tỏa để không cháy */
         const ground = hex(SceneryGround.layout?.biome?.mini?.ground || '#808080'), white = dungeon ? 0 : inv(((ground[0] * 0.3 + ground[1] * 0.59 + ground[2] * 0.11) - 0.66) / 0.18);
         const amb = [0, 1, 2].map(i => { const day = 1 + (S.light[i] - 1) * sway; return dungeon ? 0.96 : day * (1 - white * 0.1 + white * S.night * (i < 2 ? 0.08 : 0.03)) + (shade[i] - 0.1) * gloom * 0.3; }).map(v => (F.arena ? v * 0.55 + 0.48 : v));
+        /* Kiếp vân kéo tới: trời sập tối và ngả theo màu của kiếp */
+        const wild = real - gale.at < 250 ? gale.k : 0;
+        if (wild) amb.forEach((v, i) => { amb[i] = v + (0.13 + gale.c[i] * 0.3 - v) * wild; });
         const beam = [0, 1, 2].map(i => S.beam[i] * (0.55 + 0.45 * sun[i]));
         const mistC = [0, 1, 2].map(i => (A?.mist ? trio(A.mist)[i] : 0.88) * Math.min(1, S.light[i] * 0.82 + 0.1));
         const night = dungeon ? 0.55 : Math.max(S.night * sway, gloom * 0.5);
@@ -410,7 +414,7 @@ const ThienQuang = (() => {
         pass('blur', 'f', 'e', { px: step('e', 1.3, 0) });
         pass('blur', 'e', 'f', { px: step('e', 0, 1.3) });
         pass('light', 'lightT', 'a', { cam, span, amb, t, cloud: dungeon ? 0 : 0.42 * (1 - S.night * 0.55), night, aspect, white, lp: lampP, lc: lampC });
-        pass('air', 'airT', 'a', { cam, span, beam, mistC, t, beams: dungeon ? 0 : S.beams * (1 - gloom * 0.5), mist: dungeon ? 0.3 : S.mist * (A?.mist ? 1 : 0.62), aspect, night });
+        pass('air', 'airT', 'a', { cam, span, beam, mistC, t, beams: dungeon ? 0 : S.beams * (1 - gloom * 0.5) * (1 - wild), mist: dungeon ? 0.3 : S.mist * (A?.mist ? 1 : 0.62), aspect, night });
 
         shocks = shocks.filter(s => real - s.at < s.ms);
         const sh = new Float32Array(T.shocks * 4);
@@ -419,7 +423,7 @@ const ThienQuang = (() => {
         pass('final', null, 'src', {
             soft: 'a', glow: 'c', wide: 'e', lightT: 'lightT', airT: 'airT', px: [1 / W, 1 / H], cam, span, res: [W, H], t: t % 600, aspect, night,
             hush: Math.sin(Math.PI * Math.pow(inv((real - dim.at) / dim.ms), 0.6)) * dim.k,
-            bloom: S.bloom * (0.72 + night * 0.5), white, sat: S.sat * (1 - calm * 0.06), dof: dungeon ? 0.55 : F.input?.touch ? 0.7 : 1, vig: 0.24 + night * 0.16 + calm * 0.14,
+            bloom: S.bloom * (0.72 + night * 0.5), white, sat: S.sat * (1 - calm * 0.06), dof: (dungeon ? 0.55 : F.input?.touch ? 0.7 : 1) * (1 - wild * 0.85), vig: 0.24 + night * 0.16 + calm * 0.14,
             ink: I.ink, inkR: I.r, inkC: [(p.x - F.cam.x) / span[0] * aspect, (p.y - 40 - F.cam.y) / span[1]],
             lowHp: hp < 0.28 && p.state !== 'dead' ? (0.28 - hp) / 0.28 * (0.75 + 0.25 * Math.sin(t * 5)) : 0,
             map: new Float32Array([m ? m.cx * F.dpr : 0, m ? H - m.cy * F.dpr : 0, m ? m.r * F.dpr : 0, 0]),
@@ -447,6 +451,7 @@ const ThienQuang = (() => {
         shock(x, y, power = 0.7, r = 1, ms = 900) { shocks.push({ x, y, power, r, ms, at: performance.now() }); if (shocks.length > T.shocks) shocks.shift(); },
         /* Đèn chớp của một cú đánh; hush: trời đất tối đi một nhịp cho chiêu lớn */
         spark(x, y, color, r = 200, k = 1, ms = 400) { sparks.push({ x, y, c: hex(color).map(v => v * v), r, k: k * 0.75, ms, at: performance.now() }); if (sparks.length > 24) sparks.shift(); },
+        storm(k, color) { gale = { k: inv(k), c: hex(color), at: performance.now() }; },
         hush(k = 0.5, ms = 1100) { dim = { at: performance.now(), ms, k }; },
         flare(color = '#fff0c0', power = 0.5) { flare = { at: performance.now(), power, color: hex(color) }; },
         /* Màu loang lại từ đầu tại chỗ đang đứng */

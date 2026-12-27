@@ -15,6 +15,7 @@ const PHAP_QUANG_EL = {
 const PhapQuang = (() => {
     const TAU = Math.PI * 2, cache = new Map();
     let sigils = [], marks = [], stars = [], giants = [], trails = new Map(), clockNow = 0;
+    const up = e => (e && ActionFx.liftOf ? ActionFx.liftOf(e) : 0);
     const low = () => typeof GameQuality !== 'undefined' && GameQuality.level() === 'thap';
     const tq = () => (typeof ThienQuang !== 'undefined' && ThienQuang.active ? ThienQuang : null);
     const KEY = { Kim: 'kim', 'Mộc': 'moc', 'Thủy': 'thuy', 'Hỏa': 'hoa', 'Thổ': 'tho', 'Hỗn Nguyên': 'hon' };
@@ -130,9 +131,9 @@ const PhapQuang = (() => {
     }
     function cue(c, def) {
         const el = elOf(def.elements || def.element), tier = def.tier || 0, foe = c.side === 'foe', big = tier >= PHAP_QUANG.bigTier;
-        sigils.push({ c, x: c.x, y: c.y, el, r: 58 + tier * 13 + (big ? 26 : 0), at: clockNow, ms: PHAP_QUANG.sigilMs + tier * 110, rich: tier > 1, foe });
+        sigils.push({ c, x: c.x, y: c.y - up(c), el, r: 58 + tier * 13 + (big ? 26 : 0), at: clockNow, ms: PHAP_QUANG.sigilMs + tier * 110, rich: tier > 1, foe });
         if (sigils.length > PHAP_QUANG.sigils) sigils.shift();
-        light(c.x, c.y - 30, el, 230 + tier * 45, 0.6 + tier * 0.06, 620 + tier * 90);
+        light(c.x, c.y - 30 - up(c), el, 230 + tier * 45, 0.6 + tier * 0.06, 620 + tier * 90);
         if (low() || !big) return;
         tq()?.hush(foe ? 0.35 : 0.62, 1150 + tier * 90);
         tq()?.shock(c.x, c.y - 30, 0.5, 0.9, 800);
@@ -158,7 +159,7 @@ const PhapQuang = (() => {
             flat(g, markArt(m.el, m.v), m.x, m.y, r, m.turn);
         });
         sigils.forEach(s => {
-            if (s.c && s.c.state !== 'dead' && Math.hypot(s.c.x - s.x, s.c.y - s.y) < 60) { s.x = s.c.x; s.y = s.c.y; }
+            if (s.c && s.c.state !== 'dead' && Math.hypot(s.c.x - s.x, s.c.y - s.y) < 170) { s.x = s.c.x; s.y = s.c.y - up(s.c); }
             const k = (now - s.at) / s.ms, open = 1 - Math.pow(1 - Math.min(1, k * 4.2), 3), a = Math.min(1, (1 - k) * 2.6) * (s.foe ? 0.5 : 0.9), r = s.r * (0.3 + 0.7 * open) * (1 + k * 0.06);
             /* Lót một lớp tối để màu của hành nổi cả trên nền đá sáng */
             g.globalCompositeOperation = 'source-over'; g.globalAlpha = a * 0.62; flat(g, under(), s.x, s.y, r * 1.08, 0);
@@ -181,7 +182,7 @@ const PhapQuang = (() => {
             const E = PHAP_QUANG_EL[q.el], k = (now - q.at) / q.ms, a = Math.sin(Math.PI * Math.min(1, k * 1.05)), fig = ActionSprites.figureOf(q.c, now);
             const rec = fig && ActionSprites.frameFor(fig, { state: 'idle', t: now / 1000, facing: Math.PI / 2 });
             if (!rec?.canvas || rec.blank) return;
-            const s = q.k * (0.86 + 0.14 * Math.min(1, k * 5)), x = q.c.x, y = q.c.y + 16 + (1 - a) * 22, w = rec.fw * s, h = rec.fh * s;
+            const s = q.k * (0.86 + 0.14 * Math.min(1, k * 5)), x = q.c.x, y = q.c.y - up(q.c) + 16 + (1 - a) * 22, w = rec.fw * s, h = rec.fh * s;
             g.globalCompositeOperation = 'lighter';
             const back = g.createRadialGradient(x, y - rec.height * s * 0.6, 0, x, y - rec.height * s * 0.6, rec.height * s * 0.75);
             back.addColorStop(0, `${E.c}5a`); back.addColorStop(1, `${E.c}00`);
@@ -250,16 +251,28 @@ const PhapQuang = (() => {
                 else if (kind === 'beam') { light(x, y, el, 200, 0.8, 200); light(opts.x2 ?? x, opts.y2 ?? y, el, 200, 0.8, 200); }
                 else if (kind === 'levelup' || kind === 'level_up') { light(x, y - 40, 'kim', 420, 1.1, 1200); sigils.push({ x, y, el: 'kim', r: 96, at: clockNow, ms: 1500, rich: true }); }
                 else if (kind === 'heal') light(x, y - 20, 'moc', 170, 0.45, 420);
-            }, () => spawn.apply(F, arguments));
+            }, () => {
+                /* Nhát chém của người đang bay phải ở ngang người, không nằm dưới đất */
+                const p = kind === 'slash' && typeof ActionField !== 'undefined' && ActionField.player, h = p && !p.dp && Math.hypot(p.x - x, p.y - y) < 70 ? up(p) : 0;
+                return h ? spawn.call(F, kind, x, y - h, opts) : spawn.apply(F, arguments);
+            });
         };
         F.impact = function (fx, x, y, opts = {}) { return once(() => impact(x, y, opts.radius || 28, elOf(opts.elements || opts.element), !opts.radius), () => hit.apply(F, arguments)); };
         F.castCue = function (c, def) { if (c && def) cue(c, def); return castCue?.apply(F, arguments); };
         F.drawGround = function (g, now) { ground(g, now); const out = drawGround.apply(F, arguments); giant(g, now); return out; };
-        F.drawProjectile = function (g, p, now) { trail(g, p, now); return drawProjectile.apply(F, arguments); };
+        F.drawProjectile = function (g, p, now) {
+            /* Chiêu phóng từ trên không: rời tay ở độ cao của người rồi chúi dần xuống đích */
+            const h = p.owner && !p.owner.dp ? up(p.owner) : 0, k = h > 4 ? Math.max(0, 1 - (p.traveled || 0) / 260) : 0;
+            if (k) { g.save(); g.translate(0, -h * k); }
+            trail(g, p, now);
+            const out = drawProjectile.apply(F, arguments);
+            if (k) g.restore();
+            return out;
+        };
         F.drawEffects = function (g, now) { const out = drawEffects.apply(F, arguments); over(g, now); return out; };
         F.reset = function () { sigils = []; marks = []; stars = []; giants = []; trails.clear(); return reset?.apply(F, arguments); };
     }
     install();
-    return { ground, cue, impact };
+    return { ground, cue, impact, sigil: el => ({ outer: sigilOuter(el, true), inner: sigilInner(el, true) }) };
 })();
 if (typeof window !== 'undefined') window.PhapQuang = PhapQuang;

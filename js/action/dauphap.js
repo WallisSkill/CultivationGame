@@ -35,7 +35,7 @@ const DAU_PHAP = {
     /* Cận chiến: ở gần thì chém hoặc đánh chưởng theo chuỗi */
     melee: { reach: 62, ward: 1.6, rushMax: 340, rushSpeed: 1500, rushPower: 1.5, rushWard: 2, clashMs: 4000, clashPush: 95 },
     /* Không chiến: hai tầng đất và trời. Bay hao linh lực, vỡ hộ thể thì rơi */
-    air: { lift: 58, qi: 0.06, move: 1.25, follow: 1800, bossMs: 6000, bossEvery: 14000, diveMax: 340, divePower: 2.6, diveWard: 2.5 }
+    air: { lift: 66, qi: 0.06, move: 1.25, follow: 1800, bossMs: 6000, bossEvery: 14000, diveMax: 340, divePower: 2.6, diveWard: 2.5 }
 };
 
 const DauPhap = (() => {
@@ -544,7 +544,7 @@ const DauPhap = (() => {
             B('fieldStep', this, [now, dt]);
             if (!live) return;
             tickArts(this, now, dt);
-            for (const e of [this.player, ...this.foes]) if (e.dp) e.dp.lift += ((e.dp.air && e.state !== 'dead' ? C.air.lift : 0) - e.dp.lift) * Math.min(1, dt * 9);
+            for (const e of [this.player, ...this.foes]) if (e.dp) e.dp.lift += (((e.dp.air || e.flying) && e.state !== 'dead' ? C.air.lift : 0) - e.dp.lift) * Math.min(1, dt * 9);
             if (this.player.dp?.rush && now >= this.player.dp.rush.at) endRush(this);
             const d = this.player.dp;
             if (d && d.swords > 0 && now > d.fadeAt) { d.swords--; d.fadeAt = now + C.kiemY.fadeEveryMs; }
@@ -925,8 +925,7 @@ const DauPhap = (() => {
             g.save();
             g.translate(0, -lift);
             if (lift > 8 && !(me && String(e.state).startsWith('fly'))) {
-                if (me) drawSword(g, e.x, e.y + 5, Math.cos(e.facing) < 0 ? Math.PI : 0, 84, COLOR.Kim);
-                else for (const q of [-1, 0, 1]) { g.globalAlpha = 0.5; drawOrb(g, e.x + q * e.r * 0.8, e.y + 4, e.r * 0.75, COLOR[e.elements?.[0]] || '#ffffff'); g.globalAlpha = 1; }
+                if (!me) for (const q of [-1, 0, 1]) { g.globalAlpha = 0.5; drawOrb(g, e.x + q * e.r * 0.8, e.y + 4, e.r * 0.75, COLOR[e.elements?.[0]] || '#ffffff'); g.globalAlpha = 1; }
             }
             B('drawEnt', this, [g, body || e, now]);
             g.restore();

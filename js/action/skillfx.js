@@ -322,6 +322,8 @@ const ActionSkillArt = (() => {
     }
 
     /* Hình đứng và hào quang: hàng 0 sau lưng nhân vật, hàng 1 trước chân */
+    /* Người đang bay thì hào quang, vòng ấn theo lên cao */
+    const high = a => (ActionFx.liftOf ? ActionFx.liftOf(a.follow || a) : 0);
     function drawStands(g, now, row) {
         if (row === 0) {
             for (let i = stands.length - 1; i >= 0; i--) {
@@ -338,11 +340,11 @@ const ActionSkillArt = (() => {
             if (at !== row || t < 0) continue;
             const f = c.once ? Math.min(e.n - 1, Math.floor(t * ACTION_SKILLFX_ONCE_FPS)) : frameAt(e, now, s.seed);
             const al = clamp((s.life - t) / 0.18, 0, 1) * clamp(t / 0.07, 0.3, 1);
-            if (s.flat) { pixel(g, e, f, 0, s.a.x, s.a.y, s.R / c.r, e.cw / 2, e.ch / 2, al, 0, false, true); continue; }
+            if (s.flat) { pixel(g, e, f, 0, s.a.x, s.a.y - high(s.a), s.R / c.r, e.cw / 2, e.ch / 2, al, 0, false, true); continue; }
             const k = (c.fix || c.kind === 'aura' ? 1 : clamp(s.R / c.r, 0.8, ACTION_SKILLFX_MAX_GROW)) * (c.kind === 'aura' ? 1 : boost);
             /* hào quang lâu: mở đầu rõ, sau đó dịu xuống để không che nhân vật */
             const calm = c.kind === 'aura' && s.life > 1.2 ? 1 - 0.42 * clamp((t - 0.7) / 0.5, 0, 1) : 1;
-            pixel(g, e, f, one ? 0 : row, s.a.x + (s.ox || 0), s.a.y + (s.oy || 0), k, e.cw / 2, e.ch - (c.foot ?? e.ch / 2), al * calm, 0, !!s.flip);
+            pixel(g, e, f, one ? 0 : row, s.a.x + (s.ox || 0), s.a.y + (s.oy || 0) - high(s.a), k, e.cw / 2, e.ch - (c.foot ?? e.ch / 2), al * calm, 0, !!s.flip);
         }
     }
 
@@ -381,7 +383,7 @@ const ActionSkillArt = (() => {
             const n = L().glow ? 12 : 8, al = clamp((h.life - t) / 0.2, 0, 1);
             for (let j = 0; j < n; j++) {
                 const on = clamp((t - j * 0.035) / 0.12, 0, 1), q = j / n * TAU + t * 0.9;
-                if (on > 0) flyer(g, 'flying_swords', h.a.x + Math.cos(q) * 62, h.a.y - 44 + Math.sin(q) * 40, 11, q, now, j, al * on, 0.8);
+                if (on > 0) flyer(g, 'flying_swords', h.a.x + Math.cos(q) * 62, h.a.y - high(h.a) - 44 + Math.sin(q) * 40, 11, q, now, j, al * on, 0.8);
             }
         }
         for (const h of hold) drawRay(g, h[0], h[1], h[2], h[3], h[4], h[5], now, h[6]);
@@ -408,7 +410,7 @@ const ActionSkillArt = (() => {
         for (let i = marks.length - 1; i >= 0; i--) {
             const m = marks[i], f = Math.floor((now - m.t0) / 1000 * ACTION_SKILLFX_ONCE_FPS), e = sheet(m.id);
             if (f >= ACTION_SKILLFX_FRAMES) { marks.splice(i, 1); continue; }
-            if (e) pixel(g, e, f, 0, m.to.x, m.to.y - 30, boost, e.cw / 2, e.ch / 2, 1);
+            if (e) pixel(g, e, f, 0, m.to.x, m.to.y - 30 - high(m.to), boost, e.cw / 2, e.ch / 2, 1);
         }
     }
 
