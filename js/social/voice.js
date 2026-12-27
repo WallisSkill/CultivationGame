@@ -202,6 +202,7 @@ const Voice = {
             <button type="button" class="vc-btn" data-vc="leave" aria-label="Rời thoại">✕</button>`;
     },
     draw() {
+        if (typeof hudSetHtml !== 'function') return;
         hudSetHtml(document.getElementById('hudVoice'), this.hudHTML());
         const box = document.getElementById('voicePanel');
         if (box) hudSetHtml(box, this.panelHTML());
