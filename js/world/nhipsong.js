@@ -10,8 +10,8 @@
 =========================================================== */
 const NhipSong = (() => {
     const WALK = 66, SEE = 1500, TALK = 520, NAME = 150;
-    const actors = [], props = [], doors = [];
-    let mute = false, key = null, grid = null, last = 0, talkAt = 0, pathAt = 0, rand = Math.random, clock = 0;
+    const actors = [], props = [], doors = [], hitRaw = sceneDecorHit;
+    let waitAt = 0, mute = false, key = null, grid = null, last = 0, talkAt = 0, pathAt = 0, rand = Math.random, clock = 0;
     const makers = [];
     const pick = l => l[Math.floor(rand() * l.length)], val = (v, a) => (typeof v === 'function' ? v(a) : v);
     const hour = () => ThienQuang.hour(), within = (h, a, b) => (a <= b ? h >= a && h < b : h >= a || h < b);
@@ -19,7 +19,7 @@ const NhipSong = (() => {
     const F = () => ActionField;
 
     /* ---------- chỗ đứng ---------- */
-    const free = (x, y, pad = 14) => x > 70 && y > 70 && x < SCENE_W - 70 && y < SCENE_H - 70 && !sceneDecorHit(x, y, pad);
+    const free = (x, y, pad = 14) => x > 70 && y > 70 && x < SCENE_W - 70 && y < SCENE_H - 70 && !hitRaw(x, y, pad);
     function spot(x, y, pad = 14) {
         for (let i = 0; i < 90; i++) { const a = i * 2.4, d = 13 * Math.sqrt(i), X = x + Math.cos(a) * d, Y = y + Math.sin(a) * d; if (free(X, Y, pad)) return [X, Y]; }
         return [x, y];
@@ -27,7 +27,7 @@ const NhipSong = (() => {
     /* Khoảng trống w x h gần điểm mong muốn: không đè nhà, cây, bệ, người có sẵn, khu đã chia */
     const taken = [];
     function area(px, py, w, h, reach = 1100) {
-        const spots = sceneState.spots, clash = (x, y) => taken.some(t => Math.abs(t.x - x) < (t.w + w) / 2 + 24 && Math.abs(t.y - y) < (t.h + h) / 2 + 24) || spots.some(s => Math.abs(s.x - x) < w / 2 + 62 && Math.abs(s.y - y) < h / 2 + 56);
+        const spots = sceneState.spots, lairs = sceneState.room ? [] : (zoneState.zones || []).filter(z => !z.wild), clash = (x, y) => lairs.some(z => Math.abs(z.x - x) < w / 2 + (z.r || 100) + 50 && Math.abs(z.y - y) < h / 2 + (z.r || 100) + 50) || taken.some(t => Math.abs(t.x - x) < (t.w + w) / 2 + 24 && Math.abs(t.y - y) < (t.h + h) / 2 + 24) || spots.some(s => Math.abs(s.x - x) < w / 2 + 62 && Math.abs(s.y - y) < h / 2 + 56);
         let best = null, score = 0.8;
         for (let i = 0; i < 520; i++) {
             const a = i * 2.4, d = 48 * Math.sqrt(i); if (d > reach) break;
@@ -52,11 +52,12 @@ const NhipSong = (() => {
 
     function reset() {
         const Q = typeof sceneryQuality === 'function' && sceneryQuality().light, room = sceneState.room;
-        actors.length = props.length = doors.length = taken.length = 0; mute = false;
+        actors.length = props.length = doors.length = taken.length = 0; solids = []; mute = false;
         const loc = currentLocation(); rand = sceneryRand(hashText(`${loc.id}|${room ? room.id : ''}`) % 99991);
         const N = { loc, room, light: !!Q, rand, pick, area, spot, free, actor, prop, queue, look, within, hour, canh, doors, taken, quiet: () => { mute = true; }, P: room ? null : scenePlaza(loc), many: n => Math.max(1, Math.round(n * (Q ? 0.6 : 1))) };
         for (const m of makers) try { if (m(N) === true) break; } catch (err) { console.warn('NhipSong', err); }
         const h = hour(); actors.forEach(a => settle(a, h));
+        settleSolids();
     }
     /* Vào giữa chừng thì ai cũng đang dở việc, không phải vừa bắt đầu */
     function settle(a, h) {
@@ -85,7 +86,7 @@ const NhipSong = (() => {
             a.pose = s.do; a.left = (s.s || 3) * (s.fix ? 1 : 0.8 + Math.random() * 0.4); a.per = s.per || 1.2; a.sync = !!s.sync; if (s.face != null) a.face = val(s.face, a); return;
         }
     }
-    const clear = (x0, y0, x1, y1) => { const d = Math.hypot(x1 - x0, y1 - y0), n = Math.ceil(d / 26); for (let i = 1; i < n; i++) if (sceneDecorHit(x0 + (x1 - x0) * i / n, y0 + (y1 - y0) * i / n, 9)) return false; return true; };
+    const clear = (x0, y0, x1, y1) => { const d = Math.hypot(x1 - x0, y1 - y0), n = Math.ceil(d / 26); for (let i = 1; i < n; i++) if (hitRaw(x0 + (x1 - x0) * i / n, y0 + (y1 - y0) * i / n, 9)) return false; return true; };
     function route(a, x, y) {
         if (sceneState.room?.path) return sceneState.room.path(a.x, a.y, x, y);
         if (a.free) return [[x, y]];
@@ -191,6 +192,9 @@ const NhipSong = (() => {
     function units(field, out, now) {
         const g = sceneState.decorGrid, k = `${state.location}|${sceneState.room ? sceneState.room.id : ''}`;
         if (sceneState.locId !== state.location || OpenWorld.pocket) return;
+        /* Chờ chia xong lãnh địa quái rồi mới đặt người, kẻo quái đi lạc vào giữa buổi giảng đạo */
+        if (!sceneState.room && zoneState.locId !== state.location && (waitAt = waitAt || now) + 1500 > now) return;
+        waitAt = 0;
         if (k !== key || g !== grid) { key = k; grid = g; last = now; reset(); }
         const dt = Math.min(0.12, Math.max(0, (now - last) / 1000)); last = now; clock += dt;
         /* Nơi đã có người của nhịp sống thì bỏ khách qua đường đứng không của events.js */
@@ -210,6 +214,15 @@ const NhipSong = (() => {
     }
     /* Cho NhipSong.habit (nhipsong_thanh.js) mượn nét vẽ: người đứng tại chỗ cầm đồ, nằm, quỳ */
     units.art = { draw, carry: carryArt };
+    /* Bàn, lò, giá, lều: người chơi và quái đi vòng qua. Vật có điểm bấm sát mép (vỉa quặng) hoặc sạp có người đứng trong thì thôi */
+    const HARD = /^(tl_(gia|moc|ban|da|lo|ren|cui|coc)|mo_(dong|can|kho|noi|bang|vai)|troi_(leu|gia|trong|kiemke|xetu)|nsxe|nskien|phu_(anthu|giasach|ruong))$/;
+    let solids = [];
+    const settleSolids = () => { solids = sceneState.room ? [] : props.filter(o => !o.flat && !o.show && HARD.test(o.kind)).map(o => ({ x: o.x, y: o.y - o.w * 0.1, rx: o.w * 0.4, ry: Math.min(26, o.w * 0.17) })); };
+    sceneDecorHit = function (x, y, pad = 0) {
+        for (const o of solids) { const dx = (x - o.x) / (o.rx + pad * 0.8); if (dx < 1 && dx > -1) { const dy = (y - o.y) / (o.ry + pad * 0.7); if (dx * dx + dy * dy < 1) return true; } }
+        return hitRaw(x, y, pad);
+    };
+
     return { units, actors, props, doors, say, makers, FX, pick: l => l[Math.floor(Math.random() * l.length)], within, hour, canh, spot, free, look, reset: () => { key = null; }, get key() { return key; }, near(x, y, r, test) { return actors.filter(a => !a.hide && (!test || test(a)) && Math.hypot(a.x - x, a.y - y) < r); } };
 })();
 
