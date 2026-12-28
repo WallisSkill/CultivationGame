@@ -81,20 +81,29 @@ const GUIDE_QUESTS = [
         steps: [{ task: 'sect', label: 'Mở khung Khai tông lập phái (tab Tông môn)', check: () => !!state.ownSect, act: () => setSideTab('sect') }]
     },
     {
-        id: 'hd_thien_dinh', title: 'Chỉ dẫn: Lệnh Thiên Đình', needs: [9, 1],
-        when: () => Object.values(LOCATIONS).some(l => l.world === 'tien' && (l.services || []).includes('board') && canEnterLocation(l.id)),
+        id: 'hd_thien_dinh', get title() { return `Chỉ dẫn: ${courtWord('order', courtGuideSeat())}`; }, needs: [9, 1],
+        /* Đứng đất nào thì chỉ tới sổ của đất đó: Yêu Đình ở đất yêu, Địa Phủ ở Âm Giới, còn lại là Thiên Đình */
+        when: () => !!courtNearestHall(),
         get intro() {
-            const how = [['narr', `${courtWord('hall')} giao lệnh diệt quái đúng tên, đúng cảnh giới. Báo danh rồi nhận cùng lúc tối đa 5 lệnh; lệnh càng khó thì ${courtWord('merit')} càng lớn.`],
-                ['narr', `Đủ ${courtWord('merit')} thì thăng bậc, thiếu bậc thì không đột phá tiếp được. Từ Huyền Tiên, ở đâu trong Giới cũng mở được sổ nhận lệnh.`]];
+            const seat = courtGuideSeat(), word = key => courtWord(key, seat);
+            const how = [['narr', `${word('hall')} giao lệnh diệt quái đúng tên, đúng cảnh giới. Báo danh rồi nhận cùng lúc tối đa 5 lệnh; lệnh càng khó thì ${word('merit')} càng lớn.`],
+                ['narr', `Đủ ${word('merit')} thì thăng bậc, thiếu bậc thì không đột phá tiếp được. Từ Huyền Tiên, ở đâu trong Giới cũng mở được sổ nhận lệnh.`]];
+            if (COURT_SEATS[seat]) return [...COURT_SEATS[seat].guide, ...how];
             if (courtPhase() !== 'court') return how;
             return [['narr', 'Hết ca đêm, Bạch Lão Đầu nhét vào tay ngươi một tấm thẻ gỗ đã mòn cạnh.'],
                 ['tien_lai', `${COURT_ALIAS}, chết ca trước. Giám binh lười, chưa gạch tên nó. Cầm thẻ này lên Thiên Đình Điện mà báo danh.`],
                 ['me', 'Làm việc cho chúng?'],
                 ['tien_lai', 'Có tên trong sổ vàng thì chúng mới cho bước lên cao hơn. Mang tên người chết cho chắc, chúng có tra cũng chỉ tra xuống mồ.'], ...how];
         },
-        steps: [{ task: 'court', label: () => `Nhận một lệnh ở ${courtWord('hall')}`, check: () => (state.courtOrders || []).length > 0, act: () => setWorldView('scene') }]
+        steps: [{ task: 'court', label: () => { const hall = courtNearestHall(); return `Nhận một lệnh ở ${courtWord('hall', courtGuideSeat())}${hall ? ` (${LOCATIONS[hall].name})` : ''}`; }, check: () => (state.courtOrders || []).length > 0,
+            get loc() { return courtNearestHall() || undefined; }, act: () => { const hall = courtNearestHall(); if (courtOpenHere()) openCourt(); else if (hall) travelTo(hall); } }]
     }
 ];
+
+function courtGuideSeat() {
+    const hall = courtNearestHall();
+    return hall ? courtSeat(LOCATIONS[hall]) : courtSeat();
+}
 
 GUIDE_QUESTS.forEach(q => {
     q.guide = true;

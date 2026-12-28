@@ -39,6 +39,10 @@ const ChiDuong = {
             const t = F.npcTarget(step.talk);
             return t && { x: t.x, y: t.y, label: NPCS[step.talk].name };
         }
+        if (step.task === 'court' && step.loc === here) {
+            const t = F.candidates().find(c => c.spot?.label === courtWord('hall'));
+            return t ? { x: t.x, y: t.y, label: t.spot.label } : null;
+        }
         const loc = step.go || step.gather?.loc || step.loc;
         return loc ? this.place(loc) : null;
     },

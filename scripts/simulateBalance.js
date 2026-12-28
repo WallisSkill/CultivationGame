@@ -15,7 +15,7 @@ vm.runInContext(`
 var INFO = {
   ngoProblems,
   WAYS, wayDiligentSpeed, wayStoryProblems,
-  courtPhase, courtTargets, COURT_PHASES, questAllSteps, STORY_FACTIONS, STORY_ARCS, ARC_NPCS, fieldEventOf, FIELD_EVENT_KINDS, FIELD_EVENT_COMBAT, FIELD_PUZZLE_MODES, RING_TALES, BREAKTHROUGH_TRIALS, STORY_AREA_UNLOCK, NPC_VOICES, RESIDENT_VOICES, ENEMY_RANGE_LINES, ORIGINS, ORIGIN_STORY, ENDINGS, LOCATION_NPCS, FREE_SERVICE_LOCATIONS, LOCATIONS, QUEST_INDEX, MAIN_QUESTS, SIDE_QUESTS, BOSSES, NPCS, WORLD_TIERS, GEAR_SLOT_IDS, LB_GRADE_POWER,
+  courtPhase, courtTargets, COURT_PHASES, COURT_SEATS, courtHunts, questAllSteps, STORY_FACTIONS, STORY_ARCS, ARC_NPCS, fieldEventOf, FIELD_EVENT_KINDS, FIELD_EVENT_COMBAT, FIELD_PUZZLE_MODES, RING_TALES, BREAKTHROUGH_TRIALS, STORY_AREA_UNLOCK, NPC_VOICES, RESIDENT_VOICES, ENEMY_RANGE_LINES, ORIGINS, ORIGIN_STORY, ENDINGS, LOCATION_NPCS, FREE_SERVICE_LOCATIONS, LOCATIONS, QUEST_INDEX, MAIN_QUESTS, SIDE_QUESTS, BOSSES, NPCS, WORLD_TIERS, GEAR_SLOT_IDS, LB_GRADE_POWER,
   actionTimeToKill, refStats, baseStatsFor, physiqueXpFactor, rollPhysique, PHYSIQUES, makeGearItem, enemyStatsFor, maxLinhBaoGradeForRealm, realmShare, computeDamage, GEAR_SUBS, GEAR_SUB_ROLL, GEAR_QUALITIES, gearSubFloor, GATE_TIERS, GATE_QUESTS, LB_GRADE_UNLOCK_REALM
 };`, ctx);
 const G = ctx.INFO;
@@ -160,6 +160,19 @@ for (const id of Object.keys(G.ORIGINS)) {
         const open = Object.values(G.LOCATIONS).filter(l => l.world === 'tien' && l.minR <= realm && G.courtTargets(l).length);
         if (open.length < 5) fail.push(`sổ công ${phase}: cảnh ${realm} chỉ có ${open.length} nơi nhận lệnh`);
     }
+});
+/* ---- Yêu Đình và Địa Phủ: đủ chữ, nơi nhận có thật, cảnh nào cũng có lệnh ---- */
+[[], ['m16', 'm17']].forEach(done => {
+    ctx.state.questDone = done;
+    Object.entries(G.COURT_SEATS).forEach(([seat, book]) => {
+        ['hall', 'order', 'merit', 'rank', 'hint', 'join', 'guide'].forEach(key => { if (!book[key]) fail.push(`sổ ${seat}: thiếu ${key}`); });
+        if (book.names.length !== 6) fail.push(`sổ ${seat}: cần 6 bậc`);
+        Object.entries(book.halls).forEach(([id, who]) => { if (!G.LOCATIONS[id]) fail.push(`sổ ${seat}: nơi ${id}`); speakers(`sổ ${seat} ${id}`, book.join(who || `dan_${id}`)); });
+        for (let realm = seat === 'am' ? 11 : 9; realm < 19; realm++) {
+            const open = Object.values(G.LOCATIONS).filter(l => l.minR <= realm && G.courtHunts(l, seat) && G.courtTargets(l, seat).length);
+            if (open.length < 3) fail.push(`sổ ${seat}: cảnh ${realm} chỉ có ${open.length} nơi nhận lệnh`);
+        }
+    });
 });
 delete ctx.state.questDone;
 Object.entries(G.RING_TALES).forEach(([mark, lines]) => lines.forEach(([who]) => { if (who !== 'me' && who !== 'narr' && !G.NPCS[who]) fail.push(`vòng ${mark}: speaker ${who}`); }));
