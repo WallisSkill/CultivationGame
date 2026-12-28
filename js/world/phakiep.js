@@ -116,9 +116,10 @@ const PhaKiep = {
         if (!a || !by) return;
         state.activity = null;
         this.setHp(Math.max(state.hp, this.maxHp() * PHA_KIEP.low));
-        state.flaw = Math.max(had, Math.min(MARKET_MAX_FLAW, had + PHA_KIEP.flaw));
+        state.flaw = Math.max(had, Math.min(MARKET_MAX_FLAW, had + (by.npc ? DO_KIEP.flaw : PHA_KIEP.flaw)));
         recalculateStats();
-        wsSend({ type: 'trial_broken', by: by.id });
+        if (!by.npc) wsSend({ type: 'trial_broken', by: by.id });
+        DoKiep.ended(a, false);
         this.on = 0;
         this.last = null;
         const lost = state.flaw - had;

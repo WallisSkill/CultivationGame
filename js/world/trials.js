@@ -40,6 +40,10 @@ const BREAKTHROUGH_TRIALS = {
 
 const TRIAL_BOLT_SECONDS = 5;
 const TRIAL_DAMAGE_SHARE = 0.7;
+/* Trời cân theo sức người chịu: đồ mạnh tới đâu, cả kiếp cũng trừ ít nhất từng này sinh lực tối đa */
+const TRIAL_MIN_SHARE = 0.6;
+/* Thể chất, đan dược, chiêu hồi chỉ giành lại được từng này phần máu lôi kiếp đã lấy */
+const TRIAL_MEND_SHARE = 0.3;
 
 function trialFor(realm) {
     return BREAKTHROUGH_TRIALS[realm] || null;
@@ -56,30 +60,34 @@ function pendingTrial() {
 }
 
 function trialText(trial) {
-    return `Tới ${LOCATIONS[trial.loc].name}, ngồi chịu kiếp ${trial.minutes} phút để lên ${REALMS[trial.realm]}`;
+    return `Ngồi chịu kiếp ${trial.minutes} phút để lên ${REALMS[trial.realm]}, ở đâu cũng được; tới ${LOCATIONS[trial.loc].name} thì có ưu đãi`;
 }
 
 function trialActive() {
     return state.activity?.type === 'trial' ? state.activity : null;
 }
 
+/* Ngồi sai đất thì trời vẫn tìm tới */
+const TRIAL_ELSEWHERE = {
+    phu: 'Ngươi ngồi xuống giữa động phủ. Nóc đá rung lên, rồi như không còn ở đó: mây kiếp cuộn ngay trên đầu, trời đã tìm ra ngươi.',
+    dan: 'Ngươi ngồi xuống giữa chỗ người ta ở. Trời tối sầm giữa ban ngày. Chó sủa, cửa đóng, có tiếng trẻ con khóc.',
+    hoang: 'Không đền đài, không trận pháp, chỉ có gió và đất trống. Ngươi ngồi xuống, mây kiếp kéo về từ bốn phía.'
+};
+
 function startTrial() {
     const trial = pendingTrial();
     if (!trial) return;
-    if (state.location !== trial.loc) return travelTo(trial.loc);
+    const no = DoKiep.barred();
+    if (no) return showToast(no, 'warn');
     if (!requireFree()) return;
+    const place = DoKiep.place(trial);
     state.veinSeat = null;
     state.phuKhach = false;
-    startActivity({ type: 'trial', label: `⚡ Độ kiếp ${REALMS[trial.realm]}`, seconds: trial.minutes * 60, realm: trial.realm });
-    const spot = typeof meditateSpot === 'function' && meditateSpot();
-    if (spot) {
-        sceneState.x = spot.x;
-        sceneState.y = spot.y + 46;
-        sceneState.tx = sceneState.ty = null;
-        refreshSceneSpots();
-    }
-    log(`⚡ ${trial.start}`);
-    playDialogue([['narr', trial.start]]);
+    startActivity({ type: 'trial', label: `⚡ Độ kiếp ${REALMS[trial.realm]}`, seconds: trial.minutes * 60, realm: trial.realm, place });
+    sceneState.tx = sceneState.ty = null;
+    const start = place === 'dung' ? trial.start : TRIAL_ELSEWHERE[place];
+    log(`⚡ ${start}`);
+    playDialogue([['narr', start]]);
 }
 
 /* Kiếp đánh như một kẻ địch: mốc là người viên mãn mặc đủ đồ Bảo phẩm cùng cảnh giới, chịu hết kiếp còn khoảng 30% máu */
@@ -100,11 +108,30 @@ function trialBoltAtk(trial) {
     return (c + Math.sqrt(c * c + 4 * c * expected.def)) / 2;
 }
 
+function trialMaxHp() {
+    return Math.max(1, typeof PhaKiep !== 'undefined' ? PhaKiep.maxHp() : state.totalMaxHp || state.maxHp || 1);
+}
+
+/* Mức sét thấp nhất của một đạo lôi */
+function trialFloor(trial) {
+    return trialMaxHp() * TRIAL_MIN_SHARE / trialBolts(trial);
+}
+
+/* Trần máu trong kiếp: hạ dần theo từng đạo lôi, hồi bao nhiêu cũng không vượt được */
+function trialMendCap(hp, maxHp) {
+    const cap = trialActive()?.cap;
+    return cap == null ? hp : Math.min(hp, Math.max(1, cap * maxHp));
+}
+
 function trialBoltDamage(trial) {
     const atk = trialBoltAtk(trial);
     const def = state.totalDef || state.defense || 0;
-    const eased = typeof thienPhu === 'function' ? 1 - thienPhu().trial : 1;
-    return Math.max(1, Math.floor(atk * atk / (atk + def) * eased));
+    return Math.max(1, Math.floor(Math.max(atk * atk / (atk + def), trialFloor(trial))));
+}
+
+/* Thiên phú kháng lôi của người chịu */
+function trialTalent() {
+    return typeof thienPhu === 'function' ? thienPhu().trial : 0;
 }
 
 function trialStrike(a, seconds) {
@@ -114,7 +141,13 @@ function trialStrike(a, seconds) {
         a.boltClock -= TRIAL_BOLT_SECONDS;
         /* Càng đông người đứng trong vòng kiếp, sét càng nặng; vừa bị người khác đánh thì đạo lôi này có thể làm đứt kiếp */
         const crowded = typeof PhaKiep !== 'undefined';
-        state.hp -= Math.floor(trialBoltDamage(trial) * (crowded ? PhaKiep.boltMult() : 1));
+        const max = trialMaxHp(), before = state.hp;
+        const raw = trialBoltDamage(trial) * (crowded ? PhaKiep.boltMult() : 1) * (a.mult || 1);
+        a.hit = crowded ? DoKiep.soften(raw, trialTalent()) : Math.floor(raw * (1 - trialTalent()));
+        state.hp -= a.hit;
+        a.taken = (a.taken || 0) + a.hit / max;
+        a.cap = (a.cap ?? before / max) - a.hit * (1 - TRIAL_MEND_SHARE) / max;
+        if (crowded) DoKiep.bolt(a);
         if (crowded && PhaKiep.bolt()) return false;
         if (state.hp <= 0) {
             failTrial(a);
@@ -127,6 +160,7 @@ function trialStrike(a, seconds) {
 function failTrial(a) {
     state.hp = 1;
     state.activity = null;
+    DoKiep.ended(a, false);
     const text = `Lôi kiếp ${REALMS[a.realm]} đánh ngươi ngã gục giữa chừng. Thân này chưa đủ cứng để chịu trời phạt: hồi máu, rèn đồ cho xứng rồi chịu lại từ đầu.`;
     log(`💥 ${text}`);
     showToast(`Độ kiếp ${REALMS[a.realm]} thất bại`, 'warn');
@@ -138,24 +172,29 @@ function finishTrial(a) {
     const trial = trialFor(a.realm);
     state.trialDone = a.realm;
     log(`🌟 ${trial.done}`);
-    playDialogue([['narr', trial.done]]);
+    playDialogue([['narr', a.place === 'dung' ? trial.done : `Đạo lôi cuối cùng tan vào thân. ${REALMS[a.realm]} đã thành.`]]);
+    DoKiep.ended(a, true);
     checkRealmProgress();
+    DoKiep.reward(a);
 }
+
+const busyPlace = () => trialActive()?.place;
 
 function trialCardHTML() {
     const trial = pendingTrial();
     if (!trial) return '';
-    const here = state.location === trial.loc;
+    const place = busyPlace() || DoKiep.place(trial), here = place === 'dung';
     const busy = trialActive();
-    const hit = trialBoltDamage(trial);
+    const hit = Math.floor(trialBoltDamage(trial) * doKiepLeft({ talent: trialTalent(), place, guard: typeof ActionField !== 'undefined' && ActionField.player?.dmgReduce || 0 }));
     const total = hit * trialBolts(trial);
     const weak = total >= (state.hp || 0);
     return `<div class="quest-card main"><div class="small">⚡ Độ kiếp</div><b>${REALMS[trial.realm]}</b>
         <div class="small">${trialText(trial)}.${busy ? ' Đang chịu kiếp, đứng dậy là phải chịu lại từ đầu.' : ''}</div>
         <div class="small">${trialBolts(trial)} đạo lôi, mỗi đạo trừ ${formatNumber(hit)} máu, tổng ${formatNumber(total)} / máu hiện có ${formatNumber(Math.floor(state.hp || 0))}.${weak ? ' <b style="color:#ff7a7a">Không đủ máu chịu hết kiếp: rèn đồ, hồi máu trước.</b>' : ''}</div>
-        <div class="small">Trong lúc chịu kiếp máu không tự hồi. Thể chất có hồi máu, đan dược và chiêu hồi đã bật từ trước vẫn có tác dụng.</div>
+        <div class="small">Thân càng cứng trời đánh càng nặng: cả kiếp trừ ít nhất ${TRIAL_MIN_SHARE * 100}% máu tối đa trước khi tính thiên phú, đất và khiên. Trong kiếp máu không tự hồi; thể chất và đan dược chỉ giành lại được ${TRIAL_MEND_SHARE * 100}% phần đã mất. Bấm được chiêu hồi máu, trị thương, tạo khiên, hộ thân; chiêu khác không dùng được.</div>
+        <div class="small">${DoKiep.placeText(trial)}</div>
         <div class="small">Người khác tới phá được: bị đánh còn ${PHA_KIEP.cut * 100}% máu là đứt kiếp, tổn ${PHA_KIEP.flaw}% căn cơ. Mỗi người đứng trong vòng kiếp làm sét nặng thêm ${PHA_KIEP.crowdStep * 100}%.</div>
-        ${busy ? '' : `<button class="mini-btn" onclick="startTrial()">${here ? 'Độ kiếp' : 'Đi ngay'}</button>`}</div>`;
+        ${busy ? '' : `<button class="mini-btn" onclick="startTrial()">Độ kiếp ở đây</button>${here ? '' : ` <button class="mini-btn" onclick="travelTo('${trial.loc}')">Tới ${LOCATIONS[trial.loc].name}</button>`}`}</div>`;
 }
 
 /* ---------- hiệu ứng ---------- */

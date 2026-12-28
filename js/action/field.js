@@ -880,10 +880,12 @@ const ActionField = Object.assign(Object.create(ActionArena), {
         if (p.state !== 'dead' && !this.deadAt) {
             danTick(p, dt);
             if (calm) {
-                /* Độ kiếp không tự hồi máu; đan dược và chiêu hồi đã bật trước vẫn chạy */
+                /* Độ kiếp không tự hồi máu; đan dược, thể chất và chiêu hồi chỉ giành lại được một phần (trialMendCap) */
                 if (!trialActive()) p.hp = Math.min(p.maxHp, p.hp + p.maxHp * FIELD_REGEN * dt);
                 p.qi = Math.min(p.qiMax, p.qi + FIELD_QI_CALM * (p.qiRegenScale || 1) * dt);
             }
+            p.hp = trialMendCap(p.hp, p.maxHp);
+            DoKiep.step(this, now, dt);
             if (now - this.hpAt > FIELD_HP_SYNC_MS) {
                 this.hpAt = now;
                 state.hp = Math.max(1, Math.floor(p.hp));
@@ -1242,6 +1244,7 @@ const ActionField = Object.assign(Object.create(ActionArena), {
             if (!canAct) continue;
             if (action === 'dodge') { if (!pinned) this.playerDodge(now, mx, my); continue; }
             if (action === 'parry') { this.playerParry(now); continue; }
+            if (pinned && action.startsWith('skilldown:')) { DoKiep.cast(this, Number(action.slice(10))); continue; }
             if (!this.readyToFight(fight)) continue;
             if (state.pham) { if (!action.startsWith('link')) this.say('Người phàm chưa có linh lực để ra chiêu'); continue; }
             if (action === 'relic') this.playerRelic();
@@ -1388,6 +1391,9 @@ const ActionField = Object.assign(Object.create(ActionArena), {
         /* Màn dọc: lùi máy quay để bề ngang vẫn thấy đủ cảnh hai bên nhân vật */
         scale = Math.min(scale, cw / FIELD_VIEW_MIN_W);
         if (!owOn()) scale = Math.max(scale, cw / this.W, ch / this.H);
+        /* Vật cảnh giữ độ nét của tầm nhìn thường, máy quay lùi ra (độ kiếp) thì chỉ thu nhỏ khi vẽ */
+        this.artScale = scale;
+        if (typeof ThienKiep !== 'undefined') scale *= ThienKiep.zoom;
         this.scale = scale;
         this.viewWorldW = cw / scale;
         this.viewWorldH = ch / scale;
@@ -1418,7 +1424,9 @@ const ActionField = Object.assign(Object.create(ActionArena), {
         /* Mép dưới bản đồ được cuộn thêm đúng phần bị khung kỹ năng che, để người chơi đứng ở cổng khu vực luôn lộ ra */
         const cover = this.hudCover() / this.scale;
         const clampY = y => (open ? Math.max(T0, Math.min(B0 + cover - vh, y)) : vh >= this.H + cover ? (this.H + cover - vh) / 2 : Math.max(0, Math.min(this.H + cover - vh, y)));
-        const tx = clampX(p.x + lx - vw / 2), ty = clampY(p.y - 40 + ly - vh / 2 - (typeof ThienKiep !== 'undefined' ? ThienKiep.lift : 0));
+        const tx = clampX(p.x + lx - vw / 2), sky = typeof ThienKiep !== 'undefined' ? ThienKiep.lift : 0, want = p.y - 40 + ly - vh / 2 - sky;
+        /* Trong động phủ, kiếp vân ở trên nóc: máy quay được nhìn quá vách để thấy trời */
+        const ty = sceneState.room && sky > 1 ? Math.min(want, clampY(want)) : clampY(want);
         const cam = this.cam || { x: tx, y: ty };
         if (!this.camReady || Math.abs(tx - cam.x) + Math.abs(ty - cam.y) > FIELD_CAM_SNAP) {
             this.cam = { x: tx, y: ty };
@@ -1896,6 +1904,7 @@ const ActionField = Object.assign(Object.create(ActionArena), {
             ink(e, g => this.label(g, spot.seatName || '', e.x, e.y - 84, '#d9c2ff', 13, true));
         });
         PhaKiep.units(this, units, now);
+        DoKiep.units(this, units, now);
         /* Đang ở trên cao thì nổi trước cây và mái nhà */
         units.push({ y: p.y + (p.flying ? 1e5 : 0), draw: g => this.drawSelf(g, now) });
         linhMachUnits(this, units, now);
@@ -1916,6 +1925,7 @@ const ActionField = Object.assign(Object.create(ActionArena), {
 
     /* Cây, đá, nhà: vật của bố cục có bề ngang d.w, vật rải ngẫu nhiên vẽ theo bán kính */
     paintDecor(g, d, now) {
+        if (d.w && DoKiep.burnt(this, d) && DoKiep.paintBurnt(this, g, d, now)) return;
         /* Vật trong bố cục: bề ngang d.w, chân ảnh thấp hơn tâm va chạm d.foot */
         const art = d.w && typeof sceneryScaled === 'function' ? sceneryScaled(d.kind, d.v ?? Math.floor(d.k * 40), d.w, this.scaleNow || 1, d.flip, d.f ?? sceneryFilter(d.kind, sceneryBiome(this.locId))) : null;
         if (art) {
@@ -2020,7 +2030,7 @@ const ActionField = Object.assign(Object.create(ActionArena), {
             const bw = Math.ceil(this.viewWorldW / FIELD_BG_STEP) * FIELD_BG_STEP, bh = Math.ceil(this.viewWorldH / FIELD_BG_STEP) * FIELD_BG_STEP;
             FX.drawBackground(g, bw, bh, this.locId, now, { field: true });
         }
-        this.scaleNow = dpr * s;
+        this.scaleNow = dpr * (this.artScale || s);
         g.setTransform(dpr * s, 0, 0, dpr * s, -this.cam.x * dpr * s, -this.cam.y * dpr * s);
         g.save();
         if (FX?.applyShake) FX.applyShake(g);
@@ -2031,6 +2041,7 @@ const ActionField = Object.assign(Object.create(ActionArena), {
         for (const a of this.areas) if (this.inView(a.x, a.y, (a.radius || 80) + (a.length || 0))) (FX?.drawArea ? FX.drawArea(g, a, now) : this.drawAreaFallback(g, a));
         if (typeof SceneryAir !== 'undefined') SceneryAir.ground(this, g, now);
         if (typeof AnhSang !== 'undefined') { AnhSang.vat(this, g); AnhSang.buoc(this, g, now); }
+        DoKiep.ground(this, g, now);
         if (typeof ThienKiep !== 'undefined') ThienKiep.ground(this, g, now);
         ThanThong.ground(this, g, now);
         VaDap.ground(this, g, now);

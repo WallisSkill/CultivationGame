@@ -2,7 +2,7 @@
    BÌNH ĐAN CÓ THỜI HẠN — uống vào thì sinh lực hoặc linh lực tối đa tăng trong ít phút,
    kèm hồi từ từ. Uống tiếp cùng loại thì tính lại từ đầu, không cộng dồn; loại mạnh hơn đè loại yếu.
    state.dan[kind] = { until, pct, regen }, tính theo giờ thật.
-   Lúc độ kiếp thân thể không tự hồi máu, nhưng dược lực trong người vẫn chạy.
+   Lúc độ kiếp thân thể không tự hồi máu, dược lực trong người chỉ giành lại được một phần máu lôi kiếp lấy đi (trials.js).
 =========================================================== */
 const BINH_DAN = {
     huyet_1: { name: 'Dưỡng Huyết Linh Dịch', kind: 'hp', pct: 0.3, regen: 0.001, minutes: 10, refs: 12 },

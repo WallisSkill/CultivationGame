@@ -232,15 +232,54 @@ const OpenMap = {
     arrow(F, g) { const M = OpenWorld.mark, P = OpenWorld.here(); if (M && !OpenWorld.pocket && OpenWorld.active()) this.pointer(F, g, M.x - P.x0, M.y - P.y0, M.label); },
     /* Khung việc đang làm ở trên cùng: mũi tên phải nằm dưới khung, không chui ra sau */
     hudBox(now) {
-        if (!this.box || Math.abs(now - this.box.at) > 400) { const r = document.querySelector('#combatHud .ch-top')?.getBoundingClientRect(); const q = document.body.classList.contains('phone') ? null : document.querySelector('.hud-top-left')?.getBoundingClientRect(); this.box = { at: now, r: r?.height > 4 ? r : null, side: q?.height > 4 ? q : null }; }
+        if (!this.box || Math.abs(now - this.box.at) > 400) { const r = document.querySelector('#combatHud .ch-top')?.getBoundingClientRect(); const q = document.body.classList.contains('phone') ? null : document.querySelector('.hud-top-left')?.getBoundingClientRect(); this.box = { at: now, r: r?.height > 4 ? r : null, side: q?.height > 4 ? q : null, solid: document.body.classList.contains('phone') ? this.solids() : null }; }
         return this.box.r;
+    },
+    /* Điện thoại: mọi khung và nút đang hiện, mũi tên và chữ của nó phải tránh */
+    solids() {
+        const w = innerWidth, h = innerHeight;
+        return [...document.querySelectorAll('.hud-top-left>*,#hudMini,#hudZone,#sideTabs,#hudChatBtn,#combatHud>*,#combatHud>*>*')].map(e => { const { left, right, top, bottom, width, height } = e.getBoundingClientRect(); return { left, right, top, bottom, width, height, soft: e.id === 'hudFeed' ? 2 : 0 }; })
+            .filter(b => b.width > 4 && b.height > 4 && b.width * b.height < w * h * 0.3)
+            .concat({ left: w / 2 - 34, right: w / 2 + 34, top: h / 2 - 56, bottom: h / 2 + 24, soft: 1 });
+    },
+    /* Chỗ trống đầu tiên cho cả mũi tên lẫn chữ: lùi dần từ mép về phía nhân vật, vẫn nằm trên đúng hướng cần đi.
+       Màn hình nhỏ quá không còn chỗ thì chịu đè nhân vật trước, rồi tới dòng nhật ký mờ; khung và nút thì không bao giờ */
+    dodge(cx, cy, dx, dy, w, h, tw, all) {
+        for (const soft of [9, 1, 0]) { const at = this.dodgeIn(cx, cy, dx, dy, w, h, tw, soft === 9 ? all : all.filter(q => soft ? q.soft !== 1 : !q.soft)); if (at) return at; }
+        return null;
+    },
+    dodgeIn(cx, cy, dx, dy, w, h, tw, solid) {
+        const free = (l, t, r, b) => l >= 4 && t >= 4 && r <= w - 4 && b <= h - 4 && !solid.some(q => l < q.right + 4 && r > q.left - 4 && t < q.bottom + 4 && b > q.top - 4);
+        for (let k = 1; k >= 0.3; k -= 0.05) {
+            const x = cx + dx * k, y = cy + dy * k;
+            if (!free(x - 17, y - 15, x + 17, y + 15)) continue;
+            for (const ty of dy > 0 ? [-27, 27] : [27, -27]) for (const s of [0, 0.5, 1]) for (const side of dx > 0 ? [-1, 1] : [1, -1]) {
+                const tx = side * s * (tw / 2 - 14);
+                if (free(x + tx - tw / 2, y + ty - 11, x + tx + tw / 2, y + ty + 11)) return { x, y, tx, ty };
+            }
+        }
+        return null;
     },
     /* Mũi tên ở mép màn hình, kèm tên và khoảng cách; chỗ cần tới đã nằm trong màn hình thì thôi */
     pointer(F, g, wx, wy, label) {
         const x = (wx - F.cam.x) * F.scale, y = (wy - F.cam.y) * F.scale, w = F.cssW, h = F.cssH, touch = h > w; if (x > 40 && y > 90 && x < w - 40 && y < h - 40) return;
         const cx = w / 2, cy = h * (touch ? 0.42 : 0.47), a = Math.atan2(y - cy, x - cx), rx = w / 2 - (touch ? 46 : 130), ry = h * (touch ? 0.26 : 0.33), k = 1 / Math.hypot(Math.cos(a) / rx, Math.sin(a) / ry), box = this.hudBox(F.now), qx = cx + Math.cos(a) * k, qy = cy + Math.sin(a) * k, under = box && qx > box.left - 24 && qx < box.right + 24 && qy < box.bottom + 26, tight = under && cy - box.bottom < 90, px = tight ? cx + (Math.cos(a) < 0 ? -84 : 84) : this.box.side && qy < this.box.side.bottom + 20 ? Math.max(qx, this.box.side.right + 90) : qx, py = under ? box.bottom + 26 : Math.min(qy, h * (touch ? 0.68 : 0.7)), d = Math.hypot(wx - F.player.x, wy - F.player.y) / 24;
-        g.save(); g.setTransform(F.dpr, 0, 0, F.dpr, 0, 0); g.translate(px, py); g.save(); g.rotate(a); g.fillStyle = '#ffdf94'; g.strokeStyle = 'rgba(50,20,8,.9)'; g.lineWidth = 2.4; g.lineJoin = 'round'; g.beginPath(); g.moveTo(17, 0); g.lineTo(-7, -11); g.lineTo(-2, 0); g.lineTo(-7, 11); g.closePath(); g.stroke(); g.fill(); g.restore();
-        g.font = "600 13px 'Be Vietnam Pro',sans-serif"; g.textAlign = 'center'; g.textBaseline = 'middle'; const t = `${label} · ${d >= 1000 ? `${(d / 1000).toFixed(1)} km` : `${Math.round(d / 10) * 10} m`}`, tw = Math.min(260, g.measureText(t).width + 18), tx = Math.max(tw / 2 + 6 - px, Math.min(w - tw / 2 - 6 - px, 0)), ty = Math.sin(a) > 0.2 ? -27 : 27; g.fillStyle = 'rgba(26,15,8,.82)'; g.beginPath(); g.roundRect(tx - tw / 2, ty - 11, tw, 22, 6); g.fill(); g.fillStyle = '#f8e6b8'; g.fillText(t, tx, ty + 1, 250); g.restore();
+        g.save(); g.setTransform(F.dpr, 0, 0, F.dpr, 0, 0); g.font = "600 13px 'Be Vietnam Pro',sans-serif";
+        const far = d >= 1000 ? `${(d / 1000).toFixed(1)} km` : `${Math.round(d / 10) * 10} m`, wide = s => Math.min(260, g.measureText(s).width + 18); let t = `${label} · ${far}`, tw = wide(t);
+        let at = { x: px, y: py, tx: Math.max(tw / 2 + 6 - px, Math.min(w - tw / 2 - 6 - px, 0)), ty: Math.sin(a) > 0.2 ? -27 : 27 };
+        if (this.box.solid) {
+            const spot = s => this.dodge(cx, cy, qx - cx, Math.min(qy, h * (touch ? 0.68 : 0.7)) - cy, w, h, wide(s), this.box.solid);
+            let to = spot(t);
+            /* Tên dài quá, màn hình không còn chỗ: chỉ ghi khoảng cách */
+            if (!to && (to = spot(far))) { t = far; tw = wide(t); }
+            to ||= at;
+            const was = this.held, e = was && F.now >= was.at && F.now - was.at < 250 ? 1 - Math.exp((was.at - F.now) / 70) : 1;
+            /* Trượt êm sang chỗ mới, không nhảy cóc */
+            at = Object.fromEntries(['x', 'y', 'tx', 'ty'].map(k => [k, e < 1 ? was[k] + (to[k] - was[k]) * e : to[k]]));
+            this.held = { ...at, at: F.now };
+        }
+        g.translate(at.x, at.y); g.save(); g.rotate(a); g.fillStyle = '#ffdf94'; g.strokeStyle = 'rgba(50,20,8,.9)'; g.lineWidth = 2.4; g.lineJoin = 'round'; g.beginPath(); g.moveTo(17, 0); g.lineTo(-7, -11); g.lineTo(-2, 0); g.lineTo(-7, 11); g.closePath(); g.stroke(); g.fill(); g.restore();
+        const { tx, ty } = at; g.textAlign = 'center'; g.textBaseline = 'middle'; g.fillStyle = 'rgba(26,15,8,.82)'; g.beginPath(); g.roundRect(tx - tw / 2, ty - 11, tw, 22, 6); g.fill(); g.fillStyle = '#f8e6b8'; g.fillText(t, tx, ty + 1, 250); g.restore();
     }
 };
 

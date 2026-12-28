@@ -323,6 +323,7 @@ function cancelActivity() {
     if (a.type === 'trial' && typeof PhaKiep !== 'undefined' && PhaKiep.last && Date.now() - PhaKiep.last.at < PHA_KIEP.creditMs) { showToast(`${PhaKiep.last.name} đang phá kiếp, không thu công được.`, 'warn'); return; }
     state.autoHunt = false;
     state.activity = null;
+    if (a.type === 'trial') DoKiep.ended(a, false);
     log(a.type === 'travel' ? `🛑 Dừng chân tại ${currentLocation().name}.` : `🛑 Bỏ dở: ${a.label}.`);
     renderAll();
 }
@@ -346,6 +347,9 @@ function finishActivity() {
         case 'trial':
             finishTrial(a);
             break;
+        case 'kiep_sua':
+            DoKiep.repaired(true);
+            break;
         default:
             log(`✅ ${a.label} xong.`);
     }
@@ -364,6 +368,12 @@ function activityBarHTML() {
     const remaining = activityRemaining();
     const pct = Math.max(0, Math.min(100, 100 * (1 - remaining / a.total)));
     const canCancel = a.type !== 'rest';
+    /* Điện thoại: gộp dòng máu, người trong kiếp vào đây, khung kiếp ở giữa màn thì ẩn cho thấy trời (dokiep.js) */
+    const kiep = a.type === 'trial' && typeof PhaKiep !== 'undefined' ? PhaKiep.hud(Math.floor(pct)) : null;
+    if (kiep && document.body.classList.contains('phone')) return `<div class="activity-row kiep-row">
+        <b>${sectEscape(kiep.title || a.label)}</b> <span class="small">${kiep.line} · ${formatRealDuration(remaining / (state.testSpeed || 1))}${PhaKiep.crowd() ? `<br>${kiep.note}` : ''}</span>
+        <button class="mini-btn" onclick="cancelActivity()">Dừng</button>
+    </div><div class="bar"><i style="width:${pct}%"></i></div>`;
     return `<div class="activity-row">
         <b>${a.label}</b> <span class="small">còn ${formatRealDuration(remaining / (state.testSpeed || 1))} · không tu luyện được${a.type === 'travel' ? ` · kỳ ngộ ${(roadEventChance() * 100).toFixed(1)}% mỗi ${ROAD_EVENT_INTERVAL} giây` : ''}</span>
         ${canCancel ? '<button class="mini-btn" onclick="cancelActivity()">Dừng</button>' : ''}
@@ -435,12 +445,22 @@ function descentActive() {
     return (state.descentUntil || 0) > Date.now();
 }
 
-/* Nhiệm vụ chính đang dẫn xuống Giới dưới thì được xuống đúng Giới đó */
+/* Chặng đang làm của nhiệm vụ chính và nhiệm vụ xuyên Giới đã nhận. Việc chưa nhận không mở lối xuống */
+function descentSteps() {
+    return [mainQuestRuntime(), ...state.questActive.filter(rt => QUEST_INDEX[rt.id]?.crossWorld)].filter(Boolean).flatMap(rt => { const step = questStep(rt); return step ? stepLocations(step).filter(id => LOCATIONS[id]) : []; });
+}
+
+/* Nhiệm vụ đang dẫn xuống Giới dưới thì được xuống đúng Giới đó */
 function storyDescent(toWorld) {
-    const runs = [mainQuestRuntime(), ...state.questActive.filter(rt => QUEST_INDEX[rt.id]?.crossWorld)].filter(Boolean);
     const reaches = worldId => worldId === toWorld || LOCATIONS[worldEntry(worldId)?.gate?.to]?.world === toWorld;
-    if (runs.some(rt => { const step = questStep(rt); return !!step && stepLocations(step).some(id => LOCATIONS[id] && reaches(LOCATIONS[id].world)); })) return true;
-    return SIDE_QUESTS.some(q => q.crossWorld && LOCATIONS[q.loc] && reaches(LOCATIONS[q.loc].world) && questOpen(q));
+    return descentSteps().some(id => reaches(LOCATIONS[id].world));
+}
+
+/* Dịch chuyển xuống Giới thấp nhờ nhiệm vụ thì chỉ tới đúng nơi của nhiệm vụ, không phải khắp Giới */
+function descentPlaceBlocked(id) {
+    const world = LOCATIONS[id].world, home = realmWorld();
+    if ((state.realmIndex || 0) >= OVERSEER_REALM || gioiIndex(world) >= gioiIndex(home) || currentLocation().world === world) return false;
+    return !holdsWorldTop(home) && !descentActive() && !congDucDescent(world) && !descentSteps().includes(id);
 }
 
 function descentBlocked(toWorld) {
@@ -454,6 +474,7 @@ function descentBlocked(toWorld) {
 function teleportBlockReason(id) {
     const tier = worldOf(id);
     if (descentBlocked(tier.id)) return `Không được xuống ${tier.name}: cần đứng đầu Thiên Hạ Bảng ${worldTierOfRealm(state.realmIndex || 0).name} hoặc dùng Tinh Không Thạch.`;
+    if (descentPlaceBlocked(id)) return `Nhiệm vụ đang nhận không dẫn tới ${LOCATIONS[id].name}. Muốn đi tự do ở ${tier.name} thì dùng Tinh Không Thạch.`;
     return teleportLockReason(id);
 }
 
@@ -476,7 +497,7 @@ function teleportUnlocked(id) {
 }
 
 function canTeleport(id) {
-    return teleportUnlocked(id) && !descentBlocked(worldOf(id).id);
+    return teleportUnlocked(id) && !descentBlocked(worldOf(id).id) && !descentPlaceBlocked(id);
 }
 
 function teleportTo(id) {

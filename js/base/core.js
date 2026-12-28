@@ -821,7 +821,7 @@ function updateTrainingUI() {
             writeHtml(predEl, `<span class="xp-gate">🚧 Bình cảnh: ${gateTitle}</span><span class="xp-gate-full">🚧 Bình cảnh: ${gateTitle}</span>`);
         } else if (typeof pendingTrial === 'function' && pendingTrial()) {
             const trialLine = trialText(pendingTrial());
-            writeHtml(predEl, `<span class="xp-gate">⚡ Độ kiếp: ${LOCATIONS[pendingTrial().loc].name}</span><span class="xp-gate-full">⚡ ${trialLine}</span>`);
+            writeHtml(predEl, `<span class="xp-gate">⚡ Có thể độ kiếp</span><span class="xp-gate-full">⚡ ${trialLine}</span>`);
         } else if (pred) {
             let html = '';
             if (pred.small) {
@@ -985,11 +985,13 @@ function recalculateStats() {
     const bonusDef = getEquippedDef();
 
     // Tổng hợp
-    const newTotalMaxHp = Math.floor((baseHp + bonusHp) * danMult('hp'));
+    /* Kiếp Văn: mỗi lần chịu kiếp đúng đất thêm một phần nhỏ (dokiep.js) */
+    const van = typeof kiepVanBonus === 'function' ? kiepVanBonus() : 1;
+    const newTotalMaxHp = Math.floor((baseHp + bonusHp) * danMult('hp') * van);
     const hpIncrease = newTotalMaxHp - (state.totalMaxHp || baseHp);
 
-    state.totalPower = basePower + bonusAtk;
-    state.totalDef = baseDef + bonusDef;
+    state.totalPower = Math.floor((basePower + bonusAtk) * van);
+    state.totalDef = Math.floor((baseDef + bonusDef) * van);
     state.totalMaxHp = newTotalMaxHp;
 
     // Nếu giáp làm tăng HP tối đa → hồi tương ứng phần mới

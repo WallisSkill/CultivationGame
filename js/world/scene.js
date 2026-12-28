@@ -119,7 +119,8 @@ function sceneSpots(loc) {
     LOCATION_NPCS[loc.id].filter(key => !npcGone(key, loc.id)).forEach(key => spots.push({ npc: key, label: NPCS[key].name, action: () => openNpcTalk(key), mark: npcOffers(key).length + npcReports(key).length > 0 }));
     add('❗', 'Nhiệm vụ', () => questAction(mainQuestRuntime()?.id), !!mainQuestRuntime());
     const trial = pendingTrial();
-    add('⚡', `Độ kiếp: ${trial && REALMS[trial.realm]}`, () => startTrial(), !!trial && trial.loc === loc.id && !trialActive());
+    add('⚡', `Độ kiếp: ${trial && REALMS[trial.realm]}`, () => startTrial(), !!trial && !trialActive());
+    add('🔨', 'Dựng lại nơi bị sét phá', () => DoKiep.repairAsk(), DoKiep.ruined(loc.id));
     const plaza = scenePlaza(loc);
     const wild = sceneIsField(loc) ? spots.filter(spot => spot.npc && sceneNpcRole(spot.npc, loc) !== 'plaza') : [];
     const placed = spots.filter(spot => !wild.includes(spot));

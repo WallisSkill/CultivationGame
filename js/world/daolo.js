@@ -702,7 +702,7 @@ wrapStoryGlobal('trialFor', original => realm => {
     if (realm === 1 && WAY_FIRST_TRIAL[wayId()]) return { ...t, ...WAY_FIRST_TRIAL[wayId()] };
     return t;
 });
-wrapStoryGlobal('trialBoltAtk', original => trial => original(trial) * (wayIs('sat') ? 1 + wayData('sat').khi / 100 * 0.25 : 1));
+['trialBoltAtk', 'trialFloor'].forEach(name => wrapStoryGlobal(name, original => trial => original(trial) * (wayIs('sat') ? 1 + wayData('sat').khi / 100 * 0.25 : 1)));
 
 /* Người ngoài Thanh Vân: làm xong mốc m02 cũng không thành đệ tử */
 wrapStoryGlobal('syncStorySect', original => () => {
