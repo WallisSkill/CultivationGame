@@ -74,12 +74,12 @@ function teleportRowsFor(tier) {
 }
 
 function openTeleportPlatform() {
-    if (!atTeleportPlatform()) { showToast('Hãy bước lên Đài Dịch Chuyển.', 'info'); return; }
+    if (!atTeleportPlatform() && !Object.keys(LOCATIONS).some(freeTeleport)) { showToast('Hãy bước lên Đài Dịch Chuyển.', 'info'); return; }
     const here = currentLocation();
     const lock = teleportLockReason(here.id);
     const head = lock
         ? `<div class="small">Chưa tự dịch chuyển được (${lock.replace(/^Dịch chuyển trong [^:]+: /, '').replace(/\.$/, '')}). Đài thu linh thạch theo quãng đường, chỉ đưa tới nơi có đường đi trong ${worldOf(here.id).name}. Linh thạch đang có: ${formatNumber(state.gold)}.</div>`
-        : '<div class="small">Dịch chuyển miễn phí tới nơi đã mở khóa.</div>';
+        : '<div class="small">Dịch chuyển miễn phí tới nơi đã mở khóa. Đứng ở đâu cũng dùng được: mở Bản đồ, chọn nơi, bấm Dịch chuyển.</div>';
     const worlds = WORLD_TIERS.filter(w => worldUnlocked(w.id)).map(tier => {
         const rows = teleportRowsFor(tier);
         return rows.length ? `<div class="tp-world">${tier.name}</div>${rows.join('')}` : '';

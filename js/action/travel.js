@@ -970,15 +970,24 @@ function teleportExecute(id, option) {
     checkArrival();
 }
 
+/* Đã tự dịch chuyển được tới đó: đứng đâu cũng đi, không cần Đài. Đang bị giam thì không */
+function freeTeleport(id) {
+    return id !== state.location && !(typeof tienNoHeld === 'function' && tienNoHeld()) && canTeleport(id);
+}
+
 function actionTeleportGo(id) {
     if (teleportFx.busy || !requireFree()) return;
-    if (!atTeleportPlatform()) { showToast('Phải đứng trên Đài Dịch Chuyển mới dịch chuyển được.', 'warn'); return; }
+    const free = freeTeleport(id);
+    if (!free && !atTeleportPlatform()) { showToast(teleportBlockReason(id) || 'Chưa tự dịch chuyển được: phải đứng trên Đài Dịch Chuyển.', 'warn'); return; }
+    if (free && typeof ActionField !== 'undefined' && ActionField.running && ActionField.anyEngaged()) { showToast('Đang giao chiến, không gom đủ linh lực để dịch chuyển.', 'warn'); return; }
+    if (typeof OpenWorld !== 'undefined' && OpenWorld.pocket) { showToast('Trong bí cảnh không dịch chuyển được. Ra ngoài đã.', 'warn'); return; }
     const option = teleportOption(id);
     if (!option) { showToast(teleportBlockReason(id) || 'Chưa dịch chuyển tới đó được.', 'warn'); return; }
     if (option.kind === 'paid' && state.gold < option.cost) { showToast(`Cần ${formatNumber(option.cost)} linh thạch.`, 'warn'); return; }
     const modal = document.getElementById('teleportModal');
     if (modal) modal.style.display = 'none';
-    const spot = teleportPlatformSpot();
+    if (typeof sceneState !== 'undefined' && sceneState.room) PhuTrong.leave();
+    const spot = atTeleportPlatform() ? teleportPlatformSpot() : { x: sceneState.x, y: sceneState.y - 10 };
     teleportFx.busy = true;
     teleportFx.beam = { x: spot.x, y: spot.y, t0: performance.now() };
     if (typeof sceneState !== 'undefined') { sceneState.x = spot.x; sceneState.y = spot.y + 10; sceneState.tx = sceneState.ty = null; }

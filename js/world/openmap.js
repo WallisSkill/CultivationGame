@@ -104,7 +104,7 @@ const OpenMap = {
     foot() {
         const el = this.el.querySelector('.owm-foot'), k = this.pick, mark = OpenWorld.mark; let html = '';
         const btn = (act, text, pri = false) => `<button class="ui-btn ${pri ? 'pri' : ''}" data-act="${act}">${text}</button>`, esc = t => sectEscape(t);
-        if (k?.place) { const p = k.place.loc, open = OpenWorld.placeOpen(p.id), here = OpenWorld.inside === p.id; html = `<div class="owm-card"><b>${esc(p.name)}</b><p>${esc(p.desc || '')}</p><p>${open ? `Linh khí x${p.qi.toFixed(2)}, ${REALMS[p.minR]} trở lên${linhMachOf(p.id) ? `, ${linhMachText(p.id)}` : ''}` : `Kết giới còn đóng: ${esc(OpenWorld.lockReason(p))}`}</p><div>${here ? '<span>Ngươi đang ở đây</span>' : open ? btn('go', 'Đi tới đó', true) : ''}</div></div>`; }
+        if (k?.place) { const p = k.place.loc, open = OpenWorld.placeOpen(p.id), here = OpenWorld.inside === p.id; html = `<div class="owm-card"><b>${esc(p.name)}</b><p>${esc(p.desc || '')}</p><p>${open ? `Linh khí x${p.qi.toFixed(2)}, ${REALMS[p.minR]} trở lên${linhMachOf(p.id) ? `, ${linhMachText(p.id)}` : ''}` : `Kết giới còn đóng: ${esc(OpenWorld.lockReason(p))}`}</p><div>${here ? '<span>Ngươi đang ở đây</span>' : open ? (freeTeleport(p.id) ? btn('tele', 'Dịch chuyển', true) + ' ' + btn('go', 'Tự đi') : btn('go', 'Đi tới đó', true)) : ''}</div></div>`; }
         else if (k?.spot) { const s = k.spot, st = OpenWild.status(s.id); html = `<div class="owm-card"><b>${esc(OpenWild.title(s))}</b><p>${OW_SPOTS[s.kind].name}${st >= 2 ? ', đã xem' : ', chưa mở'}</p><div>${btn('go', 'Đi tới đó', true)}</div></div>`; }
         else if (k) html = `<div class="owm-card"><b>${esc(k.name)}</b><div>${btn('go', 'Đi tới đây', true)}</div></div>`;
         if (mark) html += `<div class="owm-goal">Mốc: ${esc(mark.label)} ${btn('drop', 'Bỏ mốc')}</div>`;
@@ -118,6 +118,7 @@ const OpenMap = {
         if (name === 'drop') { OpenWorld.clearMark(); this.foot(); return; }
         if (name === 'worlds') { this.close(); this.others = true; setWorldView('map'); this.others = false; return; }
         if (name === 'book') { openAtlasBook(); return; }
+        if (name === 'tele' && k?.place) { const id = k.place.id; this.close(); actionTeleportGo(id); return; }
         if (name === 'go' && k) {
             if (!requireFree()) return;
             if (sceneState.room) PhuTrong.leave();

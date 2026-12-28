@@ -845,7 +845,7 @@ function renderMapDestination() {
             <div class="small">🔒 ${placeSealed(loc) ? 'Sương mù dày đặc, phàm tu không nhìn thấu.' : (state.realmIndex || 0) < loc.minR ? `Cần đạt ${REALMS[loc.minR]} mới có thể đặt chân tới.` : storyAreaLockText(loc.id)}</div></div></div>`;
     }
     const teleport = canTeleport(mapSelected)
-        ? '<span class="small">🌀 Dịch chuyển tại Đài Dịch Chuyển</span>'
+        ? `<button onclick="setWorldView('scene');actionTeleportGo('${mapSelected}')">🌀 Dịch chuyển</button>`
         : '';
     const blocked = teleportBlockReason(mapSelected);
     const carryRoute = findPath(state.location, mapSelected, true);
