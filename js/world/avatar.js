@@ -443,7 +443,8 @@ function avatarHeadband(c, inkLine) {
 }
 
 function humanoidSvg(look, opts = {}) {
-    const l = { ...defaultLook(), ...look };
+    const l = defaultLook();
+    Object.entries(look || {}).forEach(([key, value]) => { if (value !== undefined) l[key] = value; });
     const id = `av${++_svgUid}`;
     const trim = l.trim || '#e6c97a';
     const sash = l.sash || shadeColor(l.robe, -0.4);

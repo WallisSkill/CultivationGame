@@ -1838,6 +1838,27 @@ const ActionArena = {
 
 /* ---------- nối vào luồng trận cũ: dựng đội hình, kết thúc giống lbEndBattle ---------- */
 function actionBattleFromEnemy(enemy, opts = {}) {
+    if (opts.pvp) return actionOpenBattle(enemy, opts);
+    try {
+        return actionOpenBattle(enemy, opts);
+    } catch (err) {
+        console.error(err);
+        actionBattleBroken(enemy || state.currentEnemy);
+        return true;
+    }
+}
+
+/* Trận không mở được thì trả người chơi về bản đồ, không để kẹt sau bảng trận trống; nhiệm vụ giữ nguyên */
+function actionBattleBroken(enemy) {
+    ActionArena.close();
+    state.currentEnemy = null;
+    window._battleActive = false;
+    if (typeof coopFinish === 'function') coopFinish(false);
+    if (typeof showToast === 'function') showToast(`Trận với ${enemy?.name || 'kẻ địch'} chưa mở được, ngươi vẫn ở chỗ cũ.`, 'warn');
+    if (typeof renderAll === 'function') renderAll();
+}
+
+function actionOpenBattle(enemy, opts = {}) {
     enemy = enemy || (typeof state !== 'undefined' ? state.currentEnemy : null);
     if (!enemy) { if (typeof log === 'function') log('Không có kẻ thù để giao chiến.'); return false; }
     if (enemy.isPvP && !opts.pvp) return false;
