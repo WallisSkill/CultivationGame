@@ -1,7 +1,7 @@
 /* ===========================================================
    DIỆN MẠO NGƯỜI CÓ TÊN — mỗi người một bộ tranh riêng (assets/chars/npc_<tên>, foe_<tên>).
    sprite: bộ tranh; weapon: món cầm tay; cut: kiểu áo; head: mũ và kiểu tóc; back: thứ đeo sau lưng.
-   Màu ở đây là màu đã vẽ trong tranh. Sinh từ bộ vẽ D:\AI\out\charkit_v6 (people6.py, people7.py, tayduky.py, bust8.py, js6.py): sửa ở đó rồi xuất lại.
+   Màu ở đây là màu đã vẽ trong tranh. Sinh từ bộ vẽ D:\AI\out\charkit_v6 (people6.py, people7.py, tayduky.py, tude.py, bust8.py, js6.py): sửa ở đó rồi xuất lại.
    Nạp sau mọi file khai NPC và BOSSES.
 =========================================================== */
 const NPC_ART = {
@@ -31,7 +31,7 @@ const NPC_ART = {
     ren_dao_tri: { sprite: 'npc_ren_dao_tri', body: 'm', hairStyle: 5, hair: '#b9b6be', robe: '#2f6f8a', trim: '#23303a', sash: '#e8b23c', skin: '#d09a70', eyes: '#4a3426', beard: 2, outfit: 'brawler', weapon: 'hammer', weaponColor: '#f0b83a', cut: 'bare', head: 'bald' },
     duong_tien: { sprite: 'npc_duong_tien', body: 'm', hairStyle: 0, hair: '#26222c', robe: '#e8eef8', trim: '#3f62b0', sash: '#2a3a70', skin: '#ffe0c8', eyes: '#3a5a9a', outfit: 'armor', weapon: 'glaive', weaponColor: '#2a3a6a', cut: 'armor', head: 'helm+coil', back: 'hound7+cloak', portrait: 'duong_tien' },
     hoac_uy: { sprite: 'npc_hoac_uy', body: 'm', hairStyle: 4, hair: '#26222c', robe: '#b8862e', trim: '#8a2420', sash: '#8a2420', skin: '#fac498', eyes: '#4a3426', beard: 2, outfit: 'armor', weapon: 'glaive', weaponColor: '#d8e4ee', cut: 'general', head: 'helmetcrest', back: 'cloak' },
-    tien_de: { sprite: 'npc_tien_de', body: 'm', hairStyle: 4, hair: '#26222c', robe: '#f0b83a', trim: '#b8242a', sash: '#b8242a', skin: '#fac498', eyes: '#4a3426', outfit: 'court', weapon: null, cut: 'court', head: 'mian', back: 'cloak', portrait: 'tien_de' },
+    tien_de: { sprite: 'npc_tien_de', body: 'm', hairStyle: 4, hair: '#26222c', robe: '#f4c030', trim: '#b8242a', sash: '#8a1a1e', skin: '#ffd9b0', eyes: '#c8641a', outfit: 'court', weapon: 'greatsword', weaponColor: '#f4f8ff', cut: 'court', head: 'thienmien', back: 'nhatluan+cloak', portrait: 'tien_de' },
     khuong_tu_nha: { sprite: 'npc_khuong_tu_nha', body: 'm', hairStyle: 4, hair: '#f4f0e4', robe: '#6f8494', trim: '#e8d8a8', sash: '#33424e', skin: '#e0b48c', eyes: '#4a3426', beard: 2, outfit: 'scholar', weapon: 'fishrod', weaponColor: '#c8a85a', cut: 'wrap', head: 'straw', back: 'scrolls' },
     manh_chieu: { sprite: 'npc_manh_chieu', body: 'm', hairStyle: 4, hair: '#26222c', robe: '#4a2f7a', trim: '#e8c25a', sash: '#201436', skin: '#f4d8c0', eyes: '#4a3426', beard: 1, outfit: 'court', weapon: 'brush', weaponColor: '#8a2f2a', cut: 'court', head: 'futou' },
     thoi_loi: { sprite: 'npc_thoi_loi', body: 'm', hairStyle: 4, hair: '#26222c', robe: '#2f4a8a', trim: '#f0d84a', sash: '#141c34', skin: '#fac498', eyes: '#4a3426', outfit: 'court', weapon: 'book', weaponColor: '#f0d84a', cut: 'court', head: 'petals' },
@@ -301,6 +301,10 @@ const NPC_ART = {
     bat_gioi: { sprite: 'npc_bat_gioi', body: 'm', hairStyle: 4, hair: '#26222c', robe: '#2f2c3e', trim: '#d8a83a', sash: '#8a4a2a', skin: '#f4b4a6', eyes: '#4a3426', outfit: 'scholar', weapon: 'rake', weaponColor: '#7a4a30', cut: 'coat', head: 'loose', portrait: 'bat_gioi' },
     sa_tang: { sprite: 'npc_sa_tang', body: 'm', hairStyle: 4, hair: '#26222c', robe: '#c8a24a', trim: '#7a3a1e', sash: '#5a2a1a', skin: '#7f97a0', eyes: '#4a3426', outfit: 'kasaya', weapon: 'crescent', weaponColor: '#8a3a2a', cut: 'monk', head: 'loose', portrait: 'sa_tang' },
     na_tra: { sprite: 'npc_na_tra', body: 'm', hairStyle: 3, hair: '#26222c', robe: '#ffd0dc', trim: '#e84a5a', sash: '#d8202e', skin: '#ffe2cc', eyes: '#6a2a1a', outfit: 'brawler', weapon: 'spear', weaponColor: '#8a1f1c', cut: 'bare', head: 'buns', portrait: 'na_tra' },
+    thanh_de: { sprite: 'npc_thanh_de', body: 'm', hairStyle: 4, hair: '#2a2622', robe: '#4fae62', trim: '#e8f0c0', sash: '#8a5a2a', skin: '#ffe6d0', eyes: '#3a8a4a', outfit: 'court', weapon: 'branch', weaponColor: '#5ab84a', cut: 'court', head: 'gomoc', back: 'zither', portrait: 'thanh_de' },
+    viem_de: { sprite: 'npc_viem_de', body: 'm', hairStyle: 4, hair: '#9a3a1c', robe: '#d8341e', trim: '#ffb23a', sash: '#6a2a16', skin: '#e0a074', eyes: '#8a3a10', outfit: 'scholar', weapon: 'staff', weaponColor: '#6a3a22', cut: 'coat', head: 'hoamien', portrait: 'viem_de' },
+    bach_de: { sprite: 'npc_bach_de', body: 'm', hairStyle: 4, hair: '#f2f3f8', robe: '#f2f5fb', trim: '#e8b23c', sash: '#a8b0c8', skin: '#ffeee4', eyes: '#6a9ad8', outfit: 'armor', weapon: 'halberd', weaponColor: '#2f3550', cut: 'armor', head: 'canhmien', back: 'cloak', portrait: 'bach_de' },
+    hac_de: { sprite: 'npc_hac_de', body: 'm', hairStyle: 4, hair: '#1a1a28', robe: '#1c2b4c', trim: '#3f7fc0', sash: '#0f1830', skin: '#e8c4a8', eyes: '#2f8ad8', outfit: 'court', weapon: 'seal', weaponColor: '#3a5a78', cut: 'court', head: 'thuymien', back: 'cloak', portrait: 'hac_de' },
 };
 
 /* Người sống ở nơi này cũng chính là người có tên ở nơi khác */
