@@ -32,7 +32,6 @@ const STAR_STONE_GOLD_REFS = 40;
 const STAR_STONE_MINUTES = 30;
 const MAP_W = 1000;
 const MAP_H = 560;
-const MAP_DECOR_DENSITY = 70 / (MAP_W * MAP_H);
 const ROAD_EVENT_INTERVAL = 5;
 const ROAD_EVENT_BASE_CHANCE = 0.03;
 const ROAD_EVENT_LUCK_FACTOR = 0.1;
@@ -48,8 +47,6 @@ const BOUNTY_MATERIAL = 6;
 
 let worldLastTick = Date.now();
 let worldUiAccum = 0;
-let mapViewWorld = null;
-let mapSelected = null;
 
 function currentLocation() {
     return LOCATIONS[state.location] || LOCATIONS.thanh_thuy;
@@ -265,7 +262,6 @@ function worldTick() {
             if (document.getElementById('start-screen')?.dataset.closed === '1') { advanceMainQuest(); advanceGuides(); }
             updateTrainingUI();
             renderActivityBar();
-            updateMapToken();
             if (state.gemAuto) optimizeGems(true);
             if (typeof checkLongevity === 'function') checkLongevity();
         }
@@ -711,17 +707,6 @@ function intelEntries(loc) {
     ].filter(Boolean);
 }
 
-function intelBadge(loc) {
-    if (!state.intel.includes(loc.id)) return '';
-    const icon = loc.blackMarket ? '🕯️' : (loc.services || []).includes('forge') ? (forgeGradeOf(loc).wholeWorld ? '🔥' : '🔨') : '';
-    return icon ? `<text x="${loc.x + 24}" y="${loc.y - 16}" text-anchor="middle" font-size="16">${icon}</text>` : '';
-}
-
-function intelLine(loc) {
-    if (!intelEntries(loc).length && state.intel.includes(loc.id)) return '';
-    return `<div class="small">${state.intel.includes(loc.id) ? intelEntries(loc).join(' · ') : '❔ Chưa rõ nơi này có gì, hãy tới xem hoặc dò la.'}</div>`;
-}
-
 function openAtlasBook() {
     const worlds = WORLD_TIERS.filter(w => worldUnlocked(w.id)).map(tier => {
         const sites = Object.values(LOCATIONS).filter(l => l.world === tier.id && intelEntries(l).length);
@@ -735,139 +720,15 @@ function openAtlasBook() {
 
 function checkArrival() {
     learnIntel(state.location);
-    mapViewWorld = currentLocation().world;
-    mapSelected = null;
     questsOnLocation();
     sendPresence();
     if (typeof setWorldView === 'function') setWorldView('scene');
     renderAll();
 }
 
-function mapTokenPosition() {
-    const a = state.activity;
-    const here = currentLocation();
-    if (!a || a.type !== 'travel' || a.leg >= a.legs.length) return { x: here.x, y: here.y };
-    const leg = a.legs[a.leg];
-    const from = LOCATIONS[leg.from], to = LOCATIONS[leg.to];
-    if (from.world !== to.world) return { x: from.x, y: from.y };
-    const t = 1 - leg.left / leg.seconds;
-    return { x: from.x + (to.x - from.x) * t, y: from.y + (to.y - from.y) * t };
-}
-
-function updateMapToken() {
-    const node = $('mapToken');
-    if (!node) return;
-    const p = mapTokenPosition();
-    const place = `translate(${p.x - 26} ${p.y - 74})`;
-    if (node.getAttribute('transform') !== place) node.setAttribute('transform', place);
-}
-
-/* ---------- bản đồ ---------- */
-function seededScatter(seed, count, width, height) {
-    const out = [];
-    let v = seed;
-    const rand = () => (v = (v * 16807) % 2147483647) / 2147483647;
-    for (let i = 0; i < count; i++) out.push({ x: rand() * width, y: rand() * height, r: 0.6 + rand() * 0.9, k: rand() });
-    return out;
-}
-
-function terrainDecor(worldId, pal, locs, width, height) {
-    const seed = 7919 * (WORLD_TIERS.findIndex(w => w.id === worldId) + 1);
-    const clear = p => locs.every(l => Math.hypot(l.x - p.x, l.y - p.y) > 70);
-    return seededScatter(seed, Math.round(MAP_DECOR_DENSITY * width * height), width, height).filter(clear).map(p => {
-        const s = p.r;
-        if (worldId === 'pham') {
-            return p.k < 0.5
-                ? `<path d="M${p.x} ${p.y} l${16 * s} ${-30 * s} l${16 * s} ${30 * s} Z" fill="${pal[0]}" opacity=".75"/><path d="M${p.x + 16 * s} ${p.y - 30 * s} l${-5 * s} ${10 * s} h${10 * s} Z" fill="#dfe8e0" opacity=".7"/>`
-                : `<path d="M${p.x} ${p.y} l${8 * s} ${-20 * s} l${8 * s} ${20 * s} Z" fill="${pal[2]}" opacity=".25"/>`;
-        }
-        if (worldId === 'tien' || worldId === 'thanh') {
-            return `<g opacity=".3" fill="#fff"><ellipse cx="${p.x}" cy="${p.y}" rx="${34 * s}" ry="${9 * s}"/><ellipse cx="${p.x + 18 * s}" cy="${p.y - 7 * s}" rx="${22 * s}" ry="${8 * s}"/></g>`;
-        }
-        if (worldId === 'thien' || worldId === 'chungnguyen' || worldId === HU_VO_WORLD) {
-            return `<circle cx="${p.x}" cy="${p.y}" r="${1.6 * s}" fill="#fff" opacity="${0.3 + p.k * 0.6}"/>`;
-        }
-        return `<path d="M${p.x} ${p.y} q${20 * s} ${-16 * s} ${40 * s} 0 t${40 * s} 0" stroke="${pal[2]}" stroke-opacity=".28" fill="none" stroke-width="2"/>`;
-    }).join('');
-}
-
+/* Bản đồ đang mở thì thẻ của nơi đang chọn theo kịp việc vừa đổi (đồng đội vào phòng, mở khóa) */
 function renderMap() {
-    const host = $('worldMap');
-    if (!host) return;
-    const viewId = mapViewWorld || currentLocation().world;
-    const tier = WORLD_TIERS.find(w => w.id === viewId);
-    const locs = Object.values(LOCATIONS).filter(l => l.world === viewId);
-    const pal = tier.palette;
-    const mapW = tier.mapW || MAP_W;
-    const mapH = tier.mapH || MAP_H;
-    const seen = new Set();
-    const roads = locs.flatMap(l => l.links.map(to => {
-        const key = [l.id, to].sort().join('|');
-        if (seen.has(key)) return '';
-        seen.add(key);
-        const b = LOCATIONS[to];
-        return `<line x1="${l.x}" y1="${l.y}" x2="${b.x}" y2="${b.y}" stroke="#f1e3bf" stroke-opacity=".55" stroke-width="3" stroke-dasharray="9 8"/>`;
-    })).join('');
-    const nodes = locs.map(l => {
-        const here = l.id === state.location;
-        const selected = l.id === mapSelected;
-        const locked = !canEnterLocation(l.id);
-        return `<g class="map-node ${here ? 'here' : ''} ${locked ? 'locked' : ''}" role="button" tabindex="0" aria-label="${l.name}" onclick="selectMapNode('${l.id}')" onkeydown="if(event.key==='Enter')selectMapNode('${l.id}')">
-            <circle cx="${l.x}" cy="${l.y}" r="27" fill="${selected ? '#ffe9a0' : '#0b1220'}" fill-opacity="${selected ? 1 : 0.8}" stroke="${here ? '#ffe9a0' : pal[2]}" stroke-width="3"/>
-            <text x="${l.x}" y="${l.y + 9}" text-anchor="middle" font-size="24">${l.icon}</text>
-            <text x="${l.x}" y="${l.y + 47}" text-anchor="middle" font-size="17" fill="#fff" stroke="#000" stroke-width="3" paint-order="stroke" font-weight="600">${l.name}</text>
-            ${intelBadge(l)}
-        </g>`;
-    }).join('');
-    const p = mapTokenPosition();
-    const showToken = currentLocation().world === viewId;
-    const token = showToken
-        ? `<g id="mapToken" transform="translate(${p.x - 26} ${p.y - 74})" pointer-events="none">${playerAvatarSvg().replace('<svg class', '<svg width="52" height="70" class')}</g>`
-        : '';
-    const tabs = WORLD_TIERS.filter(w => worldUnlocked(w.id)).map(w =>
-        `<button class="filter-chip ${w.id === viewId ? 'active' : ''}" onclick="setMapWorld('${w.id}')">${w.name}</button>`
-    ).join('');
-    host.innerHTML = `<div class="filter-chips">${tabs}<button class="filter-chip" onclick="openAtlasBook()">📖 Địa Chí</button></div>
-        <svg class="map-svg" viewBox="0 0 ${mapW} ${mapH}" xmlns="http://www.w3.org/2000/svg" role="group" aria-label="Bản đồ ${tier.name}">
-            <defs><linearGradient id="mapBg" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="${pal[1]}"/><stop offset="1" stop-color="${pal[0]}"/></linearGradient></defs>
-            <rect width="${mapW}" height="${mapH}" fill="url(#mapBg)"/>
-            ${terrainDecor(viewId, pal, locs, mapW, mapH)}
-            ${roads}${nodes}${token}
-        </svg>${renderMapDestination()}`;
-}
-
-function renderMapDestination() {
-    if (!mapSelected || mapSelected === state.location) return '';
-    const loc = LOCATIONS[mapSelected];
-    const route = findPath(state.location, mapSelected);
-    if (!canEnterLocation(mapSelected)) {
-        return `<div class="map-dest"><div><b>${loc.icon} ${loc.name}</b>
-            <div class="small">🔒 ${placeSealed(loc) ? 'Sương mù dày đặc, phàm tu không nhìn thấu.' : (state.realmIndex || 0) < loc.minR ? `Cần đạt ${REALMS[loc.minR]} mới có thể đặt chân tới.` : storyAreaLockText(loc.id)}</div></div></div>`;
-    }
-    const teleport = canTeleport(mapSelected)
-        ? `<button onclick="setWorldView('scene');actionTeleportGo('${mapSelected}')">🌀 Dịch chuyển</button>`
-        : '';
-    const blocked = teleportBlockReason(mapSelected);
-    const carryRoute = findPath(state.location, mapSelected, true);
-    const carry = roomCarriers().length ? `<button onclick="rideAsk('${loc.id}')">🤝 Nhờ đồng đội đưa đi</button>` : '';
-    const carryHint = carryRoute && !carry ? '<div class="small">Muốn được đưa đi: vào chung phòng với người cảnh giới bằng hoặc cao hơn, hoặc người đã mở khóa dịch chuyển tới đó.</div>' : '';
-    return `<div class="map-dest">
-        <div><b>${loc.icon} ${loc.name}</b> <span class="small">linh khí x${loc.qi.toFixed(2)} · ${linhMachOf(loc.id) ? `${linhMachText(loc.id)} · ` : ''}${REALMS[loc.minR]} trở lên</span>
-        <div class="small">${loc.desc}</div>${intelLine(loc)}${blocked ? `<div class="small">🔒 ${blocked}</div>` : ''}${carryHint}</div>
-        <div class="map-dest-actions">${teleport}${carry}
-        ${route ? `<button onclick="travelTo('${loc.id}')">🧭 Chỉ đường</button>` : '<span class="small">Chưa có đường</span>'}</div>
-    </div>`;
-}
-
-function selectMapNode(id) {
-    mapSelected = id === state.location ? null : id;
-    renderMap();
-}
-
-function setMapWorld(id) {
-    mapViewWorld = id;
-    mapSelected = null;
-    renderMap();
+    if (typeof OpenMap !== 'undefined' && OpenMap.isOpen) OpenMap.foot();
 }
 
 /* ---------- săn / thám hiểm / dịch vụ ---------- */
@@ -1492,7 +1353,6 @@ function growHuVoBoard() {
 function moveToHuVoWorld(note = 'Từ nay mọi Giới đều mở, muốn đi đâu thì đi.') {
     state.flags['world_' + HU_VO_WORLD] = true;
     state.location = HU_VO_HOME;
-    mapViewWorld = null;
     log(`🏯 Ngươi dọn về ${LOCATIONS[HU_VO_HOME].name}. ${note}`);
 }
 
@@ -2464,7 +2324,6 @@ function testJumpRealm() {
         state.sect = null;
         syncStorySect();
     }
-    mapViewWorld = tier.id;
     advanceMainQuest();
     recalculateStats();
     state.hp = state.totalMaxHp;
@@ -2530,7 +2389,7 @@ window.addEventListener('load', () => initScene());
 setInterval(() => { if (state.root?.elements && !state.dead) saveProgress(true); }, 30000);
 
 Object.assign(window, {
-    openNpcTalk, talkAboutArea, acceptFromNpc, reportToNpc, openAtlasBook, openDaoHall, setDaoPath, buyStarStone, useStarStone, setDaoPath, openDaoHall, buyDaoSkill, hireGuard, travelTo, teleportTo, joinSect, selectMapNode, setMapWorld, cancelActivity, startHunt, startExplore, toggleAutoHunt, openServiceShop, openForge,
+    openNpcTalk, talkAboutArea, acceptFromNpc, reportToNpc, openAtlasBook, openDaoHall, setDaoPath, buyStarStone, useStarStone, setDaoPath, openDaoHall, buyDaoSkill, hireGuard, travelTo, teleportTo, joinSect, cancelActivity, startHunt, startExplore, toggleAutoHunt, openServiceShop, openForge,
     startForge, toggleForgeSub, upgradeGear, acceptBounty, openBountyBoard, talkStory, challengeSaint, challengeLuanDao, startGateForge, questAction, acceptSideQuest, nextDialogue, toggleTestPanel, setTestSpeed, testJumpRealm,
     testTeleport, testFillXp, testGearUp, testSkipStep, testFinishActivity, testWinBattle, testRich
 });

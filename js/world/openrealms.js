@@ -12,7 +12,9 @@ const OW_REALM_BASE = {
     belt: (h, hard) => (h < (hard ? 0.34 : 0.5) ? 'river' : h < 0.74 ? 'ridge' : h < 0.89 ? 'forest' : 'marsh'),
     gulf: null, bridge: null, ford: 'slab', road: null, peak: null, peakRate: 0.045, isles: 0, ghosts: 0, extra: [], air: null, trees: 1, lairs: 3, kingRate: 0.075, spotRate: 0.46, fauna: {}, spots: null
 };
-function owRealm(id = currentLocation().world) { return OW_REALMS[id] || OW_REALM_BASE; }
+/* Bản đồ đang mở xem cõi khác thì mọi phép tính hình thế tạm theo cõi đó (OpenMap.in) */
+let owView = null;
+function owRealm(id = owView || currentLocation().world) { return OW_REALMS[id] || OW_REALM_BASE; }
 function owDefine(id, def) { OW_REALMS[id] = { ...OW_REALM_BASE, id, ...def }; }
 
 /* Nền khoảng hụt: loang nhiều lớp theo ô kề nhau nên khớp mép */

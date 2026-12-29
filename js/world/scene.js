@@ -770,7 +770,7 @@ function showSceneBubble(player, text) {
 
 /* ---------- khung & điều khiển ---------- */
 function setWorldView(view) {
-    if (view === 'map' && owOn(currentLocation()) && !OpenMap.others) { OpenMap.open(); return; }
+    if (view === 'map') { OpenMap.open(); return; }
     sceneState.view = view;
     renderWorldViewTabs();
 }
@@ -782,11 +782,10 @@ function renderWorldViewTabs() {
     const huntable = (currentLocation().enemies || []).length > 0;
     const autoHunt = huntable ? `<button class="filter-chip ${state.autoHunt ? 'active' : ''}" onclick="toggleAutoHunt()">🔁 Săn liên tục: ${state.autoHunt ? 'ON' : 'OFF'}</button>` : '';
     tabs.innerHTML = `<button class="filter-chip ${sceneState.view === 'scene' ? 'active' : ''}" onclick="setWorldView('scene')">🚶 Bên trong</button>
-        <button class="filter-chip ${sceneState.view === 'map' ? 'active' : ''}" onclick="setWorldView('map')">🗺️ Thiên Hạ Đồ</button>${selfForging() ? '<button class="filter-chip" onclick="openForge()">🔨 Rèn đồ</button><button class="filter-chip" onclick="openPillExchange()">⚗️ Đổi đan</button>' : ''}
+        <button class="filter-chip" onclick="setWorldView('map')">🗺️ Thiên Hạ Đồ</button>${selfForging() ? '<button class="filter-chip" onclick="openForge()">🔨 Rèn đồ</button><button class="filter-chip" onclick="openPillExchange()">⚗️ Đổi đan</button>' : ''}
         ${autoHunt}
         <span class="small">👥 ${here + 1} người tại đây · ${Math.max(worldServer.online, onlinePlayers.size + 1)} online</span>`;
     $('sceneHost').style.display = sceneState.view === 'scene' ? 'flex' : 'none';
-    $('worldMap').style.display = sceneState.view === 'map' ? 'flex' : 'none';
 }
 
 /* Khi có trận, khung chiến đấu được đưa vào khung thế giới, đè lên cảnh bên trong */

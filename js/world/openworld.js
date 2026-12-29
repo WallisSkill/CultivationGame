@@ -298,7 +298,7 @@ function L_REACH(L) { return L.w / 2 + 70; }
 const OpenWorld = {
     lands: new Map(), inside: null, route: null, pocket: null, zoneName: '', clock: 0,
 
-    land(id = currentLocation().world) {
+    land(id = owView || currentLocation().world) {
         let L = this.lands.get(id);
         if (!L) this.lands.set(id, L = new OpenLand(id));
         return L;

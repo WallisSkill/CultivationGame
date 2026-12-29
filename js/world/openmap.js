@@ -9,28 +9,31 @@ const OW_MINI = { half: 3300, px: 184, snap: 900, pad: 1500 };
 const OW_GLYPH = { cave: '洞', grotto: '境', tomb: '墓', ruins: '墟', array: '陣', herb: '藥', chest: '寶', hermit: '隱', stele: '碑', vein: '脈', spring: '泉', tower: '望', shrine: '祠' };
 
 const OpenMap = {
-    isOpen: false, dirty: true, view: null, pick: null, fog: null,
+    isOpen: false, dirty: true, view: null, pick: null, w: null, fogs: {}, arts: new Map(),
+
+    /* Cõi đang xem: w là cõi khác nơi đang đứng, null là cõi đang đứng. Chỉ bọc phần tính toán và vẽ, không bọc việc đi lại */
+    in(fn) { const old = owView; owView = this.w; try { return fn(); } finally { owView = old; } },
 
     /* ---------- sương mù ---------- */
     book() {
-        const L = OpenWorld.land(); if (this.fog?.id === L.id && this.fog.owner === state) return this.fog;
+        const L = OpenWorld.land(), old = this.fogs[L.id]; if (old?.owner === state) return old;
         const w = Math.ceil(L.W / OW_FOG), h = Math.ceil(L.H / OW_FOG), bits = new Uint8Array(w * h), raw = state.owFog?.[L.id];
         if (raw) try { const b = atob(raw); for (let i = 0; i < bits.length; i++) bits[i] = (b.charCodeAt(i >> 3) >> (i & 7)) & 1; } catch (e) { /* bản lưu hỏng thì coi như chưa đi đâu */ }
-        this.dirty = true; return (this.fog = { id: L.id, owner: state, w, h, bits, n: bits.reduce((a, b) => a + b, 0) });
+        this.dirty = true; return (this.fogs[L.id] = { id: L.id, owner: state, w, h, bits, n: bits.reduce((a, b) => a + b, 0) });
     },
-    pack() { const f = this.fog; if (!f || !f.dirty) return; const b = new Uint8Array(Math.ceil(f.bits.length / 8)); f.bits.forEach((v, i) => { if (v) b[i >> 3] |= 1 << (i & 7); }); let s = ''; b.forEach(v => { s += String.fromCharCode(v); }); state.owFog = { ...(state.owFog || {}), [f.id]: btoa(s) }; f.dirty = false; },
+    pack(f) { if (!f.dirty) return; const b = new Uint8Array(Math.ceil(f.bits.length / 8)); f.bits.forEach((v, i) => { if (v) b[i >> 3] |= 1 << (i & 7); }); let s = ''; b.forEach(v => { s += String.fromCharCode(v); }); state.owFog = { ...(state.owFog || {}), [f.id]: btoa(s) }; f.dirty = false; },
     reveal(X = null, Y = null, R = OW_SIGHT) {
         if (!OpenWorld.active()) return; if (X === null) { if (OpenWorld.pocket) return; [X, Y] = OpenWorld.world(sceneState.x, sceneState.y); }
         const f = this.book(); let add = 0;
         for (let i = Math.max(0, Math.floor((X - R) / OW_FOG)); i <= Math.min(f.w - 1, Math.floor((X + R) / OW_FOG)); i++) for (let j = Math.max(0, Math.floor((Y - R) / OW_FOG)); j <= Math.min(f.h - 1, Math.floor((Y + R) / OW_FOG)); j++) if (!f.bits[j * f.w + i] && Math.hypot((i + 0.5) * OW_FOG - X, (j + 0.5) * OW_FOG - Y) < R) { f.bits[j * f.w + i] = 1; add++; }
-        if (add) { f.n += add; f.dirty = true; this.dirty = true; this.pack(); }
+        if (add) { f.n += add; f.dirty = true; this.dirty = true; this.pack(f); }
     },
     seen(X, Y) { const f = this.book(), i = Math.floor(X / OW_FOG), j = Math.floor(Y / OW_FOG); return i >= 0 && j >= 0 && i < f.w && j < f.h && !!f.bits[j * f.w + i]; },
 
     /* ---------- tranh toàn cõi ---------- */
     paint() {
         const L = OpenWorld.land(), K = OW.K, biomes = [...new Set(L.places.map(p => p.biome))];
-        if (this.art?.id === L.id) return this.art;
+        if (this.arts.has(L.id)) return this.arts.get(L.id);
         if (!biomes.every(B => SceneryGround.ready(B)) || ![...new Set(biomes.flatMap(B => B.wildKinds.map(k => k[0])))].flatMap(k => MapArt.names(k)).every(n => MapArt.settled(n))) return null;
         const W = L.W / K, H = L.H / K, S = sceneryQuality().map, c = document.createElement('canvas'), g = c.getContext('2d'), base = SCENERY_BIOMES[SCENERY_WORLD_BIOME[L.id]] || SCENERY_BASE, r = sceneryRand(L.seed + 5); c.width = Math.ceil(W * S); c.height = Math.ceil(H * S);
         g.scale(S, S); g.lineJoin = g.lineCap = 'round'; g.imageSmoothingQuality = 'high';
@@ -63,7 +66,9 @@ const OpenMap = {
             const kind = m.B.wildKinds.find(k => 0.42 + m.k * 0.58 <= k[1])[0], tall = ['pine', 'willow', 'plum', 'bamboo', 'deadtree', 'snowpine', 'icetree'].includes(kind), w = tall ? 18 + m.s * 9 : 11 + m.s * 7, im = sceneryScaled(kind, Math.floor(m.s * 5), Math.round(w), S, m.k > 0.7, sceneryFilter(kind, m.B)); if (!im) return;
             const h = w * im.height / im.width; sceneryShadow(g, m.x + w * 0.1, m.y, w * 1.4, w * 0.5, 0.5); g.drawImage(im, m.x - w / 2, m.y - h + 1, w, h);
         });
-        return (this.art = { id: L.id, canvas: c, W, H, scale: S });
+        /* Tranh cõi nặng vài chục MB: chỉ giữ cõi đang đứng và vài cõi vừa xem */
+        const keep = currentLocation().world; for (const id of this.arts.keys()) if (this.arts.size >= (sceneryQuality().light ? 2 : 3) && id !== keep) this.arts.delete(id);
+        const art = { id: L.id, canvas: c, W, H, scale: S }; this.arts.set(L.id, art); return art;
     },
 
     /* Lớp sương: giấy cũ phủ mây, khoét chỗ đã đi */
@@ -77,18 +82,34 @@ const OpenMap = {
 
     /* ---------- cửa sổ ---------- */
     open(target = null) {
-        if (!owOn(currentLocation())) return false;
         if (window._battleActive) return false;
         let el = document.getElementById('owMap');
         if (!el) {
-            el = document.createElement('div'); el.id = 'owMap'; el.innerHTML = `<canvas aria-label="Bản đồ cõi, kéo để xem, lăn chuột để phóng"></canvas><div class="owm-head"><b></b><span></span></div>
+            el = document.createElement('div'); el.id = 'owMap'; el.innerHTML = `<canvas aria-label="Bản đồ cõi, kéo để xem, lăn chuột để phóng"></canvas><div class="owm-head"><b></b><span></span></div><div class="owm-realms"></div>
                 <div class="owm-side"><button class="ui-med" data-act="here" title="Về chỗ đang đứng">${UiIcons.svg('swirl')}<b class="hm-label">Ta ở đây</b></button><button class="ui-med" data-act="close" title="Đóng (Esc)">${UiIcons.svg('exit')}<b class="hm-label">Đóng</b></button></div><div class="owm-foot"></div>`;
             document.body.appendChild(el); this.bind(el);
         }
-        const [X, Y] = this.me();
-        el.style.display = 'block'; this.isOpen = true; this.el = el; this.view = { x: X / OW.K, y: Y / OW.K, z: this.view?.z || 0 }; this.pick = null;
-        this.reveal(); if (target && OpenWorld.land().byId[target]) { const p = OpenWorld.land().byId[target]; this.pick = { place: p }; this.view.x = (this.view.x + p.cx / OW.K) / 2; this.view.y = (this.view.y + p.cy / OW.K) / 2; }
-        this.head(); this.foot(); cancelAnimationFrame(this.raf); this.raf = requestAnimationFrame(t => this.frame(t)); return true;
+        el.style.display = 'block'; this.isOpen = true; this.el = el; this.w = null; this.pick = null;
+        /* Hư Vô Cung không có đất để vẽ: mở vào cõi kề ngay dưới */
+        if (!owOn(currentLocation())) this.realm(WORLD_TIERS.filter(w => OW_REALMS[w.id] && worldUnlocked(w.id)).pop()?.id || 'pham');
+        else {
+            const [X, Y] = this.me(); this.view = { x: X / OW.K, y: Y / OW.K, z: this.view?.z || 0 }; this.reveal();
+            if (target && OpenWorld.land().byId[target]) { const p = OpenWorld.land().byId[target]; this.pick = { place: p }; this.view.x = (this.view.x + p.cx / OW.K) / 2; this.view.y = (this.view.y + p.cy / OW.K) / 2; }
+            this.head(); this.foot();
+        }
+        cancelAnimationFrame(this.raf); this.raf = requestAnimationFrame(t => this.frame(t)); return true;
+    },
+    /* Xem một cõi bất kỳ đã mở. Cõi khác: đứng giữa những nơi đã biết, đợi vài khung cho chữ hiện rồi mới vẽ tranh */
+    realm(id) {
+        const here = currentLocation(); this.pick = null;
+        if (!OW_REALMS[id]) { const loc = Object.values(LOCATIONS).find(l => l.world === id); this.pick = { place: { id: loc.id, loc } }; this.foot(); return; }
+        this.w = id === here.world ? null : id; this.hold = 3;
+        this.in(() => {
+            if (!this.w) { const [X, Y] = this.me(); this.view = { x: X / OW.K, y: Y / OW.K, z: 0 }; return; }
+            const L = OpenWorld.land(), known = L.places.filter(p => this.seen(p.cx, p.cy)), P = known.length ? known : L.places;
+            this.view = { x: P.reduce((s, p) => s + p.cx, 0) / P.length / OW.K, y: P.reduce((s, p) => s + p.cy, 0) / P.length / OW.K, z: 0 };
+        });
+        this.head(); this.foot();
     },
     /* Chỗ đứng trên đất cõi, kể cả khi đang trong hang hay trong động phủ */
     me() {
@@ -97,26 +118,36 @@ const OpenMap = {
         return OpenWorld.world(sceneState.x, sceneState.y);
     },
     close() { if (!this.isOpen) return; this.isOpen = false; cancelAnimationFrame(this.raf); this.el.style.display = 'none'; if (typeof setWorldView === 'function') setWorldView('scene'); },
-    head() {
+    head() { return this.in(() => {
         const L = OpenWorld.land(), f = this.book(), tier = WORLD_TIERS.find(w => w.id === L.id), found = Object.keys(OpenWild.found()).length;
         this.el.querySelector('.owm-head b').textContent = tier.name; this.el.querySelector('.owm-head span').textContent = `Đã đi ${Math.round(f.n / f.bits.length * 100)}% cõi này, tìm thấy ${found} kỳ ẩn`;
-    },
+        const open = WORLD_TIERS.filter(w => worldUnlocked(w.id)), bar = this.el.querySelector('.owm-realms');
+        bar.innerHTML = open.length > 1 ? open.map(w => `<button class="${w.id === L.id ? 'on' : ''}" data-realm="${w.id}">${sectEscape(w.name)}${w.id === currentLocation().world ? '<i title="Ngươi đang ở cõi này"></i>' : ''}</button>`).join('') : ''; bar.querySelector('.on')?.scrollIntoView({ block: 'nearest', inline: 'center' });
+    }); },
     foot() {
         const el = this.el.querySelector('.owm-foot'), k = this.pick, mark = OpenWorld.mark; let html = '';
         const btn = (act, text, pri = false) => `<button class="ui-btn ${pri ? 'pri' : ''}" data-act="${act}">${text}</button>`, esc = t => sectEscape(t);
-        if (k?.place) { const p = k.place.loc, open = OpenWorld.placeOpen(p.id), here = OpenWorld.inside === p.id; html = `<div class="owm-card"><b>${esc(p.name)}</b><p>${esc(p.desc || '')}</p><p>${open ? `Linh khí x${p.qi.toFixed(2)}, ${REALMS[p.minR]} trở lên${linhMachOf(p.id) ? `, ${linhMachText(p.id)}` : ''}` : `Kết giới còn đóng: ${esc(OpenWorld.lockReason(p))}`}</p><div>${here ? '<span>Ngươi đang ở đây</span>' : open ? (freeTeleport(p.id) ? btn('tele', 'Dịch chuyển', true) + ' ' + btn('go', 'Tự đi') : btn('go', 'Đi tới đó', true)) : ''}</div></div>`; }
+        if (k?.place && k.place.loc.world !== currentLocation().world) html = this.farCard(k.place.loc, btn, esc);
+        else if (k?.place) { const p = k.place.loc, open = OpenWorld.placeOpen(p.id), here = OpenWorld.inside === p.id; html = `<div class="owm-card"><b>${esc(p.name)}</b><p>${esc(p.desc || '')}</p><p>${open ? `Linh khí x${p.qi.toFixed(2)}, ${REALMS[p.minR]} trở lên${linhMachOf(p.id) ? `, ${linhMachText(p.id)}` : ''}` : `Kết giới còn đóng: ${esc(OpenWorld.lockReason(p))}`}</p><div>${here ? '<span>Ngươi đang ở đây</span>' : open ? (freeTeleport(p.id) ? btn('tele', 'Dịch chuyển', true) + ' ' + btn('go', 'Tự đi') : btn('go', 'Đi tới đó', true)) : ''}</div></div>`; }
         else if (k?.spot) { const s = k.spot, st = OpenWild.status(s.id); html = `<div class="owm-card"><b>${esc(OpenWild.title(s))}</b><p>${OW_SPOTS[s.kind].name}${st >= 2 ? ', đã xem' : ', chưa mở'}</p><div>${btn('go', 'Đi tới đó', true)}</div></div>`; }
         else if (k) html = `<div class="owm-card"><b>${esc(k.name)}</b><div>${btn('go', 'Đi tới đây', true)}</div></div>`;
-        if (mark) html += `<div class="owm-goal">Mốc: ${esc(mark.label)} ${btn('drop', 'Bỏ mốc')}</div>`;
-        const others = WORLD_TIERS.filter(w => worldUnlocked(w.id)).length > 1; if (!k && others) html += `<div class="owm-goal">${btn('worlds', 'Các cõi khác')}${btn('book', 'Địa Chí')}</div>`; else if (!k && !mark) html += '<div class="owm-goal">Bấm một nơi hoặc một chỗ bất kỳ để đi tới</div>';
+        if (mark && !this.w) html += `<div class="owm-goal">Mốc: ${esc(mark.label)} ${btn('drop', 'Bỏ mốc')}</div>`;
+        if (!k) html += `<div class="owm-goal">${btn('book', 'Địa Chí')}</div>`; if (!k && !mark && !this.w) html += '<div class="owm-goal">Bấm một nơi hoặc một chỗ bất kỳ để đi tới</div>';
         el.innerHTML = html;
+    },
+    /* Nơi ở cõi khác: chỉ dịch chuyển, đi qua cổng giới hoặc nhờ người đưa */
+    farCard(p, btn, esc) {
+        const open = p.id === state.location || canEnterLocation(p.id), stuck = open ? teleportBlockReason(p.id) : '', route = open && findPath(state.location, p.id), void_ = p.world === HU_VO_WORLD || currentLocation().world === HU_VO_WORLD;
+        const acts = !open ? '' : [canTeleport(p.id) ? btn('tele', 'Dịch chuyển', true) : '', route || void_ ? btn('route', void_ ? 'Đi tới đó' : 'Chỉ đường ra cổng giới', !canTeleport(p.id)) : '', roomCarriers().length ? btn('ride', 'Nhờ đồng đội đưa đi') : ''].join(' ');
+        return `<div class="owm-card"><b>${esc(p.name)}</b><p>${esc(placeSealed(p) ? '' : p.desc || '')}</p><p>${open ? `${esc(worldOf(p.id).name)}, linh khí x${p.qi.toFixed(2)}, ${REALMS[p.minR]} trở lên` : `Kết giới còn đóng: ${esc(OpenWorld.lockReason(p))}`}</p>${stuck ? `<p>${esc(stuck)}</p>` : ''}<div>${acts || (open ? '<span>Chưa có đường tới đây</span>' : '')}</div></div>`;
     },
     act(name) {
         const k = this.pick;
         if (name === 'close') return this.close();
-        if (name === 'here') { const [X, Y] = this.me(); this.view.x = X / OW.K; this.view.y = Y / OW.K; return; }
+        if (name === 'here') { if (this.w || !owOn(currentLocation())) { this.realm(currentLocation().world); return; } const [X, Y] = this.me(); this.view.x = X / OW.K; this.view.y = Y / OW.K; return; }
         if (name === 'drop') { OpenWorld.clearMark(); this.foot(); return; }
-        if (name === 'worlds') { this.close(); this.others = true; setWorldView('map'); this.others = false; return; }
+        if (name === 'route' && k?.place) { const id = k.place.id; this.close(); actionTravelTo(id); return; }
+        if (name === 'ride' && k?.place) { rideAsk(k.place.id); return; }
         if (name === 'book') { openAtlasBook(); return; }
         if (name === 'tele' && k?.place) { const id = k.place.id; this.close(); actionTeleportGo(id); return; }
         if (name === 'go' && k) {
@@ -126,7 +157,7 @@ const OpenMap = {
     },
     bind(el) {
         const c = el.querySelector('canvas'), P = new Map(); let moved = 0, gap = 0;
-        el.addEventListener('click', e => { const b = e.target.closest('[data-act]'); if (b) this.act(b.dataset.act); });
+        el.addEventListener('click', e => { const b = e.target.closest('[data-act]'), r = e.target.closest('[data-realm]'); if (b) this.act(b.dataset.act); if (r) this.realm(r.dataset.realm); });
         c.addEventListener('pointerdown', e => { P.set(e.pointerId, [e.clientX, e.clientY]); moved = P.size > 1 ? 99 : 0; c.setPointerCapture(e.pointerId); const q = [...P.values()]; if (q.length === 2) gap = Math.hypot(q[0][0] - q[1][0], q[0][1] - q[1][1]); });
         c.addEventListener('pointermove', e => {
             const a = P.get(e.pointerId); if (!a) return; const dx = e.clientX - a[0], dy = e.clientY - a[1]; P.set(e.pointerId, [e.clientX, e.clientY]); moved += Math.hypot(dx, dy); const z = this.zoom;
@@ -140,26 +171,31 @@ const OpenMap = {
     },
     scale(k, sx, sy) { const a = this.toMap(sx, sy); this.view.z = Math.max(this.min || 0.4, Math.min(4.2, this.zoom * k)); this.zoom = this.view.z; const b = this.toMap(sx, sy); this.view.x += a.x - b.x; this.view.y += a.y - b.y; },
     toMap(sx, sy) { return { x: this.view.x + (sx - innerWidth / 2) / this.zoom, y: this.view.y + (sy - innerHeight / 2) / this.zoom }; },
-    tap(sx, sy, touch) {
+    tap(sx, sy, touch) { return this.in(() => {
         const q = this.toMap(sx, sy), L = OpenWorld.land(), R = (touch ? 30 : 22) / this.zoom; let best = null, bd = R;
         this.spots().forEach(s => { const d = Math.hypot(s.x / OW.K - q.x, s.y / OW.K - q.y); if (d < bd) { bd = d; best = { spot: s }; } });
         if (!best) L.places.forEach(p => { const d = Math.hypot(p.cx / OW.K - q.x, (p.cy / OW.K - 12 - q.y) * 0.8) - 14; if (d < bd) { bd = d; best = { place: p }; } });
-        if (!best && L.rim(q.x * OW.K, q.y * OW.K) > 200) { const P = OpenWorld.here(); best = { x: q.x, y: q.y, name: this.seen(q.x * OW.K, q.y * OW.K) ? OpenWorld.areaName(q.x * OW.K - P.x0, q.y * OW.K - P.y0) : 'Vùng chưa biết' }; }
+        if (!best && !this.w && L.rim(q.x * OW.K, q.y * OW.K) > 200) { const P = OpenWorld.here(); best = { x: q.x, y: q.y, name: this.seen(q.x * OW.K, q.y * OW.K) ? OpenWorld.areaName(q.x * OW.K - P.x0, q.y * OW.K - P.y0) : 'Vùng chưa biết' }; }
         this.pick = best; this.foot();
-    },
-    spots() { const f = Object.keys(OpenWild.found()); if (this.spotsN !== f.length || this.spotsOf !== state) { this.spotsN = f.length; this.spotsOf = state; this.spotList = f.map(id => OpenWild.byId(id)).filter(Boolean); } return this.spotList; },
+    }); },
+    spots() { const f = Object.keys(OpenWild.found()), at = owView || currentLocation().world; if (this.spotsN !== f.length || this.spotsOf !== state || this.spotsAt !== at) { this.spotsN = f.length; this.spotsOf = state; this.spotsAt = at; this.spotList = f.map(id => OpenWild.byId(id)).filter(Boolean); } return this.spotList; },
 
     frame(now) {
         if (!this.isOpen) return; this.raf = requestAnimationFrame(t => this.frame(t));
+        this.in(() => this.drawFrame(now));
+    },
+    drawFrame(now) {
         const c = this.el.querySelector('canvas'), dpr = Math.min(2, devicePixelRatio || 1), w = innerWidth, h = innerHeight, g = c.getContext('2d'), L = OpenWorld.land(), W = L.W / OW.K, H = L.H / OW.K;
         if (c.width !== Math.round(w * dpr) || c.height !== Math.round(h * dpr)) { c.width = Math.round(w * dpr); c.height = Math.round(h * dpr); }
         this.min = Math.max(w / W, h / H); if (!this.view.z) this.view.z = Math.max(this.min, Math.min(1.5, Math.max(w / 760, h / 520))); const z = this.zoom = Math.max(this.min, this.view.z);
         this.view.x = Math.max(w / 2 / z, Math.min(W - w / 2 / z, this.view.x)); this.view.y = Math.max(h / 2 / z, Math.min(H - h / 2 / z, this.view.y));
-        const ox = this.view.x - w / 2 / z, oy = this.view.y - h / 2 / z, at = (X, Y) => ({ x: (X / OW.K - ox) * z, y: (Y / OW.K - oy) * z }), art = this.paint();
+        const ox = this.view.x - w / 2 / z, oy = this.view.y - h / 2 / z, at = (X, Y) => ({ x: (X / OW.K - ox) * z, y: (Y / OW.K - oy) * z }), art = this.arts.get(L.id) || (this.hold > 0 && this.hold-- ? null : this.paint());
         g.setTransform(dpr, 0, 0, dpr, 0, 0); g.fillStyle = '#8c7c58'; g.fillRect(0, 0, w, h); g.imageSmoothingQuality = 'high';
         if (art) g.drawImage(art.canvas, ox * art.scale, oy * art.scale, w / z * art.scale, h / z * art.scale, 0, 0, w, h);
-        g.drawImage(this.veil(), ox, oy, w / z, h / z, 0, 0, w, h);
-        const P = OpenWorld.here(), R = OpenWorld.route;
+        /* Sương mỏng: chỗ chưa đi vẫn thấy mờ sông núi, chỗ đã đi thì rõ màu */
+        g.globalAlpha = art ? 0.56 : 1; g.drawImage(this.veil(), ox, oy, w / z, h / z, 0, 0, w, h); g.globalAlpha = 1;
+        if (!art) { g.fillStyle = '#fff2cf'; g.font = "600 20px 'Noto Serif',serif"; g.textAlign = 'center'; g.fillText('Đang trải bản đồ…', w / 2, h / 2); }
+        const far = !!this.w || !owOn(currentLocation()), P = OpenWorld.here(), R = !far && OpenWorld.route;
         if (R) { g.strokeStyle = 'rgba(176,42,30,.85)'; g.lineWidth = 3; g.setLineDash([9, 7]); g.lineDashOffset = -now / 40; g.beginPath(); const a = this.me(); [a, ...R.pts.slice(R.i).map(p => [p.x + P.x0, p.y + P.y0])].forEach((p, i) => { const q = at(p[0], p[1]); (i ? g.lineTo : g.moveTo).call(g, q.x, q.y); }); g.stroke(); g.setLineDash([]); }
         this.spots().forEach(s => { const q = at(s.x, s.y); if (q.x < -20 || q.y < -20 || q.x > w + 20 || q.y > h + 20) return; this.icon(g, q.x, q.y, OW_GLYPH[s.kind], OpenWild.status(s.id) >= 2, this.pick?.spot === s); });
         const quests = typeof travelQuestPlaces === 'function' ? travelQuestPlaces() : new Set();
@@ -170,6 +206,7 @@ const OpenMap = {
             g.fillStyle = 'rgba(30,18,10,.86)'; g.beginPath(); g.roundRect(q.x - tw / 2, ty - fs / 2 - 5, tw, fs + 10, 6); g.fill(); g.strokeStyle = sel ? '#fff2c4' : here ? '#ffe09a' : open ? 'rgba(217,178,90,.8)' : 'rgba(150,130,110,.7)'; g.lineWidth = sel ? 2.4 : 1.4; g.stroke(); g.fillStyle = here ? '#fff0c0' : open ? '#f3e2ba' : '#b9ab96'; g.fillText(tag, q.x, ty + 1);
             if (quests.has(p.id)) { g.fillStyle = '#b32c1e'; g.beginPath(); g.arc(q.x + tw / 2, ty - fs / 2 - 4, 9, 0, SCENERY_TAU); g.fill(); g.strokeStyle = '#f7dfb0'; g.lineWidth = 1.4; g.stroke(); g.fillStyle = '#fff0d0'; g.font = 'bold 13px sans-serif'; g.fillText('!', q.x + tw / 2, ty - fs / 2 - 3); }
         });
+        if (far) { g.textBaseline = 'alphabetic'; return; }
         const M = OpenWorld.mark; if (M) { const q = at(M.x, M.y); this.pin(g, q.x, q.y, now); } if (this.pick && !this.pick.place && !this.pick.spot) { const q = at(this.pick.x * OW.K, this.pick.y * OW.K); g.strokeStyle = '#fff2c4'; g.lineWidth = 2.4; g.beginPath(); g.arc(q.x, q.y, 9 + Math.sin(now / 200) * 2, 0, SCENERY_TAU); g.stroke(); }
         phuNearDoors(true).forEach(d => { const q = at(d.x + P.x0, d.y + P.y0); this.icon(g, q.x, q.y, '府', !d.mine, false, d.mine ? 12 : 8); }); const me = at(...this.me()); g.save(); g.translate(me.x, me.y); g.fillStyle = 'rgba(255,240,180,.3)'; g.beginPath(); g.arc(0, 0, 16 + Math.sin(now / 260) * 4, 0, SCENERY_TAU); g.fill(); g.rotate((ActionField.player?.facing || 0) + Math.PI / 2); g.fillStyle = '#fff2c4'; g.strokeStyle = '#4a1a10'; g.lineWidth = 2; g.beginPath(); g.moveTo(0, -11); g.lineTo(8, 9); g.lineTo(0, 4); g.lineTo(-8, 9); g.closePath(); g.fill(); g.stroke(); g.restore(); g.textBaseline = 'alphabetic';
     },
@@ -292,6 +329,7 @@ if (typeof window !== 'undefined') {
 .owm-head span,.owm-goal{padding:5px 16px;font-size:14px;background:rgba(20,11,5,.82);border-radius:6px;text-align:center}.owm-side{position:absolute;right:calc(18px + var(--sr));top:calc(18px + var(--st));display:flex;gap:26px}.owm-side .ui-med{width:54px;height:54px}
 .owm-foot{position:absolute;left:50%;bottom:calc(20px + var(--sb));transform:translateX(-50%);display:flex;flex-direction:column;align-items:center;gap:10px;width:max-content;max-width:calc(100vw - 24px)}.owm-goal{display:flex;flex-wrap:wrap;justify-content:center;align-items:center;gap:10px}.owm-goal .ui-btn{min-height:44px;padding:0 18px}
 .owm-card{max-width:460px;padding:12px 18px 14px;background:rgba(24,14,7,.93);border:1px solid #b98f45;border-radius:8px;text-align:center}.owm-card b{font:700 19px/1.3 var(--f-head);color:var(--g300)}.owm-card p{margin:5px 0;font-size:14px;line-height:1.5}.owm-card div{margin-top:9px}.owm-card .ui-btn{min-height:46px;padding:0 30px}
-.phone .owm-head b{min-width:0;height:40px;padding:0 48px;font-size:18px;border-image-width:20px 52px}.phone .owm-side{right:calc(10px + var(--sr));top:calc(10px + var(--st));gap:18px}.phone .owm-side .ui-med{width:46px;height:46px}@media (orientation:portrait) and (max-width:640px){.owm-head{left:calc(8px + var(--sl));transform:none;justify-items:start}.owm-head span{font-size:13px;padding:4px 10px}}`;
+.phone .owm-head b{min-width:0;height:40px;padding:0 48px;font-size:18px;border-image-width:20px 52px}.phone .owm-side{right:calc(10px + var(--sr));top:calc(10px + var(--st));gap:18px}.phone .owm-side .ui-med{width:46px;height:46px}.owm-realms{position:absolute;left:calc(18px + var(--sl));top:calc(18px + var(--st));display:grid;gap:6px;justify-items:start}.owm-realms button{display:flex;align-items:center;gap:8px;min-height:38px;padding:0 16px;font:600 15px/1 var(--f-body);color:#f0dfb8;background:rgba(24,14,7,.86);border:1px solid rgba(185,143,69,.65);border-radius:6px;cursor:pointer;white-space:nowrap}.owm-realms button:hover{border-color:#f2cf84}.owm-realms button.on{color:#2a1508;background:#e9c677;border-color:#fff0c4}.owm-realms i{width:8px;height:8px;border-radius:50%;background:#c93422;box-shadow:0 0 0 2px #ffe6b0}
+.phone .owm-realms{left:calc(10px + var(--sl));top:calc(10px + var(--st));gap:5px;max-height:calc(100vh - 20px);overflow-y:auto;scrollbar-width:none}.phone .owm-realms button{min-height:36px;padding:0 12px;font-size:13px}@media (orientation:portrait) and (max-width:640px){.phone .owm-realms{left:0;right:0;top:calc(86px + var(--st));display:flex;gap:6px;padding:0 10px;overflow-x:auto;scrollbar-width:none}.phone .owm-realms button{flex:none;min-height:40px}.owm-head{left:calc(8px + var(--sl));transform:none;justify-items:start}.owm-head span{font-size:13px;padding:4px 10px}}`;
     document.head.appendChild(s);
 }

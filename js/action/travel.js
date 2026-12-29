@@ -149,35 +149,7 @@ function travelResolve(x, y, nx, ny, step) {
 
 /* ---------- mở / đóng Thiên Hạ Đồ ---------- */
 function actionTravelOpen(targetId = null) {
-    if (owOn(currentLocation())) return OpenMap.open(targetId);
-    if (!requireFree()) return false;
-    const here = currentLocation();
-    if (!here.links.length && !travelTimedLinks(here.id).length) {
-        showToast('Nơi này không có đường đi. Hãy dùng Đài Dịch Chuyển.', 'info');
-        return false;
-    }
-    if (typeof standUp === 'function') standUp();
-    const T = actionTravel;
-    T.open = true;
-    T.world = here.world;
-    T.x = here.x;
-    T.y = here.y;
-    T.at = here.id;
-    T.armed = false;
-    T.goal = null;
-    T.auto = false;
-    T.keys.clear();
-    T.mode = travelModeNow();
-    T.eventClock = 0;
-    T.region = travelBuildRegion(T.world);
-    actionTravelSetTarget(targetId);
-    if (typeof setWorldView === 'function') setWorldView('map');
-    actionTravelMountUi();
-    if (T.mode !== 'walk') travelPuff(T.x, T.y, 'takeoff');
-    T.last = performance.now();
-    cancelAnimationFrame(T.raf);
-    T.raf = requestAnimationFrame(travelFrame);
-    return true;
+    return OpenMap.open(targetId);
 }
 
 function actionTravelClose(enterScene = true) {

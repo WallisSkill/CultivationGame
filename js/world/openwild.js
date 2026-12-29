@@ -65,7 +65,7 @@ const OpenWild = {
     refresh() { this.reset(); if (typeof OpenGround !== 'undefined') OpenGround.job = null; },
     reset() { this.chunks.clear(); this.grid.clear(); this.frame = null; },
 
-    found() { state.owFound = state.owFound || {}; const w = currentLocation().world; return (state.owFound[w] = state.owFound[w] || {}); },
+    found() { state.owFound = state.owFound || {}; const w = owView || currentLocation().world; return (state.owFound[w] = state.owFound[w] || {}); },
     status(id) { return this.found()[id] || 0; },
 
     /* Quần xã tại một điểm: chỗ giáp ranh trộn dần hai bên */
