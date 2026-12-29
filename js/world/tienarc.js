@@ -22,7 +22,7 @@ function reviseQuest(id, part) {
 reviseQuest('mc9_0', {
     intro: [['narr', 'Người bị xích đứng thành hàng dài bên hồ. Không ai ngẩng đầu nhìn kẻ mới tới.'], ['me', 'Họ cũng là người phi thăng?']],
     steps: [
-        { go: 'phi_thang_tri', say: [['narr', 'Không có tiên nhạc. Chỉ có xiềng xích, một hàng người dài và một chiếc bàn kiểm kê bằng ngọc đã mòn vẹt.'], ['tien_lai', 'Phải, Tiên Giới đó con. Chào mừng tới thiên đường. Đừng chống cự, chúng sẽ chuyển ngươi xuống mỏ thôi.'], ['me', 'Lão là ai?'], ['tien_lai', 'Một kẻ phi thăng trước con ba ngàn năm. Đứng sau lão, cúi đầu, đừng nhìn vào mắt giám binh.']] },
+        { go: 'phi_thang_tri', tinh: 'bị xích', say: [['narr', 'Không có tiên nhạc. Chỉ có xiềng xích, một hàng người dài và một chiếc bàn kiểm kê bằng ngọc đã mòn vẹt.'], ['tien_lai', 'Phải, Tiên Giới đó con. Chào mừng tới thiên đường. Đừng chống cự, chúng sẽ chuyển ngươi xuống mỏ thôi.'], ['me', 'Lão là ai?'], ['tien_lai', 'Một kẻ phi thăng trước con ba ngàn năm. Đứng sau lão, cúi đầu, đừng nhìn vào mắt giám binh.']] },
         { gather: { loc: 'phi_thang_tri', hours: 1, label: 'Xếp hàng chờ đóng dấu' }, say: [['narr', 'Giám binh ấn con dấu nung đỏ lên cổ tay ngươi. Mùi da cháy lẫn với mùi linh khí ngọt lịm của Tiên Giới.'], ['tien_lai', 'Đau thì cứ đau. Đừng kêu, kêu thì chúng nhớ mặt.']] }
     ],
     branches: {
@@ -112,7 +112,7 @@ reviseQuest('m11', {
 /* ---------- Địa Tiên: Vạn Tiên Thành, đấu trường của nô lệ thoát xích, đường áp giải và chợ đen ---------- */
 reviseQuest('mc10_0', {
     steps: [
-        { go: 'van_tien', say: [['van_nguyet', 'Kẻ giết đốc công là ngươi? Ta tưởng phải to con hơn.'], ['me', 'Ngươi là ai?'], ['van_nguyet', 'Người giả làm ăn mày ba trăm năm để đếm xem có bao nhiêu kẻ bị xích. Đi theo ta, đừng ngẩng đầu.']] },
+        { go: 'van_tien', tinh: 'giả ăn mày', say: [['van_nguyet', 'Kẻ giết đốc công là ngươi? Ta tưởng phải to con hơn.'], ['me', 'Ngươi là ai?'], ['van_nguyet', 'Người giả làm ăn mày ba trăm năm để đếm xem có bao nhiêu kẻ bị xích. Đi theo ta, đừng ngẩng đầu.']] },
         { go: 'bat_hoang', say: [['dau_no', 'Vân Nguyệt dẫn người mới tới à? Ở Bát Hoang, ai muốn vào Tán Tiên Minh thì phải đứng được ba hiệp với đấu nô của ta.'], ['me', 'Đấu nô cũng là người thoát xích?'], ['dau_no', 'Thoát xích chứ chưa thoát nghề. Ngoài đánh nhau ra bọn ta chẳng biết làm gì. Lên đài đi.']] },
         { hunt: { loc: 'bat_hoang', name: 'Đấu Nô', n: 3 }, say: [['dau_no', 'Được. Ngươi đánh như người từng cầm cuốc, không hoa mỹ, chỉ cốt sống.'], ['van_nguyet', 'Thiết Ngưu khen ai thì người đó dùng được. Từ hôm nay ngươi có chỗ ngủ ở Vạn Tiên Thành.']] }
     ],

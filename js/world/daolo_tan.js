@@ -368,7 +368,7 @@ Object.assign(WAY_STORY.tan, {
         intro: DL.say(
             'tan_kim|Lạ nhỉ. Dưới chân núi không có đứa nhỏ nào ra xin kẹo Trưởng Lão.'),
         steps: [
-            DL.talk('lang_phong', 'thanh_van',
+            { tinh: 'kiếm đen như mực', cho: [0, 40], ...DL.talk('lang_phong', 'thanh_van',
             'narr|Các ngươi tới giao thuốc như mọi tháng. Bậc đá sơn môn đỏ máu. Lăng Phong đứng giữa quảng trường.',
             'narr|Thanh kiếm trong tay hắn vẫn mẻ đúng chỗ ngươi từng làm mẻ. Chỉ có màu kiếm là khác, đen như ngâm mực.',
             'lang_phong|Bọn bán dạo thì đi đi, ta không giết khách.',
@@ -376,7 +376,7 @@ Object.assign(WAY_STORY.tan, {
             'me|Ta còn nợ ông cụ trong kia một câu chuyện.',
             'lang_phong|Chuyện! Lão ta thích nghe chuyện của một thằng đẩy xe, mà mười năm ta tập kiếm trước cửa lão không mở lấy một lần.',
             'me|Ông ấy có mở. Lần nào ta tới, trên bệ cửa cũng có hai chén trà.',
-            'narr|Hắn ngừng một nhịp. Rồi hắn giơ tay, và cổng sau lưng ngươi bắt đầu rung.'),
+            'narr|Hắn ngừng một nhịp. Rồi hắn giơ tay, và cổng sau lưng ngươi bắt đầu rung.') },
             DL.event({ defend: { loc: 'thanh_van', waves: 5, label: 'Lật xe hàng làm lũy, giữ cổng Thanh Vân', structure: 'gate', foes: [{ name: 'Ma Binh', kind: 'demon' }, { name: 'Phản Đồ Thanh Vân', kind: 'human' }] } },
             'tan_kim|Xe của ta! Hàng của ta! ...Thôi kệ, ném hết đi! Trúng thằng nào tính tiền thằng đó!',
             'to_dao|Khách quen, ngươi có thể đi từ đầu cơ mà.',

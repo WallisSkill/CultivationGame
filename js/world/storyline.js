@@ -151,7 +151,7 @@ const MAIN_QUESTS = [
     {
         id: 'm06', act: 1, title: 'Kiếm Trên Đỉnh Thanh Vân', unlock: 5, needs: [4, 2],
         steps: [
-            { go: 'thanh_van', say: [['narr', 'Máu chảy trên bậc đá sơn môn. Lăng Phong đứng giữa quảng trường, sau lưng là ma khí.'], ['lang_phong', 'Thiên tài như ta sao phải đợi ngàn năm? Ma Quân cho ta thứ tông môn không dám cho.']] },
+            { go: 'thanh_van', tinh: 'ma khí sau lưng', cho: [0, 40], say: [['narr', 'Máu chảy trên bậc đá sơn môn. Lăng Phong đứng giữa quảng trường, sau lưng là ma khí.'], ['lang_phong', 'Thiên tài như ta sao phải đợi ngàn năm? Ma Quân cho ta thứ tông môn không dám cho.']] },
             { boss: 'lang_phong_2', say: [['to_dao', 'Hắn chạy về Ma Uyên rồi. Đệ vào điện mau. Chưởng môn đang đợi đệ, người... không đợi được lâu.'], ['chuong_mon', 'Thanh Vân giao lại cho các con. Đừng để lửa tắt.']] }
         ],
         reward: { hours: 18, goldRefs: 40, gear: ['amulet', 2], boardSlot: true }

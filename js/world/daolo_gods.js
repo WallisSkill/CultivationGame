@@ -144,7 +144,7 @@ const THIEN_GOD_FROM = 22;
 /* ---------- Khi chính ngươi bị coi là thần ---------- */
 Object.assign(NPCS, {
     god_ba: { name: 'Bà Cụ Hương', title: 'Người thắp nén hương đầu tiên', look: NPC_LOOK('f', 1, '#d8d4cc', '#8a6a4a', { weapon: 'staff', weaponColor: '#8c7a5a' }) },
-    god_be: { name: 'Thằng Bé Bị Trói', title: 'Lễ vật cúng hung thần', look: NPC_LOOK('m', 4, '#2a1a12', '#c9b98f', {}) },
+    god_be: { name: 'Thằng Bé Mồ Côi', title: 'Đứa trẻ ở chợ Vân Long', look: NPC_LOOK('m', 4, '#2a1a12', '#c9b98f', {}) },
     god_tu: { name: 'Ông Từ Giữ Đền', title: 'Tự nhận là người hiểu ý thần nhất', look: NPC_LOOK('m', 0, '#1b1b22', '#a8342a', { beard: true, crown: 'guan', weapon: 'staff', weaponColor: '#ffd479' }) }
 });
 Object.assign(NPC_VOICES, {
@@ -172,7 +172,7 @@ const WAY_GOD_QUESTS = [
     ]), steps: null },
     dlGodQuest('sat', 'Lễ Cúng Hung Thần', 'god_tu', 'van_long', { hours: 10, goldRefs: 10 }, [
         ['god_tu@van_long', 'narr|Ngươi đi ngang chợ Vân Long. Quầy bánh đóng sập cửa. Có người mẹ dọa con: "Nín ngay, Hung Thần tới kìa!" Đứa bé nín thật.', 'god_tu|Mau, mau, giờ lành sắp tới! Hung Thần áo đen đêm nay về lấy mạng. Phải nộp cho ngài một đứa trẻ thì cả thành mới yên!', 'me|Ngài ấy bảo thế à?', 'god_tu|Năm nào ngài chẳng bảo thế! Ngươi là ai mà hỏi?'],
-        ['god_be@van_long', 'narr|Trên đàn tế có một thằng bé bị trói, mặt lem nước mắt đã khô. Nó nhìn ngươi, nhìn thanh đao, rồi hỏi rất lễ phép.', 'god_be|Chú là Hung Thần ạ? Chú làm nhanh được không? Cháu sợ đau.', 'narr|Từ rất lâu rồi mới có một câu nói làm ngươi phải ngồi xuống.', 'me|Ai trói cháu?', 'god_be|Bác kia. Bác bảo cháu không có cha mẹ, nên không ai tiếc.'],
+        ['god_be@van_long#bị trói', 'narr|Trên đàn tế có một thằng bé bị trói, mặt lem nước mắt đã khô. Nó nhìn ngươi, nhìn thanh đao, rồi hỏi rất lễ phép.', 'god_be|Chú là Hung Thần ạ? Chú làm nhanh được không? Cháu sợ đau.', 'narr|Từ rất lâu rồi mới có một câu nói làm ngươi phải ngồi xuống.', 'me|Ai trói cháu?', 'god_be|Bác kia. Bác bảo cháu không có cha mẹ, nên không ai tiếc.'],
         ['e:defend:van_long:3:Đứng trước đàn tế:Tư Tế Hung Thần/human,Tín Đồ Cuồng Sát/human:pillar', 'god_tu|Ngài... ngài là... Nhưng chúng con làm tất cả là vì ngài mà!', 'me|Ta có một trăm bốn mươi hai cái tên phải nhớ. Trong đó không có đứa trẻ nào được dâng cho ta. Ông muốn thêm tên ai vào?', 'narr|Lão quỳ sụp xuống. Từ sau lưng ngươi, Yến Nhi cắt dây trói bằng con dao cũ của cha mình.'],
         ['c:god_be@van_long|Thằng bé xoa cổ tay, nhìn ngôi miếu thờ ngươi, tượng cầm mười hai con dao. "Thế chú có phải thần không ạ?"', ['"Không. Chú là người từng làm sai."', 'god_sat_no', 'god_be|Thế thì chú giống người ta rồi. Thần mới đáng sợ.', 'narr|Người ta gỡ mười hai con dao khỏi tay tượng, đem ra chợ làm dao thái rau.'], ['"Phải. Và thần này cấm trói trẻ con."', 'god_sat_law', 'god_be|Thật ạ? Thế chú cấm cả bắt ăn mướp đắng được không?', 'narr|Từ đó khắp Phàm Giới có một điều cấm lạ của Hung Thần. Ai cũng sợ nên ai cũng theo. Mướp đắng thì không được duyệt.']],
         ['god_be@van_long', 'god_be|Cô kia bảo cháu về ở quầy dắt người lạc. Cô ấy hỏi cháu sợ gì nhất. Cháu bảo sợ tối. Cô ấy buộc cho cháu dải vải đỏ này.', 'me|Vải đó buộc thấp thôi. Để đứa bé hơn cháu cũng thấy.', 'god_be|Vâng. Chú có hay tới đó không?', 'me|Ngày nào chú cũng gánh nước ở đó.', 'god_be|(Cười toe) Thần mà gánh nước!']
