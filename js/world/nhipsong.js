@@ -43,6 +43,7 @@ const NhipSong = (() => {
     const kid = () => `ns${actors.length}`;
     function actor(o) {
         const a = { id: kid(), x: 0, y: 0, face: Math.PI / 2, pose: 'idle', seed: rand() * 9, scale: 1, memo: {}, key: null, i: -1, path: null, trail: [], when: () => 'x', ...o };
+        a.ring = capVai(a.ring, currentLocation().world);
         a.unit = { look: a.look, name: a.name, side: 'player', realmIndex: a.ring ?? null, ref: { look: a.look, name: a.name, realmIndex: a.ring ?? 0, realmStage: 1 } };
         actors.push(a); return a;
     }

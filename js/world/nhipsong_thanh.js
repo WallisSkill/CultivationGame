@@ -139,7 +139,8 @@
     const tien = (N, b) => { b = b || (N.rand() < 0.5 ? 'm' : 'f'); return N.look(N.pick(b === 'm' ? ['out_dao', 'out_scholar', 'out_martial', 'out_dao'] : ['out_dao', 'out_scholar', 'out_dancer', 'out_martial']), b, N.pick(TIEN), N.pick(TOC)); };
     const yeu = (N, i = Math.floor(N.rand() * 4)) => N.look(['yeu', 'long', 'cam', 'ho'][i % 4], N.rand() < 0.5 ? 'm' : 'f', '#8a5a3a');
     const hon = (N, b) => N.look('out_wraith', b || (N.rand() < 0.5 ? 'm' : 'f'), N.pick(['#c8d6e0', '#b8c8c8', '#d0ccd8', '#a8bcc8']));
-    const vong = loc => Math.max(0, Math.floor(((loc.minR || 0) + (loc.maxR ?? loc.minR ?? 0)) / 2));
+    let vongSo = 0;
+    const vong = loc => capDan(loc, `khach${vongSo = (vongSo + 1) % 97}`);
 
     /* ---------- các khu dùng chung ---------- */
     /* Chợ: hang [{ ten, look, rao }], khach số khách, nguoi(N) dựng dáng khách, mac: các cuộc mặc cả, mo: [giờ mở, giờ đóng] */

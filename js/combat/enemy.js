@@ -147,6 +147,7 @@ function unitRealmText(e) {
     if (!e) return '';
     const realm = e.shownRealm ?? e.ref?.shownRealm ?? e.realmIndex ?? e.realm ?? 0;
     const stage = e.realmStage ?? e.stage ?? 0;
+    if (capQuan(e, realm)) return `${realmRankText(14, stage)} (trận lực ${REALMS[realm]})`;
     return realmUnknown(realm) ? RANK_UNSEEN : realmRankText(realm, stage);
 }
 

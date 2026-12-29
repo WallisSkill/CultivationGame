@@ -67,7 +67,7 @@ const ThienLo = (() => {
     function rider(world, i = 0, robe = null) {
         const m = Math.random() < 0.55 ? 'm' : 'f', c = robe || pick(world === 'am' ? ['#3a5058', '#4a5a62', '#6a7a80'] : ['#7a9ac0', '#d8dce4', '#a8c0a0', '#c8a0b0', '#8a7ab0', '#c8b070', '#5a8a8a', '#b86a5a']);
         const kind = world === 'am' ? pick(['foe_quy_sai', 'out_wraith']) : pick(world === 'pham' ? ['out_dao', 'out_martial', 'out_scholar'] : ['out_dao', 'out_scholar', 'out_court', 'out_dancer', 'out_martial']);
-        const look = S(kind, kind === 'foe_quy_sai' ? 'm' : m, c), loc = currentLocation(), ring = Math.max(1, Math.min(31, Math.round(rnd(loc.minR || 1, Math.max(loc.minR || 1, loc.maxR || 1))))); void i;
+        const look = S(kind, kind === 'foe_quy_sai' ? 'm' : m, c), loc = currentLocation(), ring = Math.max(1, capDan(loc, `bay${uid % 211}`)); void i;
         const a = { id: `tl${++uid}`, x: 0, y: 0, face: 0, pose: 'idle', seed: Math.random() * 9, scale: 1, memo: {}, trail: [], ring, look, name: null, step: null };
         a.unit = { look, name: null, side: 'player', realmIndex: ring, ref: { look, name: '', realmIndex: ring, realmStage: 1 } };
         return a;

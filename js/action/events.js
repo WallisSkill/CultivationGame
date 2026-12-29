@@ -1624,7 +1624,8 @@ function feAmbientNpcs(F, rand) {
         out.push({ key: `${role}${out.length}`, role, name, x: p.x, y: p.y, hx: p.x, hy: p.y, robe, look: typeof NPC_LOOK === 'function' ? NPC_LOOK(rand() < 0.7 ? 'm' : 'f', Math.floor(rand() * 6), '#1b1b22', robe, { ...extra, ringRealm: folkRing(role) }) : null, bubbleUntil: 0, facing: Math.PI / 2, ...(extra.patrol ? { patrol: { t: rand() * Math.PI * 2 } } : {}) });
     };
     /* Người gác, người bán hàng cũng là người trong vùng: vòng theo mức tu vi thường gặp ở đó */
-    const folkRing = role => Math.max(0, role === 'merchant' ? loc.minR || 0 : Math.floor(((loc.minR || 0) + (loc.maxR ?? loc.minR ?? 0)) / 2));
+    let folkSo = 0;
+    const folkRing = role => capDan(loc, `${role}${folkSo++}`, role === 'merchant' ? 11 : 99);
     const e = P.entry;
     const name = () => `${fePick(rand, ['Lão', 'Tiểu', 'A', 'Đại'])} ${fePick(rand, ['Ngưu', 'Hổ', 'Lục', 'Thất', 'Mã', 'Khang', 'Phúc', 'Tú'])}`;
     if (loc.type === 'town' || loc.type === 'gate') {

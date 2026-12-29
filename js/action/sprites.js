@@ -412,7 +412,7 @@ const ActionSprites = (() => {
         if (myth && myth.type === 'creature') return { type: 'creature', kind: myth.kind, realm, boss, tier, name, palette: myth.palette };
         if (myth) look = myth.look;
         look = foeLook(name, look);
-        if (look) return { type: 'char', look: mergedLook(look, src.shownRealm ?? realm, src.realmStage ?? unit.stage ?? 0, boss), realm, boss, tier, name };
+        if (look) return { type: 'char', look: mergedLook(look, src.shownRealm ?? (capQuan(src, realm) ? 14 : realm), src.realmStage ?? unit.stage ?? 0, boss), realm, boss, tier, name };
         if (kind && kind !== 'human' && hasCreature(kind)) return { type: 'creature', kind, realm, boss, tier, name };
         return { type: 'char', look: foeLook(name, tierLook(realm)), realm, boss, tier, name };
     }

@@ -197,7 +197,7 @@ wrapStoryGlobal('npcRealmRemarkHTML', original => key => {
     const meta = typeof ARC_NPCS !== 'undefined' ? ARC_NPCS[key] : null;
     const loc = LOCATIONS[state.location];
     if (meta?.follows && loc && NPCS[key]) {
-        NPCS[key].daoRealm = Math.max(meta.realm, loc.minR);
+        NPCS[key].daoRealm = capTheo(key, Math.max(meta.realm, loc.minR));
         NPCS[key].look.ringRealm = NPCS[key].daoRealm;
     }
     return original(key);
