@@ -190,7 +190,7 @@ const ActionPainter = (() => {
        Hình dạng thần thoại không phải người vẫn dùng hình vẽ tay */
     const HAND_DRAWN = { formless: 1, nine: 1, destroyer: 1, yinyang: 1, cocoon: 1, chaos_lord: 1 };
     /* Dáng riêng của người có tên trong truyện (AnhSang.dang) */
-    const BODY_SHAPE = { npc_bat_gioi: 'beo', npc_ban_co: 'luc', npc_thiet_lao: 'luc', foe_a_tu_la: 'luc' };
+    const BODY_SHAPE = { npc_ban_co: 'luc', npc_thiet_lao: 'luc', foe_a_tu_la: 'luc' };
     const MYTH_ART = { monkey: 'npc_ngo_khong', pig: 'npc_bat_gioi', child: 'npc_na_tra', snake_tail: 'npc_nu_oa', giant: 'npc_ban_co' };
     function spriteFor(r, l) {
         if (r.special === 'monk') return 'out_phat';

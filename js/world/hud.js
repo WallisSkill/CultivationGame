@@ -87,7 +87,9 @@ function hudArtWorn(look = playerLook()) {
 
 function hudPortrait() {
     const look = typeof playerLook === 'function' ? playerLook() : null;
-    const def = look && hudArtWorn(look) ? hudArt(look) : null;
+    /* Đang nhập vai nhân vật có chân dung riêng thì khung hiện mặt người đó */
+    const role = look?.portrait && { src: `assets/chars/bust/${look.portrait}.webp?v=${document.body.dataset.gameVersion || ''}`, w: 120, h: 140, face: [10, 4, 100] };
+    const def = role || (look && hudArtWorn(look) ? hudArt(look) : null);
     const now = performance.now();
     const key = def ? def.src : JSON.stringify(look);
     if (HUD.portraitKey !== key || (!def && !HUD.portraitSettled && now - (HUD.portraitAt || 0) > 2000)) {
