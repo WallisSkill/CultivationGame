@@ -97,6 +97,9 @@ const ActionCutscene = (() => {
         return bank && bank[id] ? bank[id] : null;
     }
 
+    /* Cảnh nhiều phông: script.phan là danh sách kịch bản nối nhau, mỗi phần một nơi */
+    const partsOf = script => (script?.phan ? script.phan.map(p => ({ title: script.title, seed: script.seed, ...p })) : script ? [script] : []);
+
     /* ---------- dựng kế hoạch từ kịch bản ---------- */
     function beatDur(b) {
         const op = b[1];
@@ -298,8 +301,8 @@ const ActionCutscene = (() => {
     /* ---------- người diễn ---------- */
     function actorLook(A) {
         const d = A.d;
-        if (d.player) return typeof playerLook === 'function' ? playerLook() : null;
         if (d.look) return d.look;
+        if (d.player) return typeof playerLook === 'function' ? playerLook() : null;
         if (d.npc && typeof NPCS !== 'undefined' && NPCS[d.npc]) return NPCS[d.npc].look || null;
         return null;
     }
@@ -1118,6 +1121,7 @@ const ActionCutscene = (() => {
     function portrait(run, line) {
         const A = line.who ? run.plan.actors[line.who] : null, npc = A?.d.npc || (typeof NPCS !== 'undefined' && NPCS[line.who] ? line.who : null);
         try {
+            if (A?.d.player && A.d.look) return UiFigure.html(A.d.look, { bust: true });
             if (A?.d.player || line.who === 'me') { const role = typeof mythicActiveRole === 'function' ? mythicActiveRole() : null; return role ? UiFigure.html(mythicRoleLook(role) || playerLook(), { bust: true }) : speakerOf('me').svg; }
             if (A?.d.look) return UiFigure.html(A.d.look, { bust: true });
             if (npc) return npcFigureHTML(NPCS[npc]);
@@ -1342,6 +1346,8 @@ const ActionCutscene = (() => {
         const run = cur;
         if (!run) return;
         cur = null;
+        /* Bỏ qua một phần là bỏ cả cảnh nhiều phông; phần cuối vẫn báo xong đúng một lần */
+        if (skipped && run.group) { const rest = queue.filter(q => q.group === run.group); rest.forEach(q => { queue.splice(queue.indexOf(q), 1); if (q.onEnd) run.onEnd = q.onEnd; }); }
         if (run.raf) cancelAnimationFrame(run.raf);
         if (typeof window !== 'undefined') window.removeEventListener('keydown', onKey, true);
         const next = queue[0], chain = run.map && next && (next.make || lookup(next.id)?.stage === 'map');
@@ -1357,6 +1363,12 @@ const ActionCutscene = (() => {
         let script = null;
         try { script = item.make ? item.make() : lookup(item.id); } catch (err) { console.warn('cutscene make', err); }
         if (!script) { if (item.box) item.box(); end(true); return; }
+        if (script.phan) {
+            const list = partsOf(script), group = {};
+            queue.unshift(...list.map((s, i) => ({ make: () => s, box: item.box && (() => { if (!group.told) { group.told = true; item.box(); } }), group, key: item.key, queued: nowMs(), onEnd: i === list.length - 1 ? item.onEnd : null })));
+            setTimeout(pump, 0);
+            return;
+        }
         const map = script.stage === 'map';
         hookField();
         let stand = null;
@@ -1367,7 +1379,7 @@ const ActionCutscene = (() => {
         }
         const ui = mount(map);
         ui.tools.querySelector('.cine-title').textContent = textOf(script.title || '');
-        cur = { ...ui, script, plan, key: item.key, map: stand, at: nowMs(), born: nowMs(), t: 0, rush: null, ready: !map, onEnd: item.onEnd, raf: 0, line: null, shown: -1 };
+        cur = { ...ui, script, plan, group: item.group, key: item.key, map: stand, at: nowMs(), born: nowMs(), t: 0, rush: null, ready: !map, onEnd: item.onEnd, raf: 0, line: null, shown: -1 };
         ui.layer.addEventListener('pointerdown', onClick);
         window.addEventListener('keydown', onKey, true);
         cur.raf = requestAnimationFrame(frame);
@@ -1406,19 +1418,20 @@ const ActionCutscene = (() => {
     function lines(id) {
         const script = lookup(id);
         if (!script) return [];
-        const plan = compile(script);
-        return plan.lines.map(l => {
+        return partsOf(script).flatMap(part => { const plan = compile(part); return plan.lines.map(l => {
             const A = l.who ? plan.actors[l.who] : null;
             const who = !l.who ? 'narr' : A && A.d.player ? 'me' : A && A.d.npc ? A.d.npc : l.who === 'me' || (typeof NPCS !== 'undefined' && NPCS[l.who]) ? l.who : 'narr';
             const text = who === 'narr' && A ? `${actorName(A)}: ${l.text}` : l.text;
             return [who, text];
-        });
+        }); });
     }
 
     function validate(script, id = '') {
         const out = [];
         const tag = id ? `cảnh ${id}` : 'cảnh';
         if (!script || typeof script !== 'object') return [`${tag}: không có kịch bản`];
+        if (script.phan) return script.phan.flatMap((p, i) => validate(p, `${id}/${i}`));
+        if (script.loc && typeof LOCATIONS !== 'undefined' && !LOCATIONS[script.loc]) out.push(`${tag}: nơi lạ ${script.loc}`);
         if (script.stage && !STAGES.includes(script.stage)) out.push(`${tag}: sân khấu lạ ${script.stage}`);
         const cast = script.cast || {};
         Object.entries(cast).forEach(([k, d]) => {
@@ -1456,6 +1469,7 @@ const ActionCutscene = (() => {
 
     /* Mọi chữ trong cảnh, để soát tên cảnh giới */
     function texts(script) {
+        if (script.phan) return [script.title || '', ...script.phan.flatMap(texts)].filter(x => typeof x === 'string');
         const out = [script.title || ''];
         Object.values(script.cast || {}).forEach(d => { if (d.name) out.push(d.name); });
         (script.beats || []).forEach(b => {
@@ -1469,7 +1483,7 @@ const ActionCutscene = (() => {
 
     function duration(id) {
         const script = lookup(id);
-        return script ? compile(script).dur : 0;
+        return partsOf(script).reduce((n, p) => n + compile(p).dur, 0);
     }
 
     return {

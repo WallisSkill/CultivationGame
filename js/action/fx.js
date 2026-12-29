@@ -3688,7 +3688,7 @@ const ActionFx = (() => {
             g.restore();
         }
 
-        if (e.side !== 'player' || e.showBar) {
+        if (!e.noBar && (e.side !== 'player' || e.showBar)) {
             const bw = (boss ? 64 : 42) * Math.min(1.4, scale);
             hpBar(g, e, m, e.x, e.y - h - 10, bw, foe, boss);
             const name = e.name || src.name;

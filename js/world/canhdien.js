@@ -4,7 +4,8 @@
      hàng chờ của ActionCutscene. Nhiệm vụ đã được tính xong trước khi cảnh chạy, nên bỏ qua hay tua không ảnh hưởng gì.
    - Người nói bước vào hoặc đang đứng đó, quay về nhau, máy quay theo người nói. Lời kể thì diễn theo chữ: đánh, ngã, bay, sấm, lửa...
    - Cảnh viết tay (canhtay.js, bảng CANH_TAY) gắn thêm phông, vai phụ, hiệu ứng, động tác vào đúng câu; lời vẫn lấy từ nhiệm vụ
-     nên năm đạo lộ dùng chung được. Khóa: '<nhiệm vụ>.<phần>', phần là mo (mở đầu), b<n> (xong bước n), t<n> (trước bước n), ket.
+     nên năm đạo lộ dùng chung được. Khóa '<nhiệm vụ>.<phần>': mo (mở đầu), ket, boss:<trùm> (vừa hạ), truoc:<trùm>, gap:<người>,
+     noi:<nơi>, hoặc b<n>, t<n> theo số bước. Thêm '<đạo lộ>/' ở đầu thì chỉ đường đó dùng.
    - Đoạn quá ngắn, việc vặt, lúc đang độ kiếp, tỷ thí, có sự kiện, hay đã tắt trong Cài đặt: dùng hộp thoại như cũ.
 =========================================================== */
 const CANH = { min: 3, minChars: 170, keep: 90, key: 'tt_canh_dien' };
@@ -80,10 +81,27 @@ const CanhDien = (() => {
         return [];
     }
 
+    /* Các khóa cảnh viết tay hợp với một đoạn, khóa riêng của đạo lộ đứng trước */
+    function keysOf(q, part, b) {
+        const Q = QUEST_INDEX[q], n = /^[bt]\d+$/.test(part) ? Number(part.slice(1)) : -1, s = Q && n >= 0 ? questStepsFor(Q, b)[n] : null, out = [part];
+        if (s) {
+            const boss = s.boss && ((typeof WAY_FOES !== 'undefined' && WAY_FOES[s.boss]) || s.boss), at = stepLocations(s)[0];
+            if (boss) out.push(`${part[0] === 't' ? 'truoc' : 'boss'}:${boss}`);
+            if (part[0] === 'b') { if (s.talk) out.push(`gap:${s.talk}`); if (at) out.push(`noi:${at}`); }
+        }
+        const way = typeof wayId === 'function' ? wayId() : 'mon';
+        return [...out.map(p => `${way}/${q}.${p}`), ...out.map(p => `${q}.${p}`)];
+    }
+    const handOf = s => (s.hand !== undefined ? s.hand : (s.hand = CANH_TAY[keysOf(s.q, s.part, s.b).find(k => CANH_TAY[k])] || null));
+    /* Vai của nhiệm vụ nhập vai: người chơi mang hình nhân vật ấy trong mọi cảnh, trừ lời giao việc */
+    const roleOf = q => (typeof MYTHIC_ROLES === 'undefined' ? null : Object.values(MYTHIC_ROLES).find(r => r.quests?.includes(q)) || null);
+
     /* ---------- dựng một cảnh từ các đoạn lời ---------- */
     function build(segs, o = {}) {
-        const hands = segs.map(s => CANH_TAY[`${s.q}.${s.part}`]).filter(Boolean), hand = Object.assign({}, ...hands), loc = o.loc && o.loc !== state.location ? o.loc : hand.loc && hand.loc !== state.location ? hand.loc : null;
+        const hands = segs.map(handOf).filter(Boolean), hand = Object.assign({}, ...hands), loc = o.loc && o.loc !== state.location ? o.loc : hand.loc && hand.loc !== state.location ? hand.loc : null;
         const cast = { me: { player: true, at: hand.cho?.me || (loc || hand.neo || hand.dien ? [-84, 14] : [0, 0]), facing: 'right' } }, beats = [];
+        const role = roleOf(segs[0].q);
+        if (role && segs[0].part !== 'mo') { cast.me.look = NPCS[role.npc]?.look; cast.me.name = role.name; } else cast.me.self = true;
         const all = segs.flatMap(s => s.lines), ids = [], far = new Set();
         all.forEach(([who, text]) => { if (who === 'me' || who === 'narr' || !NPCS[who]) return; if (CANH_XA.test(text)) { if (!ids.includes(who)) far.add(who); } else { far.delete(who); if (!ids.includes(who)) ids.push(who); } });
         /* Người đang đứng sẵn quanh đó thì giữ chỗ của họ; người khác vào từ ngoài khung */
@@ -137,7 +155,7 @@ const CanhDien = (() => {
         } else if (beaten && cast[beaten] && !hand.mo) run([['>', 'strike', 'me', beaten, { back: 30 }], ['>', 'act', beaten, 'kneel']]);
 
         segs.forEach(seg => {
-            const h = CANH_TAY[`${seg.q}.${seg.part}`] || {};
+            const h = handOf(seg) || {};
             if (seg !== segs[0]) run(h.mo);
             seg.lines.forEach(([who, text], i) => {
                 const cue = (h.khi || []).filter(([k]) => (typeof k === 'number' ? k === i : k.test(text))), hush = cue.some(c => c[2]);
@@ -170,7 +188,7 @@ const CanhDien = (() => {
             });
             run(h.ket);
         });
-        if (!beats.some(b => ['say', 'narr'].includes(b[1]))) return null;
+        if (!beats.some(b => ['say', 'narr', 'bubble', 'strike'].includes(b[1]))) return null;
         return script;
     }
 
@@ -188,7 +206,7 @@ const CanhDien = (() => {
 
     const small = q => !!(q?.stageQuest || q?.guide || /^(st_|intel_|gate_|open_|an_|lo_)/.test(q?.id || ''));
     function worth(segs) {
-        if (segs.some(s => CANH_TAY[`${s.q}.${s.part}`])) return true;
+        if (segs.some(handOf)) return true;
         const lines = segs.flatMap(s => s.lines);
         const main = segs[0].q[0] === 'm', chars = lines.reduce((n, l) => n + l[1].length, 0);
         return !small(QUEST_INDEX[segs[0].q]) && (main ? lines.length >= 2 && chars >= 70 : lines.length >= CANH.min && chars >= CANH.minChars);
@@ -246,8 +264,8 @@ const CanhDien = (() => {
             if (!q) return own(rt);
             let n = 0;
             return scope({ q: q.id, b, foe: step?.boss && !talker(step) ? step.boss : null, foeNpc: step?.boss ? talker(step) : null, part: () => (n++ === 0 && step?.say ? `b${i}` : 'ket') }, say, () => {
-                const out = own(rt), next = state.questActive.includes(rt) ? rt.step : -1, t = CANH_TAY[`${q.id}.t${next}`];
-                if (t && next === i + 1) segs.push({ q: q.id, part: `t${next}`, lines: t.loi || [], b });
+                const out = own(rt), next = state.questActive.includes(rt) ? rt.step : -1, t = next > i ? handOf({ q: q.id, part: `t${next}`, b }) : null;
+                if (t && next === i + 1) segs.push({ q: q.id, part: `t${next}`, lines: t.loi || [], b, hand: t });
                 return out;
             });
         });
@@ -270,7 +288,7 @@ const CanhDien = (() => {
         if (!Q) return [];
         if (part === 'mo') return questIntro(Q, b) || [];
         if (part === 'ket') return Q.outro || [];
-        if (part[0] === 't') return CANH_TAY[`${q}.${part}`]?.loi || [];
+        if (part[0] === 't') return handOf({ q, part, b })?.loi || [];
         const step = questStepsFor(Q, b)[Number(part.replace(/\D/g, ''))];
         if (!step) return [];
         if (part.startsWith('chon')) { const picked = state.storyChoices?.[q], o = step.choice?.options.find(x => storyText(x.text) === picked); return o?.say || []; }
@@ -283,7 +301,7 @@ const CanhDien = (() => {
         if (!r) return;
         document.querySelectorAll('.world-modal').forEach(m => { m.style.display = 'none'; });
         if (typeof closeWindows === 'function') closeWindows();
-        const list = r.p.map(part => ({ q: r.q, part, lines: linesOf(r.q, part, r.b), b: r.b })).filter(s => s.lines.length || CANH_TAY[`${s.q}.${s.part}`]);
+        const list = r.p.map(part => ({ q: r.q, part, lines: linesOf(r.q, part, r.b), b: r.b })).filter(s => s.lines.length || handOf(s));
         const lines = list.flatMap(s => s.lines);
         if (!list.length) { showToast('Cảnh này không còn trong truyện của đạo lộ đang đi.', 'info'); return; }
         const was = on();
@@ -316,6 +334,6 @@ const CanhDien = (() => {
 
     install();
     if (typeof document !== 'undefined') { if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', mountUi); else mountUi(); }
-    return { build, allowed, worth, on, setOn, replay, openLog, linesOf, RULES: KE };
+    return { build, keysOf, handOf, allowed, worth, on, setOn, replay, openLog, linesOf, RULES: KE };
 })();
 if (typeof window !== 'undefined') window.CanhDien = CanhDien;

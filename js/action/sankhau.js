@@ -86,9 +86,12 @@ const SanKhau = (() => {
     /* ---------- chọn mốc và chỗ đứng ---------- */
     const solid = (x, y, r = 13) => { const f = F(); return x < f.minX + r || y < f.minY + r || x > f.maxX - r || y > f.maxY - r || sceneDecorHit(x, y, r) || (owOn() && OpenWorld.outside(x, y) && !!OpenWorld.barrier(x, y, r)); };
 
+    /* Bị mái nhà, tán cây lớn phía trước che mất nửa người */
+    const veiled = (x, y) => !sceneState.room && (sceneState.decor || []).some(d => { if (!d.w || d.kind === 'block' || Math.abs(d.x - x) > d.w * 0.46) return false; const base = d.y + d.foot + d.r * 0.4; if (base < y + 6) return false; const h = d.w * sceneryRatio(d.kind); return h > 90 && y - 40 > base - h; });
+
     /* Chỗ trống gần điểm đã cho nhất, dò theo vòng nở dần */
     function near(x, y, taken = [], gap = 38) {
-        const ok = (a, b) => !solid(a, b) && taken.every(q => Math.hypot(q[0] - a, (q[1] - b) * 1.6) >= gap);
+        const ok = (a, b) => !solid(a, b) && !veiled(a, b) && taken.every(q => Math.hypot(q[0] - a, (q[1] - b) * 1.6) >= gap);
         if (ok(x, y)) return [x, y];
         for (let r = 16; r <= SAN_KHAU.search; r += 16) for (let i = 0; i < 16; i++) {
             const a = i / 16 * Math.PI * 2, X = x + Math.cos(a) * r, Y = y + Math.sin(a) * r * 0.62;
@@ -100,7 +103,7 @@ const SanKhau = (() => {
     /* Độ thoáng quanh một điểm: bao nhiêu chỗ trong khung diễn đứng được */
     function room(x, y, w = 210, h = 74) {
         let n = 0;
-        for (let i = -3; i <= 3; i++) for (let j = -2; j <= 2; j++) if (!solid(x + i * w / 3, y + j * h / 2, 15)) n++;
+        for (let i = -3; i <= 3; i++) for (let j = -2; j <= 2; j++) { const X = x + i * w / 3, Y = y + j * h / 2; if (!solid(X, Y, 15) && !veiled(X, Y)) n++; }
         return n / 35;
     }
 
@@ -158,7 +161,7 @@ const SanKhau = (() => {
         const inside = sceneState.room?.hall?.kieu || null, away = place !== state.location || (dien ? inside !== dien : !!script.loc && !!sceneState.room);
         const set = away ? buildSet(place, dien) : null;
         if (away && !set) return null;
-        const map = { set, k: script.k || 1, ents: new Map(), fired: new Set(), sits: {}, away, x: 0, y: 0 };
+        const map = { set, k: script.k || 1, ents: new Map(), fired: new Set(), sits: {}, home: F().locId, away, x: 0, y: 0 };
         if (set) SceneryGround.reset();
         within(map, () => { [map.x, map.y] = anchor(script, set); settle(map, plan); });
         plan.order.forEach(id => entity(map, plan.actors[id]));
@@ -196,7 +199,7 @@ const SanKhau = (() => {
         } else {
             const boss = d.foe && typeof BOSSES !== 'undefined' ? BOSSES[d.foe] || (typeof WAY_FOES !== 'undefined' && BOSSES[WAY_FOES[d.foe]]) : null;
             const npc = d.npc ? NPCS[d.npc] : boss?.npc ? (typeof boss.npc === 'string' ? NPCS[boss.npc] : boss.npc) : null, kind = d.creature || boss?.kind || npc?.kind || null, look = d.look || npc?.look || (kind ? null : typeof defaultLook === 'function' ? defaultLook() : null), name = d.name || npc?.name || boss?.name || '';
-            e = { id: `canh_${A.id}`, r: kind ? 26 : 18, side: 'player', state: 'idle', facing: Math.PI / 2, flip: 1, statuses: [], hp: 1, maxHp: 1, elements: [], anim: { name: 'idle', t: 0 }, cooldowns: {}, look, kind, name, isNpc: !kind, showBar: false, ref: kind ? { name, kind, look, tier: 'Thường' } : null };
+            e = { id: `canh_${A.id}`, r: kind ? 26 : 18, side: kind && !look ? 'foe' : 'player', noBar: true, boss: !!boss && !look, state: 'idle', facing: Math.PI / 2, flip: 1, statuses: [], hp: 1, maxHp: 1, elements: [], anim: { name: 'idle', t: 0 }, cooldowns: {}, look, kind, name, isNpc: !kind, showBar: false, ref: kind ? { name, kind, look, tier: 'Thường' } : null };
         }
         map.ents.set(A.id, e);
         return e;
@@ -294,7 +297,7 @@ const SanKhau = (() => {
         within(m, () => {
             const own = { fit: f.fit, updateCamera: f.updateCamera, collectUnits: f.collectUnits, drawHud: f.drawHud, drawSafeRings: f.drawSafeRings, player: f.player, loot: f.loot, foes: f.foes, areas: f.areas, projectiles: f.projectiles, cam: f.cam };
             const zones = zoneState.zones, bosses = zoneState.bosses, spots = sceneState.spots, activity = state.activity, bubble = sceneState.bubble, now = actionNow();
-            const guide = typeof OpenMap !== 'undefined' ? OpenMap.guide : null, way = typeof ChiDuong !== 'undefined' ? ChiDuong.draw : null;
+            const guide = typeof OpenMap !== 'undefined' ? OpenMap.guide : null, way = typeof ChiDuong !== 'undefined' ? ChiDuong.draw : null, sky = typeof ThienQuang !== 'undefined' ? ThienQuang.field : null, home = m.home;
             const me = m.ents.get(run.plan.order.find(id => run.plan.actors[id].d.player)), lead = me || m.ents.values().next().value || f.player;
             f.now = Math.max(f.now, now);
             f.player = lead; f.loot = []; f.foes = []; f.areas = []; f.projectiles = [];
@@ -316,6 +319,8 @@ const SanKhau = (() => {
             f.drawHud = f.drawSafeRings = () => { };
             if (guide) OpenMap.guide = () => { };
             if (way) ChiDuong.draw = () => { };
+            /* Ánh sáng vẫn chạy, nhưng coi như chưa rời nơi đang đứng: không loang mực, không hiện tên vùng */
+            if (sky) ThienQuang.field = (field, at) => { const id = field.locId; field.locId = home; try { sky.call(ThienQuang, field, at); } finally { field.locId = id; } };
             try {
                 f.fit();
                 f.updateCamera();
@@ -326,6 +331,7 @@ const SanKhau = (() => {
                 zoneState.zones = zones; zoneState.bosses = bosses; sceneState.spots = spots; sceneState.bubble = bubble; state.activity = activity;
                 if (guide) OpenMap.guide = guide;
                 if (way) ChiDuong.draw = way;
+                if (sky) ThienQuang.field = sky;
             }
         });
         m.painted = true;
