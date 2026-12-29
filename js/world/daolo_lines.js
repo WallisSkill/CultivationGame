@@ -3,7 +3,7 @@
    Nạp sau cùng: file này khởi động đạo lộ.
 =========================================================== */
 const WAY_FIRST_WORDS = {
-    sat: 'Ngươi có linh căn. Trên núi có người dạy đạo, mà nhìn mắt ngươi thì chắc không định lên đó. Vậy nhìn cho kỹ túi bạc của hắn đi.',
+    sat: 'Ngươi có linh căn. Trên núi có người dạy đạo, mà nhìn mắt ngươi thì chắc không định lên đó. Vậy nhìn cho kỹ kẻ vừa ngã đi. Có người trả tiền cho chuyện này đấy.',
     tan: 'Ngươi có linh căn. Người ta thường lên núi bái sư. Còn ngươi thì cứ nhìn mãi ra đường cái.',
     khai: 'Ngươi có linh căn. Lên núi xin học thì tùy họ nhận hay không. Mà ta thấy ngươi giống người đi dạy hơn người đi xin.'
 };

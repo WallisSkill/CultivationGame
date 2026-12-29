@@ -12,7 +12,7 @@ Object.assign(WAY_STORY.tan, {
     mc0_2: {
         title: 'Đường Nào Cũng Được',
         intro: DL.say(
-            'narr|Tro trên mái nhà đầu làng chưa nguội hẳn. Lão quét lá vẫn quét, quét cả tro lẫn lá vào một đống.'),
+            'narr|Chuyện đêm trước chưa ai kịp dọn. Lão quét lá vẫn quét, thứ gì rơi xuống cũng gom chung vào một đống.'),
         steps: [DL.talk('mac', 'thanh_thuy',
             'mac|Ngươi định đi đâu?',
             'me|Con chưa biết. Đi rồi biết.',

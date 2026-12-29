@@ -545,7 +545,7 @@ const ORIGINS = {
         steps: [
             { go: 'van_thu', say: [['narr', 'Một con sói cái nhặt ngươi về từ xác đoàn thương nhân. Ngươi biết gầm trước khi biết nói.'], ['narr', 'Đêm nay gió đổi chiều, mang theo mùi hổ. Mẹ sói đứng dậy, lấy mõm đẩy ngươi vào sâu trong hang.'], ['me', '(Gầm khẽ) Con đi cùng.'], ['narr', 'Mẹ sói cắn vào gáy ngươi một cái cho đau, rồi lao xuống sườn núi.']] },
             { hunt: { loc: 'van_thu', name: 'Hổ Yêu', n: 2 }, say: [['narr', 'Bầy hổ tràn qua lãnh địa. Mẹ sói của ngươi không trở về nữa.'], ['narr', 'Trên cổ con hổ vừa ngã có một cái vòng sắt khắc đám mây đen. Thú rừng không tự đeo vòng.'], ['mac', '(Dừng chổi) Hổ phía bắc núi xưa nay không qua đây. Có người lùa chúng đấy.'], ['me', 'Người... ở đâu?'], ['mac', 'Người thì đi xa rồi. Con đầu đàn thì ở ngay mỏm đá kia.']] },
-            { boss: 'ho_vuong', say: [['narr', 'Hổ vương ngã xuống. Ngươi vẫn cắn chặt cổ nó, mãi sau mới nhớ ra là có thể nhả.'], ['mac', 'Một đứa bé cắn chết hổ vương. Thú rừng không dạy được ngươi điều tiếp theo. Xuống núi, tìm Thanh Vân Tông.'], ['me', 'Thanh Vân... có sói không?'], ['mac', 'Có người. Khó hơn sói. Nhưng ở đó con sẽ học được cách hỏi vì sao núi này cạn linh khí, để hổ phải đi cướp chỗ của sói.']] }
+            { boss: 'ho_vuong', say: [['narr', 'Hổ vương ngã xuống. Ngươi vẫn cắn chặt cổ nó, mãi sau mới nhớ ra là có thể nhả.'], ['mac', 'Một đứa bé cắn chết hổ vương. Thú rừng không dạy được ngươi điều tiếp theo. Xuống núi, tìm Thanh Vân Tông.'], ['me', 'Ở đó... có sói không?'], ['mac', 'Có người. Khó hơn sói. Nhưng ở đó con sẽ học được cách hỏi vì sao núi này cạn linh khí, để hổ phải đi cướp chỗ của sói.']] }
         ]
     },
     hoa: {

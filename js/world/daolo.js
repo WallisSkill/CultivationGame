@@ -820,7 +820,9 @@ function wayHomeQuest(q) {
 function wayFirstNight() {
     const q = QUEST_INDEX.m01, line = WAY_FIRST_WORDS[wayId()];
     const turn = lines => lines?.map(([who, text]) => (/Thanh Vân/.test(text) ? [who, who === 'mac' ? line : text.replace(/[^.!?]*Thanh Vân[^.!?]*[.!?]/g, '').trim() || '...'] : [who, text]));
-    q.steps = q.steps.map(s => (s.say ? { ...s, say: turn(s.say) } : s));
+    /* Câu hỏi thêm về chỗ sắp tới chỉ dành cho người sẽ lên núi */
+    const stays = lines => lines.filter(([, text], i) => !/^(Ở|Tới) đó/.test(text) && !/^(Ở|Tới) đó/.test(lines[i - 1]?.[1] || ''));
+    q.steps = q.steps.map(s => (s.say ? { ...s, say: stays(turn(s.say)) } : s));
     q.outro = turn(q.outro);
 }
 

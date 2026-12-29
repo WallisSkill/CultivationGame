@@ -26,7 +26,7 @@ const WAY_GODS = {
         'mc0_2.0': ['mac|Người ta thường xin gặp thần. Con thì xin gặp chỗ không có ai.', 'me|Có thần thật hả lão?', 'mac|Có người ở xa. Họ cũng chỉ xin yên như con thôi, mà có được đâu.'],
         'mc5_0.0': ['to_dao|Có bà cụ thắp hương ngay cổng, bảo núi này có thần ngủ. Ta giải thích mãi, bà gật, rồi thắp thêm một nén.'],
         'mc9_1.0': ['tien_lai|Tối nào lão cũng cầu Thần Minh. Các ngài ở cao lắm, chắc đang ngồi yên như con vậy.', 'narr|Lão nói thật lòng. Ngươi thì nghĩ: nếu các ngài ngồi yên được, thì các ngài có nghe thấy roi không?'],
-        'mc12_1.0': ['dao_tri_mau|Ta cầu Thần Minh ba ngàn năm. Các ngài im lặng. Ta bèn cho im lặng là cao quý, và học theo.'],
+        'mc12_1.0': ['dao_tri_mau|Ta cầu Thần Minh ba trăm năm. Các ngài im lặng. Ta bèn cho im lặng là cao quý, và học theo.'],
         'm17.0+3': ['tien_de|Kẻ đặt ta xuống nói nó thay mặt Thần Minh. Ta tin, vì thần thì phải như thế: không thấy mặt, không trả lời.'],
         'm20.0+1': ['nguyen_thuy|Ta từng nghĩ thần để trống chỗ ấy là để thử lòng tin của ta.'],
         'm21.1': ['me|Dưới kia gọi họ là thần.', 'thai_thanh|Ừ. Người ta cầu, họ ngồi yên. Người ta khóc, họ ngồi yên. Lâu ngày người ta kết luận: ngồi yên được thế thì chắc là thần.', 'narr|Ngươi thấy lạnh sống lưng. Ngươi biết rõ cách ngồi ấy.'],
