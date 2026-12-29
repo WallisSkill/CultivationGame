@@ -44,7 +44,7 @@ function phuCleanDoors(phu) {
     const doors = {};
     Object.entries(phu.a).slice(0, 12).forEach(([loc, v]) => {
         if (!LOCATIONS[loc] || !dongPhuFits(LOCATIONS[loc]) || !Array.isArray(v)) return;
-        const [W, H] = SCENE_FIELD_SIZES[LOCATIONS[loc].type] || SCENE_FIELD_SIZES.wild, wild = owOn(LOCATIONS[loc]), far = wild ? 14000 : -120;
+        const [W, H] = sceneSizeFor(LOCATIONS[loc]), wild = owOn(LOCATIONS[loc]), far = wild ? 14000 : -120;
         /* Cõi mở: cửa động đặt ngoài vùng hoang thì tọa độ âm hoặc quá khổ của nơi gần nhất, ô thứ năm báo tọa độ là thật */
         const set = v[4] === 1 ? Number.isFinite(Number(v[0])) && Number.isFinite(Number(v[1])) : Number(v[0]) >= 0 && Number(v[1]) >= 0;
         doors[loc] = { set, x: set ? phuInt(v[0], -far, W + far) : -1, y: set ? phuInt(v[1], -far, H + far) : -1, grade: phuInt(v[2], 0, DONG_PHU.length - 1), near: phuInt(v[3], 10, 100, 100) / 100, lock: phuInt(v[5], 0, 2) };

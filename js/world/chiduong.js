@@ -17,7 +17,7 @@ const ChiDuong = {
     place(id) {
         if (!id || id === state.location || !owOn() || !OpenWorld.active()) return null;
         const q = OpenWorld.land().byId[id], P = OpenWorld.here();
-        return q ? { x: q.x0 + q.w / 2 - P.x0, y: q.y0 + q.h - 330 - P.y0, label: q.loc.name } : null;
+        return q ? { x: q.x0 + q.w / 2 - P.x0, y: q.y0 + noiVao(q.loc) - 180 - P.y0, label: q.loc.name } : null;
     },
 
     find(F, rt) {

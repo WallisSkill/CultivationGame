@@ -18,6 +18,8 @@ function sceneryHomeOf(loc) { const own = SCENERY_HOME_OF[loc.id], list = SCENER
 function sceneryHome(loc, A) {
     const { cx, cy, rx, ry, rand, B, solids, flats, roads, boss, put, flat, pond, front, arc, line } = A, name = sceneryHomeOf(loc), by = boss.y - cy;
     const T = sceneryTools(A, true), { X, Y, block, river, basin, ridge, terrace } = T, both = f => [-1, 1].forEach(f);
+    /* Thành của bốn vị Đế (tuthienmon.js): khung rộng hơn, sông lùi về nam, nhà theo màu của phương ấy */
+    const DO = TTM[loc.id] || null, lui = DO && name === 'riverside' ? 176 : 0;
     const HALL = [[-92, 18, 46], [92, 18, 46], [-60, -34, 50], [60, -34, 50]], DARK = 'saturate(1.25) brightness(.55) hue-rotate(-24deg)';
     let court = true, trees = [...new Set(B.wildKinds.map(k => k[0]))].filter(k => !['crag', 'basalt', 'sandrock', 'snowrock', 'crystal', 'log', 'fern', 'shrub'].includes(k));
     if (name !== 'demon' && !B.bare) trees.push('pine', 'plum', 'bamboo');
@@ -25,8 +27,8 @@ function sceneryHome(loc, A) {
 
     /* Nhà lớn: cây không được đứng trước mặt */
     const big = (kind, x, y, r, w, o) => { if (put(kind, x, y, r, w, o)) front.push({ x: X(x), y: Y(y) + (o.foot || 0), w }); };
-    const hall = (x, y, o = {}) => big('hall', x, y, 72, 400, { v: 1, blocks: HALL, foot: 40, ...o });
-    const house = (x, y, v, w = 235) => put('house', x, y, 72, w, { v, foot: 34, flip: x < 0 });
+    const hall = (x, y, o = {}) => big('hall', x, y, 72, 400, { v: 1, blocks: HALL, foot: 40, f: DO?.nha ?? null, ...o });
+    const house = (x, y, v, w = 235) => put('house', x, y, 72, w, { v, foot: 34, flip: x < 0, f: DO?.nha ?? null });
     /* Tâm sân: đỉnh đồng hoặc vật riêng của nơi đó */
     const heart = (kind, w, foot = -48, base = true, y = 22) => {
         const own = SCENERY_FOCAL[loc.id];
@@ -39,8 +41,8 @@ function sceneryHome(loc, A) {
     const arcs = () => { arc(1, 192, 348, 112); arc(0.68, 200, 340, 84); both(s => line(s * 60, -60, s * rx * 0.62, -ry * 0.32, 84)); };
 
     /* Tường thành, cổng, tháp góc: thanhluy.js. Dựng trước để nhà và cây tránh ra */
-    const K = thanhKhu(loc), M = luyVay(loc, A, T, name === 'riverside' ? { song: A.sx > 0 ? [218, 250] : [250, 218] } : {});
-    both(s => line(s * 640, K.ben, s * 1430, K.ben, 100));
+    const K = thanhKhu(loc), M = luyVay(loc, A, T, name === 'riverside' ? { song: (A.sx > 0 ? [218, 250] : [250, 218]).map(q => q + lui) } : {});
+    if (DO) line(-K.x1 - 210, K.ben, K.x1 + 210, K.ben, 160); else both(s => line(s * 640, K.ben, s * 1430, K.ben, 100));
     /* Bắc viện sau bãi yêu vương: tông môn có chính điện lớn, thành trấn có dãy nhà và cửa bắc */
     if (K.dien) {
         const co = poList(loc).map(q => q[0]); dienLon(A, T, K.dien, 0, -1130, { phong: co.includes('dai_dien') ? 'dai_dien' : null }); line(0, by - 60, 0, -1090, 150);
@@ -99,11 +101,11 @@ function sceneryHome(loc, A) {
         scatter(44, 1500, -860, 620);
     } else if (name === 'riverside') {
         /* Bến sông: dòng nước ngang thành, ba cầu đá, đường kè, thuyền và nhà hai bờ */
-        const w = 170, b = river([[-1900, 250], [-1350, 214], [-1100, 222], [-700, 252], [-350, 262], [0, 250], [350, 236], [700, 246], [1100, 254], [1350, 250], [1900, 214]], w, [[0, 250]]);
+        const w = 170, b = river([[-1900, 250], [-1350, 214], [-1100, 222], [-700, 252], [-350, 262], [0, 250], [350, 236], [700, 246], [1100, 254], [1350, 250], [1900, 214]].map(q => [q[0], q[1] + lui]), w, [[0, 250 + lui]]);
         line(0, 640, 0, 60, 140); boss0(); arcs(); line(-1080, 105, 1080, 105, 82); 
         heart('pavilion', 210, -14, false);
-        house(-430, -610, 0); house(-690, -560, 2); house(430, -610, 1); house(690, -560, 0); house(-980, -380, 1, 250); house(990, -380, 2, 250); [[-1110, 2], [1110, 1], [-820, 0], [820, 2]].forEach(([x, v]) => house(x, 60, v, 225));
-        if (b) [[-640, 0], [-260, 1], [300, 2], [640, 0], [1130, 1], [-1150, 2]].forEach(([x, v]) => { const y = 250 + (x < 0 ? 22 : 0); solids.push({ x: X(x), y: Y(y), r: 0, k: 0, kind: 'boat', w: 190, v, foot: 26, flip: x > 0, layout: true }); });
+        house(-430, -610, 0); house(-690, -560, 2); house(430, -610, 1); house(690, -560, 0); house(-980, -380, 1, 250); house(990, -380, 2, 250); if (!DO) [[-1110, 2], [1110, 1], [-820, 0], [820, 2]].forEach(([x, v]) => house(x, 60, v, 225));
+        if (b) [[-640, 0], [-260, 1], [300, 2], [640, 0], [1130, 1], [-1150, 2]].forEach(([x, v]) => { const y = 250 + lui + (x < 0 ? 22 : 0); solids.push({ x: X(x), y: Y(y), r: 0, k: 0, kind: 'boat', w: 190, v, foot: 26, flip: x > 0, layout: true }); });
         both(s => { for (const x of [200, 560, 780]) put('lantern', s * x, 165, 13, 44); put('pot', s * 215, 60, 17, 46); }); [[-440, 45], [470, 45], [-1060, 0], [1070, 0], [-600, 60], [640, 40]].forEach(([x, y]) => put(B.bare ? trees[0] : 'willow', x, y, 24, 210));
         scatter(44, 1500, -860, 640);
     } else {
@@ -115,6 +117,7 @@ function sceneryHome(loc, A) {
         scatter(60, 1600, -900, 660);
     }
     bacVien();
+    if (DO) phoDe(loc, A, { house, both });
     for (const [x, y] of [[-560, -170], [-430, -240], [-290, -320], [290, -320], [430, -240], [560, -170], [-300, -90], [300, -90]]) flat('bush', x, y, { w: 44 + rand() * 26 });
     for (let i = 0; i < 26; i++) flat('bush', (rand() - 0.5) * 2300, -700 + rand() * 1250, { w: 34 + rand() * 30 });
     return { name, court, hubs: M.hubs };

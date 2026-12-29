@@ -557,6 +557,73 @@
         gia: (l, p, noi) => [{ go: [l[0] + 72, l[1] - 26] }, { do: 'work', s: 15, per: 1.1, face: PHAI, say: noi, p: 0.35 }, { do: 'idle', s: 3, face: TRUOC }],
         quet: (l, p, noi) => [[-160, 50], [-40, 90], [120, 70]].flatMap(d => [{ go: [l[0] + d[0], l[1] + d[1]], v: 0.6 }, { do: 'work', s: 9, per: 1.4, face: PHAI, fx: 'dust', say: noi, p: 0.3 }])
     };
+    /* =======================================================
+       Bốn thành quanh Lăng Tiêu: lính ở nhipsong_troi.js (thienMon), ở đây là phố: chợ, quán, thợ, khách qua đường
+    ======================================================= */
+    /* Khách bộ hành đi suốt phố ngang, vào cửa này ra cửa kia */
+    function quaDuong(C, n, y, look, noi) {
+        const { N } = C; for (let i = 0; i < N.many(n); i++) { const d = i % 2 ? 1 : -1, a = C.at(-d * 1640, y + (i % 3 - 1) * 34, 6), b = C.at(d * 1640, y + (i % 3 - 1) * 34, 6), m = C.at((i * 397 % 1500) - 750, y - 70, 8);
+            C.nguoi({ look: look(N, i), ring: i % 3 ? null : vong(N.loc), pace: 0.85 + N.rand() * 0.4, cua: a, when: C.gio([5, 'di'], [22 + N.rand(), 'ngu']), plan: { di: [{ do: 'hide', s: 2 + i * 5 }, { fn: q => { q.x = a[0]; q.y = a[1]; }, go: m, carry: i % 4 === 1 ? 'bao' : null }, { do: 'idle', s: 5, face: SAU, say: noi, p: 0.5 }, { go: b, carry: i % 4 === 1 ? 'bao' : null }] } }); }
+    }
+    function dePho(C, o) {
+        const { N } = C, { y1, ben } = TTM[N.loc.id], giap = i => N.look('foe_thien_binh', 'm', o.giap), ring = N.loc.minR + 1;
+        /* Phố dọc và phố ngang để trống cho người đi */
+        N.taken.push({ x: N.P.cx, y: N.P.cy - 250, w: 190, h: 1500 }, { x: N.P.cx, y: N.P.cy + ben, w: 3000, h: 96 });
+        cho(C, { mo: [5.4, 22], khach: 11, ring: 1, nguoi: o.nguoi, xa: 420, y: ben - 170, den: o.den, vang: o.vang, hang: o.hang, mac: o.mac, dem: true });
+        tra(C, ...o.tra, { bien: o.bien, chu: o.chuQuan, rao: o.rao, khach: o.nguoi, ring: 1, chuyen: o.chuyen, den: o.den, vang: o.vang, mo: [6, 23] });
+        /* Gác cửa bên, cửa bắc và thềm điện */
+        gac(C, [[-1440, ben + 96], [-1440, ben - 96]], { ten: o.ve, look: giap, ring, noi: o.gac, face: TRAI }); gac(C, [[1440, ben + 96], [1440, ben - 96]], { ten: o.ve, look: giap, ring, noi: o.gac, face: PHAI });
+        gac(C, [[-190, -690], [190, -690]], { ten: o.ve, look: giap, ring: ring + 1, noi: o.gacDien });
+        quaDuong(C, 9, ben, o.nguoi, o.qua);
+        doi(C, [o.nguoi(N, 0), o.nguoi(N, 1)], vongPho(C, [[-620, ben + 30], [620, ben + 30], [60, -330], [-90, y1 - 190]]), o.chuyen, C.gio([7, 'di'], [12, 'ngu'], [14, 'di'], [21.5, 'ngu']));
+        khachBay(C, TRAM_KIEM[N.loc.id][0] + 60, TRAM_KIEM[N.loc.id][1] + 100, o.nguoi(N, 2), 'Khách phi kiếm', o.bay, { ghe: [[-60, y1 - 160], [120, ben + 20]] });
+        canhMo(C, vongPho(C, [[-700, ben], [0, ben + 20], [700, ben], [40, -420]]));
+    }
+    const tienPho = (mau, dang) => (N, i = 0) => { const b = i % 2 ? 'f' : 'm'; return N.look(dang[(i + Math.floor(N.rand() * dang.length)) % dang.length], b, N.pick(mau), N.pick([...TOC, '#d8d4cc'])); };
+    THANH.nam_thien_mon = C => {
+        const { N } = C, S = N.look, nguoi = tienPho(['#c23a22', '#e8a03a', '#d8703a', '#f0d0a0', '#8a3a2a'], ['out_dao', 'out_martial', 'out_peasant', 'out_dancer', 'out_scholar']);
+        dePho(C, { giap: '#c2452a', nguoi, den: '#e0402a', vang: '255,170,80', tra: [-760, -130], bien: 'Quán Cay Nam Môn', chuQuan: 'Bà chủ quán cay', ve: 'Xích Diễm Vệ',
+            rao: ['Mì cay ba mức! Mức ba phải ký giấy!', 'Canh sôi rồi, ngồi xuống đi!'], gac: ['Đi đường này ra ngoài thành.', 'Nắng Nam Môn gắt, đội nón vào.'], gacDien: ['Viêm Đế ở trong. Vào thì cứ gõ cửa.', 'Mùi thuốc đấy, không phải cháy nhà.'], qua: ['Nóng quá. Ở đây tháng nào cũng là tháng sáu.', 'Qua cổng bắc là thấy mái Lăng Tiêu rồi.', 'Mua hoàng liên ở đâu nhỉ?'], bay: ['Hạ kiếm! Đường xa quá.', 'Trạm phi kiếm đây rồi.'],
+            hang: [{ ten: 'Bán tiên dược', look: S('dan', 'f', '#a8402c'), ring: 10, rao: ['Hoàng liên, đan sâm! Viêm Đế nếm rồi mới bán!'] }, { ten: 'Bán thịt nướng', look: S('out_peasant', 'm', '#d8703a'), rao: ['Thịt nướng lửa thần! Cháy cạnh, mềm trong!'] }, { ten: 'Bán ớt', look: S('out_peasant', 'f', '#c23a22'), rao: ['Ớt Chu Tước! Ăn một quả, ấm ba ngày!'] }, { ten: 'Bán hỏa phù', look: S('tran', 'm', '#e8a03a'), ring: 10, rao: ['Phù mồi lửa, mưa vẫn cháy!'] },
+                { ten: 'Bán nồi đồng', look: S('out_brawler', 'm', '#8a5a34'), rao: ['Nồi đúc ở lò Nam Môn, gõ kêu như chuông!'] }, { ten: 'Bán đan', look: S('dan', 'm', '#5f7a5a'), ring: 11, rao: ['Đan sáng nay, còn nóng!'] }, { ten: 'Bán quạt', look: S('out_dancer', 'f', '#f0b0a0'), rao: ['Quạt lông chim lửa, quạt một cái mát cả phố!'] }, { ten: 'Bán chè', look: S('out_peasant', 'f', '#e8c89a'), rao: ['Chè sen mát ruột! Ăn cay xong thì ghé!'] }],
+            mac: [['Vị này trị gì?', 'Trị nóng trong người.', 'Ở đây ai chẳng nóng.', 'Nên ta mới giàu.'], ['Cay tới mức nào?', 'Mức một thì khóc. Mức hai thì cười.', 'Mức ba?', 'Chưa ai kể lại được.'], ['Nồi này thủng thì sao?', 'Mang lại đây ta vá, không lấy tiền.', 'Thật à?', 'Viêm Đế đặt lệ thế. Nồi là để nuôi người.']],
+            chuyen: [['Hôm nay lại một trăm người qua cổng.', 'Lính ghi sổ mỏi tay rồi.', 'Cho họ bát mì, họ ghi nhanh hơn.'], ['Thuốc của Viêm Đế đắng thật.', 'Ngài nếm trước rồi. Ngài còn nhăn mặt nữa kìa.'], ['Nghe nói phía bắc tuyết phủ quanh năm.', 'Bán quạt sang đó thì lỗ to.']] });
+        langY(C, 700, -780, { ten: 'Đồ đệ Viêm Đế', bien: 'Bốc thuốc', nguoi }); treCon(C, vongPho(C, [[-300, -130], [300, -200], [560, -60]]), 3, ['Đuổi kịp thì cho kẹo gừng!', 'Đừng chạy gần lò!']);
+        phu(C, C.at(-1300, -240), C.at(500, 250), 4, 'bao', null);
+    };
+    THANH.dong_thien_mon = C => {
+        const { N } = C, S = N.look, nguoi = tienPho(['#5fa85a', '#e8a0b4', '#9ac0a8', '#e8e4c0', '#7a9a5a'], ['out_dao', 'out_scholar', 'out_dancer', 'out_hoang', 'out_moc']);
+        dePho(C, { giap: '#4a8a5a', nguoi, den: '#f090aa', vang: '255,200,190', tra: [640, 0], bien: 'Trà Đón Mặt Trời', chuQuan: 'Chủ trà lâu', ve: 'Thanh Mộc Vệ',
+            rao: ['Trà hái lúc mặt trời vừa ló!', 'Ngồi bàn phía đông, thấy rạng đông trước cả thiên hạ!'], gac: ['Mặt trời sắp mọc thì tránh sang bên, Kim Ô bay thấp lắm.', 'Hoa ven đường đừng hái, có tên cả đấy.'], gacDien: ['Thanh Đế đang tỉa cành. Cứ vào.', 'Hoa rơi vào mũ thì để yên, là lộc đấy.'], qua: ['Sáng ở đây tới sớm thật.', 'Sông này chảy từ Thiên Hà về.', 'Mùa nào cũng thấy hoa đào.'], bay: ['Bay theo Kim Ô một đoạn, cháy cả vạt áo.', 'Đáp nhẹ thôi, kẻo gãy cành.'],
+            hang: [{ ten: 'Bán hoa', look: S('out_dancer', 'f', '#e8a0b4'), rao: ['Đào mới cắt, cắm trăm ngày chưa tàn!'] }, { ten: 'Bán hạt giống', look: S('out_hoang', 'm', '#7a9a5a'), ring: 10, rao: ['Hạt linh mộc! Gieo buổi sáng, chiều có bóng mát!'] }, { ten: 'Bán trà xuân', look: S('out_scholar', 'f', '#9ac0a8'), rao: ['Trà xuân đầu mùa, còn sương!'] }, { ten: 'Bán đàn gỗ', look: S('out_moc', 'm', '#8a6a42'), ring: 10, rao: ['Đàn từ gỗ ngô đồng rụng, không chặt cây nào!'] },
+                { ten: 'Bán lông Kim Ô', look: S('out_tribal', 'f', '#e0a030'), ring: 11, rao: ['Lông tự rụng! Cắm đầu giường, đêm khỏi thắp đèn!'] }, { ten: 'Bán cá sông', look: S('out_peasant', 'm', '#6f8fa8'), rao: ['Cá sông trời, vảy có ánh trăng!'] }, { ten: 'Bán mộc phù', look: S('tran', 'f', '#5fa85a'), ring: 10, rao: ['Phù dưỡng cây, cây héo dán vào là tươi!'] }],
+            mac: [['Hạt này mọc ra cây gì?', 'Trồng đi rồi biết.', 'Lỡ là cỏ thì sao?', 'Cỏ cũng xanh mà.'], ['Hoa này bao lâu tàn?', 'Lâu hơn lời hứa của ngươi.', 'Ta có hứa gì đâu.', 'Thế thì mua cho người ta một cành đi.'], ['Lông Kim Ô thật không?', 'Đưa tay lại gần xem.', 'Nóng! Nóng!', 'Thật chưa?']],
+            chuyen: [['Sáng nay mặt trời mọc chậm nửa khắc.', 'Kim Ô thứ ba lại ngủ quên.', 'Thanh Đế bảo để nó ngủ, xuân mà.'], ['Hạ giới bao giờ mới có xuân đều?', 'Ngài gửi hạt xuống rồi. Còn tùy người trồng.'], ['Cây trong điện nghe được tiếng người.', 'Nó nói gì không?', 'Nó rụng hoa vào người nó thích.']] });
+        keChuyen(C, 700, -260, { ten: 'Người kể chuyện mùa', nguoi, tich: ['Xưa mười mặt trời cùng ra chơi, một ngày cả đất khóc.', 'Chín con rơi xuống, một con ở lại. Đêm nào nó cũng đếm anh em.', 'Thanh Đế nhặt chín chiếc lông về, trồng thành chín cây đào.', 'Cho nên hoa đào ở đây nở về phía mặt trời.'] });
+        phu(C, C.at(-1300, 90), C.at(560, 190), 3, 'bao', null); treCon(C, vongPho(C, [[-560, -120], [-300, 110], [320, 110]]), 3, ['Nhặt cánh hoa nào!', 'Kim Ô kìa! Kim Ô kìa!']);
+    };
+    THANH.tay_thien_mon = C => {
+        const { N } = C, S = N.look, nguoi = tienPho(['#c8ccd6', '#8a93a6', '#d8a43a', '#4c5670', '#b8a890'], ['out_martial', 'out_armor', 'out_dao', 'out_brawler', 'out_martial']);
+        dePho(C, { giap: '#c8ccd6', nguoi, den: '#e8b23c', vang: '255,214,130', tra: [760, 40], bien: 'Quán Rượu Thu Phong', chuQuan: 'Chủ quán một tay', ve: 'Bạch Hổ Vệ',
+            rao: ['Rượu kim cúc! Uống rồi hãy lên đường!', 'Kiếm để ngoài cửa, chén để trong tay!'], gac: ['Đường áp giải, đi nép vào lề.', 'Kiếm phải tra vỏ mới được qua cửa.'], gacDien: ['Bạch Đế không thích nói vòng. Vào thì nói thẳng.', 'Nghe tiếng búa không? Trong điện đấy.'], qua: ['Đoàn xe kia chở ai thế?', 'Lá rụng quét cả năm không hết.', 'Rèn một thanh kiếm ở đây đáng lắm.'], bay: ['Kiếm mẻ rồi, phải ghé xưởng.', 'Gió tây mạnh, suýt lạc sang mỏ.'],
+            hang: [{ ten: 'Bán trường kiếm', look: S('out_martial', 'm', '#c8ccd6'), ring: 11, rao: ['Kiếm rèn trăm lượt! Chém thử cọc gỗ, không đứt không lấy tiền!'] }, { ten: 'Bán giáo', look: S('out_armor', 'm', '#8a93a6'), ring: 11, rao: ['Giáo cán dài cán ngắn, lính Tây Môn dùng cả!'] }, { ten: 'Bán giáp cũ', look: S('npc_elder_m', 'm', '#6a6f7e'), ring: 10, rao: ['Giáp cũ vá kỹ! Người mặc trước vẫn còn sống!'] }, { ten: 'Bán quặng', look: S('out_brawler', 'm', '#8a7a62'), rao: ['Kim tinh khoáng, vừa về sáng nay!'] },
+                { ten: 'Bán đá mài', look: S('out_peasant', 'm', '#9a8a72'), rao: ['Đá mài sông trời, ba đường là sắc!'] }, { ten: 'Bán hoa cúc', look: S('out_peasant', 'f', '#e8b23c'), rao: ['Cúc vàng đây! Gửi cho người trên xe cũng được.'] }, { ten: 'Bán bùa hộ thân', look: S('tran', 'f', '#d8c89a'), ring: 10, rao: ['Bùa bình an! Đường mỏ dài lắm!'] }],
+            mac: [['Kiếm này đã giết ai chưa?', 'Chưa. Mới rèn.', 'Thế ta mua.', 'Nhớ giữ nó như vậy.'], ['Bớt chút đi.', 'Bớt thép hay bớt tiền?', 'Bớt tiền.', 'Vậy thôi, thép không bớt được.'], ['Cúc này gửi lên xe được không?', 'Lính quay mặt đi thì đưa.', 'Họ có quay không?', 'Mấy người có. Mấy người không.']],
+            chuyen: [['Đoàn hôm qua thiếu một số.', 'Trốn à?', 'Không ai nói. Mà cũng không ai hỏi.'], ['Bạch Đế xem lại án cũ thật à?', 'Thấy đèn trong điện sáng ba đêm rồi.'], ['Kiếm tốt nhất ở xưởng nào?', 'Xưởng nào thợ ít nói nhất.']] });
+        ren(C, -760, -330, { ten: 'Thợ cả xưởng tây', noi: ['Thép trắng thì mới gập!', 'Đừng đếm búa, nghe tiếng!'] }); ren(C, 860, -330, { ten: 'Thợ cả xưởng đông', noi: ['Ba trăm mũi giáo, tối nay phải xong!', 'Nước tôi phải lạnh như gan kẻ địch.'] });
+        phu(C, C.at(1300, -90), C.at(760, -260), 4, 'bao', null);
+    };
+    THANH.bac_thien_mon = C => {
+        const { N } = C, S = N.look, nguoi = tienPho(['#5a7aa8', '#a4d2f0', '#3c5c8c', '#d8e4f0', '#6a6a8a'], ['out_dao', 'out_scholar', 'out_moc', 'out_armor', 'out_tien']);
+        dePho(C, { giap: '#3c5c8c', nguoi, den: '#8cd0f8', vang: '170,220,255', tra: [-640, -190], bien: 'Quán Lẩu Tuyết', chuQuan: 'Ông chủ quán lẩu', ve: 'Huyền Vũ Vệ',
+            rao: ['Lẩu nóng đây! Ngồi sát vào cho ấm!', 'Rượu hâm ba lần, uống một lần là ấm!'], gac: ['Ra ngoài thì mặc thêm áo.', 'Đừng nhìn bóng tối lâu, nó nhìn lại đấy.'], gacDien: ['Hắc Đế ít nói. Đợi ngài, đừng giục.', 'Thềm có băng, đi chậm.'], qua: ['Tai ta còn không? Không thấy gì nữa.', 'Hồ này sâu lắm, đừng ra giữa.', 'Đi nhanh cho ấm người.'], bay: ['Kiếm đóng băng, suýt rơi!', 'Lạnh quá, cho ta bát canh trước đã.'],
+            hang: [{ ten: 'Bán áo lông', look: S('out_tribal', 'f', '#d8e4f0'), rao: ['Áo lông cáo tuyết, cáo tự thay lông!'] }, { ten: 'Bán than', look: S('out_peasant', 'm', '#4a4a58'), rao: ['Than huyền mộc! Một cục cháy một đêm!'] }, { ten: 'Bán cá băng', look: S('out_moc', 'm', '#5a7aa8'), rao: ['Cá hồ sâu, còn quẫy trong băng!'] }, { ten: 'Bán huyền băng', look: S('out_dao', 'f', '#8cc4ec'), ring: 12, rao: ['Huyền băng vạn năm, luyện đan luyện khí đều dùng!'] },
+                { ten: 'Bán bản đồ sao', look: S('out_scholar', 'm', '#3c5c8c'), ring: 11, rao: ['Bản đồ sao mới chép! Đi đêm khỏi lạc!'] }, { ten: 'Bán gừng', look: S('out_peasant', 'f', '#c8a060'), rao: ['Gừng già đây! Nhai một lát, ấm tới gót!'] }, { ten: 'Bán đèn băng', look: S('out_dancer', 'f', '#a4d2f0'), rao: ['Đèn khắc bằng băng, lửa bên trong không bao giờ làm tan!'] }],
+            mac: [['Áo này ấm không?', 'Người mua hôm qua giờ còn chưa quay lại.', 'Vì ấm?', 'Hoặc vì đi xa. Mua đi.'], ['Cá này sống bao lâu rồi?', 'Lâu hơn cái chợ này.', 'Thế sao nỡ bán?', 'Nó tự nhảy vào giỏ. Ta cũng không hiểu.'], ['Sao trên bản đồ này thiếu một ngôi?', 'Mới tắt tuần trước.', 'Ngươi thấy à?', 'Hắc Đế thấy. Ngài bảo gạch đi.']],
+            chuyen: [['Đêm qua có tiếng gõ ngoài tường.', 'Gió thôi.', 'Gió gõ ba tiếng rồi đợi à?'], ['Hắc Đế ngủ bao giờ?', 'Chưa ai thấy ngài ngủ. Cũng chưa ai thấy ngài mệt.'], ['Na Tra lại cãi nhau với cha.', 'Tuyết trên mái rơi hết rồi, khỏi phải quét.']] });
+        phu(C, C.at(1300, -40), C.at(-500, -190), 3, 'bao', null); treCon(C, vongPho(C, [[-300, -330], [300, -300], [120, -500]]), 3, ['Ném tuyết này!', 'Trúng rồi! Trúng rồi!']);
+    };
+
     function trai0(C, id) {
         const o = TRAI_O[id], { N } = C, e = N.P.entry, A = C.khu(e.x - 330 - N.P.cx, e.y - 170 - N.P.cy, 300, 180, 900) || C.khu(e.x + 330 - N.P.cx, e.y - 170 - N.P.cy, 230, 150, 1200); if (!A) return false;
         const dem = NhipSong.actors.length; trai(C, A, { ...o, nguoi: o.nguoi.map(v => ({ ...v, viec: VIEC_LE[v.viec] ? 'nghi' : v.viec, look: N.look(...v.s, v.toc || N.pick(TOC)) })) });

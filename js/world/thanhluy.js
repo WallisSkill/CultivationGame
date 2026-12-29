@@ -17,7 +17,11 @@ const LUY = {
     go: { h: 100, cong: ['traimon', 460, 0.2], thap: ['tower', 150] },
     ma: { h: 132, cong: ['mamon', 560, 0.15], thap: ['thap_ma', 190] },
     yeu: { h: 112, cong: ['yeumon', 540, 0.18], thap: ['thap_yeu', 180] },
-    quy: { h: 124, cong: ['quymon', 560, 0.15], thap: ['thap_quy', 190] }
+    quy: { h: 124, cong: ['quymon', 560, 0.15], thap: ['thap_quy', 190] },
+    moc: { h: 132, cong: ['thienmon_moc', 760, 0.105], thap: ['thap_moc', 190] },
+    viem: { h: 132, cong: ['thienmon_viem', 800, 0.105], thap: ['thap_viem', 190] },
+    kim: { h: 132, cong: ['thienmon_kim', 760, 0.105], thap: ['thap_kim', 190] },
+    thuy: { h: 132, cong: ['thienmon_thuy', 760, 0.105], thap: ['thap_thuy', 190] }
 };
 const LUY_CUA_NOI = {
     thanh_thuy: 'go', van_long: 'gach', van_tien: 'ngoc', da_bao: 'ngoc', vo_cuong: 'gach', hac_thi: 'quy', yeu_do: 'yeu', phong_do: 'quy', manh_ba: 'quy', tu_la: 'ma', thanh_thi: 'ngoc', dao_gia_am: 'vien', co_thu: 'vien',
@@ -46,7 +50,6 @@ const CONG_HOANG = { quy_mon: ['quymon', 600, 'quy'], phi_thang: ['thienmon', 62
 const TRAI = { hac_phong: { kieu: 'go' }, co_lac: { kieu: 'gach', vo: 1 } };
 /* Hầm có cửa: cổng lớn áp ngay lối vào phía nam. Người chơi đã vào trong thì cổng ẩn đi (an: 0) để khỏi che sảnh */
 const CONG_HAM = {
-    nam_thien_mon: ['thienmon', 980], dong_thien_mon: ['thienmon_dong', 940], tay_thien_mon: ['thienmon_tay', 940], bac_thien_mon: ['thienmon_bac', 940],
     yeu_quan: ['yeumon', 820], yeu_hoang_dien: ['yeumon', 760, 'saturate(1.3) hue-rotate(-14deg)'], long_cung: ['thienmon_long', 760], dia_nguc: ['quymon', 700], vo_gian: ['quymon', 700, 'hue-rotate(180deg) saturate(1.4)'], ma_uyen: ['mamon', 680]
 };
 /* Chân cổng nam (tính từ tâm sân) theo khuôn sân */
@@ -57,7 +60,8 @@ function thanhKhu(loc) {
     if (!loc || loc.seatOnly || loc.type === 'dungeon') return null;
     if (loc._khu !== undefined) return loc._khu;
     let K = null;
-    if (CUNG[loc.id]) { const c = CUNG[loc.id]; K = { x0: -1480, x1: 1480, y0: -2060, y1: 500, ben: -260, kieu: c.kieu, vo: c.vo, cung: c, cong: c.cong, dien: c.dien }; }
+    if (TTM[loc.id]) { const t = TTM[loc.id]; K = { x0: -1500, x1: 1500, y0: -1420, y1: t.y1, ben: t.ben, bac: false, kieu: t.kieu, dien: t.dien, do: true }; }
+    else if (CUNG[loc.id]) { const c = CUNG[loc.id]; K = { x0: -1480, x1: 1480, y0: -2060, y1: 500, ben: -260, kieu: c.kieu, vo: c.vo, cung: c, cong: c.cong, dien: c.dien }; }
     else if (TRAI[loc.id]) K = { x0: -1060, x1: 1060, y0: -1300, y1: 514, ben: -112, bac: true, ...TRAI[loc.id], trai: true };
     else if (DIEN_HOANG[loc.id]) K = { x0: -460, x1: 460, y0: -1640, y1: -1130, tran: true, dien: DIEN_HOANG[loc.id] };
     else if (loc.type === 'town' || loc.type === 'sect') {
@@ -68,7 +72,9 @@ function thanhKhu(loc) {
     return (loc._khu = K);
 }
 /* Tâm quảng trường của một nơi mà không phụ thuộc SCENE_W đang đặt cho nơi khác */
-function scenePlazaOf(loc) { const [w, h] = sceneSizeFor(loc); return { cx: w / 2, cy: h - 740 }; }
+function scenePlazaOf(loc) { const [w, h] = sceneSizeFor(loc); return { cx: w / 2, cy: h - (loc.san || 740) }; }
+/* Chỗ đặt chân khi tới, tính từ mép trên của khung nơi đó */
+function noiVao(loc) { const [, h] = sceneSizeFor(loc); return loc.vao ? h - (loc.san || 740) + loc.vao : h - 150; }
 /* Khung có đụng hình tròn (tọa độ bản đồ) không */
 function thanhNe(loc, x, y, r) { const K = thanhKhu(loc); return !!K && x > K.cx + K.x0 - r && x < K.cx + K.x1 + r && y > K.cy + K.y0 - r && y < K.cy + K.y1 + r; }
 
@@ -77,6 +83,8 @@ const CUNG_CHO = [[-330, -1210], [330, -1210], [-520, -640], [520, -640], [-600,
 function thanhNguoi(spot, loc, plaza, idx) {
     const K = thanhKhu(loc); if (!K) return false;
     if (K.cung) { const p = CUNG_CHO[idx % CUNG_CHO.length], k = Math.floor(idx / CUNG_CHO.length); spot.x = plaza.cx + p[0]; spot.y = plaza.cy + p[1] + k * 90; return true; }
+    /* Thành của bốn vị Đế: người có tên đứng dọc phố chính và gần cổng, không lạc ngoài đồng */
+    if (K.do) { const c = TTM[loc.id].cho, p = c[idx % c.length]; spot.x = plaza.cx + p[0]; spot.y = plaza.cy + p[1] + Math.floor(idx / c.length) * 80; return true; }
     let x = spot.x - plaza.cx, y = spot.y - plaza.cy;
     if (K.tran) { if (x > K.x0 - 60 && x < K.x1 + 60 && y > K.y0 - 60 && y < K.y1 + 60) spot.x = plaza.cx + (x < 0 ? K.x0 - 140 : K.x1 + 140); return false; }
     const H = LUY[K.kieu].h, G = 150, inX = x > K.x0 - G && x < K.x1 + G, inY = y > K.y0 - G && y < K.y1 + G;
@@ -139,15 +147,16 @@ function luyVay(loc, A, T, o = {}) {
     cong(C[0], 0, K.y1, cw, half, C[2] ?? f);
     /* Tháp góc, tháp hai bên cửa phụ, vọng lâu giữa tường */
     both(s => {
-        const x = s * K.x1; thap(tk, x, yt + H + 14, tw, f); thap(tk, x, K.y1 + 12, tw, f); thap(tk, x, K.ben - g + 4, tw * 0.8, f); thap(tk, x, K.ben + g + H * 0.9, tw * 0.8, f);
+        const x = s * K.x1; thap(tk, x, yt + H + 14, tw, f); thap(tk, x, K.y1 + 12, tw, f); if (K.do) { const y = K.ben + g + 74; A.solids.push({ x: T.X(x), y: T.Y(y) - 10, r: 0, k: 0, kind: `cuaben_${K.kieu}`, w: 250, v: 0, foot: 10, f: null, layout: true, cong: true }); for (const q of [-78, 0, 78]) { T.block(T.X(x) + q, T.Y(y) - 34, 36); T.block(T.X(x) + q, T.Y(K.ben - g - 34), 34); } } else { thap(tk, x, K.ben - g + 4, tw * 0.8, f); thap(tk, x, K.ben + g + H * 0.9, tw * 0.8, f); }
         for (const q of [0.62]) thap(tk, s * (cw / 2 + (K.x1 - cw / 2) * q * 0.86), K.y1 + 8, tw * 0.74, f);
         gn.forEach(q => thap(tk, q[0] + s * 164, yt + H + 8, tw * 0.72, f));
         if (song) thap(tk, x, song[s < 0 ? 0 : 1] - 92, tw * 0.8, f);
     });
+    raoTrongThanh(loc, A, T);
     return { ...M, hubs: [[K.x0 - 170, K.ben], [K.x1 + 170, K.ben], ...(K.bac ? [[0, yt - 150]] : [[-720, yt - 150], [720, yt - 150]]), [0, K.y1 + 130]].map(p => [T.X(p[0]), T.Y(p[1])]) };
 }
 /* Nửa lối đi của từng hình cổng, tính theo bề ngang */
-const LUY_NUA = { citygate: 0.17, ...Object.fromEntries(['', '_tu', '_than', '_dong', '_tay', '_bac', '_long'].map(k => [`thienmon${k}`, 0.105])), sonmon: 0.13, gate: 0.3, paifang: 0.36, traimon: 0.2, mamon: 0.15, yeumon: 0.18, quymon: 0.15 };
+const LUY_NUA = { citygate: 0.17, ...Object.fromEntries(['', '_tu', '_than', '_dong', '_tay', '_bac', '_long', '_moc', '_viem', '_kim', '_thuy'].map(k => [`thienmon${k}`, 0.105])), sonmon: 0.13, gate: 0.3, paifang: 0.36, traimon: 0.2, mamon: 0.15, yeumon: 0.18, quymon: 0.15 };
 
 function congHoang(loc, A, T) {
     const D = CONG_HOANG[loc.id]; if (!D) return;
@@ -229,6 +238,10 @@ function luyNgoai(x, y, pad) { const l = sceneState.decor?.layout?.ngoai; return
         gach: { than: ['#8b8378', '#9a9185', '#7d756b', '#a39a8c'], vua: '#5d564e', dinh: '#b9b09c', bong: '#6f685e', rang: ['#cbc2ad', '#958c7c'] },
         ngoc: NGOC,
         /* Ruột cung (ruotcung.js): cổng đông mái vàng, cổng tây mái tía, cổng bắc mái bạc, long cung mái lam ngọc */
+        moc: { ...NGOC, than: ['#e8eed8', '#dbe4c6', '#f1f5e6', '#cfdab4'], vua: '#8fa06e', de: '#7f8f5e', dai: '#d8c26a', ngoi: ['#3f8a4e', '#2c6a3a', '#7fc07a'], song: '#d8b04a', cot: '#7a4a28' },
+        viem: { ...NGOC, than: ['#f4dfc2', '#ecd0aa', '#fae9d2', '#e2c096'], vua: '#b08a5c', de: '#8f5a3a', dai: '#f0b83e', ngoi: ['#c23a22', '#92240f', '#ea6e44'], song: '#ffd25e', cot: '#8a1a14' },
+        kim: { ...NGOC, than: ['#f3f2ee', '#e6e5e0', '#fbfaf7', '#d9d8d4'], vua: '#a3a4a8', de: '#8b8f98', dai: '#e0ac34', ngoi: ['#aab4c2', '#808b9c', '#dfe6ee'], song: '#e8b23c', cot: '#c08a24' },
+        thuy: { ...NGOC, than: ['#4a5c7a', '#405170', '#566a8a', '#394863'], vua: '#1e2a40', de: '#26334c', dai: '#8ec4ee', ngoi: ['#223250', '#16223a', '#4f6c9a'], song: '#dff0ff', cot: '#7fb0de' },
         dong: { ...NGOC, than: ['#f5ecdc', '#ecdfc8', '#fbf4e8', '#e2d2b6'], vua: '#b89a6a', de: '#b8a27c', ngoi: ['#d8a033', '#b07c1e', '#f3d071'], song: '#b23a2e' },
         tay: { ...NGOC, than: ['#eee2e6', '#e2d2da', '#f6eef0', '#d6c2cc'], vua: '#a08494', de: '#977c90', ngoi: ['#8a4a7a', '#66315a', '#c084ae'], cot: '#8a3a5a' },
         bac: { ...NGOC, than: ['#eaf2f8', '#dbe7f1', '#f5fafd', '#cad9e6'], vua: '#8fa5bc', de: '#8198b0', dai: '#b4cadc', ngoi: ['#9fb9d0', '#7592b0', '#dfeefa'], song: '#eef7ff', cot: '#3f5f8e' },

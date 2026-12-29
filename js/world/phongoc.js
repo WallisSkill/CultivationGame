@@ -14,8 +14,16 @@ const PO_STYLE = {
     am: { cot: ['#0e171c', '#24363f', '#527480'], kim: ['#2f5a5c', '#6fb0aa', '#cdeee4'], nem: ['#14242c', '#33545f'], tham: ['#121c28', '#28384c'], vien: '#7fb8b0', da: ['#2a363b', '#4c5d62', '#7f9497'], vach: ['#2a3a40', '#435860'], chan: ['#10191e', '#22333a'], xa: ['#16323a', '#2d5c62', '#96d8c8'], nen: { slab: ['#36454a', '#3f5056', '#4a5d63'], line: '#1a2429' }, lua: '110,230,200', kinh: ['#7fc4bc', '#33606a'], ngoai: '#070b0d' },
     thien: { cot: ['#8a7650', '#d8cca8', '#f6f0dc'], kim: ['#9a6f22', '#e2b452', '#fff0b4'], nem: ['#23427c', '#5a88cc'], tham: ['#1f3c74', '#3f69ae'], vien: '#f4d684', da: ['#7e8c98', '#b4c2c8', '#e2eaea'], vach: ['#93a8b8', '#b9cbd2'], chan: ['#6c7f92', '#a3b6c4'], xa: ['#24508a', '#4f86c4', '#f4d070'], nen: { slab: ['#8fa3aa', '#9bafb4', '#a8babd'], line: '#66797f' }, lua: '255,232,170', ngoai: '#10141f' },
     dan: { cot: ['#4a2f1a', '#7e5633', '#b98a58'], kim: ['#7a5a2a', '#b98c48', '#ecd296'], nem: ['#5a3a56', '#8a5a80'], tham: ['#6a4a2a', '#94683a'], vien: '#d9b87a', da: ['#6e675a', '#a09784', '#ccc3ac'], vach: ['#c2ad86', '#e4d4ae'], chan: ['#432817', '#6f482a'], xa: ['#5a3a22', '#7e5633', '#c79c5c'], nen: { plank: ['#6a4a2c', '#866038', '#9c7448'] }, lua: '255,190,100', ngoai: '#130e0a' },
-    no: { cot: ['#2c241c', '#4d4032', '#75654f'], kim: ['#4a4034', '#776a54', '#a4957a'], nem: ['#3c342a', '#5e5344'], tham: ['#3c342a', '#5a4f40'], vien: '#8a7a5e', da: ['#38332d', '#5c554b', '#837a6c'], vach: ['#4d4335', '#6b5f4b'], chan: ['#29221b', '#40362b'], xa: ['#2c241c', '#4d4032', '#75654f'], nen: { tile: 'dirt', ramp: ['#30271f', '#54473a', '#776754'], world: 620 }, lua: '255,160,80', ngoai: '#0b0908', tho: true }
+    no: { cot: ['#2c241c', '#4d4032', '#75654f'], kim: ['#4a4034', '#776a54', '#a4957a'], nem: ['#3c342a', '#5e5344'], tham: ['#3c342a', '#5a4f40'], vien: '#8a7a5e', da: ['#38332d', '#5c554b', '#837a6c'], vach: ['#4d4335', '#6b5f4b'], chan: ['#29221b', '#40362b'], xa: ['#2c241c', '#4d4032', '#75654f'], nen: { tile: 'dirt', ramp: ['#30271f', '#54473a', '#776754'], world: 620 }, lua: '255,160,80', ngoai: '#0b0908', tho: true },
+    /* Bốn thành của bốn vị Đế: gỗ xanh, lửa đỏ, bạch kim, huyền băng */
+    moc: { cot: ['#4a2c18', '#86552e', '#bb8450'], kim: ['#8a6f22', '#d8bc58', '#f8ecae'], nem: ['#1f5a34', '#4c9a5c'], tham: ['#1f5a34', '#37804a'], vien: '#ead27c', da: ['#7c8f6c', '#b4c79c', '#e2ecce'], vach: ['#b9c496', '#e2e8c4'], chan: ['#4a2c18', '#77502e'], xa: ['#24603a', '#46905a', '#f4b4c6'], nen: { plank: ['#7e5c38', '#987248', '#ae8656'] }, kinh: ['#fdf3d2', '#c8e6a8'], lua: '255,226,150', ngoai: '#0c140c' },
+    hoa: { cot: ['#5e120e', '#b02a1c', '#e8604a'], kim: ['#94601a', '#eab444', '#fff0a8'], nem: ['#8a1a10', '#e0502c'], tham: ['#8a1a10', '#c43420'], vien: '#ffd25e', da: ['#8a6448', '#c89c70', '#f2d8ae'], vach: ['#d2985e', '#f2cc92'], chan: ['#4a120e', '#7e2418'], xa: ['#7a1a12', '#c23a24', '#ffd25e'], nen: { slab: ['#6a4236', '#784c3e', '#5e3a30'], line: '#331a14' }, kinh: ['#fff0b8', '#ffb45a'], lua: '255,150,60', ngoai: '#160906' },
+    kim: { cot: ['#7c828e', '#ccd0d8', '#fbfbfd'], kim: ['#94681c', '#e2ac3a', '#fff0b0'], nem: ['#23283a', '#4c5670'], tham: ['#1d2232', '#343c54'], vien: '#ecbe50', da: ['#8b8f98', '#c6cad2', '#f6f6f4'], vach: ['#c4c8d0', '#eceef0'], chan: ['#3a4254', '#626c82'], xa: ['#2e364a', '#56617c', '#ecbe50'], nen: { slab: ['#a9aeb8', '#b8bdc6', '#9da3ae'], line: '#6c727e' }, kinh: ['#fffdf0', '#e8dcb8'], lua: '255,236,180', ngoai: '#0e1016' },
+    thuy: { cot: ['#101c34', '#28446e', '#6fa4d6'], kim: ['#3c6c94', '#96cbee', '#f0faff'], nem: ['#142c54', '#3c74b4'], tham: ['#16305a', '#2c5c96'], vien: '#bfe4fa', da: ['#3a4c6c', '#6a84aa', '#b0cce6'], vach: ['#3a5276', '#5c7aa2'], chan: ['#0e182c', '#22365a'], xa: ['#142444', '#2f568a', '#d8f0ff'], nen: { slab: ['#2c466c', '#34517a', '#263e60'], line: '#101c30' }, kinh: ['#f2fbff', '#8cc4ec'], lua: '170,220,255', ngoai: '#060a14' }
 };
+const PO_BON = ['moc', 'hoa', 'kim', 'thuy'];
+/* Người trong gian của bốn thành nói và mặc như người Thiên Đình */
+const poNguoiSty = s => (PO_BON.includes(s) ? 'thien' : s);
 
 /* Nơi nào có gian nào: [kiểu, tên biển]. Tông môn không ghi ở đây thì theo phái */
 const PO_TONG = {
@@ -30,7 +38,7 @@ const PO_BINH = [['binh_phong', 'Binh Phòng']];
 const PO_PHAI = {
     tay_giao: 'phat', thuy_van: 'phat', u_minh: 'ma', minh_ha: 'ma', huyet_sat: 'ma', thanh_ma: 'ma', ma_vuc: 'ma', van_thu: 'yeu', yeu_ha: 'yeu', van_yeu: 'yeu', yeu_tinh: 'yeu', ban_co_dien: 'yeu', am_gioi: 'am', thap_dien: 'am',
     dao_tri: 'thien', bat_canh: 'thien', ngoc_hu: 'thien', bich_du: 'thien', oa_hoang: 'thien', phap_gioi: 'thien', thai_ho: 'thien', yeu_do: 'yeu', phong_do: 'am', manh_ba: 'am', tu_la: 'ma', hac_thi: 'dan', sinh_tu: 'am',
-    lang_tieu: 'thien', than_dinh: 'thien', tu_tieu: 'thien', cuc_lac: 'phat', nam_thien_mon: 'thien', dong_thien_mon: 'thien', tay_thien_mon: 'thien', bac_thien_mon: 'thien', tien_khoang: 'no'
+    lang_tieu: 'thien', than_dinh: 'thien', tu_tieu: 'thien', cuc_lac: 'phat', nam_thien_mon: 'hoa', dong_thien_mon: 'moc', tay_thien_mon: 'kim', bac_thien_mon: 'thuy', tien_khoang: 'no'
 };
 const PO_NOI = {
     thanh_thuy: [['tuu_lau', 'Quán Nước Đầu Làng'], ['duoc_pho', 'Nhà Thuốc Làng'], ['tiem_ren', 'Lò Rèn Làng']],
@@ -48,7 +56,10 @@ const PO_NOI = {
     thap_dien: [['phan_quan', 'Điện Phán Quan'], ['kinh_cac', 'Án Quyển Lâu'], ['de_tu', 'Quỷ Sai Phòng']],
     sinh_tu: [['kinh_cac', 'Kho Sổ Sinh Tử'], ['phan_quan', 'Phòng Đối Án']],
     lang_tieu: [['dien_chau', 'Điện Chầu Lăng Tiêu'], ...PO_BINH], than_dinh: [['dien_chau', 'Thần Đình Chính Điện']], tu_tieu: [['dai_dien', 'Tử Tiêu Điện']], cuc_lac: [['dai_dien', 'Cực Lạc Bảo Điện']],
-    nam_thien_mon: PO_BINH, dong_thien_mon: PO_BINH, tay_thien_mon: PO_BINH, bac_thien_mon: PO_BINH,
+    nam_thien_mon: [['de_dien', 'Viêm Đế Điện'], ['tuu_lau', 'Chu Tước Tửu Lầu'], ['duoc_pho', 'Bách Thảo Dược Phố'], ['dan_phong', 'Xích Diễm Đan Phòng'], ['tiem_ren', 'Binh Khí Phường'], ['khach_diem', 'Nam Môn Khách Điếm'], ...PO_BINH],
+    dong_thien_mon: [['de_dien', 'Thanh Đế Điện'], ['tuu_lau', 'Triêu Dương Tửu Lầu'], ['dan_phong', 'Thanh Mộc Đan Phòng'], ['tiem_ren', 'Binh Khí Phường'], ['khach_diem', 'Đông Môn Khách Điếm'], ...PO_BINH],
+    tay_thien_mon: [['de_dien', 'Bạch Đế Điện'], ['tiem_ren', 'Bạch Hổ Binh Khí Phường'], ['tuu_lau', 'Thu Phong Tửu Lầu'], ['dan_phong', 'Kim Tinh Đan Phòng'], ['khach_diem', 'Tây Môn Khách Điếm'], ...PO_BINH],
+    bac_thien_mon: [['de_dien', 'Hắc Đế Điện'], ['tuu_lau', 'Noãn Tuyết Tửu Lầu'], ['dan_phong', 'Huyền Băng Đan Phòng'], ['tiem_ren', 'Binh Khí Phường'], ['khach_diem', 'Bắc Môn Khách Điếm'], ...PO_BINH],
     tien_khoang: [['lan_no', 'Lán Tiên Nô'], ['binh_phong', 'Trại Giám Binh']],
     ban_co_dien: [['dai_dien', 'Vu Điện'], ['kinh_cac', 'Động Khắc Đá'], ['trai_duong', 'Bếp Lửa Vu Tộc'], ['de_tu', 'Nhà Dài']],
     thai_ho: [['kinh_cac', 'Thái Hư Thư Các'], ['dai_dien', 'Chính Điện'], ['trai_duong', 'Trai Đường'], ['de_tu', 'Môn Đồ Phòng']],
@@ -60,12 +71,22 @@ const PO_NOI = {
    muốn gặp thì vào cửa điện, mũi tên và chữ của nhiệm vụ cũng chỉ vào cửa rồi mới tới người */
 const PO_CHU_DIEN = {
     lang_tieu: ['tien_de', 'dien_chau', [0, 186], 74], than_dinh: ['dao_to', 'dien_chau', [0, 186], 74], tu_tieu: ['tien_de', 'dai_dien', [-150, 640], 8], cuc_lac: ['chuan_de', 'dai_dien', [0, 214], 7],
+    nam_thien_mon: ['viem_de', 'de_dien', [0, 186], 74], dong_thien_mon: ['thanh_de', 'de_dien', [0, 186], 74], tay_thien_mon: ['bach_de', 'de_dien', [0, 186], 74], bac_thien_mon: ['hac_de', 'de_dien', [0, 186], 74],
     dao_tri: ['dao_tri_mau', 'dai_dien'], ngoc_hu: ['nguyen_thuy', 'dai_dien'], bat_canh: ['thai_thanh', 'dai_dien'], bich_du: ['thong_thien', 'dai_dien'], oa_hoang: ['nu_oa', 'dai_dien'], ma_vuc: ['la_hau', 'dai_dien'], minh_ha: ['minh_ha_to', 'dai_dien'],
     am_gioi: ['hau_tho', 'dai_dien'], thuy_van: ['dia_tang', 'dai_dien', [0, 214], 7], thap_dien: ['diem_vuong', 'phan_quan', [0, 160], 46], sinh_tu: ['phan_quan', 'phan_quan', [0, 160], 46]
 };
 const poChu = (locId, key) => { const c = PO_CHU_DIEN[locId]; return c && (!key || c[0] === key) ? c : null; };
 const poStyle = loc => PO_PHAI[loc.id] || (loc.type === 'town' ? 'dan' : loc.path === 'phat' ? 'phat' : 'chinh');
 const poList = loc => PO_NOI[loc?.id] || (loc?.type === 'sect' ? PO_TONG[poStyle(loc)] || PO_TONG.chinh : loc?.type === 'town' ? PO_PHO : []);
+
+/* Màu bộ đồ lớn của điện chầu (bệ ngai, ngai, thảm, cột, phướn, biển): Lăng Tiêu và bốn thành */
+const PO_LON = {
+    thien: { cot: ['#c23a2a', '#e86a48', '#8a1f1a'], be: [['#5f8496', '#6f95a6', '#81a6b5'], ['#4a6c7c', '#587e8f', '#688e9e']], go: ['#f2f7f6', '#9fb3be'], bac: ['#f7faf8', '#a9bcc6'], loi: ['#1f4f94', '#163a70'], binh: ['#23539c', '#142e5e'], chau: '#e0503c', dem: ['#d8402e', '#7a1614'], ngoi: ['#e8583c', '#94201a'], chan: '#93a8b4', tham: ['#8a1a1c', '#c23028', '#7a1416'], o: '#1f4f94', phuon: ['#24559e', '#153466', '#a02a20'], bien: ['#1f3f8c', '#101f4c'], dai: 1092 },
+    moc: { cot: ['#86552e', '#bb8450', '#4a2c18'], be: [['#8fae74', '#a2be86', '#b6ce9a'], ['#6f8f58', '#80a068', '#92b07a']], go: ['#f6faea', '#a8bc8c'], bac: ['#fafcf0', '#b4c69a'], loi: ['#e08aa2', '#b85a78'], binh: ['#2f7a46', '#16432a'], chau: '#f08aa8', dem: ['#e88aa4', '#a84866'], ngoi: ['#f0a0b4', '#b85a78'], chan: '#a8bc8c', tham: ['#1c5230', '#2f7a46', '#143c22'], o: '#2f7a46', phuon: ['#37804a', '#1a4a2a', '#e07a98'], bien: ['#1f5a34', '#0e2e1a'], ten: '青帝殿', dai: 850 },
+    hoa: { cot: ['#b02a1c', '#ea5a3a', '#6a120c'], be: [['#c08a4a', '#d09c5a', '#e0b06e'], ['#9a6a34', '#ac7a40', '#be8c4e']], go: ['#fdf0d2', '#c89a62'], bac: ['#fff4dc', '#d2a86e'], loi: ['#e8622a', '#a8280f'], binh: ['#a82414', '#4e0c08'], chau: '#ffd25e', dem: ['#ff9a3a', '#b8400f'], ngoi: ['#ffae4a', '#c84c14'], chan: '#c89a62', tham: ['#9a1810', '#d43a1e', '#7a100a'], o: '#b02a1c', phuon: ['#c83a20', '#7a140c', '#ff9a3a'], bien: ['#8a1a10', '#46080a'], ten: '炎帝殿', dai: 850 },
+    kim: { cot: ['#dde0e6', '#ffffff', '#949aa6'], be: [['#4c566e', '#5c6780', '#6e7992'], ['#363e54', '#434c64', '#525c76']], go: ['#ffffff', '#b2b8c2'], bac: ['#ffffff', '#bcc2cc'], loi: ['#e2ac3a', '#a87418'], binh: ['#3a4258', '#1a1e2c'], chau: '#ffffff', dem: ['#f6f6f4', '#a8aeba'], ngoi: ['#ffffff', '#b4bac4'], chan: '#a8aeba', tham: ['#1a1e2c', '#30384e', '#12151f'], o: '#2a3146', phuon: ['#f4f4f2', '#c2c6ce', '#23283a'], bien: ['#2e364a', '#141824'], ten: '白帝殿', dai: 850 },
+    thuy: { cot: ['#1c3258', '#4a7cb4', '#0c162a'], be: [['#7eaed2', '#94c0e0', '#aed2ec'], ['#5a8cb4', '#6e9ec4', '#84b0d4']], go: ['#f0faff', '#8cb8d8'], bac: ['#f6fcff', '#9cc4e0'], loi: ['#1c3a68', '#0c1c38'], binh: ['#16294c', '#070e1e'], chau: '#dff4ff', dem: ['#9cd4f6', '#3c74ac'], ngoi: ['#c4e8fc', '#5a98cc'], chan: '#8cb8d8', tham: ['#5c98c8', '#a4d2f0', '#3a72a6'], o: '#a4d2f0', phuon: ['#1c3a68', '#0a1830', '#8cd0f8'], bien: ['#142848', '#060c1a'], ten: '黑帝殿', dai: 850 }
+};
 
 /* ---------- nét vẽ đồ đạc ---------- */
 /* Thêm vào danh mục của động phủ nhưng ẩn khỏi mọi chỗ liệt kê (cửa hàng, kho, rơi đồ): chỉ gian công cộng dùng tới */
@@ -87,6 +108,48 @@ function poItem(k, e, art) {
     const wood = PHU_WOOD.dark, pale = PHU_WOOD.pale;
     const block = (e, w, h, fn) => [e, [w, h, fn]];
     const reg = (k, w, d, W, H, fn, e = {}) => { const [a, b] = block({ w, d, ...e }, W, H, fn); poItem(k, a, b); };
+
+    /* ---- hoa văn riêng của bốn vị Đế ---- */
+    const canh = (g, x, y, l, w, a, c, lw = 1.4) => { g.save(); g.translate(x, y); g.rotate(a); g.beginPath(); g.moveTo(0, 0); g.quadraticCurveTo(w, -l * 0.5, 0, -l); g.quadraticCurveTo(-w, -l * 0.5, 0, 0); g.closePath(); g.fillStyle = c; g.fill(); if (lw) phuInk(g, lw); g.restore(); };
+    const hoaDao = (g, x, y, q, c = '#f6a8bf') => { for (let i = 0; i < 5; i++) canh(g, x, y, q, q * 0.52, i / 5 * TAU, c, q > 8 ? 1 : 0.7); ell(g, x, y, q * 0.24, q * 0.24, '#ffe28a', 0.6); };
+    const kiem = (g, x, y, l, w, a, c = ['#ffffff', '#aebaca']) => { g.save(); g.translate(x, y); g.rotate(a); P(g, [[-w, 0], [-w, -l * 0.86], [0, -l], [w, -l * 0.86], [w, 0]], F(g, -w, 0, w, 0, ...c), 1.6); line(g, [[0, -2], [0, -l * 0.86]], 'rgba(60,72,96,.6)', 1.2); g.restore(); };
+    const bang = (g, x, y, w, h, n = 0) => { P(g, [[x - w, y], [x - w * 0.8 + n, y - h * 0.7], [x + n * 1.4, y - h], [x + w * 0.8 + n, y - h * 0.62], [x + w, y]], F(g, x - w, y - h, x + w, y, '#f4fcff', '#8cc8ee', '#4a8cc4'), 1.9); P(g, [[x + n * 1.4, y - h], [x + w * 0.8 + n, y - h * 0.62], [x + w, y], [x + w * 0.2, y]], 'rgba(20,60,120,.32)', 0); line(g, [[x + n * 1.4, y - h + 5], [x - w * 0.2, y - 3]], 'rgba(255,255,255,.85)', 1.6); };
+    const DE_COT = {
+        moc(g) { for (const o of [0, 1]) { const p = []; for (let y = -50; y >= -306; y -= 8) p.push([Math.sin(y / 34 + o * Math.PI) * 21, y]); line(g, p, INK, 6); line(g, p, o ? '#4f9a50' : '#3a7e40', 3.8); } for (let i = 0; i < 17; i++) { const y = -56 - i * 15, x = Math.sin(y / 34 + (i % 2) * Math.PI) * 21; canh(g, x, y, 13, 6, (i % 2 ? 1 : -1) * 1.1, i % 3 ? '#7cc466' : '#a8dc86', 1); if (i % 3 === 0) hoaDao(g, x, y - 4, 8); } },
+        hoa(g, K) { for (let j = 0; j < 4; j++) for (const x of [-12, 1, 13]) { const y = -46 - j * 66 - (x === 1 ? 12 : 0); canh(g, x, y, 56, 10, x * 0.012, K[1], 1.5); canh(g, x, y - 4, 34, 5.5, x * 0.012, '#fff0a8', 0); } },
+        kim(g, K) { for (const y of [-112, -186, -260]) { R(g, -25, y, 50, 9, F(g, -25, 0, 25, 0, K[1], K[2], K[0]), 1.7); } for (const y of [-52, -122, -196]) kiem(g, 0, y, 52, 5.4, 0, ['#e8bc50', '#a87418']); kiem(g, 0, -268, 40, 5, 0, ['#e8bc50', '#a87418']); },
+        thuy(g) { for (let j = 0; j < 8; j++) { const y = -60 - j * 32; g.strokeStyle = j % 2 ? '#8cd0f8' : '#dff4ff'; g.lineWidth = 3; g.beginPath(); for (const x of [-23, -8, 7]) { g.moveTo(x, y); g.quadraticCurveTo(x + 7.5, y - 14, x + 15, y); } g.stroke(); } for (const [x, h] of [[-20, 40], [-8, 58], [6, 48], [19, 34]]) bang(g, x, -34, 6.4, h); }
+    };
+    /* Huy hiệu sau lưng ngai, tâm (0, -214) */
+    const quang = (g, c) => { const d = g.createRadialGradient(0, -214, 8, 0, -214, 96); d.addColorStop(0, `rgba(${c},.75)`); d.addColorStop(1, `rgba(${c},0)`); g.fillStyle = d; g.fillRect(-96, -310, 192, 192); };
+    const DE_HUY = {
+        moc(g) { quang(g, '214,255,170'); for (let i = 0; i < 12; i++) canh(g, 0, -214, 70, 13, i / 12 * TAU, i % 2 ? '#5fae58' : '#9ad67a', 1.8); for (let i = 0; i < 8; i++) canh(g, 0, -214, 46, 16, (i + 0.5) / 8 * TAU, i % 2 ? '#ffd2de' : '#f59ab4', 1.8); ell(g, 0, -214, 13, 13, '#ffe28a', 2); },
+        hoa(g) { quang(g, '255,170,70'); for (let i = 0; i < 14; i++) canh(g, 0, -214, i % 2 ? 62 : 80, 12, i / 14 * TAU, i % 2 ? '#ffb43a' : '#ee4a20', 1.8); ell(g, 0, -214, 34, 34, F(g, -24, -240, 24, -188, '#fff6c4', '#ffae34'), 2.6); canh(g, 0, -196, 38, 14, 0, '#e8401c', 1.6); canh(g, 0, -197, 22, 7, 0, '#ffe07a', 0); },
+        kim(g, K) { quang(g, '255,250,225'); for (let i = 0; i < 12; i++) kiem(g, 0, -214, i % 2 ? 62 : 82, 6, i / 12 * TAU); ell(g, 0, -214, 30, 30, F(g, -20, -236, 20, -192, K[2], K[1], K[0]), 2.6); ell(g, 0, -214, 20, 20, '#ffffff', 1.8); ell(g, 7, -219, 15, 15, K[1], 0); },
+        thuy(g) { quang(g, '170,225,255'); for (const [w, c] of [[9, INK], [5, '#e8f8ff']]) for (let i = 0; i < 6; i++) { g.save(); g.translate(0, -214); g.rotate(i / 6 * TAU); line(g, [[0, 0], [0, -76]], c, w); for (const [y, l] of [[-34, 15], [-54, 13]]) line(g, [[-l, y - l], [0, y], [l, y - l]], c, w * 0.86); g.restore(); } ell(g, 0, -214, 15, 15, F(g, -10, -226, 10, -202, '#ffffff', '#6fb8ea'), 2.4); }
+    };
+    const DE_LINH = {
+        moc(g, r) {
+            for (const [a, c, d, e, w] of [[0, -44, -10, -110, 17], [-10, -106, 8, -168, 13], [-6, -110, -50, -160, 9], [2, -130, 48, -180, 9], [8, -160, -10, -226, 8]]) { line(g, [[a, c], [(a + d) / 2 + 5, (c + e) / 2], [d, e]], INK, w + 3); line(g, [[a, c], [(a + d) / 2 + 5, (c + e) / 2], [d, e]], '#7a4a28', w); }
+            for (const [x, y, q] of [[-52, -170, 34], [50, -186, 36], [-12, -236, 40], [10, -186, 34], [-30, -206, 30], [36, -224, 30]]) { ell(g, x, y, q, q * 0.72, '#d8708e', 2); ell(g, x - 3, y - 4, q * 0.88, q * 0.58, '#f294ae', 0); } for (let i = 0; i < 46; i++) { const a = r() * TAU, d = Math.sqrt(r()); hoaDao(g, Math.cos(a) * d * 74, -202 + Math.sin(a) * d * 56, 6 + r() * 4, i % 3 ? '#ffc4d4' : '#fff0f4'); }
+            P(g, [[-50, -52], [50, -52], [38, 0], [-38, 0]], F(g, -46, 0, 46, 0, '#c8e8c0', '#6cb07a', '#38744c'), 2.6); R(g, -56, -62, 112, 13, F(g, 0, -62, 0, -49, '#e8f8dc', '#7cbc88'), 2.4); phuFret(g, -34, -38, 68, 15, '#f4e49a', 2);
+        },
+        hoa(g, r) {
+            const c = ['#fff0a8', '#d8962c', '#6a3a10'], glow = g.createRadialGradient(0, -170, 6, 0, -170, 94); glow.addColorStop(0, 'rgba(255,190,80,.85)'); glow.addColorStop(1, 'rgba(255,120,30,0)'); g.fillStyle = glow; g.fillRect(-95, -290, 190, 200);
+            for (const [x, h, w] of [[-34, 96, 26], [34, 104, 26], [-14, 142, 32], [16, 136, 32], [0, 172, 38]]) canh(g, x, -108, h, w, x * 0.006, F(g, 0, -108 - h, 0, -108, '#ff7a22', '#e0300f'), 2); for (const [x, h, w] of [[-22, 74, 18], [22, 80, 18], [0, 116, 26]]) canh(g, x, -106, h, w, 0, '#ffb43a', 0); canh(g, 0, -106, 70, 16, 0, '#fff6c4', 0);
+            for (const x of [-44, 0, 44]) P(g, [[x - 9, -40], [x + 9, -40], [x + 6, 0], [x - 6, 0]], F(g, x - 9, 0, x + 9, 0, ...c), 2.2); g.beginPath(); g.moveTo(-68, -104); g.quadraticCurveTo(-74, -34, 0, -28); g.quadraticCurveTo(74, -34, 68, -104); g.closePath(); g.fillStyle = F(g, -68, 0, 68, 0, ...c); g.fill(); phuInk(g, 2.8); phuFret(g, -54, -92, 108, 18, '#7a1a0c', 2.4); phuCloud(g, 0, -54, 15, '#7a1a0c', 3); R(g, -76, -116, 152, 14, F(g, -76, 0, 76, 0, ...c), 2.6); for (const q of [-1, 1]) R(g, q * 62 - 7, -142, 14, 28, F(g, 0, -142, 0, -114, c[0], c[1]), 2.2); void r;
+        },
+        kim(g) {
+            const glow = g.createRadialGradient(0, -170, 6, 0, -170, 92); glow.addColorStop(0, 'rgba(255,250,225,.7)'); glow.addColorStop(1, 'rgba(255,240,190,0)'); g.fillStyle = glow; g.fillRect(-94, -280, 188, 220);
+            P(g, [[-15, -30], [-17, -196], [17, -196], [15, -30]], F(g, -17, 0, 17, 0, '#ffffff', '#d4dce6', '#8c98aa'), 2.8); P(g, [[-4, -34], [-4, -194], [4, -194], [4, -34]], '#6c7a90', 1.2); for (const y of [-70, -110, -150]) phuCloud(g, 0, y, 7, '#e8bc50', 2.4);
+            P(g, [[-52, -196], [-40, -214], [0, -206], [40, -214], [52, -196], [18, -192], [-18, -192]], F(g, 0, -214, 0, -192, '#fff0b0', '#c08a24'), 2.6); ell(g, 0, -202, 8, 8, '#d83a28', 1.8); R(g, -7, -262, 14, 52, F(g, -7, 0, 7, 0, '#4c5670', '#23283a'), 2.2); for (let i = 0; i < 5; i++) line(g, [[-7, -218 - i * 9], [7, -223 - i * 9]], '#e8bc50', 2); ell(g, 0, -270, 12, 12, F(g, -8, -280, 8, -260, '#fff0b0', '#c08a24'), 2.4);
+            P(g, [[-62, 0], [-54, -24], [-26, -46], [-8, -38], [14, -50], [40, -34], [60, -18], [64, 0]], F(g, 0, -50, 0, 0, '#f6f6f4', '#969ca8'), 2.6); line(g, [[-26, -46], [-18, -20], [-34, 0]], 'rgba(50,56,72,.6)', 1.8); line(g, [[14, -50], [24, -22], [16, 0]], 'rgba(50,56,72,.6)', 1.8);
+        },
+        thuy(g) {
+            const glow = g.createRadialGradient(0, -120, 6, 0, -120, 94); glow.addColorStop(0, 'rgba(170,225,255,.7)'); glow.addColorStop(1, 'rgba(120,190,255,0)'); g.fillStyle = glow; g.fillRect(-94, -260, 188, 250);
+            for (const [x, w, h, n] of [[-44, 17, 130, -10], [42, 18, 150, 9], [-20, 20, 206, -5], [22, 21, 226, 5], [0, 25, 278, 0], [-62, 13, 78, -10], [62, 13, 88, 10], [-30, 14, 92, -4], [32, 15, 104, 4], [6, 16, 120, 0]]) bang(g, x, -16, w, h, n); P(g, [[-78, 0], [-68, -20], [68, -20], [78, 0]], F(g, 0, -20, 0, 0, '#3c5c8c', '#142440'), 2.4); phuFret(g, -60, -16, 120, 11, '#a4dcfa', 1.7);
+        }
+    };
 
     /* ---- theo phái ---- */
     Object.entries(PO_STYLE).forEach(([s, S]) => {
@@ -147,35 +210,37 @@ function poItem(k, e, art) {
             R(g, -52, -96, 104, 92, F(g, 0, -96, 0, -4, C[1], C[0]), 2.6); const d = F(g, 0, -88, 0, -12, ...(S.kinh || ['#fff6d4', '#f4d9a0'])); R(g, -44, -88, 88, 76, d, 1.8);
             g.strokeStyle = C[1]; g.lineWidth = 3; for (let i = 1; i < 5; i++) { g.beginPath(); g.moveTo(-44 + i * 17.6, -88); g.lineTo(-44 + i * 17.6, -12); g.stroke(); } for (const y of [-70, -30]) { g.beginPath(); g.moveTo(-44, y); g.lineTo(44, y); g.stroke(); } if (!S.tho) { ell(g, 0, -50, 17, 17, S.kinh?.[0] || '#fff6d4', 2.6); g.strokeStyle = C[1]; g.lineWidth = 3; g.stroke(); phuCloud(g, 0, -48, 7, C[1], 2.4); } R(g, -56, -8, 112, 6, F(g, 0, -8, 0, -2, C[2], C[1]), 1.7);
         }, { wall: 58 });
-        if (s !== 'thien') return;
+        const Q = PO_LON[s]; if (!Q) return; const rieng = s !== 'thien';
         /* ---- điện chầu lớn ---- */
         const mayVang = (g, x, y, q, c = K[2], w = 2.6) => { phuCloud(g, x, y, q, INK, w + 2.4); phuCloud(g, x, y, q, c, w); };
         /* Cột rồng: thân sơn đỏ ôm rồng vàng nổi, chân bạch ngọc, đầu đấu củng */
         reg(`po_cotrong_${s}`, 60, 40, 104, 352, g => {
-            const D2 = ['#c23a2a', '#e86a48', '#8a1f1a']; R(g, -23, -320, 46, 294, F(g, -23, 0, 23, 0, D2[0], D2[1], D2[0], D2[2]), 2.8);
-            sceneryRongCuon(g, 23, -58, -286, 4); sceneryRongDau(g, 2, -284, 1);
+            const D2 = Q.cot; R(g, -23, -320, 46, 294, F(g, -23, 0, 23, 0, D2[0], D2[1], D2[0], D2[2]), 2.8);
+            if (rieng) DE_COT[s](g, K); else { sceneryRongCuon(g, 23, -58, -286, 4); sceneryRongDau(g, 2, -284, 1); }
             for (const y of [-44, -324]) R(g, -28, y, 56, 12, F(g, -28, 0, 28, 0, K[1], K[2], K[0]), 2.2); P(g, [[-50, -324], [50, -324], [30, -312], [-30, -312]], S.xa[1], 2.2); P(g, [[-46, 0], [-38, -20], [38, -20], [46, 0]], F(g, -40, 0, 40, 0, '#f4f8f6', '#cfdde0', '#8fa3ae'), 2.6); P(g, [[-36, -20], [-30, -34], [30, -34], [36, -20]], '#e6eef0', 2.2);
         });
         /* Bệ ngai ba bậc chạy ngang điện */
         reg(`po_bacchau_${s}`, 1180, 400, 1200, 420, (g, r) => {
-            for (let i = 0; i < 3; i++) { const w = 590 - i * 62, y = -i * 54; P(g, [[-w, y - 34], [w, y - 34], [w - 22, -404], [-w + 22, -404]], F(g, 0, -404, 0, y, ['#5f8496', '#6f95a6', '#81a6b5'][i], ['#4a6c7c', '#587e8f', '#688e9e'][i]), 2.8); R(g, -w, y - 34, w * 2, 32, F(g, 0, y - 34, 0, y - 2, '#f2f7f6', '#9fb3be'), 2.6); phuFret(g, -w + 14, y - 27, w - 190, 16, K[1], 2.2); phuFret(g, 176, y - 27, w - 190, 16, K[1], 2.2); g.fillStyle = 'rgba(255,255,250,.6)'; g.fillRect(-w + 2, y - 33, w * 2 - 4, 3); for (let k = 0; k <= 10; k++) { const x = -w + 12 + k * (w * 2 - 24) / 10; if (Math.abs(x) < 170) continue; R(g, x - 5, y - 62, 10, 30, '#f2f7f6', 1.8); ell(g, x, y - 64, 7, 7, K[1], 1.7); } }
-            for (let i = 0; i < 9; i++) { const w = 268 + i * 9, y = -144 + i * 16; R(g, -w / 2, y, w, 17, F(g, 0, y, 0, y + 17, '#f7faf8', '#a9bcc6'), 2); } P(g, [[-52, 2], [52, 2], [44, -146], [-44, -146]], F(g, 0, -146, 0, 2, '#1f4f94', '#163a70'), 2.4); for (let i = 0; i < 4; i++) mayVang(g, 0, -122 + i * 33, 11); void r;
+            for (let i = 0; i < 3; i++) { const w = 590 - i * 62, y = -i * 54; P(g, [[-w, y - 34], [w, y - 34], [w - 22, -404], [-w + 22, -404]], F(g, 0, -404, 0, y, Q.be[0][i], Q.be[1][i]), 2.8); R(g, -w, y - 34, w * 2, 32, F(g, 0, y - 34, 0, y - 2, ...Q.go), 2.6); phuFret(g, -w + 14, y - 27, w - 190, 16, K[1], 2.2); phuFret(g, 176, y - 27, w - 190, 16, K[1], 2.2); g.fillStyle = 'rgba(255,255,250,.6)'; g.fillRect(-w + 2, y - 33, w * 2 - 4, 3); for (let k = 0; k <= 10; k++) { const x = -w + 12 + k * (w * 2 - 24) / 10; if (Math.abs(x) < 170) continue; R(g, x - 5, y - 62, 10, 30, Q.go[0], 1.8); ell(g, x, y - 64, 7, 7, K[1], 1.7); } }
+            for (let i = 0; i < 9; i++) { const w = 268 + i * 9, y = -144 + i * 16; R(g, -w / 2, y, w, 17, F(g, 0, y, 0, y + 17, ...Q.bac), 2); } P(g, [[-52, 2], [52, 2], [44, -146], [-44, -146]], F(g, 0, -146, 0, 2, ...Q.loi), 2.4); for (let i = 0; i < 4; i++) mayVang(g, 0, -122 + i * 33, 11); void r;
         }, { flat: true });
         /* Ngai rồng: bình phong vàng năm cánh, mặt trời sau lưng, tay vịn đầu rồng */
         reg(`po_ngairong_${s}`, 250, 56, 430, 366, g => {
-            for (const [x, h, w] of [[-160, 214, 84], [160, 214, 84], [-86, 252, 78], [86, 252, 78], [0, 292, 104]]) { R(g, x - w / 2, -h, w, h - 16, F(g, x - w / 2, 0, x + w / 2, 0, K[1], K[2], K[0]), 2.8); R(g, x - w / 2 + 9, -h + 14, w - 18, h - 56, F(g, 0, -h, 0, -20, '#23539c', '#142e5e'), 2); for (let i = 0; i < 3; i++) mayVang(g, x, -h + 46 + i * 44, 11); P(g, [[x - w / 2 - 6, -h], [x + w / 2 + 6, -h], [x + w * 0.24, -h - 20], [x - w * 0.24, -h - 20]], F(g, 0, -h - 20, 0, -h, K[2], K[1]), 2.4); ell(g, x, -h - 25, 7, 8, '#e0503c', 1.8); }
-            const d = g.createRadialGradient(0, -214, 8, 0, -214, 92); d.addColorStop(0, 'rgba(255,240,180,.7)'); d.addColorStop(0.5, 'rgba(255,206,100,.32)'); d.addColorStop(1, 'rgba(255,196,80,0)'); g.fillStyle = d; g.fillRect(-92, -306, 184, 184); ell(g, 0, -214, 42, 42, F(g, -30, -244, 30, -180, '#fff6cc', '#f0b840'), 2.6); for (let i = 0; i < 20; i++) { const a = i / 20 * TAU; line(g, [[Math.cos(a) * 46, -214 + Math.sin(a) * 46], [Math.cos(a) * (i % 2 ? 56 : 66), -214 + Math.sin(a) * (i % 2 ? 56 : 66)]], K[2], 3); }
-            g.beginPath(); g.moveTo(-62, -58); g.lineTo(-68, -150); g.quadraticCurveTo(-44, -186, 0, -190); g.quadraticCurveTo(44, -186, 68, -150); g.lineTo(62, -58); g.closePath(); g.fillStyle = F(g, -66, -190, 66, -58, K[2], K[1], K[0]); g.fill(); phuInk(g, 2.8); P(g, [[-48, -62], [-52, -142], [-28, -166], [28, -166], [52, -142], [48, -62]], F(g, -50, -160, 50, -62, '#d8402e', '#7a1614'), 2.2); mayVang(g, 0, -122, 17);
-            R(g, -76, -56, 152, 40, F(g, 0, -56, 0, -16, K[2], K[0]), 2.6); phuFret(g, -64, -46, 128, 17, '#7a1614', 2.2); P(g, [[-88, 0], [-80, -17], [80, -17], [88, 0]], F(g, 0, -17, 0, 0, '#f2f7f6', '#93a8b4'), 2.4); P(g, [[-72, -56], [72, -56], [62, -80], [-62, -80]], F(g, 0, -80, 0, -56, '#e8583c', '#94201a'), 2.2);
+            for (const [x, h, w] of [[-160, 214, 84], [160, 214, 84], [-86, 252, 78], [86, 252, 78], [0, 292, 104]]) { R(g, x - w / 2, -h, w, h - 16, F(g, x - w / 2, 0, x + w / 2, 0, K[1], K[2], K[0]), 2.8); R(g, x - w / 2 + 9, -h + 14, w - 18, h - 56, F(g, 0, -h, 0, -20, ...Q.binh), 2); for (let i = 0; i < 3; i++) mayVang(g, x, -h + 46 + i * 44, 11); P(g, [[x - w / 2 - 6, -h], [x + w / 2 + 6, -h], [x + w * 0.24, -h - 20], [x - w * 0.24, -h - 20]], F(g, 0, -h - 20, 0, -h, K[2], K[1]), 2.4); ell(g, x, -h - 25, 7, 8, Q.chau, 1.8); }
+            if (rieng) DE_HUY[s](g, K); else { const d = g.createRadialGradient(0, -214, 8, 0, -214, 92); d.addColorStop(0, 'rgba(255,240,180,.7)'); d.addColorStop(0.5, 'rgba(255,206,100,.32)'); d.addColorStop(1, 'rgba(255,196,80,0)'); g.fillStyle = d; g.fillRect(-92, -306, 184, 184); ell(g, 0, -214, 42, 42, F(g, -30, -244, 30, -180, '#fff6cc', '#f0b840'), 2.6); for (let i = 0; i < 20; i++) { const a = i / 20 * TAU; line(g, [[Math.cos(a) * 46, -214 + Math.sin(a) * 46], [Math.cos(a) * (i % 2 ? 56 : 66), -214 + Math.sin(a) * (i % 2 ? 56 : 66)]], K[2], 3); } }
+            g.beginPath(); g.moveTo(-62, -58); g.lineTo(-68, -150); g.quadraticCurveTo(-44, -186, 0, -190); g.quadraticCurveTo(44, -186, 68, -150); g.lineTo(62, -58); g.closePath(); g.fillStyle = F(g, -66, -190, 66, -58, K[2], K[1], K[0]); g.fill(); phuInk(g, 2.8); P(g, [[-48, -62], [-52, -142], [-28, -166], [28, -166], [52, -142], [48, -62]], F(g, -50, -160, 50, -62, ...Q.dem), 2.2); mayVang(g, 0, -122, 17);
+            R(g, -76, -56, 152, 40, F(g, 0, -56, 0, -16, K[2], K[0]), 2.6); phuFret(g, -64, -46, 128, 17, Q.dem[1], 2.2); P(g, [[-88, 0], [-80, -17], [80, -17], [88, 0]], F(g, 0, -17, 0, 0, Q.go[0], Q.chan), 2.4); P(g, [[-72, -56], [72, -56], [62, -80], [-62, -80]], F(g, 0, -80, 0, -56, ...Q.ngoi), 2.2);
             for (const q of [-1, 1]) { P(g, [[q * 60, -60], [q * 82, -52], [q * 86, -104], [q * 66, -112]], F(g, q * 60, 0, q * 86, 0, K[1], K[0]), 2.4); P(g, [[q * 62, -108], [q * 84, -128], [q * 106, -122], [q * 100, -106], [q * 108, -98], [q * 84, -94]], F(g, 0, -128, 0, -94, '#ffe9a2', '#d99a2c'), 2.2); ell(g, q * 92, -114, 3, 3, '#a02018', 0); rod(g, [[q * 78, -126], [q * 70, -142]], '#f0b840', 3); }
         });
-        reg(`po_thamchau_${s}`, 236, 1090, 242, 1096, g => {
-            R(g, -118, -1092, 236, 1088, F(g, -118, 0, 118, 0, '#8a1a1c', '#c23028', '#8a1a1c'), 2.8); for (const [x, c, w] of [[-104, K[1], 7], [97, K[1], 7], [-90, K[2], 2.4], [88, K[2], 2.4]]) { g.fillStyle = c; g.fillRect(x, -1088, w, 1080); } for (let i = 0; i < 7; i++) { const y = -82 - i * 154; ell(g, 0, y, 56, 38, '#7a1416', 2); g.strokeStyle = K[1]; g.lineWidth = 4; g.beginPath(); g.ellipse(0, y, 50, 33, 0, 0, TAU); g.stroke(); mayVang(g, 0, y - 4, 17, K[2], 3.4); mayVang(g, 0, y + 77, 9, K[1], 2.4); }
+        const DAI = Q.dai; reg(`po_thamchau_${s}`, 236, DAI - 2, 242, DAI + 4, g => {
+            R(g, -118, -DAI, 236, DAI - 4, F(g, -118, 0, 118, 0, Q.tham[0], Q.tham[1], Q.tham[0]), 2.8); for (const [x, c, w] of [[-104, K[1], 7], [97, K[1], 7], [-90, K[2], 2.4], [88, K[2], 2.4]]) { g.fillStyle = c; g.fillRect(x, 4 - DAI, w, DAI - 12); } for (let i = 0; i < Math.floor((DAI - 14) / 154); i++) { const y = -82 - i * 154; ell(g, 0, y, 56, 38, Q.tham[2], 2); g.strokeStyle = K[1]; g.lineWidth = 4; g.beginPath(); g.ellipse(0, y, 50, 33, 0, 0, TAU); g.stroke(); mayVang(g, 0, y - 4, 17, K[2], 3.4); mayVang(g, 0, y + 77, 9, K[1], 2.4); }
         }, { flat: true });
-        reg(`po_vitri_${s}`, 66, 40, 72, 46, g => { P(g, [[-33, -3], [33, -3], [29, -42], [-29, -42]], '#1f4f94', 1.8); g.strokeStyle = K[2]; g.lineWidth = 2; g.strokeRect(-25, -38, 50, 31); mayVang(g, 0, -20, 6, K[2], 1.8); }, { flat: true });
-        reg(`po_phuonglon_${s}`, 104, 10, 112, 292, g => { R(g, -54, -288, 108, 10, F(g, 0, -288, 0, -278, K[2], K[0]), 2); P(g, [[-44, -278], [44, -278], [44, -40], [0, -8], [-44, -40]], F(g, -44, 0, 44, 0, '#24559e', '#153466'), 2.6); g.strokeStyle = K[2]; g.lineWidth = 3; g.beginPath(); g.moveTo(-35, -270); g.lineTo(35, -270); g.lineTo(35, -46); g.lineTo(0, -20); g.lineTo(-35, -46); g.closePath(); g.stroke(); ell(g, 0, -188, 24, 24, K[1], 2.2); ell(g, 0, -188, 17, 17, '#a02a20', 1.6); for (const y of [-240, -130, -86]) mayVang(g, 0, y, 13); }, { wall: 18 });
+        reg(`po_vitri_${s}`, 66, 40, 72, 46, g => { P(g, [[-33, -3], [33, -3], [29, -42], [-29, -42]], Q.o, 1.8); g.strokeStyle = K[2]; g.lineWidth = 2; g.strokeRect(-25, -38, 50, 31); mayVang(g, 0, -20, 6, K[2], 1.8); }, { flat: true });
+        reg(`po_phuonglon_${s}`, 104, 10, 112, 292, g => { R(g, -54, -288, 108, 10, F(g, 0, -288, 0, -278, K[2], K[0]), 2); P(g, [[-44, -278], [44, -278], [44, -40], [0, -8], [-44, -40]], F(g, -44, 0, 44, 0, Q.phuon[0], Q.phuon[1]), 2.6); g.strokeStyle = K[2]; g.lineWidth = 3; g.beginPath(); g.moveTo(-35, -270); g.lineTo(35, -270); g.lineTo(35, -46); g.lineTo(0, -20); g.lineTo(-35, -46); g.closePath(); g.stroke(); ell(g, 0, -188, 24, 24, K[1], 2.2); ell(g, 0, -188, 17, 17, Q.phuon[2], 1.6); for (const y of [-240, -130, -86]) mayVang(g, 0, y, 13); }, { wall: 18 });
         reg(`po_cuasolon_${s}`, 176, 10, 188, 232, g => { R(g, -88, -226, 176, 218, F(g, 0, -226, 0, -8, C[1], C[0]), 3); R(g, -76, -214, 152, 194, F(g, 0, -214, 0, -20, ...(S.kinh || ['#fff6d4', '#f4d9a0'])), 2); g.strokeStyle = C[1]; g.lineWidth = 4; for (let i = 1; i < 6; i++) { g.beginPath(); g.moveTo(-76 + i * 25.3, -214); g.lineTo(-76 + i * 25.3, -20); g.stroke(); } for (const y of [-180, -58]) { g.beginPath(); g.moveTo(-76, y); g.lineTo(76, y); g.stroke(); } ell(g, 0, -118, 34, 34, S.kinh?.[0] || '#fff6d4', 3); mayVang(g, 0, -114, 13, C[1], 3); R(g, -94, -12, 188, 9, F(g, 0, -12, 0, -3, C[2], C[1]), 2); }, { wall: 66 });
-        reg(`po_bienlon_${s}`, 330, 10, 344, 100, g => { R(g, -165, -96, 330, 88, F(g, 0, -96, 0, -8, '#f6cf62', '#8a5f1f'), 3); R(g, -153, -85, 306, 66, F(g, 0, -85, 0, -19, '#1f3f8c', '#101f4c'), 2.2); phuFret(g, -148, -82, 296, 6, 'rgba(246,207,98,.75)', 1.4); [...(sceneState.locId === 'than_dinh' ? '天道殿' : '凌霄殿')].forEach((c, i) => han(g, c, (i - 1) * 86, -50, 52, '#ffe9a2')); }, { wall: 226 });
+        reg(`po_bienlon_${s}`, 330, 10, 344, 100, g => { R(g, -165, -96, 330, 88, F(g, 0, -96, 0, -8, '#f6cf62', '#8a5f1f'), 3); R(g, -153, -85, 306, 66, F(g, 0, -85, 0, -19, ...Q.bien), 2.2); phuFret(g, -148, -82, 296, 6, 'rgba(246,207,98,.75)', 1.4); [...(rieng ? Q.ten : sceneState.locId === 'than_dinh' ? '天道殿' : '凌霄殿')].forEach((c, i) => han(g, c, (i - 1) * 86, -50, 52, '#ffe9a2')); }, { wall: 226 });
+        /* Vật trấn điện đặt hai bên ngai: cây đào, vạc lửa, thần kiếm, băng tinh */
+        if (rieng) reg(`po_linh_${s}`, 104, 52, 190, 300, (g, r) => DE_LINH[s](g, r), s === 'hoa' ? { lit: '255,150,60' } : s === 'thuy' ? { lit: '150,215,255' } : {});
     });
 
     /* Hoành phi: ba chữ theo kiểu gian */
@@ -300,7 +365,7 @@ function poItem(k, e, art) {
    items(S, s): [món, x, y, xoay]; @ ở cuối tên thay bằng phái. y là giữa chỗ chiếm trên nền; món treo vách để y = 0 */
 Object.assign(PHU_ROOM, {
     dien: { w: 1180, h: 780, r: 14, wall: 196 }, kinh: { w: 1080, h: 690, r: 14, wall: 184 }, trai: { w: 1060, h: 680, r: 14, wall: 170 }, dan: { w: 940, h: 620, r: 14, wall: 176 }, ngu: { w: 1040, h: 620, r: 14, wall: 170 },
-    quan: { w: 1000, h: 650, r: 14, wall: 176 }, tiem: { w: 860, h: 570, r: 14, wall: 176 }, bao: { w: 1900, h: 1480, r: 14, wall: 340 }, lan: { w: 840, h: 560, r: 14, wall: 132 }
+    quan: { w: 1000, h: 650, r: 14, wall: 176 }, tiem: { w: 860, h: 570, r: 14, wall: 176 }, bao: { w: 1900, h: 1480, r: 14, wall: 340 }, de: { w: 1560, h: 1240, r: 14, wall: 330 }, lan: { w: 840, h: 560, r: 14, wall: 132 }
 });
 const poMirror = l => l.flatMap(([k, x, y, r = 0]) => [[k, -x, y, r], [k, x, y, r ? r : 0]]);
 const poHall = (S, s) => [['po_bac_@', 0, 146], ['po_thamdai_@', 0, 504], ['po_bien_dai_dien', 0, 0], ...poMirror([['po_phuong_@', 150, 0], ['po_cuaso_@', 292, 0], ['po_phuong_@', 402, 0], ['po_cuaso_@', 500, 0], ['po_den_@', 236, 176], ['po_cot_@', 330, 286], ['po_cot_@', 330, 640], ['po_den_@', 548, 84]]),
@@ -311,6 +376,15 @@ const PO_GIAN = {
     dien_chau: { room: 'bao', items: () => [['po_bacchau_@', 0, 230], ['po_thamchau_@', 0, 930], ['po_bienlon_@', 0, 0], ['po_ngairong_@', 0, 142], ['tienhac', -300, 200], ['tienhac', 300, 200, 2],
         ...poMirror([['po_phuonglon_@', 270, 0], ['po_cuasolon_@', 440, 0], ['po_phuonglon_@', 612, 0], ['po_cuasolon_@', 782, 0], ['po_den_@', 190, 250], ['po_den_@', 440, 250], ...[520, 830, 1140].flatMap(y => [['po_cotrong_@', 390, y], ['po_cotrong_@', 700, y]]), ['po_luhuong', 250, 470], ['po_den_@', 545, 670], ['po_den_@', 545, 980], ['po_den_@', 545, 1290], ['bonsai', 880, 1400], ['bonsai', 880, 480],
             ...[600, 690, 780, 870, 960, 1050].flatMap(y => [['po_vitri_@', 196, y], ['po_vitri_@', 290, y]])]), ['anthu', -800, 330], ['cocam', 800, 330]] },
+    /* Điện của bốn vị Đế: cùng bệ ngai lớn, hai chái mỗi nơi một việc: vườn xuân, bếp và quầy thuốc, xưởng kiếm, thư phòng bên hồ băng */
+    de_dien: { room: 'de', items: (S, s) => [['po_bacchau_@', 0, 230], ['po_thamchau_@', 0, 806], ['po_bienlon_@', 0, 0], ['po_ngairong_@', 0, 142],
+        ...poMirror([['po_phuonglon_@', 270, 0], ['po_cuasolon_@', 440, 0], ['po_phuonglon_@', 620, 0], ['po_linh_@', 400, 218], ['po_den_@', 190, 250], ...[540, 830, 1120].map(y => ['po_cotrong_@', 390, y]), ['po_den_@', 330, 690], ['po_den_@', 330, 980]]), ...[600, 700, 880, 980].flatMap(y => [['po_ghe_@', -222, y, 0], ['po_ghe_@', 222, y, 2]]),
+        ...{
+            moc: [['anthu', -620, 330], ['binhhoa', -734, 330], ['dao_hoa', -600, 560], ['truc', -730, 640], ['banco', -590, 800], ['bonsai', -730, 900], ['dao_hoa', -640, 1080], ['ao_sen', 610, 520], ['truc', 730, 340], ['tu_dang', 640, 800], ['duong_xi', 730, 900], ['cocam', 600, 1000], ['dao_hoa', 700, 1130], ['duong_xi', -520, 1160], ['duong_xi', 520, 1160]],
+            hoa: [['po_bep', -620, 340], ['po_bancat', -640, 480], ['po_gao', -736, 560], ['chum', -520, 470], ['po_ghedai', -610, 696], ['po_bandai', -610, 740], ['chum', -740, 860], ['chum', -690, 868], ['dan_lo', -620, 1070], ['po_tuthuoc', 640, 330], ['po_quaythuoc', 600, 500], ['po_gianphoi', 690, 660], ['dan_lo', 600, 820], ['po_baothuoc', 720, 900], ['dan_lo', 620, 1070]],
+            kim: [['po_giakhi', -660, 330], ['giakiem', -520, 330], ['po_giakhi', -690, 530], ['po_saban', -610, 730], ['giakiem', -690, 900], ['co_kiem', -600, 1070], ['po_loren', 640, 350], ['po_de', 540, 500], ['po_mang', 690, 520], ['po_giakhi', 680, 680], ['giakiem', 660, 830], ['po_than', 560, 740], ['co_kiem', 600, 1070]],
+            thuy: [['guong', -530, 330], ['binhphong', -670, 330], ['ao_sen', -610, 560], ['tinh_thach', -700, 740], ['cocam', -600, 880], ['toa_bang', -640, 1090], ['po_ke', 640, 330], ['anthu', 600, 500], ['bodoan', 600, 456], ['po_ke', 660, 660], ['banco', 590, 820], ['tinh_thach', 710, 900], ['toa_bang', 640, 1090]]
+        }[s] || []] },
     phan_quan: { room: 'dien', items: (S, s) => [['po_bac_@', 0, 146], ['po_thamdai_@', 0, 504], ['po_bien_phan_quan', 0, 0], ['po_anphan', 0, 180], ...poMirror([['po_phuong_@', 150, 0], ['po_cuaso_@', 292, 0], ['po_phuong_@', 402, 0], ['po_den_@', 236, 176], ['po_cot_@', 330, 286], ['po_cot_@', 330, 640], ['po_ke', 460, 40], ['po_den_@', 552, 330]]), ['anthu', -452, 240], ['po_giakhi', 470, 250]] },
     kinh_cac: { room: 'kinh', items: () => [['po_bien_kinh_cac', 0, 0], ...poMirror([['po_ke', 416, 32], ['po_ke', 212, 32], ['po_ke', 392, 226], ['po_ke', 392, 404], ['po_cot_@', 262, 270], ['po_cot_@', 262, 590], ['po_den_@', 506, 560], ['po_phuong_@', 104, 0]]), ['thamtron', 0, 250], ['anthu', 0, 156], ['po_den_@', -96, 156], ['po_thang', 300, 66], ['anthu', -130, 372], ['anthu', 130, 372], ['anthu', -130, 520], ['anthu', 130, 520], ['bodoan', -130, 334], ['bodoan', 130, 334], ['bodoan', -130, 482], ['bodoan', 130, 482], ['ruong', -410, 590], ['binhhoa', 410, 590]] },
     trai_duong: { room: 'trai', items: () => [['po_bien_trai_duong', 60, 0], ['po_cuaso_@', -60, 0], ['po_cuaso_@', 220, 0], ['po_cuaso_@', 380, 0], ['po_bep', -374, 66], ['po_bancat', -150, 104], ['po_gao', 440, 50], ['chum', 350, 44], ['chum', 306, 48], ['po_gianphoi', 210, 44], ['po_mang', -470, 210], ...poMirror([['po_bandai', 232, 338], ['po_bandai', 232, 506], ['po_ghedai', 232, 304], ['po_ghedai', 232, 472], ['po_cot_@', 440, 270], ['po_cot_@', 440, 560], ['po_den_@', 66, 262]])] },
@@ -325,14 +399,15 @@ const PO_GIAN = {
 };
 
 /* Nền điện chầu: đá sẫm mài bóng cho thảm đỏ, ngai vàng và cột rồng nổi lên */
-const PO_NEN_CHAU = { lang_tieu: { slab: ['#4f7280', '#5a7e8c', '#466775'], line: '#22363f' }, than_dinh: { slab: ['#3f3a66', '#494474', '#363159'], line: '#17142b' } };
+const PO_NEN_CHAU = { lang_tieu: { slab: ['#4f7280', '#5a7e8c', '#466775'], line: '#22363f' }, than_dinh: { slab: ['#3f3a66', '#494474', '#363159'], line: '#17142b' },
+    nam_thien_mon: { slab: ['#4e2a22', '#5a3228', '#44241d'], line: '#1e0d0a' }, dong_thien_mon: { plank: ['#8a6a42', '#a27e50', '#b8925e'] }, tay_thien_mon: { slab: ['#c4c8d0', '#d2d6dc', '#b8bdc6'], line: '#868c98' }, bac_thien_mon: { slab: ['#1c3050', '#22395e', '#172944'], line: '#0a1424' } };
 
 const PhongOc = {
     cache: null,
 
     /* ---------- cửa ngoài sân ---------- */
     /* Mỗi gian một cửa, gắn vào nhà hợp với nó nhất; nhà đã có người nhận thì tới căn gần sân kế tiếp */
-    WANT: { dai_dien: ['hall'], dien_chau: ['hall'], phan_quan: ['hall'], kinh_cac: ['pagoda', 'hall', 'pavilion'], trai_duong: ['house', 'hall'], dan_phong: ['house', 'pagoda'], de_tu: ['house'], binh_phong: ['house'], lan_no: [] },
+    WANT: { dai_dien: ['hall'], dien_chau: ['hall'], de_dien: ['hall'], phan_quan: ['hall'], kinh_cac: ['pagoda', 'hall', 'pavilion'], trai_duong: ['house', 'hall'], dan_phong: ['house', 'pagoda'], de_tu: ['house'], binh_phong: ['house'], lan_no: [] },
     doors() {
         const S = sceneState, L = S.decor?.layout, loc = currentLocation();
         if (S.room || OpenWorld.pocket || !L?.solids || S.locId !== loc.id) return [];
@@ -465,7 +540,7 @@ const PhongOc = {
 
     /* ---------- vẽ gian ---------- */
     paint(G, g, X, Y, S0) {
-        const room = sceneState.room, S = PO_STYLE[room.hall.sty], R = room.R, N = room.hall.kieu === 'dien_chau' ? PO_NEN_CHAU[room.loc] || PO_NEN_CHAU.lang_tieu : S.nen, hw = R.w / 2, H = R.wall, W = 26, C = S.cot;
+        const room = sceneState.room, S = PO_STYLE[room.hall.sty], R = room.R, N = ['dien_chau', 'de_dien'].includes(room.hall.kieu) ? PO_NEN_CHAU[room.loc] || PO_NEN_CHAU.lang_tieu : S.nen, hw = R.w / 2, H = R.wall, W = 26, C = S.cot;
         const tile = (name, world, ramp, back) => (MapArt.get(name) ? MapArt.graded(g, name, world, ramp) : null) || back, x0 = X - room.cx, y0 = Y - room.fy;
         g.lineJoin = g.lineCap = 'round'; g.fillStyle = S.ngoai; g.fillRect(X, Y, S0, S0);
         g.save(); g.translate(room.cx, room.fy);
@@ -481,7 +556,8 @@ const PhongOc = {
         if (S.tho) for (let i = 0; i < 26; i++) { const x = (r() - 0.5) * R.w, y = r() * R.h, s = 3 + r() * 7; phuPoly(g, [[x - s, y], [x - s * 0.5, y - s * 0.7], [x + s * 0.6, y - s * 0.6], [x + s, y]], ['#5e564c', '#7a6f60'][i % 2], 1.1); }
         const shade = (a, b, c, d, w, h, from) => { const q = g.createLinearGradient(a, b, c, d); q.addColorStop(0, from); q.addColorStop(1, 'rgba(10,6,14,0)'); g.fillStyle = q; g.fillRect(Math.min(a, c) - (a === c ? hw : 0), Math.min(b, d) - (b === d ? 0 : 0), w, h); };
         shade(0, 0, 0, 70, R.w, 70, 'rgba(10,6,14,.6)'); shade(-hw, 0, -hw + 54, 0, 54, R.h, 'rgba(10,6,14,.42)'); shade(hw, 0, hw - 54, 0, 54, R.h, 'rgba(10,6,14,.42)');
-        g.restore(); g.strokeStyle = SCENERY_INK; g.lineWidth = 3; g.strokeRect(-hw, 0, R.w, R.h);
+        g.restore(); g.save(); g.translate(-room.cx, -room.fy); sceneState.decor.layout.flats.forEach(f => { if (f.t === 'pond' && f.x + f.rx + 90 > X && f.x - f.rx - 90 < X + S0 && f.y + f.ry + 90 > Y && f.y - f.ry - 90 < Y + S0) SceneryGround.pond(g, f, SCENERY_BASE, sceneryRand(f.s * 997)); }); g.restore();
+        g.strokeStyle = SCENERY_INK; g.lineWidth = 3; g.strokeRect(-hw, 0, R.w, R.h);
         this.paintDoor(g, room, S, dw, W);
         g.restore();
         sceneState.decor.layout.items.filter(o => PHU_DO[o.k].flat).sort((a, b) => phuItemBox(b).w - phuItemBox(a).w).forEach(o => PhuTrong.paintFlat(g, room, o, G.res));
@@ -657,7 +733,7 @@ Object.assign(PhongOc, {
 
     /* Điểm bấm trong gian; dịch vụ nào nơi đó không có thì không hiện */
     spots(room) {
-        const loc = currentLocation(), k = room.hall.kieu, s = room.hall.sty, out = [], at = (x, y) => ({ x: room.cx + x, y: room.fy + y });
+        const loc = currentLocation(), k = room.hall.kieu, s = poNguoiSty(room.hall.sty), out = [], at = (x, y) => ({ x: room.cx + x, y: room.fy + y });
         const add = (id, label, x, y, action, on = true, cao) => { if (on) out.push({ id: `phong_${id}`, icon: '📜', label, bare: true, viec: true, cao, ...at(x, y), action }); };
         const R = room.R; out.push({ id: 'exit', icon: '🚪', label: 'Ra ngoài', bare: true, ...at(0, R.h + 40), action: () => this.leave() });
         const chu = this.chu(loc);
@@ -678,13 +754,13 @@ Object.assign(PhongOc, {
         if (k === 'khach_diem') { add('thue', tinhThatHere() ? 'Lên phòng bế quan' : 'Thuê tĩnh thất', 330, 160, () => (tinhThatHere() ? this.sit() : this.rent()), true, 110); add('bang', 'Bảng treo thưởng', 160, 40, () => openBountyBoard(), hasService('board') && !state.bounty, 96); add('tin', 'Hỏi chuyện chưởng quỹ', -330, 176, () => this.rumor('chuquay'), true, 96); }
         if (k === 'tuu_lau') { const canh = loc.id === 'manh_ba'; add('uong', canh ? 'Xin một bát, không phải canh quên' : 'Gọi một bữa', -350, 178, () => this.eat(canh ? 'Một bát trà gừng' : 'Đĩa thịt bò, chén rượu', canh ? 'Người bưng ra dặn: cái này uống vào vẫn nhớ, yên tâm.' : 'Bàn bên nâng chén mời, dù không quen.'), true, 100); add('nghe', 'Nghe ngóng', 20, 330, () => this.rumor('khach')); }
         if (k === 'duoc_pho') add('mua', 'Mua thuốc', 0, 226, () => openServiceShop(), hasService('shop'), 96);
-        if (k === 'tiem_ren') add('ren', forgeGradeOf(loc).name, -40, 260, () => openForge(), hasService('forge'));
+        if (k === 'tiem_ren') { add('ren', forgeGradeOf(loc).name, -40, 260, () => openForge(), hasService('forge')); add('khi', 'Xem binh khí', 260, 380, () => openServiceShop(), !!TTM[loc.id] && hasService('shop'), 96); }
         if (k === 'binh_phong' && loc.id !== 'tien_khoang') add('saban', 'Xem sa bàn', 0, 352, () => (owOn(loc) ? OpenMap.open() : setWorldView('map')), true, 100);
         if (k === 'lan_no') add('vach', 'Xem vạch trên vách', 40, 44, () => this.note('Vách lán', PO_VACH_NO), true, 70);
         if (k === 'phan_quan') add('an', 'Xem hồ sơ án', -452, 292, () => this.note('Hồ sơ án', PO_AN), true, 92);
         return out;
     },
-    rumor(role) { const s = sceneState.room.hall.sty, list = PO_TIN[s] || PO_TIN.dan, p = sceneState, who = NhipSong.near(p.x, p.y, 520, a => a.vai === role)[0] || NhipSong.near(p.x, p.y, 520, a => a.noi)[0]; this.tin = ((this.tin ?? Math.floor(Math.random() * 9)) + 1) % list.length; if (who) NhipSong.say(who, list[this.tin], true); else showToast(list[this.tin], 'info'); },
+    rumor(role) { const s = poNguoiSty(sceneState.room.hall.sty), list = PO_TIN[s] || PO_TIN.dan, p = sceneState, who = NhipSong.near(p.x, p.y, 520, a => a.vai === role)[0] || NhipSong.near(p.x, p.y, 520, a => a.noi)[0]; this.tin = ((this.tin ?? Math.floor(Math.random() * 9)) + 1) % list.length; if (who) NhipSong.say(who, list[this.tin], true); else showToast(list[this.tin], 'info'); },
 
     /* Nói chuyện với người trong gian: ai có câu (noi) thì bấm được */
     candidates(F, out) {
@@ -764,6 +840,21 @@ const PO_CAU = {
     ngu: ['Đừng mách sư huynh.', 'Đang tu công phu nằm.', 'Mai dậy sớm, mai nhất định dậy sớm.'], gap: ['Chăn của ai thì người ấy gấp, vậy mà ngày nào cũng ta gấp.', 'Trong rương có đôi giày chưa ai nhận.']
 };
 
+/* Người trong điện của bốn vị Đế: tho [tên, dáng, nam nữ, màu áo, câu nói, việc: [x, y, dáng làm, hướng, đồ cầm]] */
+const PO_DE_NGUOI = {
+    dong_thien_mon: { mau: ['#3f8a4e', '#d8708e', '#8a9a4a'], giap: '#4a8a5a', ve: 'Thanh Mộc Vệ', quan: ['Tư Xuân Tiên Quan', 'Tư Hoa Tiên Nữ', 'Câu Mang Phó Sứ'], thi: ['Đế quân đang nghe mầm cây nảy. Nói khẽ thôi.', 'Đừng dẫm lên rễ, nó đau thì cả điện rụng hoa.'],
+        noi: ['Năm nay hoa nở sớm ba ngày, phải ghi sổ.', 'Mặt trời lên từ cửa này trước mọi cửa khác.', 'Hạt giống gửi xuống hạ giới, mười hạt sống sáu.'], tau: ['Bẩm Đế quân, vườn phía nam đã nảy mầm.', 'Bẩm Đế quân, hạ giới xin thêm một trận mưa xuân.', 'Bẩm Đế quân, Kim Ô mọc đúng giờ.'],
+        tho: [['Người tưới vườn điện', 'out_hoang', 'f', '#5f9a4a', ['Tưới gốc, đừng tưới lá.', 'Cây này lớn tuổi hơn cả ta lẫn ngươi.'], [[-540, 610, 'work', 'left'], [-660, 700, 'work', 'left'], [-560, 1100, 'work', 'left']]], ['Tiên nga cắt cành', 'out_tien', 'f', '#e8a0b4', ['Cành này cắm ở bình phía đông.', 'Hoa rụng thì gom lại ủ trà.'], [[-690, 380, 'work', 'up'], [540, 860, 'work', 'right'], [560, 640, 'idle', 'up']]], ['Cầm sư', 'out_scholar', 'm', '#7a9a5a', ['Khúc này đàn cho cây nghe. Người nghe ké cũng được.'], [[600, 966, 'sit', 'down']]]] },
+    nam_thien_mon: { mau: ['#c23a22', '#e8a03a', '#7a1c14'], giap: '#c2452a', ve: 'Xích Diễm Vệ', quan: ['Tư Hỏa Tiên Quan', 'Thượng Thiện Tiên Quan', 'Dược Tịch Tiên Quan'], thi: ['Đế quân đang nếm thuốc. Đợi ngài nuốt đã.', 'Vào điện này không ai được để bụng đói.'],
+        noi: ['Lửa trong vạc cháy từ lúc dựng cổng tới giờ.', 'Một trăm vị thuốc, Đế quân đều đã nếm qua.', 'Nóng thì cởi áo ngoài, không ai bắt lỗi đâu.'], tau: ['Bẩm Đế quân, chợ thuốc hôm nay thiếu hoàng liên.', 'Bẩm Đế quân, cháo cho lính gác đã chia xong.', 'Bẩm Đế quân, lò phía tây tắt một khắc, đã nhóm lại.'],
+        tho: [['Bếp trưởng Nam Môn', 'out_peasant', 'm', '#d8703a', ['Lửa lớn, tay nhanh, đừng nói chuyện!', 'Nếm đi. Cay mới tỉnh.'], [[-620, 410, 'work', 'up'], [-640, 540, 'work', 'up'], [-520, 740, 'idle', 'left', 'khay']]], ['Phụ bếp', 'out_peasant', 'f', '#e8a86a', ['Rau rửa ba nước rồi đấy.', 'Bát này của lính gác cửa tây.'], [[-560, 530, 'work', 'left'], [-660, 800, 'idle', 'up', 'khay']]], ['Dược sư', 'dan', 'f', '#a8402c', ['Vị này đắng, nhưng đắng mới chữa được.', 'Cân đủ chưa? Thừa một phân cũng là độc.'], [[640, 400, 'work', 'up'], [600, 446, 'work', 'down'], [600, 890, 'work', 'up']]]] },
+    tay_thien_mon: { mau: ['#8a93a6', '#d8a43a', '#4c5670'], giap: '#c8ccd6', ve: 'Bạch Hổ Vệ', quan: ['Tư Binh Tiên Quan', 'Chưởng Hình Tiên Quan', 'Áp Giải Tịch Quan'], thi: ['Kiếm để trong vỏ. Đế quân ghét tiếng kiếm rút ra mà không dùng.', 'Có gì nói thẳng, ngài không nghe vòng.'],
+        noi: ['Sổ áp giải có mấy trang bị xé. Chưa ai nhận.', 'Mùa thu là mùa thu quân, cũng là mùa trả nợ.', 'Kiếm rèn ở đây chưa có thanh nào bị trả lại.'], tau: ['Bẩm Đế quân, xưởng phía đông giao đủ ba trăm giáo.', 'Bẩm Đế quân, xe từ mỏ tới trễ một ngày.', 'Bẩm Đế quân, có người xin xem lại án cũ.'],
+        tho: [['Thợ kiếm trong điện', 'job_ren_m', 'm', '#6a6f7e', ['Nghe tiếng là biết lưỡi thẳng hay cong.', 'Lửa trắng rồi, tránh ra!'], [[500, 540, 'work', 'right'], [640, 430, 'work', 'up']]], ['Người mài kiếm', 'out_martial', 'f', '#c8ccd6', ['Mài thêm trăm lượt nữa.', 'Lưỡi sắc quá thì dễ mẻ. Người cũng vậy.'], [[-690, 580, 'work', 'up'], [-690, 950, 'work', 'up'], [660, 880, 'work', 'up']]], ['Tham quân', 'out_armor', 'm', '#8a93a6', ['Cờ trắng là ta, cờ đen là chỗ chưa biết.'], [[-610, 800, 'idle', 'up', 'cuon'], [-490, 730, 'idle', 'left']]]] },
+    bac_thien_mon: { mau: ['#2f568a', '#8cc4ec', '#1c2f50'], giap: '#3c5c8c', ve: 'Huyền Vũ Vệ', quan: ['Tư Thủy Tiên Quan', 'Quan Tinh Tiên Quan', 'Chưởng Băng Tiên Quan'], thi: ['Đế quân nhắm mắt không phải là ngủ. Cứ nói.', 'Lạnh thì ra gần đèn. Đèn xanh vẫn ấm.'],
+        noi: ['Ngoài cổng kia là bóng tối, ta canh nó chứ không canh ai.', 'Hồ trong điện chưa đóng băng bao giờ. Không ai hiểu vì sao.', 'Sổ sao phải chép tay, mực đông thì hà hơi vào.'], tau: ['Bẩm Đế quân, băng ngoài tường dày thêm hai tấc.', 'Bẩm Đế quân, sao phía bắc mờ đi một khắc.', 'Bẩm Đế quân, củi cho lính gác đã đủ mùa đông.'],
+        tho: [['Người chép sổ sao', 'out_scholar', 'f', '#5a7aa8', ['Đêm qua có một ngôi rơi. Ta ghi chỗ nó rơi.', 'Đừng thở mạnh, mực còn ướt.'], [[600, 456, 'sit', 'down', 'cuon'], [640, 390, 'work', 'up'], [660, 720, 'work', 'up']]], ['Người giữ hồ', 'out_moc', 'm', '#3c6c94', ['Nước này sâu hơn điện này cao.', 'Cá ở dưới đó già lắm rồi.'], [[-610, 670, 'idle', 'up'], [-470, 560, 'work', 'left']]], ['Cầm sư', 'out_tien', 'f', '#a4d2f0', ['Đàn chậm thôi, nhanh thì đứt dây.'], [[-600, 846, 'sit', 'down']]]] }
+};
 const PO_NGUOI = {
     /* Đại điện: buổi sớm và buổi chiều nghị sự, trưa vắng, đêm có người gác và giữ hương */
     dai_dien(K) {
@@ -792,6 +883,16 @@ const PO_NGUOI = {
         K.quet([[-620, 900], [620, 760], [0, 1200], [-160, 480], [540, 1340]], h => K.in(h, 11, 13) || K.in(h, 21, 24));
         K.them('Tiên quan trực chiếu', K.L('out_court', 'f', '#4a7a9a'), ['Chiếu ban đêm toàn là chiếu gấp. Gấp mà ba ngày chưa ai đọc.'], 21, 5.5, [{ go: at(-800, 318) }, { do: 'sit', s: 26, rest: 26, face: H.down, carry: 'cuon' }, { go: at(-150, 480), carry: 'cuon' }, { do: 'bow', s: 3, face: H.up }], { ring: K.ring(1) });
         A({ name: 'Tiên quan chép biên niên', ring: K.ring(1), look: K.L('out_scholar', 'm', '#7a92b0'), noi: ['Ta ghi việc có thật. Phần khen thì có người khác lo.'], home: at(-800, 318), when: h => (K.in(h, 5.5, 20) ? 'x' : 'di'), plan: { x: [{ go: at(-800, 318) }, { do: 'sit', s: 40, rest: 26, face: H.down, carry: 'cuon' }], di: DI } }); void RA;
+    },
+
+    /* Điện của bốn vị Đế: sáng chiều có thuộc quan ngồi nghe việc, chái hai bên có thợ của phương ấy làm cả ngày */
+    de_dien(K) {
+        const { A, at, DI, h: H, L } = K, q = PO_DE_NGUOI[K.N.loc.id], trieu = h => K.in(h, 6, 11.2) || K.in(h, 13.2, 17.6), chu = NPCS[PhongOc.chu(K.N.loc)?.[0]]; if (!q) return;
+        A({ name: 'Nội thị giữ điện', ring: K.ring(1), look: L('out_court', 'm', q.mau[0], '#e8e4dc'), noi: chu ? q.thi : ['Đế quân vừa ra sân. Ngồi ghế đợi một lát.'], home: at(-160, 480), when: h => (K.in(h, 5.5, 21) ? 'x' : 'di'), plan: { x: [{ go: at(-160, 480) }, { do: 'idle', s: 11, face: H.down, carry: 'cuon', say: q.thi, p: 0.3 }, { go: at(160, 480), carry: 'cuon' }, { do: 'idle', s: 9, face: H.down, carry: 'cuon' }], di: DI } });
+        for (let i = 0; i < K.many(6); i++) { const d = i % 2 ? 1 : -1, y = [600, 700, 880][i >> 1] + 9; A({ name: q.quan[i % q.quan.length], ring: K.ring(1), look: L('out_court', i % 3 === 2 ? 'f' : 'm', q.mau[i % 3], i % 2 ? '#1b1b22' : '#cfd2d8'), noi: q.noi, home: at(d * 222, y), when: h => (trieu(h) ? 'x' : 'di'), plan: { x: () => [{ go: at(d * 222, y) }, { do: 'sit', s: 24 + i * 6, rest: 32, face: d < 0 ? H.right : H.left, say: q.noi, p: 0.25 }, { go: at(d * 46, 540 + (i >> 1) * 58), carry: 'cuon', v: 0.7 }, { do: 'bow', s: 3, fix: 1, face: H.up }, { do: 'idle', s: 5, face: H.up, carry: 'cuon', say: q.tau, p: 1 }, { do: 'bow', s: 2, fix: 1, face: H.up }], di: DI } }); }
+        for (const d of [-1, 1]) for (const y of [470, 1160]) if (!K.N.light || y === 470) A({ name: q.ve, ring: K.ring(1), look: L('foe_thien_binh', 'm', q.giap), noi: ['Đế quân ở trong. Vào thì cứ đi giữa thảm.', 'Đứng thẳng quen rồi, ngồi lại mỏi.'], home: at(d * (y === 470 ? 300 : 170), y), when: () => 'x', plan: { x: [{ go: at(d * (y === 470 ? 300 : 170), y) }, { do: 'idle', s: 30, face: H.down }] } });
+        q.tho.forEach(([name, spr, b, c, tho, viec]) => A({ name, ring: K.ring(0), look: L(spr, b, c, K.N.pick(['#1b1b22', '#8a8a90', '#2a1c16'])), noi: tho, home: at(...viec[0].slice(0, 2)), when: h => (K.in(h, 6, 20) ? 'x' : 'di'), plan: { x: viec.flatMap(([x, y, d, f, vat]) => [{ go: at(x, y), carry: vat || null }, { do: d, s: d === 'sit' ? 22 : 10, per: 1.4, rest: d === 'sit' ? 7 : undefined, face: H[f], say: tho, p: 0.25, ...(name === 'Thợ kiếm trong điện' && d === 'work' ? { fx: 'forge' } : {}) }]), di: DI } }));
+        K.quet([[-480, 760], [470, 940], [0, 1100], [480, 420]], h => K.in(h, 11.2, 13.2) || K.in(h, 20, 23));
     },
 
     /* Điện phán quan: xử án suốt ngày đêm, hồn xếp hàng */
@@ -927,7 +1028,7 @@ const PO_NGUOI = {
 
 NhipSong.makers.push(N => {
     const room = N.room, hall = room?.hall; if (!hall || !PO_NGUOI[hall.kieu]) return;
-    const loc = N.loc, sty = hall.sty, k = PO_XUNG[sty] ? sty : 'chinh', T = PO_XUNG[k], R = room.R, at = (x, y) => [room.cx + x, room.fy + y], RA = at(0, R.h + 58), DI = [{ go: RA, v: 1.15 }, { do: 'hide', s: 40 }], L = N.look, ao = PO_AO[loc.path] || { thien: '#9ab6cc', yeu: '#7a6238', ma: '#4a2030', am: '#4a6a72', phat: '#d8952c' }[sty] || '#8fa8c0';
+    const loc = N.loc, sty = poNguoiSty(hall.sty), k = PO_XUNG[sty] ? sty : 'chinh', T = PO_XUNG[k], R = room.R, at = (x, y) => [room.cx + x, room.fy + y], RA = at(0, R.h + 58), DI = [{ go: RA, v: 1.15 }, { do: 'hide', s: 40 }], L = N.look, ao = PO_AO[loc.path] || { thien: '#9ab6cc', yeu: '#7a6238', ma: '#4a2030', am: '#4a6a72', phat: '#d8952c' }[sty] || '#8fa8c0';
     /* Màu áo cùng tông nhưng mỗi người lệch một chút */
     const lech = (c, i) => `#${[1, 3, 5].map((q, j) => Math.max(20, Math.min(245, parseInt(c.slice(q, q + 2), 16) + ((i * 37 + j * 13) % 5 - 2) * 11)).toString(16).padStart(2, '0')).join('')}`, toc = i => ['#1b1b22', '#2a1c16', '#22202c', '#3a2a20'][i % 4];
     const npc = (LOCATION_NPCS[loc.id] || []).filter(q => !(typeof npcGone === 'function' && npcGone(q, loc.id))).map(q => NPCS[q]).find(q => q && PO_CHU.test(q.title || ''));

@@ -52,6 +52,8 @@ class OpenLand {
         this.rivers = []; this.trails = []; this.ridges = []; this.lakes = []; this.bridges = []; this.blocks = new Map();
         this.belts = [];
         this.hash = { river: new Map(), trail: new Map() };
+        /* Tường trời quanh Lăng Tiêu (tuthienmon.js): dựng trước để sông, đường, núi, kỳ ẩn đều biết mà tránh */
+        this.rao = raoDung(this);
         this.border(); this.layRoads(); this.layRidges(); this.navGrid();
     }
 
@@ -190,7 +192,7 @@ class OpenLand {
             const x = mid(c), y = mid(j); let d = 1e18;
             for (let q = 0; q < B.length && d >= 4e4; q += 4) { const dx = x < B[q] ? B[q] - x : x > B[q + 2] ? x - B[q + 2] : 0, dy = y < B[q + 1] ? B[q + 1] - y : y > B[q + 3] ? y - B[q + 3] : 0, e = dx * dx + dy * dy; if (e < d) d = e; }
             const rim = Math.min(x - row[j][0], this.W - x - row[j][1], y - col[c][0], this.H - y - col[c][1]);
-            base[i] = d < 4e4 || rim < 420 || this.lakes.some(l => Math.hypot((x - l.x) / (l.rx + 260), (y - l.y) / (l.ry + 260)) < 1) ? 0 : 0.8 + owNoise(x / 1900, y / 1900, S + 5) * 1.5;
+            base[i] = d < 4e4 || rim < 420 || raoGan(this, x, y, 210) || this.lakes.some(l => Math.hypot((x - l.x) / (l.rx + 260), (y - l.y) / (l.ry + 260)) < 1) ? 0 : 0.8 + owNoise(x / 1900, y / 1900, S + 5) * 1.5;
         }
         this.rivers.forEach(L => L.pts.forEach(p => { const c = this.cellOf(p[0], p[1]); if (c >= 0) wet[c] = 1; }));
         this.wet = wet; this.base = base;
@@ -200,6 +202,8 @@ class OpenLand {
             const out = [], push = (x, y, nx, ny) => { const c = this.cellOf(x + nx * 330, y + ny * 330); if (c >= 0 && base[c]) out.push({ c, x, y, nx, ny, e: p.exits.find(e => Math.hypot(e.x - x, e.y - y) < 60) }); };
             const m = 700; p.exits.forEach(e => push(e.x, e.y, e.nx, e.ny));
             if (p.loc.type === 'dungeon') { push(p.cx, p.y1, 0, 1); return out; }
+            /* Lăng Tiêu và bốn thành: đường cõi nối thẳng vào cửa thành */
+            if (raoNoi(p.loc)) { raoCua(p.loc).forEach(q => push(p.x0 + q.x, p.y0 + q.y, q.nx, q.ny)); return out; }
             for (let x = p.x0 + m; x <= p.x1 - m; x += 200) { push(x, p.y0, 0, -1); push(x, p.y1, 0, 1); }
             for (let y = p.y0 + m; y <= p.y1 - m; y += 200) { push(p.x0, y, -1, 0); push(p.x1, y, 1, 0); }
             return out;
@@ -228,7 +232,7 @@ class OpenLand {
         this.rivers.forEach(L => {
             for (let s = 900; s < L.len - 500; s += 260) {
                 if (L.bridges.some(b => Math.abs(b.s - s) < 1500)) continue;
-                const p = terrainAlong(L, s); if (this.rim(p.x, p.y) < 200) continue;
+                const p = terrainAlong(L, s); if (this.rim(p.x, p.y) < 200 || raoGan(this, p.x, p.y, 330)) continue;
                 const b = { x: p.x, y: p.y, a: p.a, s, half: 62, ford: true, L }; L.bridges.push(b); this.bridges.push(b);
             }
         });
@@ -258,7 +262,7 @@ class OpenLand {
     /* Dãy núi: nhiều khúc vách so le, giữa các khúc là đèo */
     layRidges() {
         const S = this.seed, C = OW.CHUNK;
-        const ok = (x, y, pad) => this.rim(x, y) > 260 && this.places.every(p => this.rectDist(p, x, y) > 330 + pad) && !(this.near('trail', x, y)?.d < 170 + pad) && !(this.near('river', x, y)?.d < 190 + pad) && !this.lakes.some(l => Math.hypot((x - l.x) / (l.rx + 200), (y - l.y) / (l.ry + 200)) < 1);
+        const ok = (x, y, pad) => this.rim(x, y) > 260 && !raoGan(this, x, y, 210 + pad) && this.places.every(p => this.rectDist(p, x, y) > 330 + pad) && !(this.near('trail', x, y)?.d < 170 + pad) && !(this.near('river', x, y)?.d < 190 + pad) && !this.lakes.some(l => Math.hypot((x - l.x) / (l.rx + 200), (y - l.y) / (l.ry + 200)) < 1);
         this.belts.forEach((B, n) => {
             owMeasure(B); if (B.type !== 'ridge') return;
             for (let row = 0; row < 2; row++) for (let s = 200 + row * 520, k = 0; s < B.len - 300; k++) {
@@ -276,7 +280,7 @@ class OpenLand {
         });
         /* Vật phẳng của cả cõi, chia theo mảnh */
         this.flats = new Map();
-        [...this.ridges, ...this.bridges.filter(b => !b.ford).map(b => ({ t: 'bridge', x: b.x, y: b.y, a: b.a, len: b.L.w + 70, half: b.half, s: 1, box: [b.x - b.L.w - 70, b.y - b.L.w - 70, b.x + b.L.w + 70, b.y + b.L.w + 70] }))].forEach(f => {
+        [...this.rao.map(q => q.f), ...this.ridges, ...this.bridges.filter(b => !b.ford).map(b => ({ t: 'bridge', x: b.x, y: b.y, a: b.a, len: b.L.w + 70, half: b.half, s: 1, box: [b.x - b.L.w - 70, b.y - b.L.w - 70, b.x + b.L.w + 70, b.y + b.L.w + 70] }))].forEach(f => {
             for (let i = Math.floor(f.box[0] / C); i <= Math.floor(f.box[2] / C); i++) for (let j = Math.floor(f.box[1] / C); j <= Math.floor(f.box[3] / C); j++) { const k = i * 4096 + j; let l = this.flats.get(k); if (!l) this.flats.set(k, l = []); l.push(f); }
         });
     }
@@ -286,13 +290,15 @@ class OpenLand {
         const n = this.nc * this.nr, nav = this.nav = new Float32Array(n), N = OW.NAV;
         for (let i = 0; i < n; i++) nav[i] = this.wet[i] || !this.base[i] ? 0 : this.road[i] ? 0.5 : 1;
         this.blocks.forEach(l => l.forEach(b => { const c = this.cellOf(b[0], b[1]); if (c >= 0) { const m = this.cellAt(c); if (Math.hypot(m[0] - b[0], m[1] - b[1]) < 90) nav[c] = 0; } }));
+        /* Bốn thành có đường xuyên qua: tìm đường xa được phép đi xuyên trong thành, trừ dải tường */
+        this.places.filter(p => TTM[p.id]).forEach(p => { for (let y = p.y0 - N; y <= p.y1 + N; y += N) for (let x = p.x0 - N; x <= p.x1 + N; x += N) { const c = this.cellOf(x, y); if (c < 0) continue; const m = this.cellAt(c); if (!nav[c] && this.rectDist(p, m[0], m[1]) < 210 && !raoGan(this, m[0], m[1], 170)) nav[c] = 1.6; } });
         this.span = new Map();
         this.bridges.forEach(b => { for (let dx = -1; dx <= 1; dx++) for (let dy = -1; dy <= 1; dy++) { const c = this.cellOf(b.x + dx * N, b.y + dy * N); if (c >= 0) { nav[c] = b.ford ? 1.4 : 0.6; this.span.set(c, b); } } });
     }
 
     /* Vật chặn của hình thế: biển, sông ngoài chỗ cầu, hồ */
     solid(x, y, pad = 0) {
-        if (this.rim(x, y) < pad + 24) return true;
+        if (this.rim(x, y) < pad + 24 || raoCham(this, x, y, pad)) return true;
         const n = this.near('river', x, y);
         if (n && n.d < n.L.w / 2 - 10 + pad && !this.onSpan(n.L, x, y, pad)) return true;
         return this.lakes.some(l => Math.abs(x - l.x) < l.rx + 60 && Math.hypot((x - l.x) / (l.rx - 14 + pad), (y - l.y) / (l.ry - 14 + pad)) < 1);
@@ -566,7 +572,10 @@ const OpenWorld = {
         if (inP && !this.outside(tx, ty)) return this.innerPath(p.x, p.y, tx, ty).pts.filter((q, i, l) => i % 4 === 3 || i === l.length - 1).map(q => ({ x: q[0], y: q[1] }));
         const Q = L.places.find(q => L.rectDist(q, TX, TY) === 0), free = (x, y) => { let c = L.cellOf(x, y); for (let r = 0; r < 5; r++) for (let i = -r; i <= r; i++) for (let j = -r; j <= r; j++) { const k = L.cellOf(x + i * OW.NAV, y + j * OW.NAV); if (k >= 0 && L.nav[k]) return k; } return c; };
         const gates = q => q.exits.map(e => ({ e, c: free(e.x + e.nx * 330, e.y + e.ny * 330) })), A = inP ? gates(P) : [{ c: free(X, Y) }], B = Q ? gates(Q) : [{ c: free(TX, TY) }];
-        const path = L.search(A.map(o => [o.c, o.e ? Math.hypot(o.e.x - X, o.e.y - Y) / OW.NAV : 0]), B.map(o => [o.c, o.e ? Math.hypot(o.e.x - TX, o.e.y - TY) / OW.NAV : 0]), i => L.nav[i], [TX / OW.NAV, TY / OW.NAV, Q ? Math.max(Q.w, Q.h) / OW.NAV * 0.6 : 2]);
+        /* Đang ở trong một thành xuyên qua được thì phải ra bằng cửa của chính nó, không vòng ra rồi lại chui qua */
+        let trong = null; const dong = this.locked().filter(q => TTM[q.id] && q !== P); if (dong.length) { trong = new Set(); const N = OW.NAV; dong.forEach(q => { for (let y = q.y0 - N / 2; y <= q.y0 + q.h + N / 2; y += N / 2) for (let x = q.x0 - N / 2; x <= q.x0 + q.w + N / 2; x += N / 2) { const c = L.cellOf(x, y); if (c >= 0) trong.add(c); } }); }
+        if (inP && TTM[P.id]) { trong = trong || new Set(); const N = OW.NAV; for (let y = P.y0; y <= P.y1; y += N / 2) for (let x = P.x0; x <= P.x1; x += N / 2) { const c = L.cellOf(x, y); if (c >= 0) trong.add(c); } A.forEach(o => trong.delete(o.c)); }
+        const path = L.search(A.map(o => [o.c, o.e ? Math.hypot(o.e.x - X, o.e.y - Y) / OW.NAV : 0]), B.map(o => [o.c, o.e ? Math.hypot(o.e.x - TX, o.e.y - TY) / OW.NAV : 0]), trong ? i => (trong.has(i) ? 0 : L.nav[i]) : i => L.nav[i], [TX / OW.NAV, TY / OW.NAV, Q ? Math.max(Q.w, Q.h) / OW.NAV * 0.6 : 2]);
         if (!path) return null;
         const first = A.find(o => o.c === path[0])?.e, last = B.find(o => o.c === path[path.length - 1])?.e;
         if (first) { this.innerPath(p.x, p.y, first.x - P.x0 - first.nx * 50, first.y - P.y0 - first.ny * 50).pts.filter((q, i, l) => i % 4 === 3 || i === l.length - 1).forEach(q => out.push([q[0] + P.x0, q[1] + P.y0])); out.push([first.x + first.nx * 190, first.y + first.ny * 190]); }
@@ -597,6 +606,8 @@ const OpenWorld = {
             R = this.route = { pts, i: 0, tx, ty, loc: state.location, at: now, x: p.x, y: p.y, miss: R?.redo ? R.miss : 0, end: R?.end };
         }
         if (R.loc !== state.location) { R.loc = state.location; R.tx = tx; R.ty = ty; }
+        /* Vừa bước vào một thành phải đi xuyên: tính lại đường theo phố thật trong thành */
+        if (R.xuyen !== state.location && TTM[state.location] && !this.outside(p.x, p.y) && this.outside(tx, ty)) { const pts = this.plan(p, tx, ty); if (pts?.length) R = this.route = { ...R, pts, i: 0, at: now, x: p.x, y: p.y }; R.xuyen = state.location; }
         const reach = R.i === R.pts.length - 1 ? 80 : p.flying ? 260 : 120;
         while (R.i < R.pts.length - 1 && Math.hypot(R.pts[R.i].x - p.x, R.pts[R.i].y - p.y) < (p.flying ? 260 : 120)) R.i++;
         const q = R.pts[R.i];
@@ -622,8 +633,7 @@ const OpenWorld = {
         const L = this.land(), q = L.byId[id], P = this.here();
         if (!q) return false;
         if (!this.placeOpen(id)) { showToast(`${q.loc.name}: ${this.lockReason(q.loc)}.`, 'warn'); return false; }
-        const [w, h] = [q.w, q.h];
-        return this.goPoint(q.x0 + w / 2, q.y0 + h - 330, q.loc.name, id) && !!P;
+        return this.goPoint(q.x0 + q.w / 2, q.y0 + noiVao(q.loc) - 180, q.loc.name, id) && !!P;
     },
     goPoint(X, Y, label, id = null) {
         const P = this.here();
