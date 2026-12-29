@@ -1891,7 +1891,7 @@ const ActionField = Object.assign(Object.create(ActionArena), {
             const facing = moving ? Math.atan2(pl.ty - pl.y, pl.tx - pl.x) : prev?.facing ?? Math.PI / 2;
             const trial = !!PhaKiep.of(pl.id);
             const seat = sceneState.spots.find(spot => spot.seatOf === pl.id && Math.hypot(spot.x - pl.x, spot.y + 46 - pl.y) < SEAT_NEAR);
-            const e = fieldPseudo(this.peerEnts, pl.id, { x: seat ? seat.x : pl.x, y: seat ? seat.y + 10 : pl.y, look: peerLook(pl) || (typeof defaultLook === 'function' ? defaultLook() : null), name: pl.name, state: seat || trial || pl.sit && !moving ? 'cast' : moving ? 'run' : 'idle', castType: trial ? 'meditate' : null, facing });
+            const e = fieldPseudo(this.peerEnts, pl.id, { x: seat ? seat.x : pl.x, y: seat ? seat.y + 46 : pl.y, look: peerLook(pl) || (typeof defaultLook === 'function' ? defaultLook() : null), name: pl.name, state: seat || trial || pl.sit && !moving ? 'cast' : moving ? 'run' : 'idle', castType: seat || trial ? 'meditate' : null, facing });
             ink(e, g => {
                 this.label(g, pl.name, e.x, e.y - 84, '#a8d8c0', 13, true);
                 if (pl.bubble && Date.now() < pl.bubbleUntil) this.bubble(g, e.x, e.y - 92, pl.bubble);
@@ -1899,7 +1899,7 @@ const ActionField = Object.assign(Object.create(ActionArena), {
         });
         sceneState.spots.forEach(spot => {
             if (!spot.seatOf || spot.seatOf === state.profileId || walking.has(spot.seatOf) || !this.inView(spot.x, spot.y)) return;
-            const e = fieldPseudo(this.peerEnts, `seat:${spot.seatOf}`, { x: spot.x, y: spot.y + 10, look: spot.look || (typeof defaultLook === 'function' ? defaultLook() : null), name: spot.seatName, state: 'cast' });
+            const e = fieldPseudo(this.peerEnts, `seat:${spot.seatOf}`, { x: spot.x, y: spot.y + 46, look: spot.look || (typeof defaultLook === 'function' ? defaultLook() : null), name: spot.seatName, state: 'cast', castType: 'meditate' });
             ink(e, g => this.label(g, spot.seatName || '', e.x, e.y - 84, '#d9c2ff', 13, true));
         });
         PhaKiep.units(this, units, now);

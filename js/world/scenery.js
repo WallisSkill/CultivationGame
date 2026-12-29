@@ -439,10 +439,15 @@ function sceneryIndoor(loc) {
     if (loc.seatOnly) {
         /* Sảnh một ghế: hai hàng cột sát tường, ngai đá sau ghế, đèn hai bên. r = 0: chỉ để nhìn */
         const W = SCENE_W, H = SCENE_H;
-        for (const x of [90, W - 90]) for (let i = 0; i < 5; i++) solids.push({ x, y: 170 + i * (H - 260) / 4, r: 20, k: i / 7, kind: 'pillar', w: 84, v: i % 3, foot: 8, layout: true });
-        solids.push({ x: W / 2, y: 118, r: 0, k: 0, kind: 'icespire', w: 300, v: 0, foot: 10, f: B.throne ?? null, layout: true });
-        for (const s of [-1, 1]) solids.push({ x: W / 2 + s * 190, y: 150, r: 0, k: 0, kind: 'lantern', w: 50, v: 0, foot: 6, layout: true });
+        for (const x of [90, W - 90]) for (let i = 0; i < 5; i++) solids.push({ x, y: 190 + i * (H - 280) / 4, r: 20, k: i / 7, kind: 'trulong', w: 78, v: i % 3, foot: 8, layout: true });
+        /* Ngai rồng cho Hư Vô Chi Chủ, mười hai ghế cho đệ tử, luôn bày sẵn; người ngồi vẽ đè lên lòng ghế */
+        const ghe = (x, y, kind, w, f) => solids.push({ x, y: y + 6, r: 0, k: 0, kind, w, v: 0, foot: 52, f, layout: true });
+        ghe(W / 2, HU_VO_THRONE_Y, 'phu_po_ngairong_thien', 236, '');
+        HU_VO_SEAT_ROWS.forEach(y => HU_VO_SEAT_COLUMNS.forEach(c => ghe(W / 2 + c, y, 'phu_po_ngai_thien', 104, '')));
+        for (const s of [-1, 1]) solids.push({ x: W / 2 + s * 230, y: 190, r: 0, k: 0, kind: 'brazier', w: 66, v: 0, foot: 6, layout: true });
     }
+    /* Cổng trời, đài lộ thiên: trời sáng, không khí như ngoài trời */
+    if (loc.type === 'dungeon' && !loc.seatOnly && ruotSang(loc.id)) return { solids, flats: [], roads: [], biome: B, wild: true, dungeon: true, sang: true, hall: false, dark: sceneryDark(B) };
     return { solids, flats: [], roads: [], biome: { ...B, air: { ...B.air, bits: B.air.bits === 'petal' ? 'mote' : B.air.bits, colors: ['#ffe2a0', '#fff6d8'], n: Math.min(24, B.air.n), cloud: null, sunA: 0 } }, wild: true, dungeon: loc.type === 'dungeon' && !loc.seatOnly, hall: !!loc.seatOnly, dark: sceneryDark(B) };
 }
 
@@ -892,7 +897,7 @@ const SceneryGround = {
         g.fillStyle = M.ground; g.fillRect(0, 0, W, H);
         for (let i = 0; i < 70; i++) fieldBlot(g, r() * W, r() * H, W * (0.03 + r() * 0.08), H * (0.03 + r() * 0.08), i % 2 ? B.light : B.dark, 0.28);
         if (sceneState.decor?.layout?.hall) { g.fillStyle = M.stone; g.fillRect(0, 0, W, H); g.strokeStyle = M.rock; g.lineWidth = 40; g.strokeRect(0, 0, W, H); g.lineWidth = 12; for (const k of [330, 210, 90]) { g.beginPath(); g.ellipse(W / 2, H / 2 + 40, k, k * 0.58, 0, 0, SCENERY_TAU); g.stroke(); } return; }
-        if (T?.dungeon) { const C = sceneryDark(B); g.fillStyle = C.rock[1]; g.fillRect(0, 0, W, H); g.fillStyle = C.edge; T.dungeon.rects.forEach(q => g.fillRect(q.x - 26, q.y - 26, q.w + 52, q.h + 52)); g.fillStyle = C.floor[1]; T.dungeon.rects.forEach(q => g.fillRect(q.x, q.y, q.w, q.h)); g.fillStyle = C.sigil; const b = T.dungeon.bossRoom; g.beginPath(); g.ellipse(b.x + b.w / 2, b.y + b.h / 2, 160, 100, 0, 0, SCENERY_TAU); g.fill(); return; }
+        if (T?.dungeon) { const C = sceneryDark(B), ruot = ruotOf(F.locId); if (ruot) { C.rock = [0, { may: '#cfe2f0', may_som: '#f6d9b6', may_chieu: '#d4a8c4', may_lanh: '#9ab4d4', trang: '#e4e4e0', thai: '#a47cc0', rung: B.mini.ground, bien: '#1d6f88', lua: '#6a1c10', vuc: '#1c1220', sao: '#17143a' }[ruot.nen]]; C.edge = ruot.san[0]; } g.fillStyle = C.rock[1]; g.fillRect(0, 0, W, H); g.fillStyle = C.edge; T.dungeon.rects.forEach(q => g.fillRect(q.x - 26, q.y - 26, q.w + 52, q.h + 52)); g.fillStyle = C.floor[1]; T.dungeon.rects.forEach(q => g.fillRect(q.x, q.y, q.w, q.h)); g.fillStyle = C.sigil; const b = T.dungeon.bossRoom; g.beginPath(); g.ellipse(b.x + b.w / 2, b.y + b.h / 2, 160, 100, 0, 0, SCENERY_TAU); g.fill(); return; }
         const L = sceneState.decor?.layout, road = (pts, w, c) => { g.strokeStyle = c; g.lineWidth = w; g.lineCap = g.lineJoin = 'round'; g.beginPath(); pts.forEach((p, i) => (i ? g.lineTo(p[0], p[1]) : g.moveTo(p[0], p[1]))); g.stroke(); };
         (T?.streams || []).forEach(s => road(s.pts, 90, M.water));
         F.paths.forEach(q => road(sceneryCurve(q, 1), 104, M.road));
@@ -980,7 +985,7 @@ const SceneryAir = {
         g.save();
         g.globalCompositeOperation = 'lighter';
         const L = SceneryGround.layout, glow = this.puff('255,176,84'), ice = this.puff(L.biome.glow || '120,206,255');
-        if (L.dungeon) { const D = terrainActive()?.dungeon; D?.lanterns.forEach(l => { if (!F.inView(l.x, l.y, 160)) return; g.globalAlpha = 0.4 + 0.08 * Math.sin(t * 4.3 + l.x); g.drawImage(glow, l.x - 80, l.y - 108, 160, 150); }); }
+        if (L.dungeon && !L.sang) { const D = terrainActive()?.dungeon; D?.lanterns.forEach(l => { if (!F.inView(l.x, l.y, 160)) return; g.globalAlpha = 0.4 + 0.08 * Math.sin(t * 4.3 + l.x); g.drawImage(glow, l.x - 80, l.y - 108, 160, 150); }); }
         SceneryGround.layout.solids.forEach(d => {
             if (!['lantern', 'icefall', 'icespire', 'ding', 'crystal', 'orb', 'lotusbig', 'portal', 'planet', 'coil', 'brazier', 'volcano', 'moongate', 'wheel'].includes(d.kind) || !F.inView(d.x, d.y, 260)) return;
             const f = 0.82 + 0.18 * Math.sin(t * 2.3 + d.x) * Math.sin(t * 5.1 + d.y);

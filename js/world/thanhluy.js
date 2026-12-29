@@ -228,6 +228,12 @@ function luyNgoai(x, y, pad) { const l = sceneState.decor?.layout?.ngoai; return
         than: { ...NGOC, than: ['#454070', '#3b3662', '#504a7e', '#352f58'], vua: '#1a1634', de: '#28234a', dai: '#c9b4ff', ngoi: ['#2c2650', '#1e1a3a', '#5c5290'], song: '#f0c65a', cot: '#8478c0' },
         gach: { than: ['#8b8378', '#9a9185', '#7d756b', '#a39a8c'], vua: '#5d564e', dinh: '#b9b09c', bong: '#6f685e', rang: ['#cbc2ad', '#958c7c'] },
         ngoc: NGOC,
+        /* Ruột cung (ruotcung.js): cổng đông mái vàng, cổng tây mái tía, cổng bắc mái bạc, long cung mái lam ngọc */
+        dong: { ...NGOC, than: ['#f5ecdc', '#ecdfc8', '#fbf4e8', '#e2d2b6'], vua: '#b89a6a', de: '#b8a27c', ngoi: ['#d8a033', '#b07c1e', '#f3d071'], song: '#b23a2e' },
+        tay: { ...NGOC, than: ['#eee2e6', '#e2d2da', '#f6eef0', '#d6c2cc'], vua: '#a08494', de: '#977c90', ngoi: ['#8a4a7a', '#66315a', '#c084ae'], cot: '#8a3a5a' },
+        bac: { ...NGOC, than: ['#eaf2f8', '#dbe7f1', '#f5fafd', '#cad9e6'], vua: '#8fa5bc', de: '#8198b0', dai: '#b4cadc', ngoi: ['#9fb9d0', '#7592b0', '#dfeefa'], song: '#eef7ff', cot: '#3f5f8e' },
+        hoang: { ...NGOC, than: ['#d8b88e', '#c9a679', '#e6caa2', '#ba956a'], vua: '#7c5c3c', de: '#7a5e44', ngoi: ['#a8322a', '#7c2019', '#d8685a'], cot: '#2f5a3c' },
+        bien: { ...NGOC, than: ['#a8d4d0', '#96c6c4', '#bde2dc', '#86b8ba'], vua: '#4e8488', de: '#5a9496', dai: '#f0c86a', ngoi: ['#1f8a86', '#146462', '#63c8bc'], song: '#f0c86a', cot: '#d86a5a' },
         chua: { than: ['#b8523c', '#ad4a36', '#c05a42'], vua: '#8a3a2a', de: '#b3a78e', dai: '#e2b858', ngoi: ['#58724f', '#42593c', '#86a06c'], song: '#34452f' },
         vien: { than: ['#f0e9da', '#e9e1d0', '#f4eee1'], vua: '#d3c9b4', de: '#8d8a84', dai: '#5a4030', ngoi: ['#4d565c', '#3b444a', '#7a858b'], song: '#2a3136' },
         go: { than: ['#8a5f38', '#7a5230', '#9a6d42', '#6d4829'], day: '#d8bd84' },
@@ -296,6 +302,7 @@ function luyNgoai(x, y, pad) { const l = sceneState.decor?.layout?.ngoai; return
         void X; void S;
     }
 
+    SceneryGround.luyVe = { mat, dinh, doc };
     Object.assign(SceneryGround, {
         siteLuy(g, f, B, r, hit) {
             const flat = f.y0 === f.y1, m = g.getTransform(), kx = m.a || 1, S = g.canvas.width / kx, X = -m.e / kx, seed = Math.floor(f.s * 100), a = Math.max(f.x0, X - 130), b = Math.min(f.x1, X + S + 130), H = f.H; if (flat && b <= a) return;

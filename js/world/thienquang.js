@@ -294,7 +294,7 @@ const ThienQuang = (() => {
         if (L && SceneryGround.id === F.locId) {
             const ice = trio(L.biome.glow || '120,206,255'), warm = [1, 0.62, 0.28];
             const D = L.dungeon && terrainActive()?.dungeon;
-            D?.lanterns?.forEach(l => add(l.x, l.y - 40, 260, warm, 0.55));
+            D?.lanterns?.forEach(l => add(l.x, l.y - 40, 260, warm, 0.55 * (dungeon ? 1 : 0.1 + 0.9 * night)));
             const near = [];
             L.solids.forEach(d => { if (TQ_LAMP[d.kind] && F.inView(d.x, d.y, 420)) near.push(d); });
             near.sort((a, b) => Math.hypot(a.x - p.x, a.y - p.y) - Math.hypot(b.x - p.x, b.y - p.y)).slice(0, 9).forEach(d => {
@@ -383,7 +383,7 @@ const ThienQuang = (() => {
         const real = performance.now(), t = real / 1000, W = c.width, H = c.height, k = F.dpr * F.scale, aspect = W / H;
         fit(W, H);
         origin(F);
-        const A = typeof SceneryAir !== 'undefined' && SceneryAir.of(F), under = !!SceneryGround.layout?.dungeon || !!OpenWorld?.pocket;
+        const A = typeof SceneryAir !== 'undefined' && SceneryAir.of(F), under = (!!SceneryGround.layout?.dungeon && !SceneryGround.layout.sang) || !!OpenWorld?.pocket;
         const S = sky(), dungeon = under;
         /* Quần xã tự có không khí riêng: U Minh, Hư Không vốn tối nên giờ giấc ảnh hưởng ít hơn */
         const gloom = A ? inv((A.shadeA - 0.2) / 0.26) : 0, sway = dungeon ? 0 : 1 - gloom * 0.55, sun = A ? trio(A.sun) : [1, 0.9, 0.7], shade = A ? trio(A.shade) : [0.2, 0.25, 0.3];
@@ -443,7 +443,7 @@ const ThienQuang = (() => {
         get active() { return on() && !!gl; },
         /* Bóng đổ: nắng từ trái, sớm và chiều thì dài, trưa ngắn, đêm mờ; hầm tối không có */
         shadow() {
-            if (SceneryGround.layout?.dungeon || OpenWorld?.pocket) return null;
+            if ((SceneryGround.layout?.dungeon && !SceneryGround.layout.sang) || OpenWorld?.pocket) return null;
             const h = hour(), low = Math.min(1, Math.abs(h - 12.5) / 6), N = sky(h).night;
             return { kx: N > 0.5 ? 0.45 : 0.22 + low * low * 0.85, ky: N > 0.5 ? 0.34 : 0.3 + (1 - low) * 0.06, a: (0.36 - low * 0.08) * (1 - N) + 0.2 * N };
         },

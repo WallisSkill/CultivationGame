@@ -89,7 +89,7 @@
     /* ---------- bộ dựng ---------- */
     function kit(N) {
         const o0 = N.P, D = terrainActive()?.dungeon || null, H = D?.hall || null, spots = sceneState.spots.filter(s => !s.hidden), K = { N, D, H, cx: o0.cx, cy: o0.cy, vat: [] };
-        const bad = (x, y, r) => (D && D.traps.some(t => Math.hypot(t.x - x, t.y - y) < r + 34)) || spots.some(s => Math.abs(s.x - x) < r + 42 && Math.abs(s.y - y) < r + 36) || (r >= 14 && K.vat.some(v => Math.abs(v[0] - x) < v[2] + r + 14 && Math.abs(v[1] - y) < 34));
+        const bad = (x, y, r) => (D && D.traps.some(t => Math.hypot(t.x - x, t.y - y) < r + 34)) || spots.some(s => (s.qx ? Math.abs(s.x - x) < r + QuanXa.width(s.qx) / 2 + 12 && y > s.y - 60 && y < s.y + r + 56 : Math.abs(s.x - x) < r + 42 && Math.abs(s.y - y) < r + 36)) || (r >= 14 && K.vat.some(v => Math.abs(v[0] - x) < v[2] + r + 14 && Math.abs(v[1] - y) < 34));
         K.at = (dx, dy, r = 10) => { for (let i = 0; i < 160; i++) { const a = i * 2.4, d = 12 * Math.sqrt(i), x = K.cx + dx + Math.cos(a) * d, y = K.cy + dy + Math.sin(a) * d * 0.7; if (N.free(x, y, 13) && !bad(x, y, r)) return [x, y]; } return N.spot(K.cx + dx, K.cy + dy); };
         K.xy = (dx, dy) => [K.cx + dx, K.cy + dy];
         /* Đường gấp khúc có đo dài: pos(d) là điểm cách đầu d, d âm thì kéo lùi ra sau */
@@ -111,7 +111,7 @@
         K.beast = (kind, o) => { const a = K.man({ look: null, ...o }); Object.assign(a.unit, { kind, side: 'npc' }); return a; };
         K.jump = (a, x, y, steps) => { a.x = x; a.y = y; a.steps = steps; a.i = -1; a.step = { do: 'idle', s: 0 }; a.left = 0; a.path = null; };
         K.fire = (dx, dy, o = {}) => { const [x, y] = K.at(dx, dy, 24); N.prop('troi_lua', x, y, 90, { draw: fire, ...o }); K.torch(x, y); return { x, y }; };
-        K.put = (kind, dx, dy, w, o) => { const [x, y] = K.at(dx, dy, 20); K.vat.push([x, y, w * 0.5]); N.prop(kind, x, y, w, o); return { x, y }; };
+        K.put = (kind, dx, dy, w, o) => { const [x, y] = K.at(dx, dy, D ? Math.max(20, w * 0.36) : 20); K.vat.push([x, y, w * 0.5]); N.prop(kind, x, y, w, o); return { x, y }; };
         /* Hầm tối: thêm nguồn sáng thật ở chỗ có lửa */
         K.torch = (x, y) => { if (D && !D.lanterns.some(l => Math.hypot(l.x - x, l.y - y) < 60)) D.lanterns.push({ x, y: y + 6 }); };
         K.lamp = (dx, dy, w = 74) => { const [x, y] = K.at(dx, dy, 14); N.prop('brazier', x, y, w, { v: 0 }); K.torch(x, y); };

@@ -35,6 +35,7 @@ function qxKind(spot) {
     if (spot.id === 'teleport_platform') return 'tran';
     if (spot.id === 'exit') return 'bien';
     if (spot.id === 'way') return 'bia';
+    if (i === '🪑' || i === '👑') return 'ghe';
     if (/^Qua cổng/.test(s)) return 'cong';
     if (/^Đường dài/.test(s)) return 'ai';
     if (i === '🏆') return 'bang';
@@ -212,7 +213,7 @@ const QuanXa = {
     seat: null,
     art(kind) {
         if (kind === 'dinh') { const seat = typeof courtSeat === 'function' ? courtSeat() : 'tien'; return `qx_dinh_${SCENERY_PAINT[`qx_dinh_${seat}`] ? seat : 'tien'}`; }
-        return { yet: 'nsbang', nhap: 'nssach', viec: 'nsbang', bien: 'sign', bia: 'stele', cong: 'portal', ai: 'moongate' }[kind] || `qx_${kind}`;
+        return { yet: 'nsbang', nhap: 'nssach', viec: 'nsbang', bien: 'sign', bia: 'stele', cong: 'portal', ai: 'moongate', ghe: 'phu_po_ngai_thien' }[kind] || `qx_${kind}`;
     },
     /* ---------- chỗ dựng: [x, y] của người đứng trước cửa, tính từ tâm sân ---------- */
     slots(loc, plaza) {
@@ -220,11 +221,15 @@ const QuanXa = {
         const both = l => l.flatMap(([x, y]) => [[-x, y], [x, y]]);
         if (home === 'market') return { big: both([[226, -452], [462, -452], [698, -452], [934, -452]]), small: both([[176, -150], [330, -150], [484, -150], [638, -150], [792, -150], [946, -150]]), folk: both([[330, -345], [580, -345], [816, -345], [130, -330]]) };
         if (home === 'walled') return { big: both([[216, -424], [450, -424], [684, -424], [912, -424]]), small: both([[190, -200], [330, -200], [470, -200], [680, -200], [820, -200], [950, -200]]), folk: both([[330, -366], [566, -366], [800, -366], [120, -330]]) };
+        /* Nơi chia phòng: mọi thứ nằm gọn trong sảnh, nhà lớn tựa vách bắc và hai bên */
+        if (loc.type === 'dungeon') return { big: both([[270, -338], [560, -338], [664, -20], [664, 270]]), small: both([[240, -196], [430, -196], [610, -170], [630, 30], [470, -20], [630, 200]]), folk: both([[300, -60], [440, -40], [280, 90], [420, 110]]) };
         const at = (deg, f, dy = 0) => [Math.cos(deg * Math.PI / 180) * plaza.rx * f, -Math.sin(deg * Math.PI / 180) * plaza.ry * f + dy];
         return { big: both([at(73, 1.02), at(51, 1.06), at(27, 1.13), at(6, 1.24), at(52, 1.62)]), small: both([at(66, 0.6), at(43, 0.62), at(18, 0.64), at(-10, 0.66), at(-6, 0.92), at(38, 0.36)]), folk: both([at(30, 0.4), at(55, 0.84), at(-14, 0.48), at(14, 0.9)]) };
     },
     arrange(loc, spots) {
-        if (sceneState.room || loc.seatOnly || loc.type === 'dungeon') return spots;
+        if (sceneState.room) return spots;
+        /* Điện Hư Vô: ghế bày sẵn trong bố cục (sceneryIndoor), điểm bấm chỉ còn là chỗ đứng */
+        if (loc.seatOnly) { spots.forEach(s => { s.qx = qxKind(s); if (s.qx === 'ghe') { s.qx = null; s.bare = true; } }); return spots; }
         const plaza = scenePlaza(loc), S = this.slots(loc, plaza), put = (s, p) => { s.x = Math.round(plaza.cx + p[0]); s.y = Math.round(plaza.cy + p[1]); };
         const mine = spots.filter(s => (s.qx = qxKind(s)) && QX[s.qx]);
         for (const size of ['big', 'small']) {
@@ -240,8 +245,8 @@ const QuanXa = {
         return spots;
     },
     forms() { return sceneState.locId === state.location && !sceneState.room && !OpenWorld.pocket ? sceneState.spots.filter(s => s.qx && !s.hidden) : []; },
-    width(k) { return QX[k]?.w || { tran: 150, bien: 92, bia: 58, cong: 150, ai: 124 }[k] || 100; },
-    base(s) { return s.y - (QX[s.qx]?.big ? 30 : s.qx === 'tran' ? -22 : s.qx === 'bia' ? 40 : 20); },
+    width(k) { return QX[k]?.w || { tran: 150, bien: 92, bia: 58, cong: 150, ai: 124, ghe: 128 }[k] || 100; },
+    base(s) { return s.y - (QX[s.qx]?.big ? 30 : s.qx === 'tran' ? -22 : s.qx === 'bia' ? 40 : s.qx === 'ghe' ? -58 : 20); },
 
     /* ---------- dọn chỗ và đặt vật chắn khi dựng cảnh ---------- */
     clear(loc, out, spots) {

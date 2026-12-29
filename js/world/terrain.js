@@ -418,7 +418,7 @@ function terrainTick(F, p, now) {
     p.hp = Math.max(1, p.hp - dmg);
     p.trapAt = now;
     F.ctx?.fx?.number?.(p.x, p.y - (p.r || 16) - 14, `-${dmg}`, 'damage');
-    if (!F.trapSaid || now - F.trapSaid > 6000) { F.trapSaid = now; F.say?.(trap.kind === 'fire' ? 'Trúng lửa phun từ khe đá!' : 'Dẫm phải bẫy chông!'); }
+    if (!F.trapSaid || now - F.trapSaid > 6000) { F.trapSaid = now; F.say?.(trap.kind === 'fire' ? 'Trúng lửa phun từ khe đá!' : ruotOf() ? 'Dẫm phải trận cấm!' : 'Dẫm phải bẫy chông!'); }
 }
 
 /* ---------- vẽ ---------- */
@@ -945,7 +945,14 @@ function terrainDungeonProp(g, p, look, now) {
 function terrainDrawTrap(g, t, now) {
     const on = terrainTrapOn(t, now);
     g.save(); g.translate(t.x, t.y);
-    if (t.kind === 'spikes') {
+    const ruot = ruotOf();
+    if (ruot && t.kind === 'spikes') {
+        /* Sân lát ngọc: trận cấm khắc trên nền, sáng dần rồi kiếm khí vọt lên */
+        const k = on ? 1 : 0.34 + 0.12 * Math.sin(now / 300 + t.phase * 5); g.scale(1, 0.56); g.strokeStyle = ruot.san[3]; g.lineJoin = 'round';
+        for (const [w, a] of [[5, 0.22 * k], [1.8, 0.9 * k]]) { g.globalAlpha = a; g.lineWidth = w; for (const r of [31, 24]) { g.beginPath(); g.arc(0, 0, r, 0, TERRAIN_TAU); g.stroke(); } for (const o of [0, Math.PI]) { g.beginPath(); for (let i = 0; i < 4; i++) { const q = o + i * TERRAIN_TAU / 3 - Math.PI / 2 + now / 5200; g.lineTo(Math.cos(q) * 24, Math.sin(q) * 24); } g.stroke(); } }
+        g.scale(1, 1 / 0.56); g.globalAlpha = 1;
+        if (on) { g.globalCompositeOperation = 'lighter'; for (let i = 0; i < 6; i++) { const q = i * TERRAIN_TAU / 6 + 0.3, x = Math.cos(q) * 17, y = Math.sin(q) * 9; g.fillStyle = 'rgba(190,225,255,.85)'; g.beginPath(); g.moveTo(x - 3.4, y); g.lineTo(x, y - 34); g.lineTo(x + 3.4, y); g.closePath(); g.fill(); } g.globalCompositeOperation = 'source-over'; }
+    } else if (t.kind === 'spikes') {
         g.fillStyle = '#34302a'; g.fillRect(-26, -18, 52, 36);
         g.strokeStyle = TERRAIN_INK; g.lineWidth = 1.6; g.strokeRect(-26, -18, 52, 36);
         for (let i = -2; i <= 2; i++) for (let j = -1; j <= 1; j++) {
@@ -993,7 +1000,8 @@ function terrainLantern(g, l, look, now) {
 let terrainShade = null;
 function terrainDrawLight(F, g, dpr, s) {
     const T = terrainActive();
-    if (!T || !T.dungeon) return;
+    const toi = ruotOf()?.toi ?? 0.7;
+    if (!T || !T.dungeon || !toi) return;
     const W = F.canvas.width, H = F.canvas.height;
     if (!terrainShade || terrainShade.width !== W || terrainShade.height !== H) { terrainShade = document.createElement('canvas'); terrainShade.width = W; terrainShade.height = H; }
     const sg = terrainShade.getContext('2d');
@@ -1002,7 +1010,7 @@ function terrainDrawLight(F, g, dpr, s) {
     /* Ra khỏi cửa hầm thì trời sáng dần */
     const deep = OpenWorld.pocket || !owOn() ? 1 : Math.max(0, Math.min(1, (F.H - F.player.y + 60) / 420, (F.player.y + 200) / 400, (F.player.x + 200) / 400, (F.W + 200 - F.player.x) / 400));
     if (deep <= 0) return;
-    sg.fillStyle = `rgba(12,9,24,${0.7 * deep})`;
+    sg.fillStyle = `rgba(12,9,24,${toi * deep})`;
     sg.fillRect(0, 0, W, H);
     sg.globalCompositeOperation = 'destination-out';
     const k = dpr * s;
