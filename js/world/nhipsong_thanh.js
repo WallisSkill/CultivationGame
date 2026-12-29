@@ -639,7 +639,7 @@
         if (/trưởng lão|chân nhân|tông chủ|chưởng môn|chưởng giáo|các chủ|môn chủ|tinh quân/i.test(`${t} ${npc.name}`)) return luan('sach', 'tu'); if (/tiên nô/i.test(t)) return 'khuan';
         if (/trông sân/i.test(t)) return luan('quet', 'kiem', 'trong'); if (/người giữ|giám binh|thống lĩnh|thiên vương|canh|gác/i.test(t)) return 'gac'; if (/sống sót/i.test(t)) return luan('thuong', 'lua');
         if (/dân trong thành/i.test(t)) return luan('cui', 'rau', 'quet'); if (/quen đường/i.test(t)) return 'lua'; if (/đứa trẻ|cô bé|cháu/i.test(t)) return 'be'; if (/đồng tử/i.test(`${t} ${npc.name}`)) return 'quet';
-        if (['sword', 'spear', 'halberd', 'trident', 'axe', 'firespear', 'crescent'].includes(w)) return 'kiem'; if (['fan', 'orb', 'whisk'].includes(w)) return luan('sach', 'tu'); return luan('nguoi', 'tu', 'nguoi');
+        if (['sword', 'bare_sword', 'greatsword', 'twin_swords', 'saber', 'dagger', 'spear', 'halberd', 'glaive', 'trident', 'axe', 'firespear', 'crescent'].includes(w)) return 'kiem'; if (['fan', 'folding_fan', 'orb', 'whisk', 'book', 'scroll', 'ledger', 'brush'].includes(w)) return luan('sach', 'tu'); return luan('nguoi', 'tu', 'nguoi');
     }
     /* Đổi bộ tranh cho đúng nghề (búa, chổi, cuốc), giữ màu áo tóc và vòng sau đầu của chính người ấy */
     const bo = new WeakMap();
