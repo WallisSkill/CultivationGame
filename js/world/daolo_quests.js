@@ -710,7 +710,7 @@ const WAY_ROWS = {
         ],
         ['Nhìn', 'tan_eye_look', ['narr|Ngươi thấy hết. Mọi ngã ba, mọi cuối đường, cả gốc cây mình sẽ ngồi nghỉ lần cuối.', 'narr|Rồi ngươi nhắm mắt, dành ba tháng để quên bớt, cho đường còn cái để đi.'],
             'Không nhìn', 'tan_eye_no', ['duong_mi|Người trước ngươi từ chối là một lão cầm chổi. Lão bảo biết trước lá rơi chỗ nào thì quét còn gì vui.', 'narr|A Bản hé một ngón tay ra nhìn trộm, rồi khép lại ngay.'], 'Tấm bản đồ trong tay ngươi còn quá nửa là giấy trắng.']],
-        [28, 'Thư Gửi Trước Khi Vào Cửa', 'ly_khach', 'vo_cuong', ['ly_khach|Mai ngươi vào Thần Đình. Có gì gửi lại không?', 'me|Gửi tấm bản đồ. Nếu con không về thì đưa cho người tới sau.'], 'g:2:Vẽ nốt đoạn đường tới Thần Đình', ['narr|Ở cuối đường ngươi để một ô trống nho nhỏ, cho người tới sau có việc mà làm.']],
+        [28, 'Thư Gửi Trước Khi Vào Cửa', 'ly_khach', 'vo_cuong', ['ly_khach|Mai ngươi gặp Đạo Tổ. Có gì gửi lại không?', 'me|Gửi tấm bản đồ. Nếu con không về thì đưa cho người tới sau.'], 'g:2:Vẽ nốt đoạn đường tới Thần Đình', ['narr|Ở cuối đường ngươi để một ô trống nho nhỏ, cho người tới sau có việc mà làm.']],
         [29, 'Nơi Không Có Phương Hướng', 'vong_ky', 'dao_gia_am', [
             'vong_ky|Hỗn Độn không có trên dưới trước sau. Ngươi định vẽ thế nào?',
             'me|Cứ vẽ sai trước đã.',
