@@ -3452,11 +3452,13 @@ const ActionPainter = (() => {
         /* Người tự chọn ngoại hình thì ghép từ các lớp; thiếu tấm nào thì dùng bộ tranh sẵn của hệ tu */
         const K = L.custom && atlas.defs._parts && atlas.defs['k_' + L.sprite], parts = !!K && !['k_' + L.sprite, '_face', L.fem ? '_hair_f' : '_hair_m'].some(id => broken.has(id));
         const shape = L.shape || BODY_SHAPE[L.sprite] || null;
-        const who = L.sprite + (parts ? '|' + L.custom.key : '') + (shape || '');
+        const who = L.sprite + (parts ? '|' + L.custom.key : D.tint ? '|' + L.robe + L.hair + L.sash + L.trim + (L.pixelHelm || '') : '') + (shape || '');
         const key = 'P:' + who + '#' + cell + (D.tint ? L.robe + L.hair + L.sash + L.trim : '') + (him ? '^' + L.pixelHelm : '') + (v.flip ? '~' : '') + (shape || '');
         let c = frames.get(key), made = null, pending = false, blank = false;
+        /* Nhuộm và đổ bóng một khung cũng tốn: đông người thì chung hạn mức mỗi lượt vẽ, quá thì giữ khung trước của chính người đó */
+        const wait = !c && !parts && !!D.tint && !o.force && frames.has(lastPixel.get(who)) && partTurnFull();
         if (!c && parts && ((!o.force && frames.has(lastPixel.get(who)) && partTurnFull()) || !partCompose(made = canvasOf(D.cw, D.ch), L, D, K, cell, view, him))) made = null;
-        const im = c ? null : parts ? made : atlasRow(L.sprite, D, row), hm = c || !him ? null : atlasRow('_helms', { ...D, ...H }, hc / D.cols | 0);
+        const im = c || wait ? null : parts ? made : atlasRow(L.sprite, D, row), hm = c || wait || !him ? null : atlasRow('_helms', { ...D, ...H }, hc / D.cols | 0);
         if (!c && (!im || (him && !hm))) {
             /* Tranh đang tải: tạm hiện tư thế gần nhất của người này, chưa có thì để trống (bóng dưới chân vẫn vẽ) */
             pending = true;

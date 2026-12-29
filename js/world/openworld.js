@@ -46,6 +46,7 @@ class OpenLand {
             const x0 = snap(loc.x * K - w / 2), y0 = snap(loc.y * K - h / 2);
             return { i, id: loc.id, loc, w, h, x0, y0, x1: x0 + w, y1: y0 + h, cx: x0 + w / 2, cy: y0 + h / 2, exits: [], biome: sceneryBiome(loc.id) };
         });
+        this.rects = Float64Array.from(this.places.flatMap(p => [p.x0, p.y0, p.x1, p.y1]));
         this.byId = Object.fromEntries(this.places.map(p => [p.id, p]));
         this.at = { a: 0, b: 0, da: 0, db: 0 };
         this.rivers = []; this.trails = []; this.ridges = []; this.lakes = []; this.bridges = []; this.blocks = new Map();
@@ -58,16 +59,18 @@ class OpenLand {
 
     /* Vùng của điểm: a nơi gần nhất, b nơi kế; mép vùng uốn theo nhiễu nên không thẳng băng */
     region(x, y) {
-        const P = this.places, R = this.at; let da = 1e9;
-        for (let i = 0; i < P.length; i++) { const d = this.rectDist(P[i], x, y); if (d < da) da = d; }
-        const k = Math.min(1, da / 1500), s = this.seed;
+        /* Chạy hàng trăm nghìn lần lúc dựng cõi: so bình phương khoảng cách trên mảng số, chỉ khai căn ở cuối */
+        const B = this.rects, n = B.length, R = this.at; let da = 1e18;
+        for (let i = 0; i < n; i += 4) { const dx = x < B[i] ? B[i] - x : x > B[i + 2] ? x - B[i + 2] : 0, dy = y < B[i + 1] ? B[i + 1] - y : y > B[i + 3] ? y - B[i + 3] : 0, d = dx * dx + dy * dy; if (d < da) da = d; }
+        const k = Math.min(1, Math.sqrt(da) / 1500), s = this.seed;
         const X = x + ((owNoise(x / 4600, y / 4600, s) - 0.5) * 2100 + (owNoise(x / 1250, y / 1250, s + 1) - 0.5) * 520) * k;
         const Y = y + ((owNoise(x / 4600, y / 4600, s + 2) - 0.5) * 2100 + (owNoise(x / 1250, y / 1250, s + 3) - 0.5) * 520) * k;
-        R.da = R.db = 1e9;
-        for (let i = 0; i < P.length; i++) {
-            const d = this.rectDist(P[i], X, Y);
-            if (d < R.da) { R.db = R.da; R.b = R.a; R.da = d; R.a = i; } else if (d < R.db) { R.db = d; R.b = i; }
+        let a = R.a, b = R.b, db = 1e18; da = 1e18;
+        for (let i = 0; i < n; i += 4) {
+            const dx = X < B[i] ? B[i] - X : X > B[i + 2] ? X - B[i + 2] : 0, dy = Y < B[i + 1] ? B[i + 1] - Y : Y > B[i + 3] ? Y - B[i + 3] : 0, d = dx * dx + dy * dy;
+            if (d < da) { db = da; b = a; da = d; a = i >> 2; } else if (d < db) { db = d; b = i >> 2; }
         }
+        R.a = a; R.b = b; R.da = Math.sqrt(da); R.db = Math.min(1e9, Math.sqrt(db));
         return R;
     }
 
@@ -152,13 +155,15 @@ class OpenLand {
     /* A* trên lưới thô. from/to: danh sách [ô, giá]; cost(i): 0 là chặn */
     search(from, to, cost, near) {
         const C = this.nc, R = this.nr, best = this.gScore || (this.gScore = new Float32Array(C * R)), prev = this.gPrev || (this.gPrev = new Int32Array(C * R));
-        best.fill(1e9); const goals = new Map(to), heap = [], h = i => { const x = i % C - near[0], y = Math.floor(i / C) - near[1]; return Math.max(0, Math.hypot(x, y) * 0.5 - near[2]); };
-        const push = (i, f) => { heap.push([f, i]); let k = heap.length - 1; while (k) { const p = (k - 1) >> 1; if (heap[p][0] <= heap[k][0]) break; [heap[p], heap[k]] = [heap[k], heap[p]]; k = p; } };
-        const pop = () => { const t = heap[0], l = heap.pop(); if (heap.length) { heap[0] = l; let k = 0; for (;;) { let m = k; for (const c of [k * 2 + 1, k * 2 + 2]) if (c < heap.length && heap[c][0] < heap[m][0]) m = c; if (m === k) break; [heap[m], heap[k]] = [heap[k], heap[m]]; k = m; } } return t; };
+        best.fill(1e9); const goals = new Map(to), nx = near[0], ny = near[1], nr = near[2], h = i => { const x = i % C - nx, y = Math.floor(i / C) - ny; return Math.max(0, Math.sqrt(x * x + y * y) * 0.5 - nr); };
+        /* Đống nhỏ nhất trên hai mảng số song song: HF giá, HI ô */
+        const HF = this.hF || (this.hF = []), HI = this.hI || (this.hI = []); let size = 0;
+        const push = (i, f) => { let k = size++; while (k) { const p = (k - 1) >> 1; if (HF[p] <= f) break; HF[k] = HF[p]; HI[k] = HI[p]; k = p; } HF[k] = f; HI[k] = i; };
+        const drop = () => { const f = HF[--size], i = HI[size]; if (!size) return; let k = 0; for (;;) { let m = k, v = f; const l = k * 2 + 1, r = l + 1; if (l < size && HF[l] < v) { m = l; v = HF[l]; } if (r < size && HF[r] < v) m = r; if (m === k) break; HF[k] = HF[m]; HI[k] = HI[m]; k = m; } HF[k] = f; HI[k] = i; };
         from.forEach(([i, c]) => { if (i >= 0 && c < best[i]) { best[i] = c; prev[i] = -1; push(i, c + h(i)); } });
         let end = -1, endCost = 1e9;
-        while (heap.length) {
-            const [f, i] = pop(), g = best[i];
+        while (size) {
+            const f = HF[0], i = HI[0], g = best[i]; drop();
             if (f >= endCost) break;
             if (f > g + h(i) + 1e-3) continue;
             if (goals.has(i) && g + goals.get(i) < endCost) { end = i; endCost = g + goals.get(i); }
@@ -179,10 +184,13 @@ class OpenLand {
     /* Đường mòn theo các lối nối trên Thiên Hạ Đồ: vòng tránh nơi khác, ít qua sông, chỗ qua sông có cầu */
     layRoads() {
         const N = OW.NAV, C = this.nc = Math.ceil(this.W / N), R = this.nr = Math.ceil(this.H / N), base = new Float32Array(C * R), wet = new Uint8Array(C * R), S = this.seed;
-        for (let i = 0; i < C * R; i++) {
-            const [x, y] = this.cellAt(i); let d = 1e9;
-            for (const p of this.places) d = Math.min(d, this.rectDist(p, x, y));
-            base[i] = d < 200 || this.rim(x, y) < 420 || this.lakes.some(l => Math.hypot((x - l.x) / (l.rx + 260), (y - l.y) / (l.ry + 260)) < 1) ? 0 : 0.8 + owNoise(x / 1900, y / 1900, S + 5) * 1.5;
+        /* Khoảng vào bờ chỉ phụ thuộc hàng hoặc cột: tính sẵn mỗi hàng, mỗi cột một lần */
+        const B = this.rects, mid = k => (k + 0.5) * N, shore = (n, a, b) => Array.from({ length: n }, (_, k) => [this.shoreAt(a, mid(k)), this.shoreAt(b, mid(k))]), row = shore(R, 0, 1), col = shore(C, 2, 3);
+        for (let j = 0, i = 0; j < R; j++) for (let c = 0; c < C; c++, i++) {
+            const x = mid(c), y = mid(j); let d = 1e18;
+            for (let q = 0; q < B.length && d >= 4e4; q += 4) { const dx = x < B[q] ? B[q] - x : x > B[q + 2] ? x - B[q + 2] : 0, dy = y < B[q + 1] ? B[q + 1] - y : y > B[q + 3] ? y - B[q + 3] : 0, e = dx * dx + dy * dy; if (e < d) d = e; }
+            const rim = Math.min(x - row[j][0], this.W - x - row[j][1], y - col[c][0], this.H - y - col[c][1]);
+            base[i] = d < 4e4 || rim < 420 || this.lakes.some(l => Math.hypot((x - l.x) / (l.rx + 260), (y - l.y) / (l.ry + 260)) < 1) ? 0 : 0.8 + owNoise(x / 1900, y / 1900, S + 5) * 1.5;
         }
         this.rivers.forEach(L => L.pts.forEach(p => { const c = this.cellOf(p[0], p[1]); if (c >= 0) wet[c] = 1; }));
         this.wet = wet; this.base = base;
