@@ -95,6 +95,25 @@ function baseXpRate(realm) {
     return 10 * Math.pow(1.6, realm);
 }
 
+/* Bế quan trong động phủ là nguồn tu vi chính; đánh trận, nhiệm vụ phụ và đan dược chỉ là phần thêm:
+   - một trận không quá BATTLE_XP_MAX_REALM_SHARE thời gian của cảnh giới;
+   - mọi nhiệm vụ phụ của một cảnh giới cộng lại không quá SIDE_QUEST_HOURS trên thang REALM_LAST_DAYS ngày (10%);
+   - đan tu vi mỗi tiểu kỳ chỉ hấp thu được PILL_STAGE_SHARE nhu cầu của tiểu kỳ đó */
+const BATTLE_XP_MAX_REALM_SHARE = 0.015;
+const SIDE_QUEST_HOURS = 72;
+const PILL_STAGE_SHARE = 0.2;
+
+function questRealm(q) {
+    return q.realmOnly ?? q.needs?.[0] ?? 0;
+}
+
+/* Giờ tu vi thật của một nhiệm vụ phụ: cảnh giới nào nhiều nhiệm vụ thì mỗi cái bớt đi cho vừa phần chung */
+function sideQuestHours(q, quests, way) {
+    const realm = questRealm(q);
+    const total = quests.reduce((sum, x) => sum + (questRealm(x) === realm && (!x.ways || x.ways.includes(way)) ? x.reward?.hours || 0 : 0), 0);
+    return (q.reward?.hours || 0) * Math.min(1, SIDE_QUEST_HOURS / Math.max(1, total));
+}
+
 function xpNeedFor(realm, stage) {
     return Math.floor(baseXpRate(realm) * realmRealSeconds(realm) * (STAGE_SHARE[stage] || STAGE_SHARE[0]));
 }

@@ -6,7 +6,7 @@ const GUIDE_SECTIONS = [
         title: '📊 Chỉ số nhân vật',
         items: [
             ['Cảnh giới', 'Mỗi đại cảnh giới có 4 tiểu kỳ: Sơ Kỳ, Trung Kỳ, Hậu Kỳ, Đại Viên Mãn. Đây là thứ quyết định sức mạnh nhiều nhất.'],
-            ['Tu vi', 'Đầy thanh này thì lên tiểu kỳ tiếp theo. Có được từ bế quan, đánh quái và làm nhiệm vụ.'],
+            ['Tu vi', 'Đầy thanh này thì lên tiểu kỳ tiếp theo. Bế quan trong động phủ là nguồn chính; đánh quái, nhiệm vụ và đan dược chỉ thêm một phần. Nhiệm vụ phụ cho tu vi theo cảnh giới của nhiệm vụ đó, để dành cũng không được nhiều hơn.'],
             ['Bình cảnh', 'Tu vi đầy nhưng chưa đủ điều kiện đột phá. Dòng cảnh báo ở thẻ Tu vi cho biết phải làm gì.'],
             ['Nhìn vòng đoán tu vi', 'Số vòng sau lưng cho biết đại cảnh giới. Vòng ngoài cùng chưa liền mà gồm các dải xoay, cho biết tiểu kỳ: một dải là Sơ Kỳ, hai là Trung Kỳ, ba là Hậu Kỳ, bốn là Đại Viên Mãn. Lên đại cảnh giới thì vòng đó khép liền và một vòng mới mở ra. Ai cũng xem được như vậy, trừ người đang giấu tu vi. Vòng quanh ảnh của ngươi ở góc trái cũng chia bốn đoạn như thế.'],
             ['Độ kiếp', 'Lên đại cảnh giới mới không tự xảy ra. Tu vi viên mãn rồi thì phải tới đúng nơi (Trúc Cơ tùy đạo lộ, Tán Tiên ở Phi Thăng Đài...), bấm Độ kiếp và ngồi chịu đủ số phút thật: lôi kiếp, chân hỏa, tuyết, sao rơi tùy cảnh giới. Sét cân theo sức người chịu, cả kiếp trừ ít nhất 60% máu tối đa, hồi máu chỉ giành lại được 30% phần đã mất nên phải vào kiếp lúc máu đầy. Lúc chịu kiếp không làm gì khác được, đứng dậy thì phải chịu lại từ đầu. Chịu đủ thì đột phá chắc chắn thành công.'],
@@ -37,7 +37,7 @@ const GUIDE_SECTIONS = [
             ['Hết giờ trận', 'Sau 240 giây mà địch chưa chết thì tính là thua.'],
             ['Chọn cấp săn', 'Bấm nút Chọn cấp săn ở thông tin khu vực để chỉ gặp quái trong khoảng cảnh giới của nơi đó, và chọn số kẻ địch tối thiểu mỗi lần gặp (1 đến 3, áp dụng mọi nơi).'],
             ['Bậc quái', 'Thường, Tinh anh, Thống lĩnh, Boss: bậc càng cao càng khỏe và thưởng càng nhiều.'],
-            ['Thưởng khi hạ quái', 'Quái cao hơn mình bao nhiêu tiểu cảnh giới thì thưởng nhân thêm 1,4 lần cho mỗi bậc (một đại cảnh giới khoảng gấp 4). Tu vi tăng theo hệ số này nhưng mỗi trận không quá 5% tu vi của cảnh giới hiện tại. Linh thạch, nguyên liệu và tỉ lệ rơi trang bị cũng tăng, tối đa gấp 10. Quái thấp hơn mình từ hai đại cảnh giới chỉ cho một phần tư tu vi.']
+            ['Thưởng khi hạ quái', 'Quái cao hơn mình bao nhiêu tiểu cảnh giới thì thưởng nhân thêm 1,4 lần cho mỗi bậc (một đại cảnh giới khoảng gấp 4). Tu vi tăng theo hệ số này nhưng mỗi trận không quá 1,5% tu vi của cảnh giới hiện tại. Linh thạch, nguyên liệu và tỉ lệ rơi trang bị cũng tăng, tối đa gấp 10. Quái thấp hơn mình từ hai đại cảnh giới chỉ cho một phần tư tu vi.']
         ]
     },
     {
@@ -47,7 +47,7 @@ const GUIDE_SECTIONS = [
             ['Đạo lộ', 'Hướng phát triển chọn lúc tạo nhân vật: Tông Môn, Ẩn Tu, Sát Đạo, Tán Tu, Khai Tông. Mỗi đường kể truyện khác nhau và có cách tăng tu vi riêng, xem ở nút Đạo lộ cạnh chỗ Bế quan hoặc trong sổ Nhiệm vụ. Phần tu vi riêng có hạn cho mỗi tiểu kỳ. Muốn đổi đường thì gặp Lão Mặc ở vài mốc truyện, và phải trả giá.'],
             ['Khả năng cảnh giới', 'Mỗi đại cảnh giới mở một khả năng giữ mãi về sau: Kim Đan tự dựng hộ thuẫn lúc nguy, Nguyên Anh ngã xuống còn đứng dậy được... Xem trong cửa sổ Nhân vật.'],
             ['Động phủ', 'Bế quan phải có chỗ. Tìm linh mạch của một nơi (dấu thoi trên bản đồ nhỏ) rồi khai mở động phủ ở đó: linh mạch phẩm càng cao, động phủ bậc càng lớn thì tu vi càng nhanh, kể cả khi tắt game. Mỗi Giới giữ được một động phủ. Chưa có thì dùng tĩnh thất của tông môn hoặc thuê ở thành trấn, nhưng chậm hơn.'],
-            ['Đan tu vi', 'Đan và ngọc giản ghi "bằng N phút bế quan". Uống lúc đang bế quan thì nhân thêm theo linh khí, linh mạch và động phủ của chỗ đang ngồi; đứng uống thì chỉ được đúng N phút.'],
+            ['Đan tu vi', 'Đan và ngọc giản ghi "bằng N phút bế quan". Uống lúc đang bế quan thì nhân thêm theo linh khí, linh mạch và động phủ của chỗ đang ngồi; đứng uống thì chỉ được đúng N phút. Mỗi tiểu kỳ kinh mạch chỉ hấp thu dược lực tới 20% nhu cầu, no rồi thì bế quan lên tầng kế mới uống tiếp được.'],
             ['Tối ưu trận', 'Nút ở đầu bảng Kỹ năng và trong túi đồ: chọn bộ pháp bảo mạnh nhất cho ô 1 đến 5 và ô R, rồi bán món yếu lấy linh thạch và nguyên liệu. Xem trước rồi mới bán, chạm vào món nào thì giữ món đó.'],
             ['Tài khoản', 'Đăng nhập Google thì nhân vật tự lưu lên tài khoản, đổi máy vẫn chơi tiếp. Ai đang chơi trên máy thì bấm Liên kết Google trong bảng Hệ thống, nhân vật giữ nguyên.'],
             ['Thoại tổ đội', 'Vào chung phòng tổ đội là có nút Thoại dưới thanh máu. Bấm để nghe, bấm mic để nói. Chỉ người trong tổ đội nghe được nhau, rời phòng là tắt.'],

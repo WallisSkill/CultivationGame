@@ -1517,7 +1517,7 @@ function enterFinalRealm() {
 function grantQuestReward(q) {
     const r = q.reward || {};
     log(`🏆 Hoàn thành: ${q.title}`);
-    if (r.hours) log(`✨ Tu vi +${formatNumber(gainCultivationHours(r.hours))}`);
+    if (r.hours) log(`✨ Tu vi +${formatNumber(gainXpAmount(questXp(q)))}`);
     if (r.goldRefs) {
         const gold = goldRef(state.realmIndex) * r.goldRefs;
         state.gold += gold;
@@ -1924,12 +1924,12 @@ function questStepText(rt) {
     return '';
 }
 
-/* Phần thưởng tính theo cảnh giới hiện tại; nhiệm vụ ẩn giữ bí mật */
+/* Linh thạch tính theo cảnh giới hiện tại, tu vi xem questXp; nhiệm vụ ẩn giữ bí mật */
 function questRewardText(q) {
     if (q.hidden) return '';
     const r = q.reward || {};
     const parts = [];
-    if (r.hours) parts.push(`+${formatNumber(cultivationSecondsXp(cultivationHoursToSeconds(r.hours)))} tu vi`);
+    if (r.hours) parts.push(`+${formatNumber(questXp(q))} tu vi`);
     if (r.goldRefs) parts.push(`+${formatNumber(goldRef(state.realmIndex) * r.goldRefs)} linh thạch`);
     if (r.gear) parts.push(`${GEAR_SLOTS[r.gear[0]].label} phẩm ${GEAR_QUALITIES[r.gear[1]].name}`);
     if (r.forgePieces) parts.push(`Mảnh rèn ${r.forgePieces.slots.map(slot => GEAR_SLOTS[slot].label).join(', ')} cấp ${gateTierOf(r.forgePieces.realm).label}`);

@@ -15,6 +15,7 @@ vm.runInContext(`
 var INFO = {
   ngoProblems,
   WAYS, wayDiligentSpeed, wayStoryProblems,
+  questRealm, sideQuestHours, realmRealSeconds, BATTLE_XP_MAX_REALM_SHARE, REALM_LAST_DAYS,
   courtPhase, courtTargets, COURT_PHASES, COURT_SEATS, courtHunts, questAllSteps, STORY_FACTIONS, STORY_ARCS, ARC_NPCS, fieldEventOf, FIELD_EVENT_KINDS, FIELD_EVENT_COMBAT, FIELD_PUZZLE_MODES, RING_TALES, BREAKTHROUGH_TRIALS, STORY_AREA_UNLOCK, NPC_VOICES, RESIDENT_VOICES, ENEMY_RANGE_LINES, ORIGINS, ORIGIN_STORY, ENDINGS, LOCATION_NPCS, FREE_SERVICE_LOCATIONS, LOCATIONS, QUEST_INDEX, MAIN_QUESTS, SIDE_QUESTS, BOSSES, NPCS, WORLD_TIERS, GEAR_SLOT_IDS, LB_GRADE_POWER,
   actionTimeToKill, refStats, baseStatsFor, physiqueXpFactor, rollPhysique, PHYSIQUES, makeGearItem, enemyStatsFor, maxLinhBaoGradeForRealm, realmShare, computeDamage, GEAR_SUBS, GEAR_SUB_ROLL, GEAR_QUALITIES, gearSubFloor, GATE_TIERS, GATE_QUESTS, LB_GRADE_UNLOCK_REALM
 };`, ctx);
@@ -451,6 +452,23 @@ for (let r = 0; r < 32; r += 3) {
     }
     console.log(`chênh lớn nhất ${(worst * 100).toFixed(1)}%`);
     fail.push(...G.wayStoryProblems().map(x => `đạo lộ ${x}`));
+}
+
+/* Làm hết mọi nhiệm vụ của một cảnh giới (thưởng, trùm, săn) không được thay việc bế quan */
+{
+    const MAX_SHARE = 0.4, HUNT_SECONDS = 6, rows = [];
+    for (let r = 9; r < 29; r++) {
+        const main = G.MAIN_QUESTS.filter(q => q.needs[0] === r), hours = G.REALM_LAST_DAYS * 24;
+        const worst = Math.max(...Object.keys(G.WAYS).map(way => {
+            const side = G.SIDE_QUESTS.filter(q => G.questRealm(q) === r && (!q.ways || q.ways.includes(way)));
+            const steps = [...main, ...side].flatMap(q => G.questAllSteps(q));
+            return main.reduce((n, q) => n + (q.reward?.hours || 0), 0) / hours + side.reduce((n, q) => n + G.sideQuestHours(q, G.SIDE_QUESTS, way), 0) / hours
+                + steps.filter(s => s.boss).length * G.BATTLE_XP_MAX_REALM_SHARE + steps.reduce((n, s) => n + (s.hunt?.n || 0), 0) * HUNT_SECONDS / G.realmRealSeconds(r);
+        }));
+        rows.push(`${r}:${(worst * 100).toFixed(0)}%`);
+        if (worst > MAX_SHARE) fail.push(`cảnh ${r}: nhiệm vụ cho ${(worst * 100).toFixed(0)}% tu vi của cả cảnh giới`);
+    }
+    console.log(`\nTu vi nếu làm hết nhiệm vụ của cảnh giới — ${rows.join(' · ')}`);
 }
 
 if (fail.length) {

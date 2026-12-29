@@ -9,7 +9,7 @@
 const ORDER_BOARDS = {
     congduc: {
         title: 'Công Đức Lệnh', icon: '📜', hall: 'ngoc_hu', giver: 'nguyen_thuy', hunt: 'tien', home: 'thanh',
-        from: SAINT_REALM, to: 22, need: { 20: 100, 21: 250, 22: 450 }, points: 20, hours: 4, mats: 4, maxOrders: 5, offers: 6,
+        from: SAINT_REALM, to: 22, need: { 20: 100, 21: 250, 22: 450 }, points: 20, hours: 1, mats: 4, maxOrders: 5, offers: 6,
         pointsKey: 'congDuc', ordersKey: 'cdOrders', offersKey: 'cdOffers', unit: 'công đức', afterFlag: 'world_thanh', quest: 'cd_lenh',
         intro: [['nguyen_thuy', 'Lên tới đây rồi thì đừng tưởng ngồi yên là thành Thánh. Thiên Đạo ghi công đức, không ghi tu vi.'], ['me', 'Công đức lấy ở đâu?'], ['nguyen_thuy', 'Ở dưới kia. Tiên Giới còn đầy thứ hại người, ta cấp lệnh, ngươi xuống trừ. Đủ công đức thì cửa cảnh giới mới mở.']],
         say: [['nguyen_thuy', 'Cầm lấy Công Đức Lệnh. Có lệnh trong tay thì cửa xuống Tiên Giới mở cho ngươi, xong việc thì tự về.'], ['narr', 'Tấm lệnh bài ngọc trắng khắc một chữ Đức, ấm như vừa lấy ra từ lòng bàn tay.']],
@@ -17,7 +17,7 @@ const ORDER_BOARDS = {
     },
     ngoaivuc: {
         title: 'Ngoại Vực Lệnh', icon: '⚔️', hall: 'vo_cuong', giver: 'ly_khach', hunt: 'thien', home: 'thien',
-        from: 23, to: 28, need: { 24: 100, 25: 220, 26: 360, 27: 520, 28: 700, 29: 900 }, points: 20, hours: 4, mats: 4, maxOrders: 5, offers: 6,
+        from: 23, to: 28, need: { 24: 100, 25: 220, 26: 360, 27: 520, 28: 700, 29: 900 }, points: 20, hours: 1, mats: 4, maxOrders: 5, offers: 6,
         pointsKey: 'chienTich', ordersKey: 'nvOrders', offersKey: 'nvOffers', unit: 'chiến tích ngoại vực', afterFlag: 'world_thien', quest: 'nv_lenh',
         intro: [['ly_khach', 'Ở Ngoại Vực không ai hỏi ngươi tu bao lâu. Người ta hỏi ngươi đã chém bao nhiêu.'], ['me', 'Chém gì?'], ['ly_khach', 'Yêu ma trôi dạt từ vạn giới chết. Khách trạm ghi chiến tích cho từng người. Không đủ chiến tích thì Thiên Đạo ngoài này không mở cửa cho ngươi lên.']],
         say: [['ly_khach', 'Đây là Ngoại Vực Lệnh. Treo ở thắt lưng, yêu ma nào ngươi chém đúng lệnh thì khách trạm biết.'], ['narr', 'Tấm lệnh bằng sắt đen, mặt sau khắc tên những người cầm nó trước ngươi. Phần lớn đã bị gạch.']],
@@ -25,7 +25,7 @@ const ORDER_BOARDS = {
     },
     hondon: {
         title: 'Hỗn Độn Lệnh', icon: '🌀', hall: 'ma_than_mo', giver: 'hd_thu_cuu', hunt: 'thien', home: 'hondon',
-        from: OVERSEER_REALM, to: OVERSEER_REALM, need: { 30: 5 }, points: 1, flatPoints: true, hours: 8, mats: 10, maxOrders: 5, offers: 5,
+        from: OVERSEER_REALM, to: OVERSEER_REALM, need: { 30: 5 }, points: 1, flatPoints: true, hours: 2, mats: 10, maxOrders: 5, offers: 5,
         pointsKey: 'hdLenh', ordersKey: 'hdOrders', offersKey: 'hdOffers', unit: 'Hỗn Độn Lệnh hoàn thành', afterFlag: 'world_hondon', quest: 'hd_lenh',
         intro: [['hd_thu_cuu', 'Đạo Giả mới. Ngươi tưởng ra tới Hỗn Độn là hết việc?'], ['me', 'Còn việc gì?'], ['hd_thu_cuu', 'Ngoại Vực là cái rốn rỉ ra Hỗn Độn. Ta giao năm việc. Xong đủ năm, ta mới chỉ cho ngươi chỗ hở để bước qua Đạo Giả.']],
         say: [['hd_thu_cuu', 'Hỗn Độn Lệnh. Cầm nó thì ngươi đi lại giữa đây và Ngoại Vực như đi trong nhà.'], ['narr', 'Tấm lệnh không có hình. Nhìn lâu thì thấy chín vệt xoáy, vệt thứ chín còn đang quay.']],

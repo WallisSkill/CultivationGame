@@ -131,13 +131,12 @@ function zoneRollSpecies(loc, forceName = null) {
 }
 
 function zoneBuildUnit(spec) {
-    if (spec.order) return buildEnemy({ name: spec.name, kind: spec.kind, realmIndex: spec.realmIndex, realmStage: spec.realmStage, tier: spec.tier });
     const unit = buildEnemy({ name: spec.name, kind: spec.kind, realmIndex: spec.realmIndex, realmStage: spec.realmStage, tier: spec.tier });
     if (unit.realmIndex < state.realmIndex - 1) unit.xpMinutes *= UNDERLEVEL_XP_MULT;
     return unit;
 }
 
-/* Tu vi mỗi trận tính như một lần lùng sục cũ, để kinh tế không đổi */
+/* Tu vi mỗi trận tính như một lần lùng sục cũ, để kinh tế không đổi. Quái của lệnh cũng vậy: lệnh trả công bằng công lao và linh thạch */
 function zoneHuntSeconds(pack) {
     return huntSeconds() * (0.4 + Math.random()) / Math.sqrt(pack);
 }
@@ -153,7 +152,7 @@ function zoneFinishUnit(unit, seconds) {
 
 function zoneBuildSingle(spec) {
     const unit = zoneBuildUnit(spec);
-    const ready = spec.order ? unit : zoneFinishUnit(unit, zoneHuntSeconds(1));
+    const ready = zoneFinishUnit(unit, zoneHuntSeconds(1));
     const enemy = spawnEnemyPack(() => ready, 1);
     enemy.hunted = true;
     return enemy;

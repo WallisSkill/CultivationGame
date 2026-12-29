@@ -117,14 +117,14 @@ function spawnEnemyWithRules(huntedSeconds = 0, count = 1) {
     if (!pool.length) { log(`${loc.name} yên bình, không có gì để săn.`); return; }
     const wanted = (state.questActive || []).map(rt => questStep(rt)?.hunt).find(h => h && h.loc === loc.id);
     const order = [...(state.courtOrders || []), ...allBoardOrders()].find(o => o.loc === loc.id && courtOrderFits(o, loc, wanted));
-    const makeUnit = () => {
-        if (order && (!wanted || Math.random() < 0.5)) {
-            const target = pool.find(e => e.name === order.name);
-            return buildEnemy({ name: order.name, kind: target?.kind, realmIndex: order.realm, realmStage: order.stage, tier: rollEnemyTier() });
-        }
+    const pickSpec = () => {
+        if (order && (!wanted || Math.random() < 0.5)) return { name: order.name, kind: pool.find(e => e.name === order.name)?.kind, realmIndex: order.realm, realmStage: order.stage };
         const preferred = wanted && Math.random() < 0.7 ? pool.find(e => e.name === wanted.name) : null;
         const pick = preferred || pool[Math.floor(Math.random() * pool.length)];
-        const unit = buildEnemy({ name: pick.name, kind: pick.kind, ...(wanted ? rollQuestRealm(loc) : rollLocationRealm(loc)), tier: rollEnemyTier() });
+        return { name: pick.name, kind: pick.kind, ...(wanted ? rollQuestRealm(loc) : rollLocationRealm(loc)) };
+    };
+    const makeUnit = () => {
+        const unit = buildEnemy({ ...pickSpec(), tier: rollEnemyTier() });
         if (unit.realmIndex < state.realmIndex - 1) unit.xpMinutes *= UNDERLEVEL_XP_MULT;
         if (huntedSeconds) unit.xpMinutes = unit.xpMinutes / ENEMY_TIERS['Thường'].xpMinutes * (huntedSeconds / 60) * HUNT_XP_PER_SEARCH_MINUTE;
         const mult = overlevelRewardMult(unit);

@@ -804,7 +804,7 @@ const ActionField = Object.assign(Object.create(ActionArena), {
     wake(m) {
         try {
             const unit = zoneBuildUnit(m);
-            const ready = m.order ? unit : zoneFinishUnit(unit, zoneHuntSeconds(1));
+            const ready = zoneFinishUnit(unit, zoneHuntSeconds(1));
             const enemy = spawnEnemyPack(() => ready, 1);
             enemy.hunted = true;
             const c = typeof lbBuildEnemyCombatant === 'function' ? lbBuildEnemyCombatant(enemy) : null;

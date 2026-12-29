@@ -48,9 +48,6 @@ function gainXP(n) {
     checkRealmProgress();
 }
 
-/* Một trận không cho quá 5% thời gian của cảnh giới hiện tại */
-const BATTLE_XP_MAX_REALM_SHARE = 0.05;
-
 function battleXpSeconds(minutes) {
     return Math.min(minutes * 60, realmRealSeconds(state.realmIndex || 0) * BATTLE_XP_MAX_REALM_SHARE);
 }
@@ -66,8 +63,15 @@ function gainCultivationSeconds(seconds) {
 }
 
 /* Đan dược, nhiệm vụ, kỳ ngộ: "giờ" tính theo nhịp của cảnh giới cuối, nên giữ nguyên tỷ lệ ở mọi cảnh giới */
-function cultivationHoursToSeconds(hours) {
-    return hours * 3600 * realmRealSeconds(state.realmIndex || 0) / (REALM_LAST_DAYS * SECONDS_PER_DAY);
+function cultivationHoursToSeconds(hours, realm = state.realmIndex || 0) {
+    return hours * 3600 * realmRealSeconds(realm) / (REALM_LAST_DAYS * SECONDS_PER_DAY);
+}
+
+/* Nhiệm vụ phụ trả tu vi theo cảnh giới của chính nó, để dành tới cảnh giới cao mới làm cũng không được nhiều hơn */
+function questXp(q) {
+    if (MAIN_QUESTS.includes(q)) return cultivationSecondsXp(cultivationHoursToSeconds(q.reward.hours));
+    const realm = Math.min(state.realmIndex || 0, questRealm(q));
+    return cultivationSecondsXp(cultivationHoursToSeconds(sideQuestHours(q, SIDE_QUESTS, wayId()), realm), realm);
 }
 
 function gainCultivationHours(hours) {

@@ -196,7 +196,7 @@ const PT_ACTS = {
         if (typeof showToast === 'function') showToast('🧬 Hỗn Độn chi thể hoàn nguyên!', 'success');
     },
     release() {
-        if (typeof gainCultivationHours === 'function') log(`✨ Vạn mảnh thể chất trở về chủ cũ. Tu vi +${formatNumber(gainCultivationHours(240))}`);
+        if (typeof gainCultivationHours === 'function') log(`✨ Vạn mảnh thể chất trở về chủ cũ. Tu vi +${formatNumber(gainCultivationHours(72))}`);
     }
 };
 

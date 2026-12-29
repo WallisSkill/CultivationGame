@@ -55,13 +55,40 @@ function xpSeatMult() {
     return state.autoTrain ? Math.max(1, currentLocationQi()) : 1;
 }
 
+/* Đan tu vi: mỗi tiểu kỳ kinh mạch chỉ hấp thu được một phần, no rồi thì phải bế quan lên tầng kế mới uống tiếp */
+function pillUse() {
+    const key = `${state.realmIndex || 0}-${state.realmStage || 0}`;
+    if (state.pillUse?.key !== key) state.pillUse = { key, used: 0 };
+    return state.pillUse;
+}
+
+/* Số viên còn uống được ở tiểu kỳ này; còn chỗ thì viên cuối luôn được uống trọn */
+function xpItemRoom(it) {
+    const room = getNeed() * PILL_STAGE_SHARE - pillUse().used;
+    return room > 0 ? Math.min(it.count || 1, Math.max(1, Math.ceil(room / Math.max(1, xpItemAmount(it, 1))))) : 0;
+}
+
+function pillFull() {
+    showToast('Kinh mạch đã no dược lực ở tiểu kỳ này. Bế quan lên tầng kế rồi hãy uống tiếp.', 'warn');
+}
+
+function pillRoomText() {
+    return `Tiểu kỳ này đã hấp thu ${Math.min(100, Math.round(pillUse().used / (getNeed() * PILL_STAGE_SHARE) * 100))}% phần dược lực.`;
+}
+
+function xpItemAmount(it, count) {
+    return Math.floor(cultivationSecondsXp((it.minutes || XP_ITEM_MINUTES) * 60 * count, it.realm) * xpSeatMult());
+}
+
 function xpItemGain(it, count = 1) {
-    return gainXpAmount(Math.floor(cultivationSecondsXp((it.minutes || XP_ITEM_MINUTES) * 60 * count, it.realm) * xpSeatMult()));
+    const amount = xpItemAmount(it, count);
+    pillUse().used += amount;
+    return gainXpAmount(amount);
 }
 
 function xpItemText(it) {
     const mult = xpSeatMult();
-    return `Bằng ${it.minutes || XP_ITEM_MINUTES} phút bế quan. ${mult > 1 ? `Đang bế quan, uống bây giờ được x${mult.toFixed(2)}` : 'Uống lúc đang bế quan trong động phủ được nhiều hơn'}`;
+    return `Bằng ${it.minutes || XP_ITEM_MINUTES} phút bế quan. ${mult > 1 ? `Đang bế quan, uống bây giờ được x${mult.toFixed(2)}` : 'Uống lúc đang bế quan trong động phủ được nhiều hơn'}. ${pillRoomText()}`;
 }
 
 function xpSeatNote() {
@@ -103,9 +130,11 @@ function useAllXp(index) {
     const it = state.inventory[index];
     if (!it || it.type !== 'xp') return;
     if (window._battleActive) { showToast('Đang chiến đấu, chưa thể bế quan.', 'warn'); return; }
-    const count = it.count || 1;
+    const count = xpItemRoom(it);
+    if (!count) { pillFull(); return; }
     const gained = xpItemGain(it, count);
-    state.inventory.splice(index, 1);
+    if (count < (it.count || 1)) { it.count -= count; pillFull(); }
+    else state.inventory.splice(index, 1);
     log(`📘 Dùng ${count} ${it.name}, tu vi +${formatNumber(gained)}${xpSeatNote()}.`);
     renderTopStats();
     renderInventory();
@@ -119,6 +148,7 @@ function useItem(index) {
     
     if (it.type === 'xp') {
         if (window._battleActive) { showToast('Đang chiến đấu, chưa thể bế quan.', 'warn'); return; }
+        if (!xpItemRoom(it)) { pillFull(); return; }
         const gained = xpItemGain(it);
         log(`📘 Dùng ${it.name}, tu vi +${formatNumber(gained)}${xpSeatNote()}.`);
         renderTopStats();
