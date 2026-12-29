@@ -121,120 +121,232 @@ const MYTHIC_CROWD = [
 const MYTHIC_SCENES = {
     /* ----- Đời của Ngộ Không ----- */
     wk_tam_su: {
-        title: 'Tầm Sư', stage: 'sea', seed: 51,
-        cast: {
-            me: { player: true, at: [-380, 130], facing: 'right' },
-            su: { look: NPC_LOOK('m', 0, '#f4f0e6', '#6b6558', { beard: true, weapon: 'whisk', weaponColor: '#efe8da' }), name: 'Tổ sư Bồ Đề', at: [230, 70], scale: 1.6, facing: 'left', hidden: true }
-        },
-        beats: [
-            [0.3, 'title', 'Tầm Sư', 'Mười năm vượt biển', 3.2],
-            ['>', 'narr', 'Con khỉ già nhất đàn chết giữa mùa đào chín. Hôm sau ngươi đẵn thông làm bè.'],
-            ['+0', 'move', 'me', { to: [-120, 130], dur: 4 }],
-            ['>', 'bubble', 'me', 'Phải có ai đó biết cách không chết chứ.', 2.6],
-            ['>', 'fade', 1, 0.8],
-            ['>', 'tint', '#0a1030', 0.45, 0.6],
-            ['>', 'fade', 0, 0.8],
-            ['+0', 'show', 'su', { dur: 0.8 }],
-            ['>', 'narr', 'Linh Đài Phương Thốn Sơn. Giữa buổi giảng, tổ sư gõ đầu ngươi ba cái, chắp tay sau lưng, đi vào đóng cửa giữa.'],
-            ['>', 'bubble', 'me', 'Canh ba. Cửa sau.', 2],
-            ['>', 'move', 'me', { to: [70, 100], dur: 1.6 }],
-            ['>', 'say', 'su', 'Cả trăm đứa ngồi đó, chỉ có con khỉ hiểu. Ngồi xuống. Bảy mươi hai phép, ta đọc một lần.'],
-            ['>', 'pose', 'me', 'cast', { cast: 'raise', dur: 2.4 }],
-            ['+0.2', 'fx', 'clones', { of: 'me', n: 8, r: 190, color: '#ffe08a', dur: 2.8 }],
-            ['+0.4', 'fx', 'burst', { at: 'me', color: '#ffd479', dur: 1.4, n: 30 }],
-            ['>', 'say', 'su', 'Sau này có gây họa, đừng khai ra ta. Con nhất định sẽ gây họa.'],
-            ['>', 'pose', 'me', 'meditate', { dur: 2.4 }],
-            ['+0.4', 'bubble', 'me', 'Đệ tử nhớ rồi.', 1.8],
-            ['>', 'fade', 1, 1]
+        title: 'Tầm Sư', seed: 51,
+        phan: [
+            {
+                stage: 'map', loc: 'hoa_qua', neo: 'plaza', cam: { x: 20, y: -10, zoom: 1.15 },
+                cast: {
+                    me: { player: true, at: [-30, 6], facing: 'gia' },
+                    gia: { npc: 'ngo_khong', name: 'Khỉ già', plain: true, at: [56, 0], scale: 0.86, facing: 'me' },
+                    k1: { npc: 'ngo_khong', name: 'Khỉ con', plain: true, at: [-120, -30], scale: 0.62, facing: 'gia' }, k2: { npc: 'ngo_khong', name: 'Khỉ con', plain: true, at: [140, -40], scale: 0.6, facing: 'gia' },
+                    k3: { npc: 'ngo_khong', name: 'Khỉ con', plain: true, at: [-96, 48], scale: 0.58, facing: 'gia' }, k4: { npc: 'ngo_khong', name: 'Khỉ con', plain: true, at: [168, 36], scale: 0.64, facing: 'gia' }
+                },
+                beats: [
+                    [0, 'phen', 'petals', { dur: 60, hold: true, n: 40, color: '#f2a8bc' }],
+                    [0.4, 'title', 'Tầm Sư', 'Mười năm vượt biển', 3],
+                    ['+0.4', 'cam', { zoom: 1.5, dur: 2.6 }],
+                    ['>', 'narr', 'Con khỉ già nhất đàn chết giữa mùa đào chín. Hôm sau ngươi đẵn thông làm bè.'],
+                    ['+0.5', 'act', 'gia', 'sigh'],
+                    ['+1.2', 'act', 'gia', 'fall'],
+                    ['+0.7', 'act', 'k1', 'start'], ['+0.1', 'act', 'k2', 'start'], ['+0.1', 'act', 'k3', 'cry'], ['+0.1', 'act', 'k4', 'cry'],
+                    ['+0.4', 'move', 'me', { by: [44, 4], dur: 0.7 }],
+                    ['+0.8', 'act', 'me', 'kneel'],
+                    ['>1.6', 'act', 'me', 'stand'],
+                    ['+0.2', 'face', 'me', 'left'],
+                    ['+0', 'cam', { x: -40, zoom: 1.8, dur: 1 }],
+                    ['>', 'say', 'me', 'Phải có ai đó biết cách không chết chứ.'],
+                    ['>', 'move', 'me', { by: [-250, 60], dur: 2.4 }],
+                    ['+0', 'face', 'k1', 'me'], ['+0', 'face', 'k3', 'me'],
+                    ['+1', 'fade', 1, 1]
+                ]
+            },
+            {
+                stage: 'map', loc: 'bac_minh', neo: 'plaza', tint: ['#0a1a30', 0.3], cam: { x: -60, y: 0, zoom: 1.3 },
+                cast: { me: { player: true, at: [-170, 10], facing: 'right' } },
+                beats: [
+                    [0, 'phen', 'rain', { dur: 60, hold: true }],
+                    [0.4, 'cam', { x: 40, zoom: 1.6, dur: 5 }],
+                    ['+0', 'move', 'me', { to: [90, 0], dur: 5.4, ease: 'linear' }],
+                    ['+0.2', 'narr', 'Mười năm trên biển và trên đường. Bè gãy hai lần, giày rách bốn đôi, gặp ai ngươi cũng hỏi một câu.'],
+                    ['+1.4', 'fx', 'lightning', { from: [150, -330], to: [130, -20], color: '#bfe0ff', dur: 0.5 }],
+                    ['+0', 'flash', '#dcecff', 0.4], ['+0', 'act', 'me', 'start'],
+                    ['>1', 'fade', 1, 0.8]
+                ]
+            },
+            {
+                stage: 'map', loc: 'thai_ho', dien: 'dai_dien', neo: 'ngai', tint: ['#101838', 0.12], cam: { x: 0, y: -20, zoom: 1.3 },
+                cast: {
+                    su: { look: NPC_LOOK('m', 0, '#f4f0e6', '#6b6558', { beard: true, weapon: 'whisk', weaponColor: '#efe8da' }), name: 'Tổ sư Bồ Đề', at: [0, -70], facing: 'down' },
+                    me: { player: true, at: [-6, 78], facing: 'up' },
+                    d1: { look: NPC_LOOK('m', 4, '#1b1b22', '#8a8f9a'), plain: true, at: [-120, 40], state: 'sit', seat: 0 }, d2: { look: NPC_LOOK('f', 1, '#1b1b22', '#7f93a0'), plain: true, at: [118, 40], state: 'sit', seat: 0 },
+                    d3: { look: NPC_LOOK('m', 2, '#2a2a33', '#90877a'), plain: true, at: [-150, 100], state: 'sit', seat: 0 }, d4: { look: NPC_LOOK('m', 1, '#3a2a1e', '#7a8a7a'), plain: true, at: [150, 100], state: 'sit', seat: 0 }
+                },
+                beats: [
+                    [0.4, 'narr', 'Linh Đài Phương Thốn Sơn. Giữa buổi giảng, tổ sư gõ đầu ngươi ba cái, chắp tay sau lưng, đi vào đóng cửa giữa.'],
+                    ['+0.8', 'move', 'su', { to: [22, 36], dur: 1.6 }],
+                    ['+1.7', 'pose', 'su', 'gesture', { cast: 'fan_flick', dur: 0.5 }], ['+0.15', 'wfx', 'hit', { at: 'me', up: 60 }], ['+0', 'act', 'me', 'nod'],
+                    ['+0.5', 'pose', 'su', 'gesture', { cast: 'fan_flick', dur: 0.5 }], ['+0.15', 'wfx', 'hit', { at: 'me', up: 60 }],
+                    ['+0.5', 'pose', 'su', 'gesture', { cast: 'fan_flick', dur: 0.5 }], ['+0.15', 'wfx', 'hit', { at: 'me', up: 60 }],
+                    ['+0.7', 'move', 'su', { to: [0, -120], dur: 1.8 }], ['+1.2', 'hide', 'su', { dur: 0.6 }],
+                    ['>', 'say', 'me', 'Canh ba. Cửa sau.'],
+                    ['+0.2', 'act', 'me', 'laugh'],
+                    ['>', 'fade', 1, 0.7],
+                    ['>', 'tint', '#050a20', 0.5, 0.1],
+                    ['+0', 'hide', 'd1', { dur: 0.05 }], ['+0', 'hide', 'd2', { dur: 0.05 }], ['+0', 'hide', 'd3', { dur: 0.05 }], ['+0', 'hide', 'd4', { dur: 0.05 }],
+                    ['+0', 'move', 'su', { to: [30, -20], dur: 0.05 }], ['+0', 'show', 'su', { dur: 0.05 }], ['+0', 'move', 'me', { to: [-40, 14], dur: 0.05 }],
+                    ['+0', 'cam', { x: 0, y: -6, zoom: 1.75, dur: 0.05 }],
+                    ['>', 'phen', 'light', { at: 'su', part: 'feet', color: '#ffc06a', r: 120, dur: 40 }],
+                    ['+0', 'fade', 0, 0.9],
+                    ['>', 'face', 'su', 'me'], ['+0', 'face', 'me', 'su'], ['+0', 'act', 'me', 'kneel'],
+                    ['+0.3', 'say', 'su', 'Cả trăm đứa ngồi đó, chỉ có con khỉ hiểu. Ngồi dậy. Bảy mươi hai phép, ta đọc một lần.'],
+                    ['>', 'act', 'me', 'stand'],
+                    ['+0', 'pose', 'me', 'cast', { cast: 'seal', dur: 2.6 }],
+                    ['+0.2', 'fx', 'clones', { of: 'me', n: 8, r: 150, color: '#ffe08a', dur: 2.8 }],
+                    ['+0.4', 'wfx', 'levelup', { at: 'me' }],
+                    ['+0.6', 'shake', 6, 0.6],
+                    ['>', 'say', 'su', 'Sau này có gây họa, đừng khai ra ta. Con nhất định sẽ gây họa.'],
+                    ['+0.4', 'act', 'me', 'laugh'],
+                    ['>', 'act', 'me', 'bow'],
+                    ['+0', 'say', 'me', 'Đệ tử nhớ rồi.'],
+                    ['>', 'fade', 1, 1]
+                ]
+            }
         ]
     },
     wk_lo_bat_quai: {
-        title: 'Lò Bát Quái', stage: 'palace', seed: 52,
-        cast: {
-            lq: { npc: 'thai_thanh', name: 'Thái Thượng Lão Quân', at: [330, 130], scale: 1.4, facing: 'left', state: 'meditate' },
-            me: { player: true, at: [-60, 120], scale: 1.5, facing: 'right', hidden: true }
-        },
-        beats: [
-            [0, 'tint', '#3a0a04', 0.4, 0.5],
-            [0, 'phen', 'fire_sea', { dur: 15 }],
-            [0.3, 'title', 'Lò Bát Quái', 'Bốn mươi chín ngày', 3.2],
-            ['>', 'narr', 'Đao chém không đứt, sét đánh không cháy. Họ ném ngươi vào lò, đậy nắp, châm lửa thần.'],
-            ['>', 'narr', 'Ngươi nép vào cung Tốn, chỗ có gió. Gió thổi khói vào mắt. Từ hôm đó mắt ngươi nhìn xuyên được mọi lớp da.'],
-            ['>', 'bubble', 'lq', 'Khò...', 1.6],
-            ['>', 'narr', 'Ngày thứ bốn mươi chín, nắp lò hé một khe.'],
-            ['>', 'shake', 10, 1],
-            ['+0', 'flash', '#fff0c0', 0.6],
-            ['+0', 'show', 'me', { dur: 0.1 }],
-            ['+0', 'pose', 'me', 'cast', { cast: 'raise', dur: 2.2 }],
-            ['+0.1', 'fx', 'ring', { at: 'me', color: '#ffb050', dur: 1.2, r: 260 }],
-            ['+0.2', 'fx', 'burst', { at: 'me', color: '#ff7a2a', dur: 1.6, n: 44 }],
-            ['>', 'say', 'me', 'Lão Quân! Lửa của lão luyện hỏng ta rồi. Giờ ta nhìn cái gì cũng ra chân tướng!'],
-            ['>', 'bubble', 'lq', 'Ừ. Đi khẽ thôi, còn mẻ đan bên kia.', 2.4],
-            ['>', 'fx', 'dash', { from: 'me', to: [-560, 60], color: '#ffe08a', dur: 0.8 }],
-            ['+0.1', 'hide', 'me', { dur: 0.3 }],
-            ['>', 'narr', 'Ngươi đánh từ Đâu Suất Cung tới tận cửa Lăng Tiêu. Đến lúc đó, họ mới cho người đi mời Phật Tổ.'],
-            ['>', 'fade', 1, 1]
+        title: 'Lò Bát Quái', seed: 52,
+        phan: [
+            {
+                stage: 'map', loc: 'bat_canh', dien: 'dan_phong', neo: [0, 330], tint: ['#3a0a04', 0.28], cam: { x: 0, y: -40, zoom: 1.4 },
+                cast: {
+                    lq: { npc: 'thai_thanh', name: 'Thái Thượng Lão Quân', at: [120, 34], state: 'sit', seat: 0 },
+                    dt: { npc: 'dong_tu', at: [-110, 26], facing: 'right' },
+                    me: { player: true, at: [0, 66], facing: 'down', hidden: true }
+                },
+                beats: [
+                    [0, 'phen', 'embers', { dur: 60, hold: true, n: 90 }],
+                    [0, 'phen', 'light', { at: [0, -30], color: '#ff7a2a', r: 170, dur: 60, hold: true }],
+                    [0.4, 'title', 'Lò Bát Quái', 'Bốn mươi chín ngày', 3],
+                    ['>', 'narr', 'Đao chém không đứt, sét đánh không cháy. Họ ném ngươi vào lò, đậy nắp, châm lửa thần.'],
+                    ['+0.4', 'pose', 'dt', 'gesture', { cast: 'fan_flick', dur: 1.2 }], ['+1.4', 'pose', 'dt', 'gesture', { cast: 'fan_flick', dur: 1.2 }],
+                    ['>', 'narr', 'Ngươi nép vào cung Tốn, chỗ có gió. Gió thổi khói vào mắt. Từ hôm đó mắt ngươi nhìn xuyên được mọi lớp da.'],
+                    ['+0', 'cam', { y: -60, zoom: 1.75, dur: 2.4 }],
+                    ['>', 'bubble', 'lq', 'Khò...', 1.6],
+                    ['>', 'narr', 'Ngày thứ bốn mươi chín, nắp lò hé một khe.'],
+                    ['+0.6', 'shake', 4, 1.2], ['+0', 'act', 'dt', 'start'],
+                    ['>', 'shake', 15, 1.1], ['+0', 'flash', '#fff0c0', 0.6], ['+0', 'wfx', 'explosion', { at: [0, -20], radius: 130, color: '#ffb050' }], ['+0', 'wfx', 'flame_pillar', { at: [0, 0], radius: 90 }],
+                    ['+0.05', 'show', 'me', { dur: 0.1 }], ['+0', 'pose', 'me', 'cast', { cast: 'leap_strike', dur: 0.9 }],
+                    ['+0', 'move', 'dt', { by: [-90, 30], dur: 0.8, state: 'run' }], ['+0.3', 'act', 'dt', 'fall'],
+                    ['+0.2', 'cam', { y: 20, zoom: 1.6, dur: 0.8 }],
+                    ['>', 'say', 'me', 'Lão Quân! Lửa của lão luyện hỏng ta rồi. Giờ ta nhìn cái gì cũng ra chân tướng!'],
+                    ['+0', 'face', 'me', 'lq'],
+                    ['>', 'say', 'lq', 'Ừ. Đi khẽ thôi, còn mẻ đan bên kia.'],
+                    ['>', 'pose', 'me', 'cast', { cast: 'whirlwind', dur: 0.8 }],
+                    ['+0.3', 'move', 'me', { by: [0, 330], dur: 0.9, state: 'run' }],
+                    ['+0.4', 'fade', 1, 0.6]
+                ]
+            },
+            {
+                stage: 'map', loc: 'lang_tieu', neo: 'plaza', cam: { x: 0, y: 0, zoom: 1.25 },
+                cast: {
+                    me: { player: true, at: [-150, 12], facing: 'right' },
+                    ...Object.fromEntries([[-20, -30], [40, 26], [96, -36], [150, 18], [206, -10]].map((at, i) => [`b${i}`, { look: NPC_LOOK('m', 0, '#1b1b22', '#c9a24a', { weapon: 'spear', weaponColor: '#e8eef4', crown: 'guan', outfit: 'armor' }), name: 'Kim giáp thiên binh', plain: true, at, facing: 'me' }]))
+                },
+                beats: [
+                    [0.4, 'narr', 'Ngươi đánh từ Đâu Suất Cung tới tận cửa Lăng Tiêu.'],
+                    ['+0.6', 'strike', 'me', 'b0', { pose: 'whirlwind', fx: 'golden_palm', back: 60, toss: 40, fall: true, mag: 9 }],
+                    ['+0.8', 'strike', 'me', 'b1', { pose: 'heavy_slash', fx: 'explosion', back: 70, toss: 50, fall: true, mag: 11 }],
+                    ['+0.8', 'strike', 'me', 'b2', { pose: 'leap_strike', lift: 60, fx: 'golden_palm', back: 60, toss: 40, fall: true, mag: 11 }],
+                    ['+0.9', 'act', 'b3', 'start'], ['+0.1', 'move', 'b3', { by: [150, -40], dur: 1, state: 'run' }], ['+0', 'move', 'b4', { by: [130, 20], dur: 1, state: 'run' }],
+                    ['+0.2', 'cam', { x: 70, y: -10, zoom: 1.8, dur: 1 }],
+                    ['>', 'pose', 'me', 'cast', { cast: 'sky_point', dur: 2 }], ['+0', 'wfx', 'levelup', { at: 'me', color: '#ffcf5a' }],
+                    ['+0.2', 'say', 'me', 'Còn ai nữa không? Ra một lượt cho đỡ mất công!'],
+                    ['>', 'narr', 'Đến lúc đó, họ mới cho người đi mời Phật Tổ.'],
+                    ['+0.4', 'phen', 'godray', { at: 'me', part: 'feet', color: '#ffd479', w: 120, dur: 4 }], ['+0.2', 'face', 'me', 'up'],
+                    ['>', 'fade', 1, 1]
+                ]
+            }
         ]
     },
     wk_nam_tram_nam: {
-        title: 'Năm Trăm Năm', stage: 'mountain', seed: 53,
-        cast: {
-            me: { player: true, at: [-300, 150], facing: 'right' },
-            nl: { npc: 'nhu_lai', name: 'Như Lai', at: [300, -10], scale: 2.3, facing: 'left' },
-            tp: { look: NPC_LOOK('m', 1, '#3a2a1e', '#7a6a4a', { hat: 'straw' }), name: 'Tiều phu', at: [420, 150], facing: 'left', hidden: true },
-            tr: { npc: 'kim_thien', name: 'Hòa thượng gầy', at: [430, 150], facing: 'left', hidden: true }
-        },
-        beats: [
-            [0.3, 'title', 'Năm Ngón Tay', 'Mười vạn tám ngàn dặm', 3],
-            ['>', 'say', 'nl', 'Ngươi nhảy ra khỏi lòng bàn tay ta được thì ngôi trời là của ngươi.'],
-            ['>', 'bubble', 'me', 'Dễ!', 1.2],
-            ['>', 'fx', 'dash', { from: 'me', to: [520, -200], color: '#ffe08a', dur: 0.8 }],
-            ['>', 'narr', 'Tận cùng trời đất có năm cây cột. Ngươi đề tên lên cột giữa cho chắc, rồi nhảy về khoe.'],
-            ['>', 'say', 'nl', 'Con ngửi thử ngón tay giữa của ta xem.'],
-            ['>', 'phen', 'giant_palm', { at: [-300, 120], r: 260, dur: 2.4, color: '#ffd479' }],
-            ['+1.2', 'shake', 14, 1.2],
-            ['+0', 'pose', 'me', 'dead'],
-            ['+0.2', 'hide', 'nl', { dur: 0.8 }],
-            ['+0', 'phen', 'mountains_rise', { dur: 40 }],
-            ['>', 'narr', 'Đói thì ăn viên sắt, khát thì uống nước đồng. Năm thứ ba trăm, ngươi thôi chửi trời.'],
-            ['+0', 'phen', 'sun_moon', { at: [0, -140], dur: 9 }],
-            ['>', 'show', 'tp', { dur: 0.6 }],
-            ['+0', 'move', 'tp', { to: [-120, 160], dur: 2 }],
-            ['>', 'bubble', 'tp', 'Lại là ta đây. Cơm nắm hôm nay có muối vừng.', 2.6],
-            ['>', 'narr', 'Ông tiều phu kể chuyện làng dưới núi suốt bốn mươi năm. Rồi con trai ông tới thay. Rồi tới cháu ông.'],
-            ['>', 'hide', 'tp', { dur: 0.8 }],
-            ['+0', 'phen', 'rain', { dur: 5 }],
-            ['>', 'bubble', 'me', 'Hôm nay không có ai tới.', 2.4],
-            ['>', 'narr', 'Đêm ấy ngươi khóc lần đầu tiên. Nước mắt chảy vào kẽ đá, mùa sau mọc lên một bụi hoa dại.'],
-            ['>', 'show', 'tr', { dur: 0.6 }],
-            ['+0', 'move', 'tr', { to: [-110, 160], dur: 2.6 }],
-            ['>', 'say', 'tr', 'Bần tăng đi về phía tây. Trên núi có lá bùa, để bần tăng thử gỡ.'],
-            ['>', 'fx', 'burst', { at: 'me', color: '#ffd479', dur: 1.6, n: 40 }],
-            ['+0', 'shake', 12, 1],
-            ['+0.2', 'pose', 'me', 'idle'],
-            ['>', 'say', 'me', 'Năm trăm năm. Ngươi là người đầu tiên leo lên tới đỉnh.'],
-            ['>', 'fade', 1, 1]
+        title: 'Năm Trăm Năm', seed: 53,
+        phan: [
+            {
+                stage: 'map', loc: 'khai_thien', neo: 'plaza', tint: ['#ffe0a0', 0.1], cam: { x: 40, y: -30, zoom: 1.05 },
+                cast: {
+                    me: { player: true, at: [-120, 26], facing: 'right' },
+                    nl: { npc: 'nhu_lai', name: 'Như Lai', at: [140, -6], scale: 2.7, facing: 'left' },
+                    cot: { prop: 'fingers', w: 270, at: [560, -120], hidden: true }
+                },
+                beats: [
+                    [0, 'phen', 'light', { at: 'nl', color: '#ffd479', r: 190, dur: 60, hold: true }],
+                    [0.4, 'title', 'Năm Ngón Tay', 'Mười vạn tám ngàn dặm', 3],
+                    ['>', 'say', 'nl', 'Ngươi nhảy ra khỏi lòng bàn tay ta được thì ngôi trời là của ngươi.'],
+                    ['>', 'say', 'me', 'Dễ!'], ['+0.1', 'act', 'me', 'laugh'],
+                    ['>', 'pose', 'me', 'cast', { cast: 'leap_strike', dur: 0.4 }], ['+0.3', 'wfx', 'takeoff', { at: 'me' }], ['+0', 'fly', 'me', { by: [420, -260], lift: 60, dur: 0.7, ease: 'in', state: 'fly' }], ['+0.4', 'hide', 'me', { dur: 0.3 }],
+                    ['>', 'show', 'cot', { dur: 0.05 }], ['+0', 'move', 'me', { to: [430, -80], dur: 0.05 }], ['+0', 'cam', { x: 530, y: -140, zoom: 1.5, dur: 1.1 }], ['+0', 'phen', 'cloud_sea', { dur: 6 }], ['+0.5', 'show', 'me', { dur: 0.2 }], ['+0', 'wfx', 'landing', { at: 'me' }],
+                    ['+0.1', 'narr', 'Tận cùng trời đất có năm cây cột. Ngươi đề tên lên cột giữa cho chắc, rồi nhảy về khoe.'],
+                    ['+0.4', 'move', 'me', { by: [110, 22], dur: 0.9, state: 'run' }], ['+1', 'face', 'me', 'up'], ['+0', 'pose', 'me', 'cast', { cast: 'finger', dur: 1.6 }], ['+0.5', 'wfx', 'ink_brush', { at: 'me', up: 90 }], ['+1.4', 'act', 'me', 'laugh'],
+                    ['>', 'hide', 'me', { dur: 0.25 }], ['+0', 'wfx', 'takeoff', { at: 'me' }], ['+0.1', 'cam', { x: 40, y: -30, zoom: 1.3, dur: 0.9 }], ['+0', 'hide', 'cot', { dur: 0.8 }],
+                    ['>', 'move', 'me', { to: [-130, 20], dur: 0.05 }], ['+0.1', 'show', 'me', { dur: 0.2 }], ['+0', 'wfx', 'landing', { at: 'me' }], ['+0', 'face', 'me', 'nl'],
+                    ['>', 'say', 'nl', 'Con ngửi thử ngón tay giữa của ta xem.'],
+                    ['+0.6', 'act', 'me', 'start'],
+                    ['>', 'move', 'cot', { to: [-124, -470], dur: 0.05 }], ['+0', 'phen', 'giant_palm', { at: 'me', r: 300, dur: 2.2, color: '#ffd479' }], ['+0', 'tint', '#1a0e04', 0.45, 0.9],
+                    ['+0.7', 'show', 'cot', { dur: 0.1 }], ['+0', 'move', 'cot', { to: [-124, 52], dur: 0.5, ease: 'in' }],
+                    ['+0.5', 'shake', 18, 1.3], ['+0', 'flash', '#ffe8b0', 0.5], ['+0', 'act', 'me', 'fall'], ['+0', 'wfx', 'earth_spike', { at: 'me', radius: 120 }],
+                    ['>', 'fade', 1, 0.7]
+                ]
+            },
+            {
+                stage: 'map', loc: 'ngu_hanh', neo: 'boss', cam: { x: 0, y: -6, zoom: 1.35 },
+                cast: {
+                    me: { player: true, at: [0, 0], facing: 'right' },
+                    nui: { prop: 'fingers', w: 300, at: [128, 24] },
+                    ong: { look: NPC_LOOK('m', 1, '#c9c9d6', '#7a6a4a', { hat: 'straw', beard: true }), name: 'Tiều phu', plain: true, at: [-310, 44], facing: 'right', hidden: true, carry: 'cui' },
+                    con: { look: NPC_LOOK('m', 1, '#3a2a1e', '#6a7a4a', { hat: 'straw' }), name: 'Con ông tiều phu', plain: true, at: [-310, 44], facing: 'right', hidden: true, carry: 'cui' },
+                    chau: { look: NPC_LOOK('m', 2, '#1b1b22', '#8a5a3a'), name: 'Cháu ông tiều phu', plain: true, at: [-310, 44], scale: 0.7, facing: 'right', hidden: true, carry: 'bat' },
+                    tr: { npc: 'kim_thien', name: 'Hòa thượng gầy', at: [-320, 40], facing: 'right', z: 0.1, hidden: true }
+                },
+                beats: [
+                    [0, 'act', 'me', 'fall', { dur: 0.05 }],
+                    [0.05, 'act', 'me', 'fall'],
+                    [0.3, 'narr', 'Đói thì ăn viên sắt, khát thì uống nước đồng. Năm thứ ba trăm, ngươi thôi chửi trời.'],
+                    ['+0.2', 'phen', 'snow', { dur: 6 }], ['+0', 'tint', '#b8d0f0', 0.2, 1.4], ['+3.6', 'tint', '#fff0c0', 0.05, 1.2],
+                    ['>', 'phen', 'petals', { dur: 8, n: 30, color: '#f2b8cc' }], ['+0', 'show', 'ong', { dur: 0.4 }], ['+0', 'move', 'ong', { to: [-104, 26], dur: 2.4 }],
+                    ['>', 'say', 'ong', 'Lại là ta đây. Cơm nắm hôm nay có muối vừng.'],
+                    ['+0.8', 'phen', 'item', { from: 'ong', to: 'me', shape: 'bowl', color: '#ffe6b0', dur: 2.4 }],
+                    ['>', 'narr', 'Ông tiều phu kể chuyện làng dưới núi suốt bốn mươi năm. Rồi con trai ông tới thay. Rồi tới cháu ông.'],
+                    ['+0.8', 'hide', 'ong', { dur: 0.7 }], ['+0.3', 'show', 'con', { dur: 0.4 }], ['+0', 'move', 'con', { to: [-108, 24], dur: 1.8 }],
+                    ['+2.6', 'hide', 'con', { dur: 0.7 }], ['+0.3', 'show', 'chau', { dur: 0.4 }], ['+0', 'move', 'chau', { to: [-100, 28], dur: 1.8 }],
+                    ['>1.2', 'hide', 'chau', { dur: 0.8 }],
+                    ['+0.4', 'phen', 'rain', { dur: 8 }], ['+0', 'tint', '#060c20', 0.5, 1.4],
+                    ['>', 'say', 'me', 'Hôm nay không có ai tới.'],
+                    ['>', 'narr', 'Đêm ấy ngươi khóc lần đầu tiên. Nước mắt chảy vào kẽ đá, mùa sau mọc lên một bụi hoa dại.'],
+                    ['+0', 'cam', { x: 0, y: 4, zoom: 1.95, dur: 3 }],
+                    ['>', 'tint', '#fff0c0', 0.05, 1.6], ['+0', 'show', 'tr', { dur: 0.5 }], ['+0', 'move', 'tr', { to: [-104, 20], dur: 2.8 }], ['+0', 'cam', { x: -6, y: -20, zoom: 1.5, dur: 2.4 }],
+                    ['>', 'say', 'tr', 'Bần tăng đi về phía tây. Trên núi có lá bùa, để bần tăng thử gỡ.'],
+                    ['>', 'move', 'tr', { to: [70, -64], dur: 1.9 }], ['>', 'pose', 'tr', 'gesture', { cast: 'finger', dur: 1.2 }], ['+0.4', 'phen', 'light', { at: 'tr', part: 'top', color: '#ffd479', r: 70, dur: 2 }],
+                    ['+0.9', 'shake', 14, 1.4], ['+0', 'flash', '#fff0c0', 0.6], ['+0', 'wfx', 'explosion', { at: 'me', radius: 150, color: '#ffd479' }], ['+0', 'wfx', 'earth_spike', { at: 'me', dx: 60, radius: 90 }], ['+0', 'hide', 'nui', { dur: 0.3 }],
+                    ['+0.1', 'act', 'me', 'stand'], ['+0', 'pose', 'me', 'cast', { cast: 'sky_point', dur: 1.6 }],
+                    ['+0.8', 'move', 'tr', { to: [-84, 16], dur: 1.6 }],
+                    ['>', 'face', 'me', 'tr'], ['+0', 'say', 'me', 'Năm trăm năm. Ngươi là người đầu tiên leo lên tới đỉnh.'],
+                    ['>', 'act', 'tr', 'bow'], ['>', 'fade', 1, 1]
+                ]
+            }
         ]
     },
     wk_tha_long: {
-        title: 'Thả Sợi Lông', stage: 'palace', seed: 54,
+        title: 'Thả Sợi Lông', seed: 54, stage: 'map', loc: 'tay_giao', dien: 'dai_dien', neo: 'ngai', cam: { x: 0, y: -60, zoom: 1.2 },
         cast: {
-            me: { player: true, at: [-150, 130], scale: 1.6, facing: 'right' },
-            kt: { npc: 'kim_thien', at: [170, 120], scale: 1.5, facing: 'left' }
+            me: { player: true, at: [-52, 26], facing: 'kt' }, kt: { npc: 'kim_thien', at: [50, 20], facing: 'me' },
+            bg: { npc: 'bat_gioi', at: [-140, 60], facing: 'kt' }, st: { npc: 'sa_tang', at: [136, 62], facing: 'kt' }
         },
         beats: [
-            [0, 'phen', 'lotus', { at: [0, 190], r: 220, dur: 24 }],
-            [0.3, 'title', 'Linh Sơn', 'Cuối con đường', 3.2],
+            [0, 'phen', 'lotus', { at: [0, 60], r: 150, dur: 60, hold: true }], [0, 'phen', 'light', { at: [0, -120], color: '#ffd479', r: 200, dur: 60, hold: true }],
+            [0.4, 'title', 'Linh Sơn', 'Cuối con đường', 3],
+            ['+0.6', 'cam', { x: 0, y: -4, zoom: 1.6, dur: 2.4 }],
             ['>', 'say', 'kt', 'Tới nơi rồi. Con muốn thầy gọi con là gì? Hành Giả, Đại Thánh, hay Phật?'],
             ['>', 'say', 'me', 'Gọi Ngộ Không. Mấy cái tên kia đánh nhau mới có, tên này thầy đặt.'],
+            ['+0.2', 'act', 'bg', 'laugh'], ['+0.6', 'act', 'st', 'nod'],
             ['>', 'narr', 'Ngươi đưa tay lên đầu. Vòng kim cô không còn. Không biết nó rơi mất từ lúc nào trên đường.'],
-            ['>', 'bubble', 'me', 'Thầy ơi, thầy niệm thử một câu xem.', 2.4],
-            ['>', 'bubble', 'kt', 'Thầy quên mất câu ấy rồi.', 2.2],
+            ['+0.4', 'pose', 'me', 'gesture', { cast: 'sky_point', dur: 1.2 }],
+            ['>', 'say', 'me', 'Thầy ơi, thầy niệm thử một câu xem.'],
+            ['>', 'say', 'kt', 'Thầy quên mất câu ấy rồi.'], ['+0.2', 'act', 'kt', 'cry'],
             ['>', 'narr', 'Trong lòng bàn tay ngươi còn một sợi lông khỉ. Buông ra thì hết một đời.'],
-            ['>', 'pose', 'me', 'cast', { cast: 'raise', dur: 2.6 }],
-            ['+0.3', 'fx', 'orb', { from: 'me', to: [260, -240], color: '#ffe08a', dur: 2.6, r: 8, arc: 60 }],
-            ['>', 'flash', '#fff6d8', 0.8],
-            ['>', 'fade', 1, 1]
+            ['+0', 'cam', { x: -40, y: -10, zoom: 1.95, dur: 1.6 }],
+            ['>', 'pose', 'me', 'cast', { cast: 'summon', dur: 2 }], ['+0.3', 'fx', 'orb', { from: 'me', to: [140, -330], color: '#ffe08a', dur: 2.6, r: 7, arc: 60 }],
+            ['+0.6', 'wfx', 'levelup', { at: 'me', color: '#ffe08a' }], ['+0', 'cam', { x: 10, y: -110, zoom: 1.3, dur: 2.2 }],
+            ['>', 'flash', '#fff6d8', 0.8], ['>', 'fade', 1, 1]
         ]
     },
     /* ----- Hỗn Độn Khai Mở ----- */
@@ -714,6 +826,18 @@ const MYTHIC_SCENES = {
         ]
     }
 };
+/* Các cảnh cũ đo theo khung 1000x560: diễn trên bản đồ thật của nơi hợp với chuyện, thu về đúng tỉ lệ người */
+const MYTHIC_SETS = {
+    hdk_hon_don: { loc: 'bo_hondon' }, hdk_tinh_giac: { loc: 'hai_tam' }, hdk_khai_thien: { loc: 'bo_hondon' }, hdk_hoa_than: { loc: 'khai_thien' },
+    ttc_ba_ngan_khach: { loc: 'tu_tieu', dien: 'dai_dien', neo: 'ngai', lech: [0, -190] }, ttc_bo_doan: { loc: 'tu_tieu', dien: 'dai_dien', neo: 'ngai', lech: [0, -190] }, ttc_tu_khi: { loc: 'tu_tieu', dien: 'dai_dien', neo: 'ngai', lech: [0, -190] },
+    tmd_ma_khoi: { loc: 'tay_giao', neo: 'boss' }, tmd_chien_truong: { loc: 'tay_giao', neo: 'boss', thoi: 'embers' }, tmd_tu_di_vo: { loc: 'tay_giao', neo: 'boss', thoi: 'embers' },
+    ptn_cau_ca: { loc: 'thai_ho', thoi: 'petals' }, ptn_na_tra: { loc: 'bac_minh' }, ptn_mai_son: { loc: 'thap_van_son' }, ptn_tru_tien: { loc: 'tru_tien', neo: 'boss' }, ptn_van_tien: { loc: 'tiet_giao', neo: 'boss' }, ptn_phong_than_bang: { loc: 'lang_tieu', lech: [0, -150] }
+};
+Object.entries(MYTHIC_SETS).forEach(([id, set]) => {
+    const s = MYTHIC_SCENES[id], { thoi, ...rest } = set;
+    Object.assign(s, { stage: 'map', k: 0.667, neo: 'plaza', ...rest });
+    if (thoi) s.beats.unshift([0, 'phen', thoi, { dur: 90, hold: true, n: thoi === 'petals' ? 30 : 60 }]);
+});
 if (typeof window !== 'undefined') window.CUTSCENES = Object.assign(window.CUTSCENES || {}, MYTHIC_SCENES);
 
 /* ---------- Các tuyến nhiệm vụ ---------- */

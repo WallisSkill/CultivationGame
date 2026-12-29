@@ -139,7 +139,7 @@ const SanKhau = (() => {
     function settle(map, plan) {
         const taken = [], k = map.k;
         plan.order.forEach(id => {
-            const A = plan.actors[id], fixed = A.d.loose;
+            const A = plan.actors[id], fixed = A.d.loose || A.d.prop;
             const fit = (q, hold) => { const [x, y] = near(map.x + q[0] * k, map.y + q[1] * k, hold ? taken : [], 58); return [(x - map.x) / k, (y - map.y) / k]; };
             const memo = new Map(), same = (q, hold) => { const key = `${Math.round(q[0])},${Math.round(q[1])}`; if (!memo.has(key)) memo.set(key, fit(q, hold)); return memo.get(key); };
             if (!fixed) {
@@ -149,7 +149,7 @@ const SanKhau = (() => {
             }
             /* Người vào cảnh sau thì chỗ đứng là nơi họ bước tới, không phải chỗ xuất phát */
             const rest = A.alpha0 === 0 && A.moves[0] ? A.moves[0].to : [A.x0, A.y0];
-            taken.push([map.x + rest[0] * k, map.y + rest[1] * k]);
+            if (!A.d.prop) taken.push([map.x + rest[0] * k, map.y + rest[1] * k]);
         });
     }
 
@@ -201,6 +201,8 @@ const SanKhau = (() => {
             const npc = d.npc ? NPCS[d.npc] : boss?.npc ? (typeof boss.npc === 'string' ? NPCS[boss.npc] : boss.npc) : null, kind = d.creature || boss?.kind || npc?.kind || null, look = d.look || npc?.look || (kind ? null : typeof defaultLook === 'function' ? defaultLook() : null), name = d.name || npc?.name || boss?.name || '';
             e = { id: `canh_${A.id}`, r: kind ? 26 : 18, side: kind && !look ? 'foe' : 'player', noBar: true, boss: !!boss && !look, state: 'idle', facing: Math.PI / 2, flip: 1, statuses: [], hp: 1, maxHp: 1, elements: [], anim: { name: 'idle', t: 0 }, cooldowns: {}, look, kind, name, isNpc: !kind, showBar: false, ref: kind ? { name, kind, look, tier: 'Thường' } : null };
         }
+        /* Người thường, thú con: không mang vòng cảnh giới sau đầu */
+        if (d.plain && e.look) e.look = { ...e.look, ringRealm: null, pham: 1 };
         map.ents.set(A.id, e);
         return e;
     }
@@ -240,8 +242,24 @@ const SanKhau = (() => {
         e.state = s; e.castType = type; e.castPose = cp;
     }
 
+    /* Đạo cụ: vật của kho hình bản đồ (đá, mộ, thuyền, bàn ghế...). Có thể ẩn hiện, dời, rơi từ trên cao như người diễn */
+    function drawProp(g, map, x, order, f) {
+        const { d } = x.A, st = x.st, w = (d.w || 100) * st.scale * map.k, im = st.alpha > 0.01 && sceneryScaled(d.prop, d.v || 0, w, f.scale, !!d.flip);
+        if (!im) return;
+        const wx = map.x + st.x * map.k, wy = map.y + st.y * map.k, h = w * im.height / im.width, air = st.lift * map.k;
+        g.save();
+        g.globalAlpha *= st.alpha;
+        if (!d.flat) sceneryShadow(g, wx, wy - 3, w * 0.5 * (1 + air / 900), w * 0.13, 0.34 * (1 - Math.min(0.7, air / 500)));
+        g.drawImage(im, wx - w / 2, wy - h + (d.sink || 0) - air, w, h);
+        g.restore();
+        order.push({ id: x.id, x: wx, y: wy, h, air, scale: 1 });
+    }
+
     function drawOne(f, g, map, x, now, speaking, order) {
-        const { A, st } = x, e = entity(map, A);
+        if (x.A.d.prop) return drawProp(g, map, x, order, f);
+        const { A } = x, e = entity(map, A);
+        /* Cảnh cũ cho ngã bằng tư thế 'dead': trên bản đồ thì nằm lại, không tan */
+        const st = x.st.state === 'dead' || x.st.state === 'death' ? { ...x.st, state: 'idle', act: { name: 'fall', k: Math.min(1, (x.time - x.st.since) / 0.5) } } : x.st;
         if (st.alpha <= 0.01) return;
         const wx = map.x + st.x * map.k, wy = map.y + st.y * map.k, act = gesture(st, speaking, now), scale = st.scale * map.k, air = st.lift * map.k + act.lift;
         pose(e, st);
@@ -293,9 +311,9 @@ const SanKhau = (() => {
     function paint(run, S, list, t) {
         const m = run.map, f = F(), states = S.states, cam = S.cam;
         const speaker = run.plan.lines.find(l => t >= l.t0 && t < l.t1 && l.who)?.who, order = [];
-        list.forEach(x => { x.states = states; });
+        list.forEach(x => { x.states = states; x.time = t; });
         within(m, () => {
-            const own = { fit: f.fit, updateCamera: f.updateCamera, collectUnits: f.collectUnits, drawHud: f.drawHud, drawSafeRings: f.drawSafeRings, player: f.player, loot: f.loot, foes: f.foes, areas: f.areas, projectiles: f.projectiles, cam: f.cam };
+            const own = { fit: f.fit, updateCamera: f.updateCamera, collectUnits: f.collectUnits, drawHud: f.drawHud, drawSafeRings: f.drawSafeRings, label: f.label, player: f.player, loot: f.loot, foes: f.foes, areas: f.areas, projectiles: f.projectiles, cam: f.cam };
             const zones = zoneState.zones, bosses = zoneState.bosses, spots = sceneState.spots, activity = state.activity, bubble = sceneState.bubble, now = actionNow();
             const guide = typeof OpenMap !== 'undefined' ? OpenMap.guide : null, way = typeof ChiDuong !== 'undefined' ? ChiDuong.draw : null, sky = typeof ThienQuang !== 'undefined' ? ThienQuang.field : null, home = m.home;
             const me = m.ents.get(run.plan.order.find(id => run.plan.actors[id].d.player)), lead = me || m.ents.values().next().value || f.player;
@@ -316,7 +334,7 @@ const SanKhau = (() => {
                 list.forEach(x => units.push({ y: m.y + x.st.y * m.k + (x.A.d.z || 0) * 1000, draw: g => drawOne(this, g, m, x, at, x.id === speaker, order) }));
                 return units;
             };
-            f.drawHud = f.drawSafeRings = () => { };
+            f.drawHud = f.drawSafeRings = f.label = () => { };
             if (guide) OpenMap.guide = () => { };
             if (way) ChiDuong.draw = () => { };
             /* Ánh sáng vẫn chạy, nhưng coi như chưa rời nơi đang đứng: không loang mực, không hiện tên vùng */

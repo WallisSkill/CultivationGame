@@ -868,6 +868,16 @@ const ActionCutscene = (() => {
             }
             case 'mountains_rise': {
                 const k = ease('out', p);
+                /* Trên bản đồ thật: núi của kho hình nhô dần lên khỏi đất, cắt ngang ở chân */
+                if (S.map && typeof sceneryScaled === 'function') {
+                    for (let i = 0; i < 6; i++) {
+                        const x = W * (0.04 + i * 0.185 + R() * 0.05), w = Math.round((150 + R() * 90) * s), base = H * (i % 2 ? 0.8 : 0.72), im = sceneryScaled(i % 2 ? 'peak_meadow' : 'peak_forest', i, w, 1, i % 3 === 1);
+                        if (!im) continue;
+                        const h = w * im.height / im.width, up = clamp(k * 1.5 - i * 0.08, 0, 1);
+                        g.save(); g.globalAlpha *= a; g.beginPath(); g.rect(x - w, base - h * 1.2, w * 2, h * 1.2); g.clip(); g.drawImage(im, x - w / 2, base - h * up, w, h); g.restore();
+                    }
+                    break;
+                }
                 for (let i = 0; i < 7; i++) {
                     const x = W * (0.05 + i * 0.15 + R() * 0.05), h = H * (0.2 + R() * 0.25) * k, w = W * (0.12 + R() * 0.06);
                     const base = H * 0.86;
@@ -1436,7 +1446,7 @@ const ActionCutscene = (() => {
         const cast = script.cast || {};
         Object.entries(cast).forEach(([k, d]) => {
             if (d.npc && typeof NPCS !== 'undefined' && !NPCS[d.npc]) out.push(`${tag}: thiếu NPC ${d.npc}`);
-            if (!d.npc && !d.look && !d.player && !d.creature && !d.foe) out.push(`${tag}: ${k} không có hình`);
+            if (!d.npc && !d.look && !d.player && !d.creature && !d.foe && !d.prop) out.push(`${tag}: ${k} không có hình`);
         });
         const actorRef = r => r == null || Array.isArray(r) || !!cast[r];
         (script.beats || []).forEach((b, i) => {
