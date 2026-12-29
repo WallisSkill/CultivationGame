@@ -9,7 +9,7 @@
    - Người diễn không đứng trong tường, nước: điểm bị chặn được dời tới chỗ trống gần nhất.
    Chỉ dùng hàm của các file khác lúc chạy. Nạp sau field.js và cutscene.js.
 =========================================================== */
-const SAN_KHAU = { zoom: 1, pad: 26, search: 260, warmMs: 1500, focusY: 0.47 };
+const SAN_KHAU = { zoom: 1, pad: 26, search: 260, warmMs: 1500, focusY: 0.43 };
 
 const SanKhau = (() => {
     const clamp = (v, a, b) => (v < a ? a : v > b ? b : v);
@@ -139,7 +139,7 @@ const SanKhau = (() => {
     function settle(map, plan) {
         const taken = [], k = map.k;
         plan.order.forEach(id => {
-            const A = plan.actors[id], fixed = A.d.loose || A.d.prop;
+            const A = plan.actors[id], fixed = A.d.loose || A.d.prop || A.d.mo;
             const fit = (q, hold) => { const [x, y] = near(map.x + q[0] * k, map.y + q[1] * k, hold ? taken : [], 58); return [(x - map.x) / k, (y - map.y) / k]; };
             const memo = new Map(), same = (q, hold) => { const key = `${Math.round(q[0])},${Math.round(q[1])}`; if (!memo.has(key)) memo.set(key, fit(q, hold)); return memo.get(key); };
             if (!fixed) {
@@ -149,7 +149,7 @@ const SanKhau = (() => {
             }
             /* Người vào cảnh sau thì chỗ đứng là nơi họ bước tới, không phải chỗ xuất phát */
             const rest = A.alpha0 === 0 && A.moves[0] ? A.moves[0].to : [A.x0, A.y0];
-            if (!A.d.prop) taken.push([map.x + rest[0] * k, map.y + rest[1] * k]);
+            if (!A.d.prop && !A.d.mo) taken.push([map.x + rest[0] * k, map.y + rest[1] * k]);
         });
     }
 
@@ -279,7 +279,7 @@ const SanKhau = (() => {
         }
         const flies = e.state === 'fly' || e.state === 'fly_sword';
         g.save();
-        g.globalAlpha *= st.alpha;
+        g.globalAlpha *= st.alpha * (A.d.mo || 1);
         if (air > 1 && !flies) { ActionSprites.shadow(g, wx, wy, 16 * scale * (1 - Math.min(0.6, air / 260)), 5.5 * scale, 0.24); e.dp = { lift: air }; } else e.dp = null;
         g.translate(wx + act.x * dir, wy + act.y - (flies ? Math.max(0, air - 60) : air));
         if (act.rot) g.rotate(act.rot * dir);
@@ -321,9 +321,9 @@ const SanKhau = (() => {
             f.now = Math.max(f.now, now);
             f.player = lead; f.loot = []; f.foes = []; f.areas = []; f.projectiles = [];
             zoneState.zones = []; zoneState.bosses = []; sceneState.spots = []; sceneState.bubble = null; state.activity = null;
-            f.fit = function () { const ok = own.fit.call(this); if (!ok) return ok; this.scale *= cam.zoom * SAN_KHAU.zoom; this.viewWorldW = this.cssW / this.scale; this.viewWorldH = this.cssH / this.scale; return ok; };
+            f.fit = function () { const ok = own.fit.call(this); if (!ok) return ok; this.scale *= cam.zoom * SAN_KHAU.zoom * (this.cssH < 480 ? 0.86 : 1); this.viewWorldW = this.cssW / this.scale; this.viewWorldH = this.cssH / this.scale; return ok; };
             f.updateCamera = function () {
-                const vw = this.viewWorldW, vh = this.viewWorldH, x = m.x + cam.x * m.k - vw / 2, y = m.y + cam.y * m.k - (m.k === 1 ? 34 : -46) - vh * SAN_KHAU.focusY;
+                const vw = this.viewWorldW, vh = this.viewWorldH, x = m.x + cam.x * m.k - vw / 2, y = m.y + cam.y * m.k - (m.k === 1 ? 34 : -46) - vh * (this.cssH < 480 ? 0.29 : SAN_KHAU.focusY);
                 this.cam = m.view = { x: clamp(x, this.minX, Math.max(this.minX, this.maxX - vw)), y: clamp(y, this.minY, Math.max(this.minY, this.maxY + 160 - vh)) };
             };
             f.collectUnits = function (at) {

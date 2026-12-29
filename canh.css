@@ -33,7 +33,9 @@ body.cine > :not(.cutscene-layer):not(script):not(style):not(#dialogueLayer):not
     .cine-title { font-size: 14px; }
 }
 @media (max-height: 480px) {
-    .cine-sub { bottom: 7%; width: min(720px, calc(100% - 130px)); }
+    .cine-sub { bottom: 4px; width: min(720px, calc(100% - 130px)); }
+    .cine-sub .cine-text, .cine-sub.narr .cine-text { min-height: 0; padding-top: 7px; padding-bottom: 8px; }
+    .cine-tools button { min-height: 42px; }
     .cine-face { width: 92px; height: 104px; align-self: flex-end; }
     .cine-text { min-height: 0; padding: 7px 18px 9px 22px; }
     .cine-text p { font-size: 17px; line-height: 1.4; margin-top: 2px; }

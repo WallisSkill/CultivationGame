@@ -126,17 +126,19 @@ const ActionCutscene = (() => {
     }
 
     function resolveTimes(beats) {
-        let prevStart = 0, prevEnd = 0;
+        /* lineEnd: câu đang nói phải đọc xong mới tới nhịp '>' kế tiếp, dù cử chỉ đi kèm đã xong trước */
+        let prevStart = 0, prevEnd = 0, lineEnd = 0;
         return beats.map(b => {
             const raw = b[0];
             let t;
             if (typeof raw === 'number') t = raw;
             else if (typeof raw === 'string' && raw[0] === '+') t = prevStart + (Number(raw.slice(1)) || 0);
-            else if (typeof raw === 'string' && raw[0] === '>') t = prevEnd + (Number(raw.slice(1)) || 0);
+            else if (typeof raw === 'string' && raw[0] === '>') t = Math.max(prevEnd, lineEnd) + (Number(raw.slice(1)) || 0);
             else t = prevEnd;
             const out = b.slice();
             out[0] = Math.max(0, t);
             prevStart = out[0];
+            if (out[1] === 'say' || out[1] === 'narr') lineEnd = out[0] + beatDur(out);
             if (!AMBIENT[out[1]]) prevEnd = out[0] + beatDur(out);
             else prevEnd = Math.max(prevEnd, out[0]);
             return out;
@@ -1022,8 +1024,8 @@ const ActionCutscene = (() => {
                 /* Cột sáng từ trời xuống, có tia lệch hai bên và bụi sáng bay lên */
                 g.globalCompositeOperation = 'lighter';
                 const w = (o.w || 70) * s * (0.35 + 0.65 * ease('out', Math.min(1, p / 0.3)));
-                [[1, 0.42], [0.55, 0.55], [0.2, 0.8]].forEach(([k, q]) => { const gr = g.createLinearGradient(at[0] - w * k, 0, at[0] + w * k, 0); gr.addColorStop(0, rgba(col, 0)); gr.addColorStop(0.5, rgba(k < 0.3 ? '#ffffff' : col, q * a)); gr.addColorStop(1, rgba(col, 0)); g.fillStyle = gr; g.fillRect(at[0] - w * k, 0, w * k * 2, at[1] + 12 * s); });
-                g.fillStyle = rgba(col, 0.4 * a); g.beginPath(); g.ellipse(at[0], at[1] + 6 * s, w * 1.25, w * 0.42, 0, 0, TAU); g.fill();
+                [[1, 0.26], [0.55, 0.3], [0.2, 0.34]].forEach(([k, q]) => { const gr = g.createLinearGradient(at[0] - w * k, 0, at[0] + w * k, 0); gr.addColorStop(0, rgba(col, 0)); gr.addColorStop(0.5, rgba(k < 0.3 ? '#ffffff' : col, q * a)); gr.addColorStop(1, rgba(col, 0)); g.fillStyle = gr; g.fillRect(at[0] - w * k, 0, w * k * 2, at[1] + 12 * s); });
+                g.fillStyle = rgba(col, 0.28 * a); g.beginPath(); g.ellipse(at[0], at[1] + 6 * s, w * 1.25, w * 0.42, 0, 0, TAU); g.fill();
                 for (let i = 0; i < 26; i++) { const q = (R() + t * (0.12 + R() * 0.2)) % 1; glow(g, at[0] + (R() - 0.5) * w * 1.7, at[1] * (1 - q), (2 + R() * 3) * s, '#ffffff', 0.7 * a * (1 - q)); }
                 break;
             }

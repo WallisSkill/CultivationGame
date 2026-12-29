@@ -65,6 +65,24 @@ const CanhDien = (() => {
         [/giật mình|khựng|sững/i, w => [['+0.2', 'act', w, 'start']]]
     ];
 
+    /* Nhắc tới ai, con gì đang không có mặt thì bóng của họ hiện mờ phía sau người nói */
+    let TEN = null;
+    function nhacToi(text, bo) {
+        if (!TEN) {
+            const rows = [];
+            Object.entries(typeof NPCS !== 'undefined' ? NPCS : {}).forEach(([k, n]) => { if (k !== 'narr' && n.look && n.name && n.name.split(' ').length > 1) rows.push([n.name, { npc: k }]); });
+            Object.entries(typeof BOSSES !== 'undefined' ? BOSSES : {}).forEach(([k, b]) => { const name = b.name || ''; if (b.kind && name.split(' ').length > 1) rows.push([name, { foe: k }]); });
+            Object.entries(ALIAS).forEach(([k, list]) => { if (NPCS[k]?.look) list.filter(a => a.length > 5 && a !== 'sư phụ' && a !== 'lão già').forEach(a => rows.push([a.replace(/(^|\s)\p{L}/gu, m => m.toUpperCase()), { npc: k }])); });
+            /* Quái của các vùng, và những đám người hay được nhắc chung chung */
+            Object.values(LOCATIONS).forEach(l => (l.enemies || []).forEach(e => { if (e?.name && e.name.split(' ').length > 1 && !rows.some(r => r[0] === e.name)) rows.push([e.name, e.look ? { look: e.look } : { creature: e.kind, name: e.name }]); }));
+            const nguoi = (robe, extra = {}) => NPC_LOOK('m', 0, '#1b1b22', robe, extra), GIAP = { weapon: 'spear', weaponColor: '#e8eef4', crown: 'guan', outfit: 'armor' };
+            [['thiên binh', nguoi('#c9a24a', GIAP)], ['giám binh', nguoi('#c9a24a', GIAP)], ['đốc công', nguoi('#6a4a2a', { weapon: 'saber' })], ['tiên nô', NPC_LOOK('m', 1, '#3a2a1e', '#7a6a54')], ['ma binh', nguoi('#3a2030', { weapon: 'saber', weaponColor: '#c05a5a', aura: '#a8342a' })], ['thổ phỉ', nguoi('#5a3a2a', { weapon: 'saber' })], ['mật thám', nguoi('#3a3a48')], ['quỷ sai', nguoi('#3a4a5a')]].forEach(([w, look]) => rows.push([w, { look, plain: true }]));
+            TEN = rows.sort((a, b) => b[0].length - a[0].length);
+        }
+        const hit = TEN.find(([name, d]) => text.includes(name) && !(d.npc && bo.has(d.npc)) && !(d.foe && bo.has(d.foe)) && !bo.has(name));
+        return hit ? { ...hit[1], ten: hit[0] } : null;
+    }
+
     /* Cử chỉ theo lời nói */
     function manner(text, who, to) {
         const t = text.replace(/^\([^)]*\)\s*/, ''), note = (text.match(/^\(([^)]*)\)/) || [])[1] || '';
@@ -129,7 +147,7 @@ const CanhDien = (() => {
         const xa = new Set(segs.flatMap(s => handOf(s)?.xa || []));
         all.forEach(([who, text]) => { if (xa.has(who) || who === 'me' || who === 'narr' || !NPCS[who]) return; if (CANH_XA.test(text)) { if (!ids.includes(who)) far.add(who); } else { far.delete(who); if (!ids.includes(who)) ids.push(who); } });
         /* Người đang đứng sẵn quanh đó thì giữ chỗ của họ; người khác vào từ ngoài khung */
-        const p = !loc && typeof ActionField !== 'undefined' ? ActionField.player : null, mid = cast.me.at, dead = new Set();
+        const p = !loc && typeof ActionField !== 'undefined' ? ActionField.player : null, vang = !!hand.vai?.me?.hidden, mid = vang ? [0, 0] : cast.me.at, dead = new Set();
         let slot = segs.some(s => s.foe) ? 1 : 0;
         ids.forEach((id, i) => {
             const spot = p && !hand.neo && !hand.dien && !hand.cho?.[id] ? SanKhau.spotOf(id) : null, dx = spot ? spot.x - p.x : 0, dy = spot ? spot.y + SCENE_NPC_FOOT - p.y : 0, d = Math.hypot(dx, dy);
@@ -150,7 +168,8 @@ const CanhDien = (() => {
         if (main && cast[main]) cast[main].facing = 'me';
         const ctx = { x: id => (pos[id] ? pos[id][0] : 0), side: id => Math.sign((pos[id] || [1])[0] - mid[0]) || 1, dead: id => dead.has(id), shown: id => seen.has(id), text: '' };
         const cam = (x, y, zoom, dur, t = '>') => beats.push([t, 'cam', { x, y, zoom, dur }]);
-        const focus = id => { const a = pos[id] || mid, b = id === 'me' ? pos[last.who] || mid : mid; return [a[0] * 0.62 + b[0] * 0.38, a[1] * 0.62 + b[1] * 0.38]; };
+        /* Cảnh vắng mặt người chơi: máy quay ở lại với người ở đó */
+        const focus = id => { const a = vang && id === 'me' ? mid : pos[id] || mid, b = id === 'me' ? pos[last.who] || mid : mid; return [a[0] * 0.62 + b[0] * 0.38, a[1] * 0.62 + b[1] * 0.38]; };
         /* Cảnh viết tay dùng chung cho năm đường: ai không có mặt ở đường này thì bỏ nhịp của người ấy; kẻ thua biết nói thì chính là 'ke_dich' */
         const foeAs = !cast.ke_dich && segs.find(s => s.foeNpc && cast[s.foeNpc])?.foeNpc, who = id => (id === 'ke_dich' && foeAs ? foeAs : id);
         const here = id => typeof id !== 'string' || !!cast[id];
@@ -174,11 +193,14 @@ const CanhDien = (() => {
 
         /* Mở cảnh */
         const wide = [main ? (pos[main][0] + mid[0]) / 2 : mid[0], main ? (pos[main][1] + mid[1]) / 2 : mid[1]];
+        const daNhac = new Set(['me', ...Object.keys(cast), ...Object.values(cast).map(d => d.npc || d.foe).filter(Boolean), ...Object.values(cast).map(d => nameOf(d.npc || '')).filter(Boolean)]);
+        if (kind) daNhac.add(BOSSES[kind]?.name);
+        let bongSo = 0, chan = 0;
         const script = { title: o.title || '', stage: 'map', seed: (typeof hashText === 'function' ? hashText(`${segs[0].q}${segs[0].part}`) : 7) % 9999, loc, dien: hand.dien, neo: hand.neo, lech: hand.lech, cast, beats, cam: { x: wide[0] - 26, y: wide[1] - 6, zoom: 1.12, ...hand.may } };
         if (hand.mau) script.tint = hand.mau;
         if (hand.thoi) [].concat(hand.thoi).forEach(k => beats.push([0, 'phen', k, { dur: 600, hold: true, n: k === 'petals' ? 34 : undefined }]));
         if (o.card) beats.push([0.5, 'title', o.card[0], o.card[1], 2.9]);
-        cam(wide[0], wide[1], hand.may?.zoom || 1.42, 1.6, 0.2);
+        cam(hand.may?.x ?? wide[0], hand.may?.y ?? wide[1], hand.may?.zoom || 1.42, 1.6, 0.2);
         if (o.card) beats.push([2.9, 'cam', { dur: 0.3 }]);
         run(hand.mo);
         /* Vừa hạ xong một trận: kẻ thua ngã xuống rồi tan đi, hoặc bỏ chạy nếu lời truyện nói thế; kẻ thua còn nói thì khuỵu gối mà nói */
@@ -221,7 +243,24 @@ const CanhDien = (() => {
                     last.cam = id;
                     if (id && !dead.has(id)) { const to = id === 'me' ? (cast[last.who] && last.who !== 'me' ? last.who : main) : last.said && last.said !== id && cast[last.said] ? last.said : 'me'; if (to && to !== id) beats.push(['+0', 'face', id, to]); if (to && to !== id && !dead.has(to)) beats.push(['+0', 'face', to, id]); }
                     beats.push(['+0.1', 'say', id || who, text]);
-                    if (id && !hush && !dead.has(id)) run(manner(text, id, id === 'me' ? last.who : 'me'));
+                    const zoom = id ? (loud ? 1.95 : text.length < 34 ? 1.82 : 1.66) : 1.4;
+                    if (id && !hush && !dead.has(id)) {
+                        const lam = manner(text, id, id === 'me' ? last.who : 'me');
+                        run(lam);
+                        /* Câu dài: người nói không đứng chôn chân. Đi vài bước, giơ tay, gật, xen kẽ nhau */
+                        if (!lam.length && text.length > 58 && cast[id].state !== 'sit' && !cast[id].carry) { const s = ctx.side(id) || (chan % 2 ? 1 : -1), kieu = chan++ % 4; run(kieu === 0 ? [['+0.9', 'move', id, { by: [s * 24, 4], dur: 0.9 }]] : kieu === 1 ? [['+0.8', 'pose', id, 'gesture', { cast: 'finger', dur: 1.1 }]] : kieu === 2 ? [['+0.8', 'move', id, { by: [-s * 24, -4], dur: 0.9 }]] : [['+0.8', 'pose', id, 'gesture', { cast: 'fan_flick', dur: 1 }]]); }
+                    }
+                    const nho = id && text.length > 40 && !hush ? nhacToi(text, daNhac) : null;
+                    if (nho && bongSo < 4) {
+                        const b = `bong${bongSo++}`, s = ctx.side(id) || 1, big = !!(nho.foe || nho.creature);
+                        cast[b] = { name: '', plain: true, ...nho, mo: 0.5, at: [at[0] + s * (big ? 120 : 96), at[1] - 62], scale: big ? 1.1 : 1.25, facing: id, hidden: true, z: 3 };
+                        if (nho.npc || nho.foe) daNhac.add(nho.npc || nho.foe);
+                        daNhac.add(nho.ten);
+                        const cho = Math.min(1.6, text.indexOf(nho.ten) * 0.028);
+                        beats.push([`+${cho.toFixed(2)}`, 'show', b, { dur: 0.7 }], ['+0', 'phen', 'light', { at: b, color: '#bcd8f0', r: 74, dur: 3.4 }], ['+2.6', 'hide', b, { dur: 0.8 }]);
+                    }
+                    /* Máy quay trôi chậm vào người nói suốt câu dài */
+                    if (id && text.length > 44) beats.push(['+0.1', 'cam', { x: at[0] * 0.8 + (pos[id]?.[0] || 0) * 0.2, y: at[1] * 0.8 + (pos[id]?.[1] || 0) * 0.2, zoom: zoom + 0.2, dur: Math.min(4.5, text.length * 0.045), ease: 'linear' }]);
                     if (id) { if (id !== 'me') last.who = id; last.said = id; }
                 }
                 cue.forEach(c => run((c[1] || []).filter(b => String(b[0])[0] === '&').map(b => [String(b[0]).slice(1) || '+0.1', ...b.slice(1)])));
