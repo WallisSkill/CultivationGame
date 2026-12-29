@@ -98,6 +98,16 @@ function fePlace(F, x, y, r = 30) {
     return cells.near(x, y, (X, Y) => !F.blocked(X, Y, r)) || cells.near(x, y) || { x, y };
 }
 
+/* Chỗ dựng một tháp: cách các tháp đã dựng, trước chân tháp có chỗ đứng đánh. Hang chật thì chịu gần nhau hơn */
+function fePlaceTower(F, x, y, r, taken) {
+    const cells = OpenWorld.openCells(), open = (X, Y, q) => X > 120 && Y > 120 && X < F.W - 120 && Y < F.H - 120 && !F.blocked(X, Y, q) && (cells.n < 50 || cells.at(X, Y));
+    for (const gap of [320, 200]) for (let i = 0; i <= 220; i++) {
+        const a = i * 2.4, d = 60 * Math.sqrt(i), px = x + Math.cos(a) * d, py = y + Math.sin(a) * d;
+        if (open(px, py, r) && open(px, py + 110, 18) && taken.every(t => Math.hypot(t.x - px, t.y - py) >= gap)) return { x: px, y: py };
+    }
+    return fePlace(F, x, y, r);
+}
+
 /* Các ô đi bộ được quanh một chỗ, kèm số bước chân để tới (loang theo lối đi, không xuyên vách) */
 function feReach(F, at, max, r = 22) {
     const G = 40, C = Math.ceil(F.W / G), R = Math.ceil(F.H / G), dist = new Map(), out = [], buckets = [[]];
@@ -677,7 +687,8 @@ FE_KINDS.siege = {
         const boss = enemyStatsFor(E.realm, E.stage, 'Boss', 1).maxHp;
         const elite = enemyStatsFor(E.realm, E.stage, 'Tinh anh', 1);
         const spots = (n, fx, fy, r) => Array.from({ length: n }, (_, i) => fePlace(F, W * fx(n > 1 ? i / (n - 1) : 0.5), fy(i), r));
-        const towerAt = spots(towers, k => 0.36 + 0.28 * k, i => gateY - fr.band * 0.2 + (i % 2 ? 60 : -30), 40);
+        const towerAt = [];
+        for (let i = 0; i < towers; i++) towerAt.push(fePlaceTower(F, W * (0.36 + 0.28 * (towers > 1 ? i / (towers - 1) : 0.5)), gateY - fr.band * 0.2 + (i % 2 ? 60 : -30), 40, towerAt));
         E.pointSpots = spots(points, k => 0.4 + 0.2 * k, i => gateY - fr.band * 0.37 + (i % 2 ? 50 : 0), 40);
         E.commanderAt = fePlace(F, W / 2, gateY - fr.band * 0.52, 40);
         const { x: gateX, y: gateAt } = this.gateway(F, E, gateY, [...towerAt, ...E.pointSpots, E.commanderAt]);
