@@ -276,7 +276,8 @@ function actionUiSangAdds(p, scale = 1) {
 
 /* Thẻ chiêu tự sáng: tên, từng pháp bảo góp gì, ngọc tâm pháp, hạch tâm */
 function actionUiSangHTML(cur, hud) {
-    const locked = actionUiLocked() ? 'disabled' : '';
+    /* Đang nhập vai: tuyệt kỹ là của nhân vật, không đổi tên hay hạch tâm được */
+    const vai = typeof vaiNow === 'function' ? vaiNow() : null, locked = vai || actionUiLocked() ? 'disabled' : '';
     if (!cur) {
         const st = SangChieu.stat(), have = SangChieu.sources();
         return `<div class="ask-row sang-lack"><span class="ask-key r">R</span><span class="ask-ic">${st.have}/${st.need}</span>
@@ -298,6 +299,8 @@ function actionUiSangHTML(cur, hud) {
     const kind = SangChieu.kinds[cur.form], finale = `${actionUiPct(cur.fin * cur.scale * cur.pve)} công trong vùng rộng${core && core.relic ? `. Trước Boss, còn lượt (${hud.charges}/${hud.maxCharges}) thì Thánh bảo thức tỉnh: ${actionUiEsc(core.desc)}` : ''}`;
     /* Nối chiêu: chiêu cuối của nhịp quyết định R đổi sang lối nào */
     const noi = cur.parts.map(q => `<span>${actionUiIcon(q)}<b>${SangChieu.kinds[sangFormOf(q.type)].short}</b></span>`).join('');
+    const noiHTML = vai ? `<div class="sang-noi"><b>Nối chiêu của ${vai.name}</b> Đủ hai chiêu theo thứ tự thì nổ thêm một đòn và R hóa tuyệt kỹ khác.<div>${vai.noi.map(n => `<span>${n.seq.map(i => actionUiIcon(vaiKit(vai).skills[i])).join(' → ')}<b>${n.name}</b> R: ${vai.r[n.r].name}</span>`).join('')}</div></div>`
+        : `<div class="sang-noi"><b>Nối chiêu</b> Phát hai chiêu khác nhau liền tay trong 4 giây, ô R sáng lên: R mạnh thêm 10% và đổi lối theo chiêu cuối.<div>${noi}</div></div>`;
     return `<div class="sang" style="border-color:${cur.color}">
         <div class="sang-top"><span class="ask-key r">R</span>${actionUiIcon(cur)}
             <div class="ask-b"><input class="sang-name" maxlength="30" aria-label="Tên chiêu R" value="${actionUiEsc(cur.name)}" ${locked} onchange="actionUiSang({name:this.value})">
@@ -306,7 +309,7 @@ function actionUiSangHTML(cur, hud) {
         <div class="sang-why"><div class="ask-m">Phân tích ${an.total} chiêu và tâm pháp đang trang bị để chốt tuyệt kỹ. Đổi hay nâng chiêu nào thì chốt lại.</div>
             ${vote('Lối đánh', kind.short, an.form)}${vote('Binh khí', SangChieu.arms[an.arm.key], an.arm)}${vote('Hệ chủ', an.el.key, an.el)}${vote('Sở trường', trait.name, an.trait)}
             <div class="sang-so"><b>${actionUiEsc(cur.autoName)}</b>: ${kind.desc}; sau cùng một ${SangChieu.arms[an.arm.key]} khổng lồ hệ ${an.el.key} giáng xuống, ${trait.desc}.</div></div>
-        <div class="sang-noi"><b>Nối chiêu</b> Phát hai chiêu khác nhau liền tay trong 4 giây, ô R sáng lên: R mạnh thêm 10% và đổi lối theo chiêu cuối.<div>${noi}</div></div>
+        ${noiHTML}
         ${cur.parts.map(row).join('')}
         <div class="sang-part end" style="--c:${end.body};--e:${end.edge}"><i class="sang-no">${cur.parts.length + 1}</i>${actionUiIcon(lead)}
             <div class="ask-b"><div class="ask-n">Đòn kết: ${actionUiEsc(cur.autoName)}</div>

@@ -59,7 +59,8 @@ const SANG_FORMS = {
     tram: { short: 'Chém xuyên', name: 'Tuyệt Ảnh Trảm', desc: 'mỗi chiêu một nhát chém khổng lồ xẻ ngang qua giữa' },
     tuong: { short: 'Pháp tướng', name: 'Pháp Tướng Thiên Địa', desc: 'pháp tướng khổng lồ hiện sau lưng, ném cả trận vào địch' }
 };
-const SANG_ARM = { kiem: 'phi kiếm', hoa: 'ngọn lửa', loi: 'lôi điện', bang: 'băng trùy', moc: 'lá thần', tho: 'cự thạch', ma: 'ma liêm', phat: 'kim liên', long: 'long trảo' };
+const SANG_ARM = { kiem: 'phi kiếm', hoa: 'ngọn lửa', loi: 'lôi điện', bang: 'băng trùy', moc: 'lá thần', tho: 'cự thạch', ma: 'ma liêm', phat: 'kim liên', long: 'long trảo',
+    bong: 'gậy Như Ý', riu: 'rìu khai thiên', ho_lo: 'hồ lô', phat_tran: 'phất trần', roi: 'roi đánh thần', thuong: 'hỏa tiêm thương', dao3: 'tam tiêm đao' };
 const SANG_EL_WORD = { 'Kim': 'Kim', 'Mộc': 'Thanh', 'Thủy': 'Huyền', 'Hỏa': 'Xích', 'Thổ': 'Hoàng' };
 /* Sở trường của bộ chiêu: từ hai chiêu cùng có mới thành sở trường, không thì là bạo kích */
 const SANG_TRAITS = {
