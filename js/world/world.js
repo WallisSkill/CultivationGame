@@ -1175,8 +1175,14 @@ function applyOriginQuest() {
     if (!LOCATION_NPCS[origin.loc].includes('mac')) LOCATION_NPCS[origin.loc].unshift('mac');
 }
 
+/* Hệ nào tu được: cùng chủng tộc, còn từ Tiên Đế thì cả mười hai hệ */
+function daoPathOpen(path) {
+    return !!DAO_PATHS[path] && (DAO_PATHS[path].race === state.race || doiOpen());
+}
+
 function setDaoPath(path) {
-    if (!requireFree()) return;
+    if (!requireFree() || !daoPathOpen(path)) return;
+    if (doiOpen()) { doiHeTu(path); return; }
     const cost = goldRef(state.realmIndex) * 10;
     if (state.gold < cost) { showToast('Không đủ linh thạch.', 'warn'); return; }
     state.gold -= cost;
@@ -1186,7 +1192,7 @@ function setDaoPath(path) {
 }
 
 function openAllHall() {
-    const rows = pathsOfRace(state.race).map(id => `<div class="market-row"><span>${DAO_PATHS[id].icon} <b>${DAO_PATHS[id].name}</b> <span class="small">${DAO_PATHS[id].desc}</span></span>
+    const rows = Object.keys(DAO_PATHS).filter(daoPathOpen).map(id => `<div class="market-row"><span>${DAO_PATHS[id].icon} <b>${DAO_PATHS[id].name}</b> <span class="small">${DAO_PATHS[id].desc}</span></span>
         <span><button class="mini-btn" onclick="openDaoHall('${id}')">Kỹ năng</button> <button class="mini-btn" ${state.daoPath === id ? 'disabled' : ''} onclick="setDaoPath('${id}')">Chuyển</button></span></div>`).join('');
     openWorldModal('allHallModal', '📜 Truyền thừa các hệ', rows);
 }

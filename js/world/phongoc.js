@@ -660,7 +660,7 @@ Object.assign(PhongOc, {
         const loc = currentLocation(), k = room.hall.kieu, s = room.hall.sty, out = [], at = (x, y) => ({ x: room.cx + x, y: room.fy + y });
         const add = (id, label, x, y, action, on = true, cao) => { if (on) out.push({ id: `phong_${id}`, icon: '📜', label, bare: true, viec: true, cao, ...at(x, y), action }); };
         const R = room.R; out.push({ id: 'exit', icon: '🚪', label: 'Ra ngoài', bare: true, ...at(0, R.h + 40), action: () => this.leave() });
-        const path = DAO_PATHS[loc.path], chu = this.chu(loc);
+        const chu = this.chu(loc);
         /* Người ngồi trên bệ cao với tay không tới: điểm bấm ở chân bệ cũng là nói chuyện với người đó */
         if (chu && chu[1] === k) { const [x, y] = chu[2] || [0, 146]; out.push({ npc: chu[0], label: NPCS[chu[0]].name, action: () => openNpcTalk(chu[0]), mark: npcOffers(chu[0]).length + npcReports(chu[0]).length > 0, ngoi: chu[3] ?? 44, ...at(x, y - SCENE_NPC_FOOT) }); }
         if (k === 'dai_dien' || k === 'dien_chau') {
@@ -670,7 +670,7 @@ Object.assign(PhongOc, {
         }
         if (k === 'kinh_cac') {
             [[-212, 84], [212, 84], [-392, 292], [392, 292]].forEach(([x, y], i) => add(`doc${i}`, s === 'am' ? 'Lật sổ' : 'Đọc sách', x, y, () => this.read(), true, 96));
-            add('truyen', 'Truyền thừa', 100, 214, () => openDaoHall(), path?.race === state.race); add('cac_he', 'Truyền thừa các hệ', 100, 214, () => openAllHall(), !!loc.hallAll && path?.race !== state.race);
+            add('truyen', 'Truyền thừa', 100, 214, () => openDaoHall(), daoPathOpen(loc.path)); add('cac_he', 'Truyền thừa các hệ', 100, 214, () => openAllHall(), !!loc.hallAll && !daoPathOpen(loc.path));
         }
         if (k === 'trai_duong') { const [mon, noi] = { phat: ['Một bát cháo chay', 'Vị nhạt, ăn xong thấy lòng cũng nhẹ.'], ma: ['Một đĩa thịt nướng cháy cạnh', 'Không ai nói thịt gì, ngươi cũng không hỏi.'], yeu: ['Cá nướng lá sen', 'Con mèo tinh bên cạnh nhìn theo từng miếng.'], thien: ['Một bát canh linh chi', 'Uống xong thở ra cũng thơm.'] }[s] || ['Một bát cơm với canh rau núi', 'Đầu bếp gõ muôi, bảo ăn hết đừng bỏ.']; for (const x of [-60, 60]) add(`an${x}`, 'Ngồi xuống ăn', x, 340, () => this.eat(mon, noi)); add('xin', 'Xin một bát', -374, 122, () => this.eat(mon, noi), true, 120); }
         if (k === 'dan_phong') { add('thuoc', 'Mua đan dược', 330, 78, () => openServiceShop(), hasService('shop'), 110); add('doi', 'Đổi đan', -330, 78, () => openPillExchange(), selfForging(), 110); }

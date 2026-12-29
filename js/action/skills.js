@@ -192,6 +192,8 @@ const ACTION_BANDS = [
 ];
 const ACTION_FALLOFF_STEP = 0.15;
 const ACTION_FALLOFF_FLOOR = 0.35;
+/* Từ Tiên Đế: công pháp đã đổi (item.doi = công pháp gốc, doicong.js) không lỗi thời, không bị chặn dải */
+const ACTION_DOI_REALM = 15;
 
 /* Độ hiếm: mạnh hơn, nhiều đạn hơn, rộng hơn, thêm hiệu ứng; trọng số rơi, kỳ vọng xấp xỉ mốc cân bằng (Hiếm) */
 const ACTION_RARITY = [
@@ -497,7 +499,7 @@ function asLbEffects(item) { return typeof lbEffectList === 'function' ? lbEffec
 function asLbGrade(item) { return typeof lbGradeOf === 'function' ? lbGradeOf(item) : Math.max(0, item.grade || 0); }
 function asLbLevel(item) { return typeof lbLevelOf === 'function' ? lbLevelOf(item) : Math.max(1, item.level || 1); }
 function asLbAoe(item) { return asLbBase(item).target === 'aoe'; }
-function asLbPath(item) { return asLbBase(item).path || null; }
+function asLbPath(item) { return typeof lbPathOf === 'function' ? lbPathOf(item) : asLbBase(item).path || null; }
 function asLbMag(item, action) { return asLbEffects(item).filter(e => e.action === action).reduce((sum, e) => sum + (e.magnitude || 0), 0); }
 function asLbGems(item) { return typeof lbGemMods === 'function' ? lbGemMods(item) : { powerMul: 1, cdMul: 1, leech: 0, guard: 0 }; }
 function asLbIcon(item) { return item.icon || (typeof lbItemIcon === 'function' ? lbItemIcon(item) : '⚜️'); }
@@ -559,7 +561,7 @@ function actionBandLabel(band) {
     return `${b.name} (${from === to ? from : `${from} – ${to}`})`;
 }
 function actionFalloff(item, realm = actionRealm()) {
-    if (item && item.huVo) return 1;
+    if (item && (item.huVo || asDoiOpen(item, realm))) return 1;
     if (asIsTam(item) || asIsFlex(item)) return 1;
     const b = ACTION_BANDS[asLbBand(item)] || ACTION_BANDS[0];
     if (realm <= b.hi) return 1;
@@ -579,7 +581,8 @@ function asSlotKind(slot) {
     if (slot < ACTION_ACTIVE_SLOTS) return 'active';
     return slot < ACTION_ACTIVE_SLOTS + ACTION_PASSIVE_SLOTS ? 'passive' : 'reserve';
 }
-function asBandOpen(item, realm = actionRealm()) { return realm >= (ACTION_BANDS[asLbBand(item)] || ACTION_BANDS[0]).lo; }
+function asDoiOpen(item, realm = actionRealm()) { return !!(item && item.doi) && realm >= ACTION_DOI_REALM; }
+function asBandOpen(item, realm = actionRealm()) { return asDoiOpen(item, realm) || realm >= (ACTION_BANDS[asLbBand(item)] || ACTION_BANDS[0]).lo; }
 
 function asSlotLayout() {
     const items = asBoardItems();
@@ -671,7 +674,7 @@ function actionLinkState() {
     const items = asEquippedItems();
     const s = typeof state !== 'undefined' && state ? state.actionSkills : null;
     const relic = s && s.ult && s.ult.startsWith('relic:') ? ACTION_RELIC_DESIGN[s.ult.slice(6)] : null;
-    const sig = items.map(it => `${it.uid}:${asLbRarity(it)}:${asItemElements(it).join('')}`).join('|') + (relic ? `|r:${s.ult}` : '');
+    const sig = items.map(it => `${it.uid}:${asLbId(it)}:${asLbPath(it) || ''}:${asLbRarity(it)}:${asItemElements(it).join('')}`).join('|') + (relic ? `|r:${s.ult}` : '');
     if (AS_LINK_CACHE.sig === sig) return AS_LINK_CACHE.state;
     const sets = {}, elements = {}, paths = {};
     items.forEach(it => {
@@ -731,7 +734,7 @@ function actionLbSkill(item, kind, realm = actionRealm()) {
     const rarity = asLbRarity(item);
     const elements = asItemElements(item);
     const L = actionLinkState();
-    const key = [item.uid || item.name, asLbId(item), item.huVo ? 'hv' : '', asLbGrade(item), asLbLevel(item).toFixed(2), gems.powerMul, gems.cdMul, gems.leech, gems.guard, realm, mode, rarity, elements.join(''),
+    const key = [item.uid || item.name, asLbId(item), item.huVo ? 'hv' : '', item.doi ? 'doi' : '', asLbGrade(item), asLbLevel(item).toFixed(2), gems.powerMul, gems.cdMul, gems.leech, gems.guard, realm, mode, rarity, elements.join(''),
         AS_LINK_CACHE.sig, typeof state !== 'undefined' && state ? state.daoPath : ''].join('|');
     const hit = AS_LB_CACHE.get(key);
     if (hit) return hit;
@@ -1202,17 +1205,19 @@ function actionSyncTamPhap(force = false) {
     const rarity = ACTION_TAM_RANK_RARITY[Math.max(0, Math.min(ACTION_TAM_RANK_RARITY.length - 1, rootRank))];
     const grade = typeof maxLinhBaoGradeForRealm === 'function' ? maxLinhBaoGradeForRealm(realm) : 0;
     const pool = actionTamPool(realm, path, els);
+    /* Từ Tiên Đế tâm pháp không tan nữa; món đã đổi vẫn giữ chỗ của công pháp gốc nên không sinh thêm bản thứ hai */
+    const keep = realm >= ACTION_DOI_REALM;
     const had = s.tam.length > 0;
     const gone = [], got = [], fills = [], swaps = [];
     s.tam = s.tam.filter(it => {
-        if (it.quest || pool.includes(asLbId(it))) return true;
+        if (keep || it.quest || pool.includes(asLbId(it))) return true;
         const at = state.board.indexOf(it.uid);
         if (at >= 0) state.board[at] = null;
         gone.push(it.name);
         return false;
     });
     pool.forEach(id => {
-        if (s.tam.some(it => asLbId(it) === id)) return;
+        if (s.tam.some(it => asLbId(it) === id || it.doi === id)) return;
         const it = asTamMake(id, grade, rarity);
         if (it) { s.tam.push(it); got.push(it); }
     });
@@ -1225,7 +1230,7 @@ function actionSyncTamPhap(force = false) {
         if (!cur) {
             const best = free[0] || s.tam.find(it => asLbBand(it) === k && state.board.indexOf(it.uid) < 0);
             if (best) { state.board[i] = best.uid; fills.push(`◇${k + 1} ${best.name}`); }
-        } else if (rebuild && had && cur.innate && !cur.quest && free[0] && score(free[0]) > score(cur)) {
+        } else if (rebuild && had && cur.innate && !cur.quest && !(keep && cur.doi) && free[0] && score(free[0]) > score(cur)) {
             /* Đổi hệ tu, thêm linh căn: tâm pháp mặc định đổi theo (tâm pháp nhiệm vụ, Chung Nguyên giữ nguyên) */
             state.board[i] = free[0].uid;
             swaps.push(`◇${k + 1} ${cur.name} → ${free[0].name}`);
@@ -1248,7 +1253,7 @@ function actionGrantTamPhap(id, opts = {}) {
     const s = ensureActionSkills();
     if (!s || typeof LINH_BAO_MAP === 'undefined' || !LINH_BAO_MAP[id] || asDesignOf(id).cat !== 'tam') return null;
     if (!Array.isArray(s.tam)) s.tam = [];
-    let it = s.tam.find(x => asLbId(x) === id);
+    let it = s.tam.find(x => (x.doi || asLbId(x)) === id);
     const grade = typeof maxLinhBaoGradeForRealm === 'function' ? maxLinhBaoGradeForRealm(actionRealm()) : 0;
     const rarity = Math.max(opts.rarity || 0, ACTION_TAM_RANK_RARITY[Math.max(0, Math.min(ACTION_TAM_RANK_RARITY.length - 1, (state.root && state.root.rank) || 0))]);
     if (!it) { it = asTamMake(id, grade, rarity); if (!it) return null; s.tam.push(it); }
@@ -1268,7 +1273,7 @@ function actionLbInfo(item) {
         cat: d.cat, catName: actionCatLabel(asLbId(item)), band: d.band, bandLabel: actionBandLabel(d.band), rarity: r, rarityName: ACTION_RARITY[r].name, color: ACTION_RARITY[r].color,
         elements: asItemElements(item), set: d.set, setName: (ACTION_SETS[d.set] || {}).name || '', falloff: actionFalloff(item), open: asBandOpen(item), pose: d.pose, template: d.t, passive: d.pas,
         flex: asIsFlex(item), tam: d.cat === 'tam', tamTier: d.cat === 'tam' ? d.band + 1 : 0, tamTierName: d.cat === 'tam' ? ACTION_TAM_TIERS[d.band] || '' : '',
-        tamStage: d.cat === 'tam' ? asTamStage(item, actionRealm()) : 0, innate: !!item.innate, quest: !!item.quest
+        tamStage: d.cat === 'tam' ? asTamStage(item, actionRealm()) : 0, innate: !!item.innate, quest: !!item.quest, doi: item.doi || null
     };
 }
 
