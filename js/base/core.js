@@ -904,19 +904,26 @@ window.updateAutoFightLoop = updateAutoFightLoop;
    RENDERING UI
    =========================== */
 let _renderAllQueued = false;
+/* Bảng nằm trong cửa sổ đang đóng thì khoan vẽ; openGameWindow vẽ lại tất cả ngay lúc mở */
+function panelShown(id) {
+    const win = document.getElementById(id)?.closest('.ink-win');
+    return !win || win.classList.contains('open');
+}
 function renderAllImmediate() {
     if (typeof ensureBoardState === 'function') ensureBoardState();
     if (typeof ensureActionSkills === 'function') ensureActionSkills();
     renderTopStats();
-    renderInventory();
-    renderShop();
+    if (panelShown('inventory')) renderInventory();
+    if (typeof shopModalShown === 'function' && shopModalShown()) renderShop();
     if (state.currentEnemy) syncEnemyToRealm(state.currentEnemy);
-    if (typeof renderBoardArena === 'function') renderBoardArena();
-    renderRootTable();
+    /* Khung trận chỉ hiện khi có trận */
+    if (typeof renderBoardArena === 'function' && (state.currentEnemy || window._battleActive || document.querySelector('.panel-combat')?.classList.contains('battle-overlay'))) renderBoardArena();
+    else if (typeof actionUiRefresh === 'function') actionUiRefresh();
+    if (panelShown('rootTable')) renderRootTable();
     if (typeof renderWorldPanels === 'function') renderWorldPanels();
 
     // 🆕 Render friends UI
-    if (typeof renderFriendsUI === 'function') {
+    if (typeof renderFriendsUI === 'function' && panelShown('friendsPanel')) {
         renderFriendsUI();
     }
 

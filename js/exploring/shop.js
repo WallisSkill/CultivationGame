@@ -410,6 +410,11 @@ function toggleShopModal(show) {
     if (show) renderShop();
 }
 
+function shopModalShown() {
+    const modal = document.getElementById('shopModal');
+    return !!modal && modal.style.display !== 'none';
+}
+
 function openShopModal() {
     ensureShopModal();
     toggleShopModal(true);

@@ -56,6 +56,17 @@ const LinhQuang = (() => {
     }
 
     /* Các dải tiểu kỳ ở vòng ngoài cùng, xoay nhanh hơn mấy vòng liền; vẽ thẳng bằng nét nên không tốn thêm ảnh */
+    const arcArt = new Map();
+    /* Người khác: dải tiểu kỳ dựng sẵn thành ảnh một lần cho mỗi kiểu, mỗi khung hình chỉ xoay và dán */
+    function arcsBaked(g, realm, stage, x, y, r, now, wide) {
+        const T = g.getTransform(), px = Math.max(1, Math.round(Math.hypot(T.a, T.b) * 2) / 2), key = `${realm}|${stage}|${r.toFixed(1)}|${px}`; let c = arcArt.get(key);
+        if (!c) {
+            const half = ringArcRadius(backRingStyle(realm)) * r / INNER + 4; c = document.createElement('canvas'); c.width = c.height = Math.ceil(half * 2 * px); c.half = half;
+            const q = c.getContext('2d'); q.scale(px, px); arcs(q, realm, stage, half, half, r, 0);
+            if (arcArt.size > 60) arcArt.clear(); arcArt.set(key, c);
+        }
+        g.save(); g.imageSmoothingEnabled = true; g.translate(x, y); g.scale(wide, 1); g.rotate(now / LINH_QUANG.spinMs * Math.PI * 2); g.drawImage(c, -c.half, -c.half, c.half * 2, c.half * 2); g.restore();
+    }
     function arcs(g, realm, stage, x, y, r, now, wide = 1) {
         if (stage == null) return;
         const style = backRingStyle(realm), k = r / INNER, R = ringArcRadius(style) * k, c = ringArcColor(style);
@@ -84,6 +95,7 @@ const LinhQuang = (() => {
 
     function behind(g, look, rec, x, y, scale, now, { me = false, memo = null } = {}) {
         if (look?.ringRealm == null || !rec || rec.blank) return;
+        const band = me || look.ringStage == null ? arcs : arcsBaked;
         const flash = me ? Math.max(0, 1 - (performance.now() - flashAt) / LINH_QUANG.flashMs) : 0;
         const grow = 1 + flash * 0.5, stage = look.ringStage ?? null;
         const [back, wide] = LINH_QUANG.turn[rec.view] || LINH_QUANG.turn.front;
@@ -97,11 +109,11 @@ const LinhQuang = (() => {
         if (overBack(rec)) g.globalAlpha *= look.ringRealm >= 32 ? 0.5 : look.ringRealm >= 22 ? 0.72 : 0.92;
         if (rec.pixel === 2 && ActionPainter.pixelSpace(g, rec, x, y, scale)) {
             draw(g, look.ringRealm, stage, rec.headX + (rec.flip ? -at[0] : at[0]), rec.headY, LINH_QUANG.r * grow, now, at[1]);
-            arcs(g, look.ringRealm, look.ringStage, rec.headX + (rec.flip ? -at[0] : at[0]), rec.headY, LINH_QUANG.r * grow, now, at[1]);
+            band(g, look.ringRealm, look.ringStage, rec.headX + (rec.flip ? -at[0] : at[0]), rec.headY, LINH_QUANG.r * grow, now, at[1]);
         } else {
             const h = rec.height * scale;
             draw(g, look.ringRealm, stage, x + at[0] * h / 78, y - h * LINH_QUANG.headY, h * LINH_QUANG.headR * grow, now, at[1]);
-            arcs(g, look.ringRealm, look.ringStage, x + at[0] * h / 78, y - h * LINH_QUANG.headY, h * LINH_QUANG.headR * grow, now, at[1]);
+            band(g, look.ringRealm, look.ringStage, x + at[0] * h / 78, y - h * LINH_QUANG.headY, h * LINH_QUANG.headR * grow, now, at[1]);
         }
         g.restore();
     }

@@ -1855,7 +1855,6 @@ function renderQuestPanel() {
     if (descentActive()) {
         cards.push(`<div class="quest-card"><div class="small">Tinh Không Thạch</div><b>Còn ${Math.ceil((state.descentUntil - Date.now()) / 60000)} phút ở Giới dưới</b></div>`);
     }
-    if (state.realmIndex >= SAINT_REALM) state.courtOrders = [];
     (state.courtOrders || []).forEach(c => {
         cards.push(`<div class="quest-card"><div class="small">${courtWord('order', c.seat || 'tien')} · ${courtGrade(LOCATIONS[c.loc], c.realm).name}</div><b>${c.name}</b><div class="small">${courtRankText(c)} · ${LOCATIONS[c.loc].name} (${c.done}/${c.need})</div><div class="small">🎁 ${courtRewardText(LOCATIONS[c.loc], c.realm, c.seat || 'tien')}</div></div>`);
     });
@@ -2232,12 +2231,13 @@ if (typeof window !== 'undefined') window.openGearSlot = openGearSlot;
 
 function renderWorldPanels() {
     renderMap();
-    renderLocationPanel();
-    renderQuestPanel();
-    renderAppearancePanel();
+    if (state.realmIndex >= SAINT_REALM) state.courtOrders = [];
+    if (panelShown('locationPanel')) renderLocationPanel();
+    if (panelShown('questPanel')) renderQuestPanel();
+    if (panelShown('appearancePanel')) renderAppearancePanel();
     renderActivityBar();
     renderTestPanel();
-    renderSectPanel();
+    if (panelShown('sectPanel')) renderSectPanel();
     renderRoomPanel();
     syncBattleOverlay();
     if (typeof refreshSceneSpots === 'function' && sceneState.canvas) {

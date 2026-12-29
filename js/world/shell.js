@@ -36,7 +36,9 @@ function openGameWindow(name) {
     if (!win) return;
     /* Màn hẹp chỉ hiện một trang: mở lại thì bắt đầu từ danh sách */
     if (name === 'quest' && !win.classList.contains('open') && document.querySelector('#questPanel.reading')) pickQuest(null);
+    const fresh = !win.classList.contains('open');
     win.classList.add('open');
+    if (fresh && state.root?.elements) renderAllImmediate();
     raiseWindow(win);
     clampWindow(win);
     const logEl = name === 'log' && document.getElementById('log');
