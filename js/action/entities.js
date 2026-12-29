@@ -493,14 +493,14 @@ function actionNavFree(g, gx, gy) {
 
 function actionNavCellOf(v) { return Math.floor(v / ACTION_NAV_CELL); }
 
-/* Ô trống gần nhất quanh (cx, cy) trong vài vòng */
-function actionNavNearestFree(g, cx, cy, rings = 4) {
+/* Ô trống gần nhất quanh (cx, cy) trong vài vòng; hai ô xa như nhau thì lấy ô cùng phía với from, kẻo chọn phải bên kia tường */
+function actionNavNearestFree(g, cx, cy, rings = 4, from = null) {
     if (actionNavFree(g, cx, cy)) return [cx, cy];
     for (let k = 1; k <= rings; k++) {
         let best = null, bestD = Infinity;
         for (let dx = -k; dx <= k; dx++) for (let dy = -k; dy <= k; dy++) {
             if (Math.max(Math.abs(dx), Math.abs(dy)) !== k || !actionNavFree(g, cx + dx, cy + dy)) continue;
-            const d = dx * dx + dy * dy;
+            const d = dx * dx + dy * dy + (from ? Math.hypot(cx + dx - from[0], cy + dy - from[1]) * 1e-4 : 0);
             if (d < bestD) { bestD = d; best = [cx + dx, cy + dy]; }
         }
         if (best) return best;
@@ -525,7 +525,7 @@ function actionNavLine(g, x0, y0, x1, y1) {
 /* A* 8 hướng (không cắt góc), trả về danh sách điểm đã rút gọn, hoặc null */
 function actionNavFind(g, x0, y0, x1, y1) {
     const s = actionNavNearestFree(g, actionNavCellOf(x0), actionNavCellOf(y0), 3);
-    const t = actionNavNearestFree(g, actionNavCellOf(x1), actionNavCellOf(y1), 5);
+    const t = actionNavNearestFree(g, actionNavCellOf(x1), actionNavCellOf(y1), 5, s);
     if (!s || !t) return null;
     s[0] -= g.bx; s[1] -= g.by; t[0] -= g.bx; t[1] -= g.by;
     const cols = g.cols, start = s[1] * cols + s[0], goal = t[1] * cols + t[0];
@@ -631,9 +631,11 @@ function actionNavDir(world, e, tx, ty, now, arrive = 8) {
         if (world.blocked(e.x + sx * r, e.y + sy * r, r)) n.side = -n.side;
         return { x: -uy * n.side * 0.9 + ux * 0.25, y: ux * n.side * 0.9 + uy * 0.25 };
     }
-    if (n.los) { n.path = null; return { x: dx0 / dist, y: dy0 / dist }; }
-    if (!n.path || now >= n.repathAt) {
+    if (n.los) { n.path = null; n.repathAt = 0; return { x: dx0 / dist, y: dy0 / dist }; }
+    /* Vừa tìm không ra đường thì đợi một nhịp, không lục lại cả bản đồ ở từng khung hình */
+    if (now >= n.repathAt && now >= (n.failUntil || 0)) {
         n.path = actionNavFind(g, e.x, e.y, tx, ty);
+        n.failUntil = n.path ? 0 : now + ACTION_NAV_FAIL_MS * (0.8 + Math.random() * 0.4);
         n.repathAt = now + (n.path ? ACTION_NAV_REPATH_MS : ACTION_NAV_FAIL_MS) * (0.8 + Math.random() * 0.4);
     }
     const path = n.path;

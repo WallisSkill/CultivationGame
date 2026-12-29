@@ -13,6 +13,9 @@ const FE_LEAD_LINES = ['Ta đi theo ngươi!', 'Ngươi dẫn đường, ta theo
 const FE_HIDDEN = { see: 260, clueR: 420 };
 const FE_LANDMARK = { see: 520, touch: 110 };
 const FE_TOUCH = 90;
+/* Cửa địch ra trận: cách chỗ cần giữ từng này bước chân, tính theo đường đi thật. watch: địch đứng ì hay lạc quá lâu thì đưa lại gần.
+   stagger: ba cửa ra quân lệch nhịp nhau; tough: địch tới nhanh hơn xưa nên chỗ cần giữ dày máu hơn */
+const FE_GATE = { min: 850, max: 1350, near: 420, watch: 1000, still: 5000, late: 26000, back: 520, stagger: 3500, tough: 1.6 };
 const FE_PRINT_GAP = 44, FE_PRINT_TOUCH = 130;
 const FE_SPAWN_MS = 1100;
 const FE_SWEEP_STEPS = 60;
@@ -93,6 +96,67 @@ function fePlace(F, x, y, r = 30) {
         if (open(px, py)) return { x: px, y: py };
     }
     return cells.near(x, y, (X, Y) => !F.blocked(X, Y, r)) || cells.near(x, y) || { x, y };
+}
+
+/* Các ô đi bộ được quanh một chỗ, kèm số bước chân để tới (loang theo lối đi, không xuyên vách) */
+function feReach(F, at, max, r = 22) {
+    const G = 40, C = Math.ceil(F.W / G), R = Math.ceil(F.H / G), dist = new Map(), out = [], buckets = [[]];
+    const free = (i, j) => i > 1 && j > 1 && i < C - 2 && j < R - 2 && !F.blocked((i + 0.5) * G, (j + 0.5) * G, r);
+    const add = (i, j, d) => { const k = j * C + i; if (d > max || d >= (dist.get(k) ?? Infinity) || !free(i, j)) return; dist.set(k, d); (buckets[Math.floor(d / G)] ||= []).push([k, d]); };
+    const si = Math.floor(at.x / G), sj = Math.floor(at.y / G);
+    for (let q = 0; q < 6 && !dist.size; q++) for (let i = -q; i <= q; i++) for (let j = -q; j <= q; j++) add(si + i, sj + j, 0);
+    for (let b = 0; b < buckets.length; b++) for (const [k, d] of buckets[b] || []) {
+        if (dist.get(k) !== d) continue;
+        const i = k % C, j = Math.floor(k / C);
+        out.push({ x: (i + 0.5) * G, y: (j + 0.5) * G, d });
+        for (const [a, c] of [[1, 0], [-1, 0], [0, 1], [0, -1]]) add(i + a, j + c, d + G);
+        for (const [a, c] of [[1, 1], [-1, 1], [1, -1], [-1, -1]]) if (free(i + a, j) && free(i, j + c)) add(i + a, j + c, d + G * 1.414);
+    }
+    return out;
+}
+
+/* n cửa địch ra, dàn xa nhau, đều đi bộ tới được chỗ cần giữ. Hang chật thì lấy những ô xa nhất tới được */
+function feGates(F, at, n) {
+    /* Lối đủ rộng cho cả tướng to xác; hang quá chật mới chịu lối hẹp */
+    let all = feReach(F, at, FE_GATE.max, 40);
+    if (all.length < 60) all = feReach(F, at, FE_GATE.max);
+    const far = all.reduce((m, q) => Math.max(m, q.d), 0), low = Math.min(FE_GATE.min, far * 0.65);
+    const list = all.filter(q => q.d >= low), out = [];
+    while (list.length && out.length < n) {
+        let best = null, bs = -Infinity;
+        for (const q of list) {
+            const s = out.length ? Math.min(...out.map(o => Math.hypot(o.x - q.x, o.y - q.y))) : -Math.abs(q.x - at.x) - q.y;
+            if (s > bs) { bs = s; best = q; }
+        }
+        out.push(fePlace(F, best.x, best.y, 30));
+    }
+    while (out.length < n) out.push(out[0] || fePlace(F, at.x, at.y - 300, 30));
+    return out;
+}
+
+/* Địch nhắm mục tiêu mà đứng ì một chỗ, hoặc đi mãi không tới: đưa lại gần để trận không bao giờ treo */
+function feWatch(F, E) {
+    if (F.now < (E.watchAt || 0)) return;
+    E.watchAt = F.now + FE_GATE.watch;
+    if (!['defend', 'survive', 'escort', 'rescue'].includes(E.kind)) return;
+    let cells = null;
+    for (const f of E.foes) {
+        if (f.state === 'dead' || f.structure || f.home || f.roam) continue;
+        const goal = f.objective && f.objective.state !== 'dead' ? f.objective : F.player;
+        const near = [goal, F.player, ...feAlive(E.allies)].some(t => Math.hypot(t.x - f.x, t.y - f.y) < FE_GATE.near);
+        const w = f.feWay;
+        if (!w || near || goal !== w.goal) { f.feWay = { goal, x: f.x, y: f.y, at: F.now, from: F.now }; continue; }
+        if (Math.hypot(f.x - w.x, f.y - w.y) > 70) { w.x = f.x; w.y = f.y; w.at = F.now; }
+        if (F.now - w.at < FE_GATE.still && F.now - w.from < FE_GATE.late) continue;
+        cells ||= new Map();
+        if (!cells.has(goal)) cells.set(goal, feReach(F, goal, FE_GATE.back).filter(q => q.d > FE_GATE.back * 0.6));
+        const list = cells.get(goal), q = list[Math.floor(Math.random() * list.length)];
+        f.feWay = null;
+        if (!q) continue;
+        const to = fePlace(F, q.x, q.y, f.r);
+        Object.assign(f, { x: to.x, y: to.y, px: to.x, py: to.y, nav: null, dash: null, vx: 0, vy: 0 });
+        feMark(F, to.x, to.y, 60, 0.4);
+    }
 }
 
 function feSpread(F, rand, n, minGap, test) {
@@ -422,7 +486,8 @@ function feRoute(a, b) {
 
 /* ---------- chỗ cần tới tiếp theo: mũi tên, cột sáng, bấm khung việc để tự đi ---------- */
 const FE_GOALS = {
-    defend: (F, E) => ({ ...feAt(E.target), label: E.target.name }),
+    /* Đứng cạnh chỗ giữ rồi mà địch còn ở xa thì chỉ về phía địch */
+    defend: (F, E) => (E.waveOn && Math.hypot(E.target.x - F.player.x, E.target.y - F.player.y) < 320 && feFoeGoal(F, E, 300)) || { ...feAt(E.target), label: E.target.name },
     capture: (F, E) => fePointGoal(F, E),
     siege: (F, E) => {
         if (E.phase === 'gate') return { ...feAt(E.gate), y: E.gate.y + 150, label: 'Cổng thành' };
@@ -452,7 +517,7 @@ const FE_GOALS = {
 const feAt = o => ({ x: o.x, y: o.y });
 const feNearest = (F, list) => list.reduce((a, b) => (!a || Math.hypot(b.x - F.player.x, b.y - F.player.y) < Math.hypot(a.x - F.player.x, a.y - F.player.y) ? b : a), null);
 /* Địch đã ở trước mắt thì không cần chỉ */
-const feFoeGoal = (F, E) => { const t = feNearest(F, feAlive(E.foes)); return t && Math.hypot(t.x - F.player.x, t.y - F.player.y) > 520 ? { ...feAt(t), label: t.name } : null; };
+const feFoeGoal = (F, E, far = 520) => { const t = feNearest(F, feAlive(E.foes)); return t && Math.hypot(t.x - F.player.x, t.y - F.player.y) > far ? { ...feAt(t), label: t.name } : null; };
 const fePointGoal = (F, E) => { const t = feNearest(F, E.points.filter(q => !q.held)); return t && { x: t.x, y: t.y, label: `Cứ điểm ${t.idx + 1}` }; };
 const feMeters = d => { const m = d / 24; return m >= 1000 ? `${(m / 1000).toFixed(1)} km` : `${Math.max(1, Math.round(m))} m`; };
 
@@ -467,15 +532,15 @@ FE_KINDS.defend = {
         const p = F.player;
         E.waves = E.ev.waves;
         E.target = feStructure(F, E, {
-            side: 'ally', kind, name: kind === 'gate' ? 'Cổng thành' : 'Trận trụ', hp: Math.round(p.maxHp * (4 + E.waves * 0.6)), def: p.def,
+            side: 'ally', kind, name: E.ev.name || (kind === 'gate' ? 'Cổng thành' : 'Trận trụ'), hp: Math.round(p.maxHp * (4 + E.waves * 0.6) * FE_GATE.tough), def: p.def,
             realm: E.realm, stage: E.stage, x: fr.stage.x, y: fr.stage.y - 130, r: kind === 'gate' ? 70 : 46
         });
-        E.gates = [0.2, 0.5, 0.8].map(fx => fePlace(F, fr.W * fx, fr.top + 60, 40));
+        E.gates = feGates(F, E.target, 3);
         E.wave = 0;
         E.nextWaveAt = F.now + 4000;
         E.waveOn = false;
         feSquad(F, E, { x: E.target.x, y: E.target.y - 90 }, 4, 1);
-        E.area = (x, y) => y < E.target.y + 160;
+        E.area = (x, y) => Math.hypot(x - E.target.x, y - E.target.y) < FE_GATE.max + 150;
         E.watch = [E.target];
     },
     startWave(F, E) {
@@ -492,7 +557,7 @@ FE_KINDS.defend = {
             const half = Math.ceil(list.length / 2);
             [list.slice(0, half), list.slice(half)].forEach((part, k) => {
                 if (!part.length) return;
-                E.pending.push({ at: F.now + k * 2500, fn: () => feSpawnGroup(F, E, { x: gate.x + (k ? 80 : -80), y: gate.y }, part) });
+                E.pending.push({ at: F.now + gi * FE_GATE.stagger + k * 2500, fn: () => feSpawnGroup(F, E, { x: gate.x + (k ? 80 : -80), y: gate.y }, part) });
             });
         });
         if (last) {
@@ -517,7 +582,8 @@ FE_KINDS.defend = {
     },
     hud(F, E) {
         const pct = Math.round(E.target.hp / E.target.maxHp * 100);
-        const wave = E.waveOn ? `Đợt ${E.wave}/${E.waves}` : E.wave ? `Nghỉ trước đợt ${E.wave + 1}/${E.waves}` : `Chuẩn bị · ${E.waves} đợt`;
+        const left = E.foes.filter(f => f.state !== 'dead' && f.wave === E.wave).length;
+        const wave = E.waveOn ? `Đợt ${E.wave}/${E.waves} · ${left ? `còn ${left} địch` : 'địch đang kéo tới'}` : E.wave ? `Nghỉ trước đợt ${E.wave + 1}/${E.waves}` : `Chuẩn bị · ${E.waves} đợt`;
         return { line: `${wave} · ${E.target.name} ${pct}%`, frac: E.target.hp / E.target.maxHp };
     },
     marks(E, mark) {
@@ -1772,6 +1838,7 @@ const FieldEvents = {
         if (!rt || rt.step !== E.stepIdx || state.location !== E.loc) { this.finish(false, 'nhiệm vụ đã đổi'); return; }
         E.structs.forEach(s => { if (s.state !== 'dead') { s.x = s.anchor.x; s.y = s.anchor.y; s.vx = s.vy = 0; } });
         if (E.wall) this.ejectWall(F, E);
+        try { feWatch(F, E); } catch (err) { console.warn(err); }
         const due = E.pending.filter(q => q.at <= now);
         if (due.length) { E.pending = E.pending.filter(q => q.at > now); due.forEach(q => { try { q.fn(); } catch (err) { console.warn(err); } }); }
         if (F.stepCount % FE_SWEEP_STEPS === 0) {
@@ -1955,7 +2022,7 @@ const FieldEvents = {
         const E = this.active;
         if (E) {
             F.allies.forEach(a => { if (a.state !== 'dead' && !a.structure) dot(a.x, a.y, '#7fd0b0', 1.6); });
-            E.foes.forEach(f => { if (f.state !== 'dead' && f.title) dot(f.x, f.y, '#ff7a5a', 3.2); });
+            E.foes.forEach(f => { if (f.state !== 'dead' && !f.structure) dot(f.x, f.y, '#ff7a5a', f.title ? 3.2 : 2); });
             try { FE_KINDS[E.kind].marks(E, mark); } catch (err) { console.warn(err); }
             /* Chỗ cần tới: nằm ngoài vòng bản đồ nhỏ thì ghim ở mép */
             const q = this.goal(F), m = F.minimapRing;
