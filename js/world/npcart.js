@@ -1,7 +1,7 @@
 /* ===========================================================
    DIỆN MẠO NGƯỜI CÓ TÊN — mỗi người một bộ tranh riêng (assets/chars/npc_<tên>, foe_<tên>).
    sprite: bộ tranh; weapon: món cầm tay; cut: kiểu áo; head: mũ và kiểu tóc; back: thứ đeo sau lưng.
-   Màu ở đây là màu đã vẽ trong tranh. Sinh từ bộ vẽ D:\AI\out\charkit_v6 (people6.py, people7.py, tayduky.py, tude.py, bust8.py, js6.py): sửa ở đó rồi xuất lại.
+   Màu ở đây là màu đã vẽ trong tranh. Sinh từ bộ vẽ D:\AI\out\charkit_v7 (people6.py, people7.py, tayduky.py, tude.py, nguyen.py, tile4.py, bust8.py, js6.py): sửa ở đó rồi xuất lại.
    Nạp sau mọi file khai NPC và BOSSES.
 =========================================================== */
 const NPC_ART = {
@@ -29,7 +29,7 @@ const NPC_ART = {
     tan_tich: { sprite: 'npc_tan_tich', body: 'm', hairStyle: 1, hair: '#e8e8f0', robe: '#f2f2f4', trim: '#c9ccd6', sash: '#26242e', skin: '#ece0dc', eyes: '#8a8a98', outfit: 'hac', weapon: 'brush', weaponColor: '#26242e', cut: 'mantle', head: 'loose' },
     dao_tri_mau: { sprite: 'npc_dao_tri_mau', body: 'f', hairStyle: 4, hair: '#26222c', robe: '#ffd6e6', trim: '#e0568a', sash: '#e8b23c', skin: '#fff0e4', eyes: '#4a3426', outfit: 'court', weapon: 'peach', weaponColor: '#c0302a', cut: 'court', head: 'phoenix', back: 'cloak', portrait: 'dao_tri_mau' },
     ren_dao_tri: { sprite: 'npc_ren_dao_tri', body: 'm', hairStyle: 5, hair: '#b9b6be', robe: '#2f6f8a', trim: '#23303a', sash: '#e8b23c', skin: '#d09a70', eyes: '#4a3426', beard: 2, outfit: 'brawler', weapon: 'hammer', weaponColor: '#f0b83a', cut: 'bare', head: 'bald' },
-    duong_tien: { sprite: 'npc_duong_tien', body: 'm', hairStyle: 0, hair: '#26222c', robe: '#e8eef8', trim: '#3f62b0', sash: '#2a3a70', skin: '#ffe0c8', eyes: '#3a5a9a', outfit: 'armor', weapon: 'glaive', weaponColor: '#2a3a6a', cut: 'armor', head: 'helm+coil', back: 'hound7+cloak', portrait: 'duong_tien' },
+    duong_tien: { sprite: 'npc_duong_tien', body: 'm', hairStyle: 0, hair: '#26222c', robe: '#f4e4a4', trim: '#3a56a8', sash: '#3fae8a', skin: '#ffe0c8', eyes: '#3a5a9a', outfit: 'martial', weapon: 'glaive', weaponColor: '#3a4470', cut: 'tunic', head: 'tamson+coil', back: 'bow+hound7+cloak', portrait: 'duong_tien' },
     hoac_uy: { sprite: 'npc_hoac_uy', body: 'm', hairStyle: 4, hair: '#26222c', robe: '#b8862e', trim: '#8a2420', sash: '#8a2420', skin: '#fac498', eyes: '#4a3426', beard: 2, outfit: 'armor', weapon: 'glaive', weaponColor: '#d8e4ee', cut: 'general', head: 'helmetcrest', back: 'cloak' },
     tien_de: { sprite: 'npc_tien_de', body: 'm', hairStyle: 4, hair: '#26222c', robe: '#f4c030', trim: '#b8242a', sash: '#8a1a1e', skin: '#ffd9b0', eyes: '#c8641a', outfit: 'court', weapon: 'greatsword', weaponColor: '#f4f8ff', cut: 'court', head: 'thienmien', back: 'nhatluan+cloak', portrait: 'tien_de' },
     khuong_tu_nha: { sprite: 'npc_khuong_tu_nha', body: 'm', hairStyle: 4, hair: '#f4f0e4', robe: '#6f8494', trim: '#e8d8a8', sash: '#33424e', skin: '#e0b48c', eyes: '#4a3426', beard: 2, outfit: 'scholar', weapon: 'fishrod', weaponColor: '#c8a85a', cut: 'wrap', head: 'straw', back: 'scrolls' },
@@ -109,7 +109,7 @@ const NPC_ART = {
     phap_lao: { sprite: 'npc_phap_lao', body: 'm', hairStyle: 4, hair: '#f4eedc', robe: '#5a3a8e', trim: '#e8c25a', sash: '#2a1848', skin: '#e0b48c', eyes: '#4a3426', beard: 2, outfit: 'court', weapon: 'orb', weaponColor: '#c89aff', cut: 'court', head: 'petals' },
     thu_mau: { sprite: 'npc_thu_mau', body: 'f', hairStyle: 2, hair: '#8b5a2b', robe: '#4a7a4a', trim: '#5a3a24', sash: '#c8702a', skin: '#ffd2ac', eyes: '#4a3426', outfit: 'martial', weapon: 'bird', weaponColor: '#f4f4f0', cut: 'tunic', head: 'dragon_horns+braid' },
     quan_am: { sprite: 'npc_quan_am', body: 'f', hairStyle: 4, hair: '#26222c', robe: '#ffffff', trim: '#9ac8e0', sash: '#e8c25a', skin: '#ffeade', eyes: '#3a4a6a', outfit: 'scholar', weapon: 'vase', weaponColor: '#5ac4ae', cut: 'wrap', head: 'veil', portrait: 'quan_am' },
-    tran_nguyen: { sprite: 'npc_tran_nguyen', body: 'm', hairStyle: 0, hair: '#dfe0ea', robe: '#2f6a4a', trim: '#e8c25a', sash: '#7a4a22', skin: '#fac498', eyes: '#4a3426', beard: 2, outfit: 'court', weapon: 'ginseng', weaponColor: '#ffcf9a', cut: 'court', head: 'petals+coil', back: 'crane', portrait: 'tran_nguyen' },
+    tran_nguyen: { sprite: 'npc_tran_nguyen', body: 'm', hairStyle: 1, hair: '#201c26', robe: '#2f6a4a', trim: '#e8c25a', sash: '#7a4a22', skin: '#ffe4cc', eyes: '#3a5a3a', outfit: 'court', weapon: 'whisk', weaponColor: '#fbfaf6', cut: 'court', head: 'petals', back: 'crane', portrait: 'tran_nguyen' },
     hau_nghe: { sprite: 'npc_hau_nghe', body: 'm', hairStyle: 0, hair: '#26222c', robe: '#8a4a2a', trim: '#3a241c', sash: '#2a2420', skin: '#b87a50', eyes: '#4a3426', beard: 1, outfit: 'brawler', weapon: 'bow', weaponColor: '#c0281e', cut: 'bare', head: 'headband+coil', back: 'quiver' },
     de_giang: { sprite: 'npc_de_giang', body: 'm', hairStyle: 1, hair: '#8a1f1f', robe: '#6a1a16', trim: '#ff9a3a', sash: '#2a0f0f', skin: '#c85a3a', eyes: '#4a3426', outfit: 'dao', weapon: null, cut: 'rag', head: 'facemask', back: 'butterfly' },
     pho_mac_sau: { sprite: 'npc_pho_mac_sau', body: 'm', hairStyle: 4, hair: '#9a9a9a', robe: '#55584a', trim: '#8a8a78', sash: '#26261f', skin: '#d8c8b4', eyes: '#4a3426', beard: 1, outfit: 'scholar', weapon: 'brush', weaponColor: '#26261f', cut: 'long', head: 'futou' },
@@ -294,12 +294,12 @@ const NPC_ART = {
     dan_ky_uc_ho: { sprite: 'npc_dan_ky_uc_ho', body: 'f', hairStyle: 4, hair: '#dcdade', robe: '#8aa8d0', trim: '#f0c8d8', sash: '#4a5a8a', skin: '#eac6a4', eyes: '#4a3426', outfit: 'scholar', weapon: 'lotus', weaponColor: '#bfe0ff', cut: 'wrap', head: 'bigbun' },
     dan_tan_lo: { sprite: 'npc_dan_tan_lo', body: 'f', hairStyle: 4, hair: '#6a6070', robe: '#4a4450', trim: '#ffd08a', sash: '#1c1820', skin: '#ecdcd4', eyes: '#4a3426', outfit: 'hac', weapon: 'candle', weaponColor: '#f6e6c0', cut: 'mantle', head: 'cowl' },
     dan_hu_vo_cung: { sprite: 'npc_dan_hu_vo_cung', body: 'm', hairStyle: 0, hair: '#8a84a0', robe: '#14101f', trim: '#b99aff', sash: '#08060e', skin: '#b8b0c8', eyes: '#4a3426', outfit: 'hac', weapon: null, cut: 'mantle', head: 'facemask+coil' },
-    ngo_khong: { sprite: 'npc_ngo_khong', body: 'm', hairStyle: 4, hair: '#26222c', robe: '#c8302c', trim: '#e8b23c', sash: '#c8302c', skin: '#ffd9b0', eyes: '#4a3426', outfit: 'armor', weapon: 'ruyi', weaponColor: '#8a1f1c', cut: 'armor', head: 'crown_te', back: 'tail7+cloak', portrait: 'ngo_khong' },
-    ngo_khong_hau: { sprite: 'npc_ngo_khong_hau', body: 'm', hairStyle: 4, hair: '#26222c', robe: '#7a8a3a', trim: '#4a5a24', sash: '#8a4a2a', skin: '#ffd9b0', eyes: '#4a3426', outfit: 'brawler', weapon: 'rod', weaponColor: '#c0302a', cut: 'bare', head: 'garland', back: 'tail7', portrait: 'ngo_khong_hau' },
-    ngo_khong_nui: { sprite: 'npc_ngo_khong_nui', body: 'm', hairStyle: 4, hair: '#26222c', robe: '#7a6a58', trim: '#4a3e34', sash: '#5a7a3a', skin: '#ffd9b0', eyes: '#4a3426', outfit: 'dao', weapon: null, cut: 'rag', head: 'grass+_band', back: 'tail7', portrait: 'ngo_khong_nui' },
-    ngo_khong_hanh: { sprite: 'npc_ngo_khong_hanh', body: 'm', hairStyle: 4, hair: '#26222c', robe: '#e8b84a', trim: '#8a3a24', sash: '#c8302c', skin: '#ffd9b0', eyes: '#4a3426', outfit: 'martial', weapon: 'ruyi', weaponColor: '#2a2430', cut: 'scarf', head: '_band', back: 'tail7', portrait: 'ngo_khong_hanh' },
-    bat_gioi: { sprite: 'npc_bat_gioi', body: 'm', hairStyle: 4, hair: '#26222c', robe: '#2f2c3e', trim: '#d8a83a', sash: '#8a4a2a', skin: '#f4b4a6', eyes: '#4a3426', outfit: 'scholar', weapon: 'rake', weaponColor: '#7a4a30', cut: 'coat', head: 'loose', portrait: 'bat_gioi' },
-    sa_tang: { sprite: 'npc_sa_tang', body: 'm', hairStyle: 4, hair: '#26222c', robe: '#c8a24a', trim: '#7a3a1e', sash: '#5a2a1a', skin: '#7f97a0', eyes: '#4a3426', outfit: 'kasaya', weapon: 'crescent', weaponColor: '#8a3a2a', cut: 'monk', head: 'loose', portrait: 'sa_tang' },
+    ngo_khong: { sprite: 'npc_ngo_khong', body: 'm', hairStyle: 4, hair: '#26222c', robe: '#c8302c', trim: '#e8b23c', sash: '#c8302c', skin: '#f0b48c', eyes: '#4a3426', outfit: 'armor', weapon: 'ruyi', weaponColor: '#2b2b36', cut: 'armor', head: 'crown_te', back: 'tail7+cloak', portrait: 'ngo_khong' },
+    ngo_khong_hau: { sprite: 'npc_ngo_khong_hau', body: 'm', hairStyle: 4, hair: '#26222c', robe: '#7a8a3a', trim: '#4a5a24', sash: '#8a4a2a', skin: '#f0b48c', eyes: '#4a3426', outfit: 'brawler', weapon: 'rod', weaponColor: '#c0302a', cut: 'bare', head: 'garland', back: 'tail7', portrait: 'ngo_khong_hau' },
+    ngo_khong_nui: { sprite: 'npc_ngo_khong_nui', body: 'm', hairStyle: 4, hair: '#26222c', robe: '#7a6a58', trim: '#4a3e34', sash: '#5a7a3a', skin: '#e0a884', eyes: '#4a3426', outfit: 'dao', weapon: null, cut: 'rag', head: 'grass+_band', back: 'tail7', portrait: 'ngo_khong_nui' },
+    ngo_khong_hanh: { sprite: 'npc_ngo_khong_hanh', body: 'm', hairStyle: 4, hair: '#26222c', robe: '#e8b84a', trim: '#8a3a24', sash: '#c8302c', skin: '#f0b48c', eyes: '#4a3426', outfit: 'martial', weapon: 'ruyi', weaponColor: '#2b2b36', cut: 'scarf', head: '_band', back: 'tail7', portrait: 'ngo_khong_hanh' },
+    bat_gioi: { sprite: 'npc_bat_gioi', body: 'm', hairStyle: 4, hair: '#26222c', robe: '#26242f', trim: '#d8a83a', sash: '#8a4a2a', skin: '#c98a75', eyes: '#4a3426', outfit: 'scholar', weapon: 'rake', weaponColor: '#7a4a30', cut: 'coat', head: 'loose', portrait: 'bat_gioi' },
+    sa_tang: { sprite: 'npc_sa_tang', body: 'm', hairStyle: 4, hair: '#26222c', robe: '#d8b04a', trim: '#7a3a1e', sash: '#5a2a1a', skin: '#5f86b8', eyes: '#4a3426', outfit: 'kasaya', weapon: 'crescent', weaponColor: '#8a3a2a', cut: 'monk', head: 'loose', portrait: 'sa_tang' },
     na_tra: { sprite: 'npc_na_tra', body: 'm', hairStyle: 3, hair: '#26222c', robe: '#ffd0dc', trim: '#e84a5a', sash: '#d8202e', skin: '#ffe2cc', eyes: '#6a2a1a', outfit: 'brawler', weapon: 'spear', weaponColor: '#8a1f1c', cut: 'bare', head: 'buns', portrait: 'na_tra' },
     thanh_de: { sprite: 'npc_thanh_de', body: 'm', hairStyle: 4, hair: '#2a2622', robe: '#4fae62', trim: '#e8f0c0', sash: '#8a5a2a', skin: '#ffe6d0', eyes: '#3a8a4a', outfit: 'court', weapon: 'branch', weaponColor: '#5ab84a', cut: 'court', head: 'gomoc', back: 'zither', portrait: 'thanh_de' },
     viem_de: { sprite: 'npc_viem_de', body: 'm', hairStyle: 4, hair: '#9a3a1c', robe: '#d8341e', trim: '#ffb23a', sash: '#6a2a16', skin: '#e0a074', eyes: '#8a3a10', outfit: 'scholar', weapon: 'staff', weaponColor: '#6a3a22', cut: 'coat', head: 'hoamien', portrait: 'viem_de' },
@@ -362,8 +362,8 @@ if (typeof mythicRoleLook === 'function') {
     mythicRoleLook = role => {
         const look = plainRoleLook(role);
         if (look && role.npc === 'ngo_khong') {
-            const quest = (state?.questActive || []).findLast(q => NGO_KHONG_AGES[q.id]);
-            if (quest) wearNpcArt(look, NPC_ART[NGO_KHONG_AGES[quest.id]]);
+            const quest = role.quest || (state?.questActive || []).findLast(q => NGO_KHONG_AGES[q.id])?.id;
+            wearNpcArt(look, NPC_ART[NGO_KHONG_AGES[quest]]);
         }
         return look;
     };
