@@ -332,3 +332,15 @@ function luyNgoai(x, y, pad) { const l = sceneState.decor?.layout?.ngoai; return
         }
     });
 })();
+
+/* Động phủ người chơi tự đặt từ trước mà nay trúng tường, cổng hay đại điện: bỏ chỗ tự đặt, cửa động về đúng linh nhãn của nơi đó */
+function thanhDoiCua(loc) {
+    const K = thanhKhu(loc), at = K && phuDoors()[loc.id]; if (!at) return;
+    const x = at.x - K.cx, y = at.y - K.cy, G = 150, w = K.dien ? K.dien[1] / 2 + 90 : 0, y0 = K.tran ? -1200 : K.cung ? -1450 : -1130;
+    const dien = w && Math.abs(x) < w && y > y0 - 330 && y < y0 + 60;
+    const tuong = !K.tran && x > K.x0 - G && x < K.x1 + G && y > K.y0 - G && y < K.y1 + 60 && (Math.abs(x - K.x0) < G || Math.abs(x - K.x1) < G || y < K.y0 + LUY[K.kieu].h + 90 || y > K.y1 - LUY[K.kieu].h - G);
+    const san = K.cung && Math.abs(x) < 920 && y > -1460 && y < 420;
+    if (!dien && !tuong && !san) return;
+    delete phuDoors()[loc.id];
+    if (typeof log === 'function') log(`⛰️ ${loc.name} vừa dựng thành lũy đúng chỗ cửa động của ngươi. Động phủ dời về ngay trên linh nhãn.`);
+}

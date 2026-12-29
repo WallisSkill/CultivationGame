@@ -340,6 +340,7 @@ function enterScene() {
     if (PhuTrong.scene(loc)) return;
     /* Cửa động của người chơi thay đổi theo lúc, không được làm lệch địa hình và cảnh vật cố định */
     const fixed = () => sceneState.spots.filter(spot => spot.id !== 'phu');
+    thanhDoiCua(loc);
     /* Linh mạch của lần trước không được chen vào lúc dựng địa hình, nếu không mỗi lần vào ra một kiểu núi */
     sceneState.vein = null;
     sceneApplySize(loc);

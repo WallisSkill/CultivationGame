@@ -60,7 +60,11 @@ function zonePlazaClear(p, r, loc) {
     const dx = (p.x - plaza.cx) / (plaza.rx + r + ZONE_PLAZA_CLEAR), dy = (p.y - plaza.cy) / (plaza.ry + r + ZONE_PLAZA_CLEAR);
     const boss = typeof sceneBossSpot === 'function' ? sceneBossSpot(loc) : null;
     const entry = plaza.entry;
-    if (typeof thanhNe === 'function' && thanhNe(loc, p.x, p.y, r + 130)) return false;
+    if (typeof thanhNe === 'function') {
+        /* Nơi có tường: ổ quái ở hẳn ngoài tường, và không nằm lọt trong núi (terrain.js) để luôn đi bộ tới được */
+        if (thanhNe(loc, p.x, p.y, r + 130)) return false;
+        if (thanhKhu(loc) && terrainActive()?.massifs?.some(m => Math.hypot(m.x - p.x, m.y - p.y) < m.R * 1.2 + r)) return false;
+    }
     return dx * dx + dy * dy > 1 && Math.hypot(entry.x - p.x, entry.y - p.y) > r + ZONE_PLAZA_CLEAR * 2
         && (!boss || Math.hypot(boss.x - p.x, boss.y - p.y) > r + ZONE_PLAZA_CLEAR * 1.5);
 }
