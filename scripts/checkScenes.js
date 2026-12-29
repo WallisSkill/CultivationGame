@@ -33,8 +33,8 @@ const out = vm.runInContext(`(() => {
             });
             if (Q.outro?.length) lamCanh([{ q: Q.id, part: 'ket', lines: Q.outro, b }], tag + '.ket');
         }));
+        ENDINGS.forEach(e => lamCanh([{ q: 'ending', part: e.id, lines: CanhDien.linesOf('ending', e.id) }], way + '/ending.' + e.id));
     });
-    ENDINGS.forEach(e => lamCanh([{ q: 'ending', part: e.id, lines: CanhDien.linesOf('ending', e.id) }], 'ending.' + e.id));
     Object.keys(CANH_TAY).forEach(k => { if (!dung[k]) loi.add('cảnh viết tay không ai dùng: ' + k); });
     /* Mẫu câu không khớp lời của đường nào thì là viết sai chữ */
     Object.entries(CANH_TAY).forEach(([k, h]) => (h.khi || []).concat(h.doi || []).forEach(([re]) => { if (typeof re !== 'number' && !(MAU_KHOP[k] || []).some(t => re.test(t))) loi.add('mẫu không khớp câu nào: ' + k + ' ' + re); }));

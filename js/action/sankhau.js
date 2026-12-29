@@ -195,6 +195,7 @@ const SanKhau = (() => {
             e = Object.assign(Object.create(Object.getPrototypeOf(me)), me, { statuses: [], anim: { name: 'idle', t: 0 }, vx: 0, vy: 0, dash: null, castHold: null, telegraph: null, flying: false, flyState: null, showBar: false, shield: 0 });
             const role = typeof mythicActiveRole === 'function' ? mythicActiveRole() : null;
             if (role && !d.self) e.look = mythicRoleLook(role) || e.look;
+            if (role && d.self) e.look = ActionCutscene.asSelf(playerLook);
             if (d.look) e.look = d.look;
         } else {
             const boss = d.foe && typeof BOSSES !== 'undefined' ? BOSSES[d.foe] || (typeof WAY_FOES !== 'undefined' && BOSSES[WAY_FOES[d.foe]]) : null;

@@ -298,6 +298,14 @@ const ActionCutscene = (() => {
         return mag ? [Math.sin(t * 53.3) * mag, Math.cos(t * 47.1) * mag * 0.8] : [0, 0];
     }
 
+    /* Vai ghi 'self': người chơi mang hình của chính mình dù nhiệm vụ đang cho nhập vai người khác */
+    function asSelf(fn) {
+        const now = window.vaiNow;
+        if (typeof now !== 'function') return fn();
+        window.vaiNow = () => null;
+        try { return fn(); } finally { window.vaiNow = now; }
+    }
+
     /* ---------- người diễn ---------- */
     function actorLook(A) {
         const d = A.d;
@@ -311,7 +319,7 @@ const ActionCutscene = (() => {
         const d = A.d;
         if (d.name) return textOf(d.name);
         if (d.player) {
-            const role = typeof mythicActiveRole === 'function' ? mythicActiveRole() : null;
+            const role = !d.self && typeof mythicActiveRole === 'function' ? mythicActiveRole() : null;
             return role ? role.name : (typeof state !== 'undefined' && state && state.name) || 'Ngươi';
         }
         if (d.npc && typeof NPCS !== 'undefined' && NPCS[d.npc]) return NPCS[d.npc].name;
@@ -1132,6 +1140,7 @@ const ActionCutscene = (() => {
         const A = line.who ? run.plan.actors[line.who] : null, npc = A?.d.npc || (typeof NPCS !== 'undefined' && NPCS[line.who] ? line.who : null);
         try {
             if (A?.d.player && A.d.look) return UiFigure.html(A.d.look, { bust: true });
+            if (A?.d.self) return asSelf(() => speakerOf('me').svg);
             if (A?.d.player || line.who === 'me') { const role = typeof mythicActiveRole === 'function' ? mythicActiveRole() : null; return role ? UiFigure.html(mythicRoleLook(role) || playerLook(), { bust: true }) : speakerOf('me').svg; }
             if (A?.d.look) return UiFigure.html(A.d.look, { bust: true });
             if (npc) return npcFigureHTML(NPCS[npc]);
@@ -1502,7 +1511,7 @@ const ActionCutscene = (() => {
         register(id, script) { registry[id] = script; },
         has: id => !!lookup(id),
         get: lookup,
-        play, skip, next, pending, lines, validate, texts, duration, compile,
+        play, skip, next, pending, lines, validate, texts, duration, compile, asSelf,
         get playing() { return !!cur; },
         get current() { return cur ? cur.script : null; }
     };

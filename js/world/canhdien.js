@@ -126,7 +126,8 @@ const CanhDien = (() => {
         const role = roleOf(segs[0].q);
         if (role && (segs[0].part !== 'mo' || hand.nhap)) { cast.me.look = NPCS[role.npc]?.look; cast.me.name = role.name; } else cast.me.self = true;
         const all = segs.flatMap(s => s.lines), ids = [], far = new Set();
-        all.forEach(([who, text]) => { if (who === 'me' || who === 'narr' || !NPCS[who]) return; if (CANH_XA.test(text)) { if (!ids.includes(who)) far.add(who); } else { far.delete(who); if (!ids.includes(who)) ids.push(who); } });
+        const xa = new Set(segs.flatMap(s => handOf(s)?.xa || []));
+        all.forEach(([who, text]) => { if (xa.has(who) || who === 'me' || who === 'narr' || !NPCS[who]) return; if (CANH_XA.test(text)) { if (!ids.includes(who)) far.add(who); } else { far.delete(who); if (!ids.includes(who)) ids.push(who); } });
         /* Người đang đứng sẵn quanh đó thì giữ chỗ của họ; người khác vào từ ngoài khung */
         const p = !loc && typeof ActionField !== 'undefined' ? ActionField.player : null, mid = cast.me.at, dead = new Set();
         let slot = segs.some(s => s.foe) ? 1 : 0;
@@ -181,7 +182,13 @@ const CanhDien = (() => {
         if (o.card) beats.push([2.9, 'cam', { dur: 0.3 }]);
         run(hand.mo);
         /* Vừa hạ xong một trận: kẻ thua ngã xuống rồi tan đi, hoặc bỏ chạy nếu lời truyện nói thế; kẻ thua còn nói thì khuỵu gối mà nói */
-        const beaten = segs.find(s => s.foeNpc)?.foeNpc;
+        const beaten = segs.find(s => s.foeNpc)?.foeNpc, rival = kind ? 'ke_dich' : beaten && cast[beaten] ? beaten : null;
+        /* Trận chưa có dàn riêng: vài hiệp đấu theo hạt của nhiệm vụ, để không trận nào giống hệt trận nào */
+        if (rival && !hand.mo?.some(b => b[1] === 'strike') && !hand.vai?.ke_dich) {
+            const pick = (list, n) => list[(script.seed >> n) % list.length], el = BOSSES[kind || '']?.element || null;
+            const cua = { 'Hỏa': ['fireball', 'spirit_fire'], 'Thủy': ['water_wave', 'ice_shard'], 'Mộc': ['wood_vine', 'thorn_aura'], 'Thổ': ['earth_spike', 'rock_throw'], 'Kim': ['wind_blade', 'sword_burst'] }[el] || ['dark_orb', 'shadow_claw', 'earth_spike', 'lightning', 'explosion'];
+            run([['>', 'strike', rival, 'me', { pose: pick(['heavy_slash', 'palm_push', 'dragon_claw', 'leap_strike'], 0), fx: pick(cua, 2), back: 26, mag: 8 }], ['>0.05', 'strike', 'me', rival, { pose: pick(['sword_dance', 'whirlwind', 'heavy_slash'], 3), fx: pick(['sword_burst', 'wind_blade', 'crit'], 5), back: 24, mag: 8 }]]);
+        }
         if (kind && !hand.vai?.ke_dich) {
             const s = ctx.side('ke_dich'), flees = /(chạy|trốn|thoát|rút) (về|khỏi|xuống|mất|lui|đi)/i.test(segs[0].lines.map(l => l[1]).slice(0, 3).join(' '));
             beats.push([0.7, 'strike', 'me', 'ke_dich', { back: 34, pose: 'leap_strike', gap: 58 }]);
