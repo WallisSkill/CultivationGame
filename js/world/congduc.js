@@ -6,6 +6,8 @@
    - Lệnh nào cũng thưởng tu vi và nguyên liệu rèn của Giới nhà.
    - Lệnh ở Giới thấp hơn cho phép xuống đó; xong lệnh cuối ở dưới thì tự về sảnh nhận lệnh.
 =========================================================== */
+/* Hình của ba tấm lệnh bài */
+const BOARD_PICS = { congduc: 'lenh_cong', ngoaivuc: 'lenh_ngoai', hondon: 'lenh_don' };
 const ORDER_BOARDS = {
     congduc: {
         title: 'Công Đức Lệnh', icon: '📜', hall: 'ngoc_hu', giver: 'nguyen_thuy', hunt: 'tien', home: 'thanh',
@@ -207,7 +209,7 @@ function openOrderBoard(id) {
         ? `Có lệnh trong tay thì được xuống ${huntWorld}; xong lệnh cuối ở dưới đó sẽ tự về ${LOCATIONS[board.hall].name}.`
         : `Lệnh làm ngay tại ${huntWorld}.`;
     const needs = Object.entries(board.need).map(([realm, need]) => `<div class="small">${+realm === next?.realm ? '▶ ' : ''}${formatNumber(need)} ${board.unit} để lên ${REALMS[realm]}</div>`).join('');
-    openWorldModal(modal, heading, `<div><b>${formatNumber(state[board.pointsKey])}</b> ${board.unit}${next ? ` / ${formatNumber(next.need)} để lên ${REALMS[next.realm]}` : ''}</div>
+    openWorldModal(modal, heading, `<div>${ItemIcons.html(BOARD_PICS[board.id], 48)}<b>${formatNumber(state[board.pointsKey])}</b> ${board.unit}${next ? ` / ${formatNumber(next.need)} để lên ${REALMS[next.realm]}` : ''}</div>
         <div class="small">${rule} Mỗi lệnh xong cũng cho ${MATERIAL_NAMES[board.home]}.</div>
         <div class="small" style="margin-top:8px"><b>Lệnh đang làm ${orders.length}/${board.maxOrders}</b></div>${orders.map(order => boardOrderLine(board, order)).join('')}
         <div class="small" style="margin-top:8px"><b>Lệnh có thể nhận</b></div>${offers}
