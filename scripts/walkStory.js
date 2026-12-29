@@ -34,6 +34,8 @@ const mainAt = id => MAIN_QUESTS.findIndex(q => q.id === id);
 const STORY_DEATHS = { phan_do_say: 'm04', chuong_mon: 'm06', ma_quan: 'm08', tien_de: 'm17' };
 const GHOST_TITLES = { ma_quan: ['mc7_2'] };
 const FAR_VOICE = /^\(/;
+/* Tình cảnh ghi ở bước (step.tinh) phải có dáng trong bảng TINH của nhipsong_thanh.js */
+const TINH = new Set([...fs.readFileSync(path.join(root, 'js/world/nhipsong_thanh.js'), 'utf8').match(/const TINH = \{[\s\S]*?\n    \};/)[0].matchAll(/^\s+'([^']+)': \{/gm)].map(m => m[1]));
 
 /* ---------- Cờ có thể có ---------- */
 const flagSources = new Map();
@@ -88,6 +90,8 @@ function checkQuest(way, q) {
             });
             if (s.talk && !NPCS[s.talk]) err(way, `${where}: gặp ${s.talk} không có`);
             else if (s.talk && !here(s.loc).includes(s.talk)) err(way, `${where}: ${s.talk} không có ở ${s.loc}`);
+            if (s.tinh && !TINH.has(s.tinh)) err(way, `${where}: tình cảnh "${s.tinh}" không có dáng`);
+            if ((s.tinh || s.cho) && !s.talk) err(way, `${where}: tình cảnh mà không có người để gặp`);
             if (s.boss && !BOSSES[s.boss]) err(way, `${where}: boss ${s.boss}`);
             if (s.hunt && !(LOCATIONS[s.hunt.loc]?.enemies || []).some(e => e.name === s.hunt.name)) err(way, `${where}: không có ${s.hunt.name} ở ${s.hunt.loc}`);
             if (ev?.npc && !NPCS[ev.npc]) err(way, `${where}: sự kiện với ${ev.npc}`);

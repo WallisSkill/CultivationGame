@@ -644,6 +644,13 @@ const NPC_DIES_IN = { tien_de: 'm17', chuong_mon: 'm06', lang_phong: 'm06', ma_q
 /* Kẻ chết ở Lăng Tiêu chỉ là con rối: Hạo Thiên thật ngồi ở Tử Tiêu Cung, chỉ hiện ra sau chương lộ chuyện */
 const NPC_RETURNS = { tien_de: { loc: 'tu_tieu', after: 'mc20_1' } };
 
+/* Người của mạch chính chỉ thường trú một nơi; nơi khác truyện từng dẫn tới thì chỉ hiện khi đang có việc ở đó,
+   không để một người đứng cùng lúc ở nhiều nơi (Thánh Mẫu ngồi Dao Trì thì không đứng luôn ở U Minh Ngục) */
+const NPC_HOME = {
+    to_dao: 'thanh_van', tien_lai: 'tien_khoang', van_nguyet: 'van_tien', thai_bach: 'lang_tieu', dao_tri_mau: 'dao_tri',
+    thai_thanh: 'bat_canh', nguyen_thuy: 'ngoc_hu', thong_thien: 'bich_du', ly_khach: 'vo_cuong'
+};
+
 function npcNeededHere(key, locId) {
     return state.questActive.some(rt => { const step = questStep(rt); return step?.talk === key && (!locId || step.loc === locId); });
 }
@@ -651,6 +658,7 @@ function npcNeededHere(key, locId) {
 function npcGone(key, locId = null) {
     const back = NPC_RETURNS[key];
     if (back && locId === back.loc) return !state.questDone.includes(back.after) && !npcNeededHere(key, locId);
+    if (NPC_HOME[key] && locId && locId !== NPC_HOME[key]) return !npcNeededHere(key, locId) && !(typeof npcOffers === 'function' && npcOffers(key).some(q => q.loc === locId));
     if (!state.questDone.includes(NPC_DIES_IN[key])) return false;
     return !npcNeededHere(key, locId);
 }

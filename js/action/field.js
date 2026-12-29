@@ -1877,8 +1877,7 @@ const ActionField = Object.assign(Object.create(ActionArena), {
             ink(e, g => {
                 if (this.near?.spot === spot) { g.strokeStyle = '#f2e2b0'; g.lineWidth = 2; g.beginPath(); g.ellipse(spot.x, y, 28, 10, 0, 0, Math.PI * 2); g.stroke(); }
                 if (small && !spot.mark && spot !== closest) return;
-                this.label(g, npc.name, spot.x, y - 84, spot.mark ? '#f2d070' : '#e8dcc4', 13, true);
-                if (spot.situation) this.label(g, `(${spot.situation})`, spot.x, y - 66, '#e89a8a', 11);
+                this.label(g, spot.situation ? `${npc.name} (${spot.situation})` : npc.name, spot.x, y - 84, spot.mark ? '#f2d070' : '#e8dcc4', 13, true);
                 if (spot.mark) this.label(g, '!', spot.x, y - 102, '#ffd040', 26, true);
             }, ve);
         });

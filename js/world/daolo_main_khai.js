@@ -3,7 +3,7 @@ dlMain('khai', {
     /* ===== HỒI II ===== */
     mc9_0: ['Ô Nghề Nghiệp: Thầy',
         ['i', 'narr|Cột sáng tắt. Trước mặt là một hàng người đeo xiềng và một chiếc bàn kiểm kê. Ngươi theo thói quen đếm đầu người.'],
-        ['tien_lai@phi_thang_tri',
+        ['tien_lai@phi_thang_tri#bị xích',
             
             'tien_lai|Con đếm gì đấy? Đừng đếm thành tiếng!',
             'narr|Ông lão áo xiềng liếc sang tên giám binh, rồi dịch nửa bước, che cho ngươi. Trên cổ ông đeo thẻ số bốn trăm mười hai.',
@@ -81,7 +81,7 @@ dlMain('khai', {
     mc10_0: ['Thuê Kho Mở Trường',
         ['i',
             'narr|Vạn Tiên Thành đông tới mức không ai để ý có thêm ba mươi tám người ướt sũng. Một nữ ăn mày để ý, và ngoắc tay gọi.'],
-        ['van_nguyet@van_tien',
+        ['van_nguyet@van_tien#áo ăn mày',
             'van_nguyet|Tán Tiên Minh cần lính, không cần học trò.',
             'me|Học xong họ muốn đi đâu thì đi.',
             'van_nguyet|Ta không trả lương cho người dạy chữ trong lúc người khác chết.',

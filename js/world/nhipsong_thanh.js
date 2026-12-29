@@ -181,7 +181,7 @@
     }
     /* Nơi đã có thợ rèn trong truyện thì chỉ thêm thợ phụ kéo bễ và người chở quặng cạnh lò của người ấy */
     function phuTho(C) {
-        const { N } = C, s = sceneState.spots.find(q => q.npc && !q.hidden && q.role !== 'quest' && loai(q.npc, NPCS[q.npc], q) === 'ren'); if (!s) return; const Y = s.y + SCENE_NPC_FOOT, lam = C.gio([5.8, 'lam'], [11.6, 'ngu'], [13, 'lam'], [18.6, 'ngu']);
+        const { N } = C, s = sceneState.spots.find(q => q.npc && !q.hidden && !q.situation && loai(q.npc, NPCS[q.npc], q) === 'ren'); if (!s) return; const Y = s.y + SCENE_NPC_FOOT, lam = C.gio([5.8, 'lam'], [11.6, 'ngu'], [13, 'lam'], [18.6, 'ngu']);
         C.nguoi({ name: 'Thợ phụ', look: N.look('out_brawler', 'm', '#8a6a4a'), when: lam, plan: { lam: [{ go: [s.x - 136, Y] }, { do: 'work', s: 14, per: 1.6, face: PHAI, say: ['Con thổi hết sức rồi đấy ạ!', 'Sư phụ, lửa xanh rồi!'], p: 0.25 }, { do: 'idle', s: 2, face: PHAI }] } });
         C.nguoi({ look: N.look('out_peasant', 'm', '#8a7a62'), when: lam, plan: { lam: [{ go: C.cua() }, { do: 'hide', s: 6 }, { go: [s.x - 96, Y + 34], carry: 'sot', v: 0.75 }, { do: 'work', s: 5, per: 1.6, face: SAU, fx: 'dust' }] } });
     }
@@ -595,8 +595,6 @@
         thuoc: { pha: NGAY('lam', 'nghi'), vat: [['nscoi', 40, 7, 36], ['nsthuoc', -62, -6, 80]], lam: [{ s: 'work', t: 9, per: 1.5, face: PHAI }, { s: 'idle', t: 6, face: TRAI, cam: 'bat', noi: 1 }], nghi: [{ s: 'sit', t: 16 }], dem: [{ s: 'sit', t: 20 }, { s: 'idle', t: 8, face: TRAI, cam: 'den' }], noi: ['Vị này đắng, nhưng thiếu nó là hỏng.', 'Còn hai người chờ thuốc.'], chao: ['Đau ở đâu? Hay chỉ tới hỏi thăm?', 'Mặt mũi thế kia là lại thức đêm rồi.'] },
         gac: { pha: h => (toi(h) ? 'dem' : 'ngay'), ngay: [{ s: 'idle', t: 9, face: TRUOC, noi: 1 }, { s: 'idle', t: 4, face: TRAI }, { s: 'idle', t: 8, face: TRUOC }, { s: 'idle', t: 4, face: PHAI }, { s: 'work', t: 1.8, per: 0.9, face: PHAI }], dem: [{ s: 'idle', t: 9, face: TRUOC, cam: 'den' }, { s: 'idle', t: 5, face: TRAI, cam: 'den', noi: 1 }, { s: 'idle', t: 5, face: PHAI, cam: 'den' }], noi: ['Không có gì. Lại không có gì.', 'Gió đổi hướng rồi.'], chao: ['Đứng lại... À, là ngươi. Qua đi.', 'Ai đó? Báo tên.'] },
         thuong: { yen: 1, pha: () => 'x', x: [{ s: 'sit', t: 14, noi: 1 }, { s: 'dau', t: 1 }, { s: 'sit', t: 9 }], noi: ['Khụ... khụ...', 'Máu cầm rồi. Chân thì chưa nghe lời.'], chao: ['Đỡ ta một tay... Không, để ta ngồi thêm chút.', 'Cuối cùng cũng có người tới.'] },
-        lac: { pha: h => (toi(h) ? 'dem' : 'x'), x: [{ s: 'idle', t: 4, face: TRAI, noi: 1 }, { s: 'idle', t: 4, face: PHAI }, { s: 'idle', t: 5, face: SAU }, { s: 'sit', t: 9 }], dem: [{ s: 'idle', t: 5, face: TRAI, cam: 'den', noi: 1 }, { s: 'idle', t: 5, face: PHAI, cam: 'den' }, { s: 'sit', t: 12 }], noi: ['Cái cây này ta đi qua ba lần rồi.', 'Lối nào cũng giống lối nào.'], chao: ['May quá, có người! Đường ra ở đâu vậy?'] },
-        vay: { pha: () => 'x', x: [{ s: 'work', t: 2.4, per: 0.8, face: PHAI }, { s: 'idle', t: 2, face: PHAI, noi: 1 }, { s: 'work', t: 2.4, per: 0.8, face: TRAI }, { s: 'dau', t: 0.4 }, { s: 'idle', t: 3, face: TRAI }], noi: ['Còn bao nhiêu nữa? Cứ ra hết đi!', 'Lui lại! Ta chưa gục đâu!'], chao: ['Cẩn thận, chúng còn quanh đây!'] },
         tron: { pha: () => 'x', x: [{ s: 'sit', t: 9 }, { s: 'idle', t: 2.6, face: TRAI, noi: 1 }, { s: 'idle', t: 2.6, face: PHAI }], noi: ['Suỵt.', 'Chúng đi qua chưa?'], chao: ['Khẽ thôi! Ngồi thấp xuống.'] },
         quet: { look: 'job_quet', pha: NGAY('quet', 'nghi', 'nghi'), quet: [{ s: 'work', t: 10, per: 1.4, face: PHAI, fx: 'dust' }, { s: 'idle', t: 3, noi: 1 }, { s: 'work', t: 8, per: 1.4, face: TRAI, fx: 'dust' }], nghi: [{ s: 'sit', t: 18 }, { s: 'work', t: 6, per: 1.7, face: PHAI, fx: 'dust' }], noi: ['Quét xong là lại rụng.'], chao: ['Khoan, đừng giẫm vào đống lá.', 'Tới rồi à. Tránh sang bên này, ta quét nốt.'] },
         ban: { pha: h => (trong(h, 6, 21) ? 'ban' : 'nghi'), vat: [['nskien', -52, 4, 66], ['nsban', 44, 9, 62]], ban: [{ s: 'idle', t: 8, noi: 1 }, { s: 'work', t: 2.6, per: 1.3, face: PHAI }, { s: 'idle', t: 7, face: TRAI, cam: 'cuon' }], nghi: [{ s: 'sit', t: 30 }], noi: ['Hàng thật, giá thật, người thì chưa chắc.', 'Mua không? Không mua thì đứng cho đông cũng được.'], chao: ['Khách quý! Xem gì cứ hỏi.', 'Hôm nay có món hợp với ngươi đấy.'] },
@@ -617,27 +615,77 @@
         nguoi: { pha: NGAY('di', 'ngoi'), di: [{ s: 'idle', t: 6, face: TRAI, noi: 1 }, { s: 'idle', t: 7, cam: 'sach' }, { s: 'sit', t: 12 }, { s: 'idle', t: 5, face: PHAI }], ngoi: [{ s: 'sit', t: 16, cam: chen }], dem: [{ s: 'sit', t: 22 }, { s: 'idle', t: 8, cam: 'den' }], noi: ['Hôm nay gió lạ thật.'], chao: ['Đạo hữu.', 'Lại gặp nhau rồi.'] },
         rau: { pha: NGAY('lam', 'nghi'), vat: [['nsban', 44, 8, 60]], lam: [{ s: 'work', t: 7, per: 1.4, face: PHAI }, { s: 'idle', t: 6, face: PHAI, cam: gioRau, noi: 1 }], nghi: [{ s: 'sit', t: 16, cam: 'bat' }], dem: [{ s: 'sit', t: 20 }, { s: 'idle', t: 7, cam: 'den' }], noi: ['Rau này hái sáng sớm, còn ngậm sương.'], chao: ['Ăn cơm chưa? Ngồi xuống đã.'] }
     };
-    /* Người quan trọng: [việc, câu chào riêng] */
+    /* Người quan trọng: [việc, câu chào riêng, câu tự nói riêng] */
     const RIENG = {
         mac: ['quet', ['Lại tới. Tránh cái đống lá kia ra.', 'Lá rụng thì quét. Người đi thì chờ. Có thế thôi.']], thuy_ba: ['rau', ['Con đấy à? Lại gầy đi rồi. Ăn cơm chưa?', 'Bà đang nhặt rau, con ngồi đây với bà.']], tieu_nguu: ['be', ['A! {name}! Xem ta vung gậy này!', 'Bà bảo ta không được ra bờ suối. Ta mới ra có tí thôi.']],
         pn_an: ['ngu'], pn_an_may: ['xin'], pn_tan: ['ruou'], pn_sat: ['gac', ['Đừng đứng sau lưng ta.']], pn_mon: ['tu', ['Con hạc đang ngủ. Ta thì chưa.']], pn_khai: ['sach', ['Đã ăn cơm chưa rồi hẵng học.']], pn_da: ['be', ['{name}! Đua tới gốc cây không?']], pn_su: ['viet', ['Xếp hàng, từng đứa một. À, là ngươi.']],
         chuong_mon: ['sach', ['Con tới rồi. Trà còn ấm.', 'Đứa nào chậm lại mới đi được xa. Ngồi đi.']], to_dao: ['kiem', ['Đệ tới muộn. Rút kiếm đi.', 'Thở đều rồi hẵng nói chuyện.']], lang_phong: ['kiem', ['Tránh ra. Kiếm của ta không có mắt.', 'Lại là ngươi. Muốn lên đài à?']], lo_tuong: ['ren', ['Kiếm mẻ à? Đưa đây ta xem.', 'Lửa Thanh Vân ba trăm năm chưa tắt. Đừng hắt hơi vào.']],
-        cung_truong_lao: ['trong', ['Khẽ thôi, lan đang ngủ.', 'Chậu này ba mươi năm mới nở một lần. Ngươi vừa thở vào nó.']], lieu_tich_nhan: ['gac', ['Giữ lễ. Đây là sân tông môn.']], doan_hong_y: ['kiem', ['Một kiếm thôi. Đỡ được thì ta mời rượu.']], lam_tieu_vu: ['kiem', ['Sư huynh! Muội tập được nửa chiêu rồi!', 'Muội không lười, muội chỉ vừa ngồi nghỉ thôi!']], khai_nguu: ['cui', ['Sư phụ! Con chẻ đủ củi ba tháng rồi!']], an_dong: ['tron', ['Suỵt! Đừng nói là thấy ta ở đây.']], an_que: ['trong', ['Thuốc này sắp hái được. Tránh nắng cho nó giùm ta.']], an_co: ['tu', ['Núi còn đó. Ta còn đây.']], god_ba: ['le', ['Con cũng tới thắp hương à?']], god_tu: ['quet', ['Thần vừa bảo ta là ngươi sẽ tới. Thật đấy.']], god_be: ['thuong', ['Đừng... đừng ném ta xuống...']],
-        han_bang: ['dan', ['Người tới. Tuyết tan mất một lớp rồi.']], hang_nga: ['dan', ['Trần gian đang là mùa gì?']], tan_kim: ['ban', ['Trưởng Lão chào khách đi! À, Trưởng Lão là con lừa.', 'Ta lãi có một thành thôi, thề trên đầu con lừa.']], tan_ban: ['ve'], sat_yen: ['kiem', ['Ta mài dao xong rồi. Đi chưa?']], sat_doan: ['co', ['Ngồi. Bảng hôm nay có ba cái tên mới.']], sat_ta: ['tron', ['Ngươi biết ta theo từ lúc nào?']], duong_tieu_hoa: ['lodan', ['Mẻ này mà nổ thì chạy về bên trái nhé!']], thuong_hoi: ['viet', ['Để ta tính nốt cột này. Lãi rồi, nói đi.']], tien_tam_tac: ['co', ['Cược không? Nhỏ thôi, một cái mạng.', 'Ta chưa bao giờ gian. Ta chỉ may.']], thiet_lao: ['kiem', ['Đứng tấn cho vững rồi hẵng chào ta.']], thac_bat_liet: ['kiem', ['Hừ! Vừa lúc ta đang nóng tay.']], nhiep_suong: ['tu', ['Ngươi có tin gì của huynh ấy không?']],
-        on_luc_y: ['thuoc', ['Đặt tay lên đây. Đừng nói, mạch ngươi đang nói rồi.']], tien_lai: ['khuan', ['Lưng lão gãy rồi, mà gùi thì chưa.']], ninh_khuyet: ['khuan', ['Hôm nay là ngày thứ... Ngươi làm ta quên đếm rồi.']], lao_buu: ['viet', ['Thư hạ giới đây. Có một lá không đề tên.']], tien_thuong: ['ban', ['Quý khách! Hàng Vạn Tiên, đổi trả trong ba trăm năm.']], van_nguyet: ['sach', ['Tới đúng lúc. Có chuyện này không nói được ở chỗ đông.']], thai_bach: ['viet', ['Ấy, lão phu vừa nhắc tới ngươi với Ngọc Đế.']], khai_co: ['dan', ['Sư phụ, con hát bài cũ cho người nghe nhé?']], a_phuc: ['quet', ['(gật đầu, chỉ vào cái ghế trống)']], khach_ao_xam: ['ruou', ['Đừng hỏi phòng số chín.']], ly_khach: ['ban', ['Còn một phòng. Lúc nào cũng còn một phòng.']], tieu_quy_that: ['tron', ['Ta không mở khóa đó. Ta đi ngang thôi.']], hac_chu: ['co', ['Ngồi. Chuyện làm ăn phải ngồi mới nói được.']], manh_ba: ['nau'], lam_to_to: ['lac', ['Ta không uống. Ngươi có thấy chàng không?']], yeu_hoang: ['thanh', ['Ngẩng đầu lên. Trẫm cho phép.']], ngo_khong: ['kiem', ['Hê hê! Ăn đào không?', 'Lão Tôn ngứa tay quá!']], bat_gioi: ['ruou', ['Có gì ăn không? Lão Trư mới ăn có tám bát.']], sa_tang: ['khuan', ['Đại sư huynh nói đúng. Cái gì cũng đúng.']],
-        khuong_tu_nha: ['cau', ['Câu thẳng cũng có cá. Cá nào muốn thì cắn.']], phan_quan: ['viet', ['Tên ngươi... nét này ta chưa thấy bao giờ.']], pho_mac_sau: ['sach', ['Người chết không nói dối. Chỉ phải biết cách hỏi.']], kiem_lao: ['quet', ['Ba ngàn thanh. Quét bụi mỗi ngày một trăm.']], phap_lao: ['sach'], con_bang: ['ngu', ['...còn sớm... ba ngàn năm nữa hãy gọi...']], ban_co: ['ngu', ['...khẽ... trời sập bây giờ...']], duong_mi: ['trong', ['Liễu trồng trong hư không thì tưới bằng gì? Bằng kiên nhẫn.']], thoi_than: ['quet', ['Quét bụi sao. Mỗi hạt từng là một mặt trời.']], tan_tich: ['viet', ['Ngòi bút này không viết. Nó xóa.']], am_duong_to: ['gac', ['Bên này là khách, bên kia cũng là khách.']], hoang_dai_nuong: ['lac', ['Trứng của ta! Có thấy trứng của ta không?']], ho_hau: ['dan', ['Khách đi lạc, hay khách đi tìm?']], bach_tam_vi: ['sach', ['Lý lẽ thì ta có ba cái đuôi, tha hồ mà vẫy.']], dao_gia_vo_danh: ['quet', ['Ngươi tới. Am này lại có thêm một người.']], can_khon: ['khuan', ['Mảnh này từng là một thế giới. Nhẹ nhỉ?']], an_hac: ['hac']
+        cung_truong_lao: ['trong', ['Khẽ thôi, lan đang ngủ.', 'Chậu này ba mươi năm mới nở một lần. Ngươi vừa thở vào nó.']], lieu_tich_nhan: ['gac', ['Giữ lễ. Đây là sân tông môn.']], doan_hong_y: ['kiem', ['Một kiếm thôi. Đỡ được thì ta mời rượu.']], lam_tieu_vu: ['kiem', ['Sư huynh! Muội tập được nửa chiêu rồi!', 'Muội không lười, muội chỉ vừa ngồi nghỉ thôi!']], khai_nguu: ['cui', ['Sư phụ! Con chẻ đủ củi ba tháng rồi!']], an_dong: ['tron', ['Suỵt! Đừng nói là thấy ta ở đây.']], an_que: ['trong', ['Thuốc này sắp hái được. Tránh nắng cho nó giùm ta.']], an_co: ['tu', ['Núi còn đó. Ta còn đây.']], god_ba: ['le', ['Con cũng tới thắp hương à?']], god_tu: ['quet', ['Thần vừa bảo ta là ngươi sẽ tới. Thật đấy.']], god_be: ['be', ['Chú có bánh không ạ?']], moc_loi: ['viet', ['Ai đứng che nắng của lão đấy?']], an_tram: ['nguoi', ['Ông ngồi đây suốt à?'], []], ta_co_hong: ['doi', ['Ai... Đói...']], mo_dung_suong: ['hon', ['...còn sống... còn ấm...']],
+        han_bang: ['dan', ['Người tới. Tuyết tan mất một lớp rồi.']], hang_nga: ['dan', ['Trần gian đang là mùa gì?']], tan_kim: ['ban', ['Trưởng Lão chào khách đi! À, Trưởng Lão là con lừa.', 'Ta lãi có một thành thôi, thề trên đầu con lừa.']], tan_ban: ['ve', [], []], sat_yen: ['kiem', ['Ta mài dao xong rồi. Đi chưa?']], sat_doan: ['co', ['Ngồi. Bảng hôm nay có ba cái tên mới.']], sat_ta: ['tron', ['Ngươi biết ta theo từ lúc nào?']], duong_tieu_hoa: ['lodan', ['Mẻ này mà nổ thì chạy về bên trái nhé!']], thuong_hoi: ['viet', ['Để ta tính nốt cột này. Lãi rồi, nói đi.']], tien_tam_tac: ['co', ['Cược không? Nhỏ thôi, một cái mạng.', 'Ta chưa bao giờ gian. Ta chỉ may.']], thiet_lao: ['kiem', ['Đứng tấn cho vững rồi hẵng chào ta.']], thac_bat_liet: ['kiem', ['Hừ! Vừa lúc ta đang nóng tay.']], nhiep_suong: ['tu', ['Ngươi có tin gì của huynh ấy không?']],
+        on_luc_y: ['thuoc', ['Đặt tay lên đây. Đừng nói, mạch ngươi đang nói rồi.']], tien_lai: ['khuan', ['Lưng lão gãy rồi, mà gùi thì chưa.']], ninh_khuyet: ['khuan', ['Hôm nay là ngày thứ... Ngươi làm ta quên đếm rồi.']], lao_buu: ['viet', ['Thư hạ giới đây. Có một lá không đề tên.']], tien_thuong: ['ban', ['Quý khách! Hàng Vạn Tiên, đổi trả trong ba trăm năm.']], van_nguyet: ['sach', ['Tới đúng lúc. Có chuyện này không nói được ở chỗ đông.']], thai_bach: ['viet', ['Ấy, lão phu vừa nhắc tới ngươi với Ngọc Đế.']], khai_co: ['dan', ['Sư phụ, con hát bài cũ cho người nghe nhé?']], a_phuc: ['quet', ['(gật đầu, chỉ vào cái ghế trống)'], []], khach_ao_xam: ['ruou', ['Đừng hỏi phòng số chín.']], ly_khach: ['ban', ['Còn một phòng. Lúc nào cũng còn một phòng.']], tieu_quy_that: ['tron', ['Ta không mở khóa đó. Ta đi ngang thôi.']], hac_chu: ['co', ['Ngồi. Chuyện làm ăn phải ngồi mới nói được.']], manh_ba: ['nau'], lam_to_to: ['doi', ['Ta không uống. Ngươi có thấy chàng không?']], yeu_hoang: ['thanh', ['Ngẩng đầu lên. Trẫm cho phép.']], ngo_khong: ['kiem', ['Hê hê! Ăn đào không?', 'Lão Tôn ngứa tay quá!']], bat_gioi: ['ruou', ['Có gì ăn không? Lão Trư mới ăn có tám bát.']], sa_tang: ['khuan', ['Đại sư huynh nói đúng. Cái gì cũng đúng.']],
+        khuong_tu_nha: ['cau', ['Câu thẳng cũng có cá. Cá nào muốn thì cắn.']], phan_quan: ['viet', ['Tên ngươi... nét này ta chưa thấy bao giờ.']], pho_mac_sau: ['sach', ['Người chết không nói dối. Chỉ phải biết cách hỏi.']], kiem_lao: ['quet', ['Ba ngàn thanh. Quét bụi mỗi ngày một trăm.']], phap_lao: ['sach'], con_bang: ['ngu', ['...còn sớm... ba ngàn năm nữa hãy gọi...']], ban_co: ['ngu', ['...khẽ... trời sập bây giờ...']], duong_mi: ['trong', ['Liễu trồng trong hư không thì tưới bằng gì? Bằng kiên nhẫn.']], thoi_than: ['quet', ['Quét bụi sao. Mỗi hạt từng là một mặt trời.']], tan_tich: ['viet', ['Ngòi bút này không viết. Nó xóa.']], am_duong_to: ['gac', ['Bên này là khách, bên kia cũng là khách.']], hoang_dai_nuong: ['doi', ['Trứng của ta! Có thấy trứng của ta không?']], ho_hau: ['dan', ['Khách đi lạc, hay khách đi tìm?']], bach_tam_vi: ['sach', ['Lý lẽ thì ta có ba cái đuôi, tha hồ mà vẫy.']], dao_gia_vo_danh: ['quet', ['Ngươi tới. Am này lại có thêm một người.']], can_khon: ['khuan', ['Mảnh này từng là một thế giới. Nhẹ nhỉ?']], an_hac: ['hac']
     };
     TAY.lodan = { pha: NGAY('lam', 'nghi'), vat: [['ding', 52, 7, 74, (g, x, y, now) => { lua(g, x, y - 2, 11, now, TIM); khoi(g, x, y - 68, 11, now, '220,200,255', 0.45); }]], lam: [{ s: 'work', t: 8, per: 1.6, face: PHAI }, { s: 'idle', t: 5, face: PHAI, noi: 1 }], nghi: [{ s: 'sit', t: 16, face: PHAI }], dem: [{ s: 'sit', t: 18, face: PHAI, noi: 1 }, { s: 'work', t: 4, per: 1.7, face: PHAI }], noi: ['Khoan nổ... khoan nổ...', 'Lửa đều rồi. Lần này được, chắc thế.'], chao: ['Đứng lui ra, lò đang giận.'] };
     TAY.cau = { yen: 1, pha: () => 'x', x: [{ s: 'sit', t: 24, face: PHAI, cam: canCau, noi: 1 }], noi: ['Cá chưa tới lúc.'], chao: ['Khẽ thôi, đừng làm cá sợ.'] };
-    const VAY = { 'bị thương': 'thuong', 'trúng độc': 'thuong', 'đi lạc': 'lac', 'bị vây khốn': 'vay', 'đang trốn tránh': 'tron' };
+    /* ---------- tình cảnh do bước nhiệm vụ ghi (step.tinh, scene.js): chữ -> dáng, câu chào, nét vẽ thêm ---------- */
+    /* Dây trói quanh người đang ngồi, xiềng ở cổ tay người đang đứng, giọt nước mắt, khí đen */
+    const veDay = (g, x, y) => { for (const [c, w] of [[INK, 5.4], ['#d9b06a', 3]]) for (const [dy, r] of [[-33, 14], [-26, 16], [-19, 17]]) { g.strokeStyle = c; g.lineWidth = w; g.beginPath(); g.ellipse(x, y + dy, r, 5, 0, 0.1, Math.PI - 0.1); g.stroke(); } };
+    const veXich = (g, x, y) => { for (const [c, w] of [[INK, 4], ['#aab0ba', 2]]) for (let i = -3; i <= 3; i++) { g.strokeStyle = c; g.lineWidth = w; g.beginPath(); g.ellipse(x + i * 5.6, y - 27 + (9 - i * i) * 1.1, i % 2 ? 3.6 : 2.6, i % 2 ? 2.6 : 3.4, 0, 0, TAU); g.stroke(); } };
+    const veLe = (g, x, y, now) => { for (const [d, k] of [[-7, 0], [7, 0.5]]) { const q = (now / 1300 + k) % 1; bau(g, x + d, y - 46 + q * 22, 2.4, 3.4, `rgba(140,205,245,${1 - q * 0.8})`, 0.9); } };
+    const veMaKhi = (g, x, y, now) => { khoi(g, x - 24, y - 12, 26, now, '50,14,74', 0.75); khoi(g, x + 24, y - 16, 26, now + 1700, '96,18,52', 0.7); };
+    Object.assign(TAY, {
+        troi: { yen: 1, pha: () => 'x', x: [{ s: 'sit', t: 20 }] },
+        xich: { yen: 1, pha: () => 'x', x: [{ s: 'idle', t: 9, face: TRUOC }, { s: 'idle', t: 5, face: PHAI }] },
+        khoc: { yen: 1, pha: () => 'x', x: [{ s: 'sit', t: 8 }, { s: 'dau', t: 0.4 }] },
+        dung: { pha: () => 'x', x: [{ s: 'idle', t: 9, face: TRUOC }, { s: 'idle', t: 3, face: TRAI }, { s: 'idle', t: 3, face: PHAI }], chao: ['Ngươi tới rồi.'] },
+        chia: { yen: 1, pha: () => 'x', x: [{ s: 'idle', t: 5, face: PHAI }, { s: 'work', t: 0.5, per: 1.2, face: PHAI }] },
+        gat: { yen: 1, pha: () => 'x', x: [{ s: 'sit', t: 40 }] },
+        hon: { mo: 0.6, pha: () => 'x', x: [{ s: 'sit', t: 16 }, { s: 'idle', t: 6, face: TRUOC }], chao: ['...'] },
+        doi: { pha: h => (toi(h) ? 'dem' : 'x'), x: [{ s: 'idle', t: 7, face: TRAI }, { s: 'idle', t: 7, face: PHAI }, { s: 'sit', t: 9 }], dem: [{ s: 'idle', t: 8, face: TRAI, cam: 'den' }, { s: 'sit', t: 14 }], chao: ['...'] }
+    });
+    const TINH = {
+        'bị trói': { viec: 'troi', ve: veDay },
+        'bị xích': { viec: 'xich', ve: veXich },
+        'đang khóc': { viec: 'khoc', ve: veLe },
+        'bỏng tay': { viec: 'thuong', chao: ['Đợi chút... tay ta còn rát.'] },
+        'bị chém vào vai': { viec: 'thuong', chao: ['Không sao... trầy có một chút thôi.'] },
+        'trốn truy binh': { viec: 'tron', chao: ['Khẽ thôi! Truy binh còn quanh đây.'] },
+        'giả ăn mày': { viec: 'xin', chao: ['Đừng ngẩng đầu. Cứ như đang cho ta đồng lẻ ấy.'] },
+        'áo ăn mày': { viec: 'xin', chao: ['Lại đây. Bát ta không có tiền đâu.'] },
+        'đang chĩa kiếm': { viec: 'chia' },
+        'ma khí sau lưng': { viec: 'dung', chao: ['Ngươi về muộn rồi.'], ve: veMaKhi, sau: 1 },
+        'kiếm đen như mực': { viec: 'dung', chao: ['Bọn bán dạo thì đi đi.'] },
+        'tàn hồn': { viec: 'hon', chao: ['Đừng rút kiếm.'] },
+        'đang ngủ': { viec: 'gat', chao: ['...'] },
+        'không nhận ra ai': { viec: 'doi', chao: ['Ai... Đói...'] }
+    };
+    /* Truyện đi tiếp thì việc và câu chào cũng đổi: người -> [[nhiệm vụ đã xong, việc, câu chào, câu tự nói], ...], mốc sau cùng thắng */
+    const DOI_SAU = {
+        lang_phong: [['mc5_2', 'dung', ['Ngươi cũng tới cản ta à?']]],
+        tien_lai: [['m15', 'trong', ['Cỏ lên rồi con ạ. Lão khỏi phải đào nữa.']]],
+        thai_bach: [['m17', 'viet', ['Ngai trống mà việc thì không. Đợi lão viết nốt dòng này.']]],
+        nhiep_suong: [['pt2_3', 'tu', ['Diệu ở nhà phơi nắng. Phơi luôn cả phần ta.']]],
+        an_dong: [['mc10_0', 'nguoi', ['Sư huynh! Ta chạy thư vừa về.']], ['mc13_0', 'gac', ['Sư huynh! Ta đang dạy họ chạy về.']]],
+        an_tram: [['mc11_1', 'kiem', ['Sư phụ.']]],
+        sat_ta: [['mc9_2', 'kiem', ['Vẫn hai mươi bước. Khỏi ngoái lại.']]],
+        tieu_dien: [['dk5', 'nguoi', ['Ta nhìn thấy ngươi trước rồi. Tính là ta thắng.']]],
+        ta_co_hong: [['ar_sp_2', 'tu', ['Hồng Y đâu? Ta còn nợ bà bán mì.']]],
+        hoang_dai_nuong: [['ar_vt_3', 'nguoi', ['Ăn thóc không? Nhà ta lúc nào cũng có thóc.']]]
+    };
+    const nguoiRieng = key => { const xong = state.questDone || [], q = (DOI_SAU[key] || []).filter(m => xong.includes(m[0])).pop(); return q ? q.slice(1) : RIENG[key]; };
     /* Người còn lại: xét chức danh trước, rồi tới món đồ cầm tay */
     function loai(key, npc, spot) {
-        if (spot.situation) return VAY[spot.situation] || 'lac'; if (RIENG[key]) return RIENG[key][0];
+        if (spot.situation) return TINH[spot.situation]?.viec || 'dung';
+        const viec = nguoiRieng(key)?.[0] || loaiChung(key, npc);
+        /* Mỏ đã đóng thì không ai còn đào quặng cho giám binh nữa */
+        return viec === 'khuan' && state.location === PLACE_MINE && state.questDone?.includes('m15') ? 'trong' : viec;
+    }
+    function loaiChung(key, npc) {
         const t = npc.title || '', w = npc.look?.weapon, n = sceneNpcHash(key), luan = (...l) => l[n % l.length];
         if (/thợ|rèn|lò/i.test(t) && !/mở khóa/.test(t)) return 'ren'; if (/đại phu|thuốc|lang y/i.test(t)) return 'thuoc'; if (/chưởng quỹ|chủ quán|lái buôn|bán|thương hội/i.test(t)) return 'ban';
         if (/hỗn độn|chí thượng|thánh nhân|thiên tôn|phật|bồ tát|lão tổ|giáo chủ|nương nương|tiên đế|chúa tể|đạo nhân|thiên đạo|yêu hoàng|yêu đế|thánh mẫu/i.test(`${t} ${npc.name}`)) return 'thanh';
         if (/trưởng lão|chân nhân|tông chủ|chưởng môn|chưởng giáo|các chủ|môn chủ|tinh quân/i.test(`${t} ${npc.name}`)) return luan('sach', 'tu'); if (/tiên nô/i.test(t)) return 'khuan';
-        if (/trông sân/i.test(t)) return luan('quet', 'kiem', 'trong'); if (/người giữ|giám binh|thống lĩnh|thiên vương|canh|gác/i.test(t)) return 'gac'; if (/sống sót/i.test(t)) return luan('thuong', 'lua');
+        if (/trông sân/i.test(t)) return luan('quet', 'kiem', 'trong'); if (/người giữ|giám binh|thống lĩnh|thiên vương|canh|gác/i.test(t)) return 'gac'; if (/sống sót/i.test(t)) return 'lua';
         if (/dân trong thành/i.test(t)) return luan('cui', 'rau', 'quet'); if (/quen đường/i.test(t)) return 'lua'; if (/đứa trẻ|cô bé|cháu/i.test(t)) return 'be'; if (/đồng tử/i.test(`${t} ${npc.name}`)) return 'quet';
         if (['sword', 'bare_sword', 'greatsword', 'twin_swords', 'saber', 'dagger', 'spear', 'halberd', 'glaive', 'trident', 'axe', 'firespear', 'crescent'].includes(w)) return 'kiem'; if (['fan', 'folding_fan', 'orb', 'whisk', 'book', 'scroll', 'ledger', 'brush'].includes(w)) return luan('sach', 'tu'); return luan('nguoi', 'tu', 'nguoi');
     }
@@ -652,20 +700,22 @@
     /* Gọi mỗi khung cho người đang trong tầm nhìn: đặt tư thế vào e, trả hàm vẽ (g, vẽ người) */
     function habit(spot, e, near, now) {
         const key = spot.npc, npc = NPCS[key], id = `${state.location}|${key}`; let m = nho.get(id); if (!m) { if (nho.size > 90) nho.clear(); nho.set(id, m = { i: -1, den: 0, chao: -1e9, seed: Math.random() * 9 }); }
-        const kieu = loai(key, npc, spot), K = TAY[kieu]; e.state = 'idle'; if (!K) return null;
+        const kieu = loai(key, npc, spot), K = TAY[kieu], tinh = TINH[spot.situation], rieng = spot.situation ? [kieu, tinh?.chao, []] : nguoiRieng(key); e.state = 'idle'; if (!K) return null;
         const pha = K.pha(NhipSong.hour()), viec = K[pha]; if (pha !== m.pha || kieu !== m.kieu) { m.pha = pha; m.kieu = kieu; m.i = Math.floor(Math.random() * viec.length) - 1; m.den = 0; }
         const noi = (l, lau = 3600) => { const p = ActionField.player; if (!l?.length || now - loiLuc < 2600 || !p || Math.hypot(p.x - spot.x, p.y - spot.y) > 480) return false; loiLuc = now; m.loi = l[Math.floor(Math.random() * l.length)].replace('{name}', state.name || 'ngươi'); m.loiDen = now + lau + m.loi.length * 30; return true; };
-        if (now > m.den) { m.i = (m.i + 1) % viec.length; m.tu = now; m.den = now + viec[m.i].t * (800 + Math.random() * 400); if (viec[m.i].noi && Math.random() < 0.55) noi(K.noi); }
+        if (now > m.den) { m.i = (m.i + 1) % viec.length; m.tu = now; m.den = now + viec[m.i].t * (800 + Math.random() * 400); if (viec[m.i].noi && Math.random() < 0.55) noi(rieng?.[2] || K.noi); }
         /* Mới tới gần thì quay lại chào một câu; đứng lâu thì người ta làm việc tiếp, sát bên để nói chuyện thì giữ mặt nhìn */
-        if (near) { m.xa = 0; if (!m.gap) { m.gap = 1; if (now - m.chao > 40000 && noi(RIENG[key]?.[1] || K.chao)) m.chao = now; } } else if (m.gap && now - (m.xa = m.xa || now) > 2500) m.gap = 0;
+        if (near) { m.xa = 0; if (!m.gap) { m.gap = 1; if (now - m.chao > 40000 && noi(rieng?.[1] || K.chao)) m.chao = now; } } else if (m.gap && now - (m.xa = m.xa || now) > 2500) m.gap = 0;
         const v = viec[m.i], dung = near && !K.yen && (ActionField.near?.spot === spot || now - m.chao < 5200), per = v.per || 1.2; let s = v.s; if (dung) s = 'idle'; else e.facing = v.face ?? TRUOC;
         e.look = doTranh(npc.look, K.look) || e.look; const nhip = ((now - m.tu) / 1000) % per;
         if (s === 'work') e.state = nhip < 0.34 ? 'attack' : 'idle'; else if (s === 'sit') e.state = 'meditate'; else if (s === 'dau') e.state = 'stagger';
         const dir = Math.cos(e.facing) < -0.05 ? -1 : 1, a = { per, seed: -m.tu / 1000, carry: dung ? null : v.cam, x: e.x, y: e.y };
         return (g, ve) => {
-            const x = e.x, y = e.y, art = NhipSong.units.art; (K.vat || []).forEach(q => { if (q[2] <= 0) vatVe(g, q, x, y, now); });
+            const x = e.x, y = e.y, art = NhipSong.units.art; if (tinh?.sau) tinh.ve(g, x, y, now); g.save(); if (K.mo) g.globalAlpha *= K.mo;
+            (K.vat || []).forEach(q => { if (q[2] <= 0) vatVe(g, q, x, y, now); });
             if (s === 'lie' || s === 'bow') art.draw(g, m.ma = Object.assign(m.ma || { memo: {}, seed: m.seed, scale: 1, moving: false, unit: { look: e.look, name: npc.name, side: 'player', realmIndex: npc.look?.ringRealm ?? null, ref: { look: e.look, name: npc.name, realmIndex: npc.look?.ringRealm ?? 0, realmStage: 1 } } }, { x, y, face: e.facing, pose: s, ring: s === 'bow' ? npc.look?.ringRealm ?? null : null }), now);
             else if (s === 'nhay') { g.save(); g.translate(0, -Math.abs(Math.sin(now / 170)) * 11); ve(); g.restore(); } else ve();
+            g.restore(); if (tinh?.ve && !tinh.sau) tinh.ve(g, x, y, now);
             if (a.carry) art.carry(g, a, x, y, dir, now); if (v.fx && !dung) NhipSong.FX[v.fx]?.(g, a, x, y, dir, now);
             (K.vat || []).forEach(q => { if (q[2] > 0) vatVe(g, q, x, y, now); });
             if (m.loi && now < m.loiDen) ActionField.bubble(g, x, y - (spot.mark ? 126 : 96), m.loi); else m.loi = null;

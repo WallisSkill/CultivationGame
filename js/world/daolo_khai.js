@@ -30,7 +30,7 @@ Object.assign(WAY_STORY.khai, {
     m02: {
         title: 'Người Bị Trả Về', needsSide: [],
         steps: [
-            DL.talk('khai_nguu', 'thanh_van',
+            { tinh: 'đang khóc', ...DL.talk('khai_nguu', 'thanh_van',
             'narr|Dưới cổng Thanh Vân có một thanh niên to như con trâu ngồi khóc. Hắn vừa bị trả về lần thứ bảy.',
             'khai_nguu|Họ bảo linh căn ta tệ. Ta gánh nước cho họ bảy năm rồi, họ bảo gánh tiếp cũng được, mà tu thì không.',
             'narr|Đôi vai áo hắn mòn thủng hai lỗ tròn. Thùng nước vẫn để bên cạnh, đầy tới miệng, ngồi khóc mà không sánh giọt nào.',
@@ -39,7 +39,7 @@ Object.assign(WAY_STORY.khai, {
             'me|Ngươi muốn học không? Ta biết được chừng nào thì dạy chừng ấy.',
             'khai_nguu|Tông môn của tiên trưởng ở đâu?',
             'me|Chưa có.',
-            'khai_nguu|...Vậy ta gánh đồ giúp tiên trưởng nhé!'),
+            'khai_nguu|...Vậy ta gánh đồ giúp tiên trưởng nhé!') },
             DL.hunt('hac_phong', 'Thổ Phỉ', 3,
             'khai_nguu|Sư phụ! Trong trại chúng có hai xe gỗ, một cái chuông nứt! Mình dựng tông môn được rồi!',
             'narr|Chuông nứt một đường từ miệng lên tới vai. Gõ thử thì nó kêu lệch, cứ như người đang hắng giọng.',

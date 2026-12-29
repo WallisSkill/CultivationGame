@@ -790,6 +790,7 @@ function applyWayStory() {
         /* patch: giữ bước gốc, chỉ thay lời. Truyện riêng từ Hồi II giữ needsSide gốc */
         const patched = part.patch && q.steps.map((s, i) => {
             const own = { ...s, ...(part.patch[i] ? { say: part.patch[i] } : {}) };
+            if (part.patch[i]) { delete own.tinh; delete own.cho; }
             if (part.patch[i] && s.ruled?.say) { const { say, ...rest } = s.ruled; own.ruled = rest; }
             return own;
         });

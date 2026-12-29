@@ -74,7 +74,7 @@ if (typeof setInterval === 'function') setInterval(() => { try { questChainTick(
     NHIỆM VỤ THEO NHỊP (beat): mỗi nhiệm vụ là một truyện ngắn có người đi cùng.
     q.companion = { npc, stat?, path?, bye }   — NPC đồng hành (js/action/companion.js)
     q.beats = [ { talk | goto | fight | choice | arrive, ... } ]
-      talk:   npc, loc              — gặp và nói chuyện
+      talk:   npc, loc              — gặp và nói chuyện; tinh, cho: tình cảnh và chỗ đứng lúc gặp (scene.js)
       goto:   locId                 — cùng đi tới nơi (tới là xong)
       fight:  { hunt | boss | survive | evil | ... } — đánh, như một bước thường
       choice: { prompt, options }, loc, talk? — lựa chọn, đặt cờ
@@ -86,7 +86,7 @@ if (typeof setInterval === 'function') setInterval(() => { try { questChainTick(
 =========================== */
 function beatStep(b) {
     const base = { beat: b, say: b.say, sayIf: b.sayIf };
-    if (b.talk && !b.choice && !b.arrive) return { ...base, talk: b.talk, loc: b.loc };
+    if (b.talk && !b.choice && !b.arrive) return { ...base, talk: b.talk, loc: b.loc, ...(b.tinh ? { tinh: b.tinh } : {}), ...(b.cho ? { cho: b.cho } : {}) };
     if (b.goto) return { ...base, go: b.goto };
     if (b.fight) return { ...base, ...b.fight };
     if (b.choice) return { ...base, choice: b.choice, loc: b.loc, ...(b.talk ? { talk: b.talk } : {}) };

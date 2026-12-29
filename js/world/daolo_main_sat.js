@@ -65,7 +65,7 @@ dlMain('sat', {
             'yeu_ha_chu|Ừ, nhầm ba khúc rồi đấy.',
             'narr|Cách hai mươi sải tay có người vừa sặc nước vừa chửi ngươi bơi dở.']],
     mc10_0: ['Hai Chữ Sát Bộ',
-        ['van_nguyet@van_tien',
+        ['van_nguyet@van_tien#giả ăn mày',
             'van_nguyet|Kẻ giết đốc công đây à? Tán Tiên Minh đang cần tay giết người.',
             'me|Ta không vào minh nào. Ta hỏi: Sát Bộ là gì?',
             'van_nguyet|...Đó là tin đồn. Người ta bảo trong Lăng Tiêu có một phòng ghi trước ai sẽ giết ai.',

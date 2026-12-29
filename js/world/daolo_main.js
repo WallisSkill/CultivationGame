@@ -2,6 +2,7 @@
    ĐẠO LỘ — khung truyện chính Hồi II tới VII cho bốn đường ngoài Tông Môn (dàn ý: docs/plan-dao-lo.md).
    dlMain(đường, { mã: [tên, ...bước] }), mỗi bước là một mảng: đầu mục rồi tới các lời 'ai|lời'.
      'npc@nơi'            gặp và nói chuyện ('@' đứng làm nơi là động phủ, 'goc' là quê)
+     'npc@nơi#tình cảnh'  như trên, lúc gặp người ấy đang bị trói, đang khóc... (step.tinh, xem scene.js)
      'go:nơi'             đi tới nơi
      'h:nơi:quái:số'      săn
      'b:boss'             trận boss (mã trong BOSSES hoặc WAY_FOES)
@@ -38,8 +39,8 @@ function dlStep([head, ...say]) {
         if (a === 'explore') ev.lore = lines.splice(0, Number(n)).map(l => l[1]);
         return { [a]: ev, say: lines };
     }
-    const { npc, loc } = dlPlace(head);
-    return { talk: npc, loc, say: lines };
+    const [where, tinh] = head.split('#'), { npc, loc } = dlPlace(where);
+    return { talk: npc, loc, say: lines, ...(tinh ? { tinh } : {}) };
 }
 
 /* Nơi viết tắt: '@' là động phủ của người ẩn tu, 'goc' là quê; đổi ra nơi thật lúc áp truyện */

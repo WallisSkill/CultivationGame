@@ -234,7 +234,7 @@ const QuanXa = {
             late.forEach(s => { let k = 0; while (used.has(k)) k++; used.add(k); put(s, S[size][k] || [(k % 2 ? 1 : -1) * (200 + k * 60), 330]); });
         }
         /* Dân và thợ ở quảng trường đứng giữa phố, không đứng trong tường nhà */
-        spots.filter(s => s.npc && sceneNpcRole(s.npc, loc) === 'plaza' && sceneIsField(loc)).forEach((s, i) => { if (S.folk[i]) put(s, S.folk[i]); });
+        spots.filter(s => s.npc && sceneNpcRole(s.npc, loc) === 'plaza' && sceneIsField(loc)).forEach(s => { const p = S.folk[sceneFolkIndex(s.npc, loc)]; if (p) put(s, p); });
         const seat = spots.find(s => s.id === 'meditate'), way = spots.find(s => s.id === 'way');
         if (way && seat) { const d = seat.x < plaza.cx ? -1 : 1; way.x = seat.x + d * 128; way.y = seat.y + 26; }
         return spots;
