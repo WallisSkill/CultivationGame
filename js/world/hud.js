@@ -202,9 +202,9 @@ function hudResList() {
     const world = currentLocation().world;
     return [
         { id: 'gold', icon: 'pouch', name: 'Linh thạch', n: state.gold || 0 },
-        { id: 'mat', icon: 'ore', name: MATERIAL_NAMES[world] || 'Nguyên liệu', n: state.mats?.[world] || 0, key: world },
-        { id: 'gem', icon: 'gem_haste', name: 'Linh ngọc', n: hudCount(it => it.type === 'gem') },
-        { id: 'xp', icon: 'pill_xp', name: 'Đan tu vi', n: hudCount(it => it.type === 'xp') }
+        { id: 'mat', icon: ItemIcons.matKey(world), name: MATERIAL_NAMES[world] || 'Nguyên liệu', n: state.mats?.[world] || 0, key: world },
+        { id: 'gem', icon: 'gem', name: 'Linh ngọc', n: hudCount(it => it.type === 'gem') },
+        { id: 'xp', icon: 'xp_ngoclinh', name: 'Đan tu vi', n: hudCount(it => it.type === 'xp') }
     ];
 }
 
@@ -235,7 +235,7 @@ function openResources() {
         (state.inventory || []).forEach(it => { if (!it || !types.includes(it.type)) return; const old = by.get(it.name); if (old) old.n += it.count || 1; else by.set(it.name, { it, n: it.count || 1 }); });
         return [...by.values()].sort((a, b) => (b.it.tier || 0) - (a.it.tier || 0) || b.n - a.n);
     };
-    const mats = WORLD_TIERS.filter(w => MATERIAL_NAMES[w.id] && (state.mats?.[w.id] || worldUnlocked(w.id))).map(w => row('ore', MATERIAL_NAMES[w.id], state.mats?.[w.id] || 0, `Rèn đồ ở ${w.name}`));
+    const mats = WORLD_TIERS.filter(w => MATERIAL_NAMES[w.id] && (state.mats?.[w.id] || worldUnlocked(w.id))).map(w => row(ItemIcons.matKey(w.id), MATERIAL_NAMES[w.id], state.mats?.[w.id] || 0, `Rèn đồ ở ${w.name}`));
     openWorldModal('resModal', 'Tài nguyên', `<div class="hr-all">
         ${group('Linh thạch và nguyên liệu', [row('pouch', 'Linh thạch', state.gold || 0), ...mats])}
         ${group('Linh ngọc', stack(['gem']).map(({ it, n }) => row(it, it.name, n)))}

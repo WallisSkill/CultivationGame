@@ -1773,7 +1773,7 @@ const ActionField = Object.assign(Object.create(ActionArena), {
         g.textAlign = 'center';
         g.textBaseline = 'middle';
         g.globalAlpha = item.hidden ? 0.55 + tw * 0.3 : 1;
-        const sz = item.chest ? 40 : 28;
+        const sz = item.chest ? 46 : 34;
         if (typeof ItemIcons === 'undefined' || !ItemIcons.draw(g, item.chest ? 'chest' : item.kind, item.x, item.y - 10 - tw * 3, sz)) g.fillText(look.icon, item.x, item.y - 10 - tw * 3);
         g.globalAlpha = 1;
         if (item.chest && this.guardsLeft(item) > 0) this.label(g, `Bị canh giữ · ${this.guardsLeft(item)}`, item.x, item.y + 18, '#e0a070', 11);

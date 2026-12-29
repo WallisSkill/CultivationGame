@@ -881,7 +881,7 @@ function selfGateRows(have, matCost) {
         const it = makeGateGear(tier, slot, GATE_QUEST_QUALITY);
         const ready = hasForgePiece(tier, slot);
         return `<div class="shop-item forge-row">
-            <div><b style="color:${tier.color}">${GEAR_SLOTS[slot].icon} ${tier.icon} ${it.name}</b><div class="small">${gearStatText({ ...it, subs: [] })}</div></div>
+            <div>${ready ? invItemIcon(it) : ItemIcons.html(`manh_${slot}`, 42)}<b style="color:${tier.color}">${it.name}</b><div class="small">${gearStatText({ ...it, subs: [] })}</div></div>
             <button onclick="startGateForge('${slot}')" ${!ready || have < matCost ? 'disabled' : ''}>${ready ? 'Rèn' : 'Thiếu mảnh'}</button>
         </div>`;
     }).join('');
@@ -923,7 +923,7 @@ function openForge() {
     const rows = selfGateRows(have, matCost) + GEAR_SLOT_IDS.map(slot => {
         const it = makeGearItem(realm, slot, 2);
         return `<div class="shop-item forge-row">
-            <div><b style="color:${GEAR_QUALITIES[2].color}">${GEAR_SLOTS[slot].icon} ${it.name}</b><div class="small">${gearStatText({ ...it, subs: [] })}</div></div>
+            <div>${invItemIcon(it)}<b style="color:${GEAR_QUALITIES[2].color}">${it.name}</b><div class="small">${gearStatText({ ...it, subs: [] })}</div></div>
             <button onclick="startForge('${slot}')" ${have < matCost || state.gold < price ? 'disabled' : ''}>Rèn</button>
         </div>`;
     }).join('');
@@ -983,12 +983,12 @@ function gearUpgradeRows() {
         const plus = item.plus || 0;
         const cap = gearUpgradeCap(item.reqRealm || 0);
         const step = Math.round(gearUpgradeStep(item.reqRealm || 0) * 1000) / 10;
-        if (plus >= cap) return `<div class="shop-item forge-row"><div><b>${item.name}</b><div class="small">${gearStatText(item)} · tối đa +${cap}</div></div></div>`;
-        if ((item.reqRealm || 0) > forgeCapAt(forgeSite())) return `<div class="shop-item forge-row"><div><b>${item.name}</b><div class="small">Lò này không đủ sức nâng món đồ này.</div></div></div>`;
+        if (plus >= cap) return `<div class="shop-item forge-row"><div>${invItemIcon(item)}<b>${item.name}</b><div class="small">${gearStatText(item)} · tối đa +${cap}</div></div></div>`;
+        if ((item.reqRealm || 0) > forgeCapAt(forgeSite())) return `<div class="shop-item forge-row"><div>${invItemIcon(item)}<b>${item.name}</b><div class="small">Lò này không đủ sức nâng món đồ này.</div></div></div>`;
         const cost = gearUpgradeCost(item);
         const worldId = worldTierOfRealm(item.reqRealm || 0).id;
         return `<div class="shop-item forge-row">
-            <div><b>${item.name}</b><div class="small">${gearStatText(item)} · +${plus}/${cap} · mỗi cấp +${step}%</div>
+            <div>${invItemIcon(item)}<b>${item.name}</b><div class="small">${gearStatText(item)} · +${plus}/${cap} · mỗi cấp +${step}%</div>
             <div class="small">${cost.mats ? `${cost.gold ? `${formatNumber(cost.gold)} linh thạch, ` : ''}${cost.mats} ${MATERIAL_NAMES[worldId]}` : 'Không tốn gì'}</div></div>
             <button onclick="upgradeGear(${index})">Nâng cấp</button></div>`;
     }).join('');
@@ -1204,7 +1204,7 @@ function openDaoHall(path = currentLocation().path) {
     const rows = list.map(({ lb, inf }) => {
         const old = inf && inf.falloff < 1 ? `<span class="small" style="color:#a8322a">Lỗi thời: −${Math.round((1 - inf.falloff) * 100)}% sát thương ở cảnh giới hiện tại</span>` : '';
         return `<div class="shop-item forge-row">
-        <div><b>${lbEffectIcons(lb)} ${lb.name}</b> <span class="small">${inf ? `${inf.catName} · ${inf.bandLabel} · ` : ''}${LB_GRADE_NAMES[grade]}</span>
+        <div>${lbPic(lb, 42)}<b>${lb.name}</b> <span class="small">${inf ? `${inf.catName} · ${inf.bandLabel} · ` : ''}${LB_GRADE_NAMES[grade]}</span>
         <div class="small">${lbEffectSummary(lb)} · ${lb.desc}</div>${old}</div>
         <button onclick="buyDaoSkill('${lb.id}')">${formatNumber(lbShopPrice(lb.cost, grade))}</button></div>`;
     }).join('') || `<div class="small">Chưa có truyền thừa ${DAO_PATHS[path].name} hợp cảnh giới ${realm}.</div>`;
@@ -2218,7 +2218,7 @@ function renderAppearancePanel() {
         <p>Hành ${path.hanh}: khắc hệ ${HANH_KHAC[path.hanh]} (+25%), bị hệ ${countered} khắc (−20%).</p>
         <p>Đồng đội hệ ${Object.keys(HANH_SINH).find(h => HANH_SINH[h] === path.hanh)} sinh cho ngươi: sức mạnh +10%. Đồng đội hệ ${countered} khắc ngươi: phòng thủ −5%.</p></details>`;
     /* Dựng lại mỗi nhịp sẽ làm hình nháy và gập mất phần đang đọc: chỉ dựng khi đồ hoặc ngoại hình đổi */
-    const key = JSON.stringify([playerLook(), GEAR_SLOT_IDS.map(id => equippedInSlot(id)?.name), outdatedGear().length, state.realmIndex, typeof hudArt === 'function' && hudArt()?.src, state.heroView]);
+    const key = JSON.stringify([playerLook(), state.daoPath, GEAR_SLOT_IDS.map(id => equippedInSlot(id)?.name), outdatedGear().length, state.realmIndex, typeof hudArt === 'function' && hudArt()?.src, state.heroView]);
     if (el.__key === key && el.childElementCount) return;
     el.__key = key;
     el.innerHTML = html;
