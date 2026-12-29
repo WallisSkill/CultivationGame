@@ -6,29 +6,31 @@
    - Lệnh nào cũng thưởng tu vi và nguyên liệu rèn của Giới nhà.
    - Lệnh ở Giới thấp hơn cho phép xuống đó; xong lệnh cuối ở dưới thì tự về sảnh nhận lệnh.
 =========================================================== */
+/* Hình của ba tấm lệnh bài */
+const BOARD_PICS = { congduc: 'lenh_cong', ngoaivuc: 'lenh_ngoai', hondon: 'lenh_don' };
 const ORDER_BOARDS = {
     congduc: {
         title: 'Công Đức Lệnh', icon: '📜', hall: 'ngoc_hu', giver: 'nguyen_thuy', hunt: 'tien', home: 'thanh',
         from: SAINT_REALM, to: 22, need: { 20: 100, 21: 250, 22: 450 }, points: 20, hours: 1, mats: 4, maxOrders: 5, offers: 6,
         pointsKey: 'congDuc', ordersKey: 'cdOrders', offersKey: 'cdOffers', unit: 'công đức', afterFlag: 'world_thanh', quest: 'cd_lenh',
-        intro: [['nguyen_thuy', 'Lên tới đây rồi thì đừng tưởng ngồi yên là thành Thánh. Thiên Đạo ghi công đức, không ghi tu vi.'], ['me', 'Công đức lấy ở đâu?'], ['nguyen_thuy', 'Ở dưới kia. Tiên Giới còn đầy thứ hại người, ta cấp lệnh, ngươi xuống trừ. Đủ công đức thì cửa cảnh giới mới mở.']],
-        say: [['nguyen_thuy', 'Cầm lấy Công Đức Lệnh. Có lệnh trong tay thì cửa xuống Tiên Giới mở cho ngươi, xong việc thì tự về.'], ['narr', 'Tấm lệnh bài ngọc trắng khắc một chữ Đức, ấm như vừa lấy ra từ lòng bàn tay.']],
+        intro: [['nguyen_thuy', 'Lên tới đây rồi thì đừng tưởng ngồi yên là lên tiếp được. Thiên Đạo ghi công đức, không ghi tu vi.'], ['me', 'Công đức lấy ở đâu?'], ['nguyen_thuy', 'Ở dưới kia. Tiên Giới còn đầy thứ hại người, ta cấp lệnh, ngươi xuống trừ. Đủ công đức thì cửa cảnh giới mới mở.'], ['me', 'Bao nhiêu thì đủ?'], ['nguyen_thuy', 'Trên lệnh có ghi số. Đừng hỏi ai định ra số đó, ta chỉ chép.']],
+        say: [['nguyen_thuy', 'Cầm lấy Công Đức Lệnh. Có lệnh trong tay thì cửa xuống Tiên Giới mở cho ngươi, xong việc thì tự về.'], ['me', 'Sao ngài không sai đệ tử?'], ['nguyen_thuy', 'Sai rồi. Đứa nào đi về cũng xin nghỉ ba tháng để giặt áo.'], ['me', 'Còn ta thì không ngại bẩn.'], ['nguyen_thuy', 'Ta biết. Từ lúc ngươi bước vào, đồng tử đã lau bậc thềm hai lần.'], ['narr', 'Tấm lệnh bài ngọc trắng khắc một chữ Đức, ấm như vừa lấy ra từ lòng bàn tay.']],
         closed: 'Thiên Đạo không còn ghi công đức cho cảnh giới của ngươi.'
     },
     ngoaivuc: {
         title: 'Ngoại Vực Lệnh', icon: '⚔️', hall: 'vo_cuong', giver: 'ly_khach', hunt: 'thien', home: 'thien',
         from: 23, to: 28, need: { 24: 100, 25: 220, 26: 360, 27: 520, 28: 700, 29: 900 }, points: 20, hours: 1, mats: 4, maxOrders: 5, offers: 6,
         pointsKey: 'chienTich', ordersKey: 'nvOrders', offersKey: 'nvOffers', unit: 'chiến tích ngoại vực', afterFlag: 'world_thien', quest: 'nv_lenh',
-        intro: [['ly_khach', 'Ở Ngoại Vực không ai hỏi ngươi tu bao lâu. Người ta hỏi ngươi đã chém bao nhiêu.'], ['me', 'Chém gì?'], ['ly_khach', 'Yêu ma trôi dạt từ vạn giới chết. Khách trạm ghi chiến tích cho từng người. Không đủ chiến tích thì Thiên Đạo ngoài này không mở cửa cho ngươi lên.']],
-        say: [['ly_khach', 'Đây là Ngoại Vực Lệnh. Treo ở thắt lưng, yêu ma nào ngươi chém đúng lệnh thì khách trạm biết.'], ['narr', 'Tấm lệnh bằng sắt đen, mặt sau khắc tên những người cầm nó trước ngươi. Phần lớn đã bị gạch.']],
+        intro: [['ly_khach', 'Ở Ngoại Vực không ai hỏi ngươi tu bao lâu. Người ta hỏi ngươi đã chém bao nhiêu.'], ['me', 'Chém gì?'], ['ly_khach', 'Yêu ma trôi dạt từ vạn giới chết. Khách trạm ghi chiến tích cho từng người. Không đủ chiến tích thì Thiên Đạo ngoài này không mở cửa cho ngươi lên.'], ['me', 'Luật đó ai đặt?'], ['ly_khach', 'Lúc ta mở quán thì nó đã dán sẵn trên cột. Ta chỉ thay giấy mới cho khỏi rách.']],
+        say: [['ly_khach', 'Đây là Ngoại Vực Lệnh. Treo ở thắt lưng, yêu ma nào ngươi chém đúng lệnh thì khách trạm biết.'], ['narr', 'Tấm lệnh bằng sắt đen, mặt sau khắc tên những người cầm nó trước ngươi. Phần lớn đã bị gạch.'], ['me', 'Bị gạch là chết rồi?'], ['ly_khach', 'Một nửa. Nửa kia đủ chiến tích, đi lên, rồi không ai quay lại trả tiền cơm. Với ta thì hai loại đó giống nhau.'], ['me', 'Vậy ta khắc vào đâu?'], ['ly_khach', 'Chỗ trống dưới cùng. Khắc cái gì cũng được, đừng khắc tên thật. Ở ngoài này tên thật là món đắt nhất.']],
         closed: 'Khách trạm chỉ ghi chiến tích cho người còn ở Ngoại Vực.'
     },
     hondon: {
         title: 'Hỗn Độn Lệnh', icon: '🌀', hall: 'ma_than_mo', giver: 'hd_thu_cuu', hunt: 'thien', home: 'hondon',
         from: OVERSEER_REALM, to: OVERSEER_REALM, need: { 30: 5 }, points: 1, flatPoints: true, hours: 2, mats: 10, maxOrders: 5, offers: 5,
         pointsKey: 'hdLenh', ordersKey: 'hdOrders', offersKey: 'hdOffers', unit: 'Hỗn Độn Lệnh hoàn thành', afterFlag: 'world_hondon', quest: 'hd_lenh',
-        intro: [['hd_thu_cuu', 'Đạo Giả mới. Ngươi tưởng ra tới Hỗn Độn là hết việc?'], ['me', 'Còn việc gì?'], ['hd_thu_cuu', 'Ngoại Vực là cái rốn rỉ ra Hỗn Độn. Ta giao năm việc. Xong đủ năm, ta mới chỉ cho ngươi chỗ hở để bước qua Đạo Giả.']],
-        say: [['hd_thu_cuu', 'Hỗn Độn Lệnh. Cầm nó thì ngươi đi lại giữa đây và Ngoại Vực như đi trong nhà.'], ['narr', 'Tấm lệnh không có hình. Nhìn lâu thì thấy chín vệt xoáy, vệt thứ chín còn đang quay.']],
+        intro: [['hd_thu_cuu', 'Đạo Giả mới. Ngươi tưởng ra tới Hỗn Độn là hết việc?'], ['me', 'Còn việc gì?'], ['hd_thu_cuu', 'Ngoại Vực là cái rốn rỉ ra Hỗn Độn. Ta giao năm việc. Xong đủ năm, ta mới chỉ cho ngươi chỗ hở để bước qua Đạo Giả.'], ['me', 'Chỗ hở đó ở đâu?'], ['hd_thu_cuu', 'Ta đang ngồi lên. Đừng nhìn, xong việc ta mới đứng dậy.']],
+        say: [['hd_thu_cuu', 'Hỗn Độn Lệnh. Cầm nó thì ngươi đi lại giữa đây và Ngoại Vực như đi trong nhà.'], ['narr', 'Tấm lệnh không có hình. Nhìn lâu thì thấy chín vệt xoáy, vệt thứ chín còn đang quay.'], ['me', 'Vệt thứ chín là ngài?'], ['hd_thu_cuu', 'Ừ. Tám vệt kia là tám Hỗn Độn trước ta. Cái nào quay chán cũng lặng.'], ['me', 'Vậy ta làm năm việc này là để ngài đừng lặng?'], ['hd_thu_cuu', 'Để ta khỏi rỉ. Mỗi chỗ rỉ là một mảng ta quên mất. Vừa rồi ta quên màu của nước, phải đi hỏi lại con ta.'], ['me', 'Nó có trả lời không?'], ['hd_thu_cuu', 'Nó bảo nó chưa quyết định có nhớ hay không.']],
         closed: 'Đệ Cửu Hỗn Độn chỉ giao việc cho Đạo Giả chưa bước qua.'
     }
 };
@@ -207,7 +209,7 @@ function openOrderBoard(id) {
         ? `Có lệnh trong tay thì được xuống ${huntWorld}; xong lệnh cuối ở dưới đó sẽ tự về ${LOCATIONS[board.hall].name}.`
         : `Lệnh làm ngay tại ${huntWorld}.`;
     const needs = Object.entries(board.need).map(([realm, need]) => `<div class="small">${+realm === next?.realm ? '▶ ' : ''}${formatNumber(need)} ${board.unit} để lên ${REALMS[realm]}</div>`).join('');
-    openWorldModal(modal, heading, `<div><b>${formatNumber(state[board.pointsKey])}</b> ${board.unit}${next ? ` / ${formatNumber(next.need)} để lên ${REALMS[next.realm]}` : ''}</div>
+    openWorldModal(modal, heading, `<div>${ItemIcons.html(BOARD_PICS[board.id], 48)}<b>${formatNumber(state[board.pointsKey])}</b> ${board.unit}${next ? ` / ${formatNumber(next.need)} để lên ${REALMS[next.realm]}` : ''}</div>
         <div class="small">${rule} Mỗi lệnh xong cũng cho ${MATERIAL_NAMES[board.home]}.</div>
         <div class="small" style="margin-top:8px"><b>Lệnh đang làm ${orders.length}/${board.maxOrders}</b></div>${orders.map(order => boardOrderLine(board, order)).join('')}
         <div class="small" style="margin-top:8px"><b>Lệnh có thể nhận</b></div>${offers}

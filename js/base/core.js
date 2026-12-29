@@ -1361,7 +1361,7 @@ const INV_LB_EFFECTS = [
 
 function inventoryFacetGroups() {
     if (inventoryFilter === 'gear' || inventoryFilter === 'worn') return [
-        { key: 'slot', label: 'Ô', options: GEAR_SLOT_IDS.map(id => ({ id, label: `${GEAR_SLOTS[id].icon} ${GEAR_SLOTS[id].label}`, test: item => item.slot === id })) },
+        { key: 'slot', label: 'Ô', options: GEAR_SLOT_IDS.map(id => ({ id, label: GEAR_SLOTS[id].label, test: item => item.slot === id })) },
         { key: 'quality', label: 'Phẩm', options: GEAR_QUALITIES.map((q, i) => ({ id: String(i), label: q.name, test: item => (item.quality || 0) === i })) },
         { key: 'fit', label: 'Yêu cầu', options: [
             { id: 'ok', label: 'Đủ cảnh giới', test: item => (item.reqRealm || 0) <= state.realmIndex },
@@ -1511,7 +1511,7 @@ function invCell(listEl, detail, item) {
     cell.style.setProperty('--frame', `url(assets/ui/kit/slot_${invFrame(item)}.svg)`);
     cell.title = item.name;
     cell.setAttribute('aria-label', item.name);
-    cell.innerHTML = `<span class="ui-slot">${(item.type === 'linhbao' || item.type === 'relic' ? invSkillIcon(item) : invItemIcon(item, 52)) || '✨'}${item.count > 1 ? `<b>${formatNumber(item.count)}</b>` : ''}${using ? '<i class="inv-on">Đang dùng</i>' : ''}</span>`;
+    cell.innerHTML = `<span class="ui-slot">${invItemIcon(item, 56)}${item.count > 1 ? `<b>${formatNumber(item.count)}</b>` : ''}${using ? '<i class="inv-on">Đang dùng</i>' : ''}</span>`;
     cell.addEventListener('click', () => {
         if (invPicking) {
             if (!invDiscardable(item)) return;
@@ -1659,10 +1659,10 @@ async function discardPicked() {
     renderAll();
 }
 
-/* Ảnh chiêu vẽ tay (ActionIcons) cho thẻ linh bảo / Thánh bảo trong túi; rỗng nếu chưa nạp */
-function invSkillIcon(item) {
-    if (typeof ActionIcons === 'undefined') return '';
-    try { return ActionIcons.img(item, 64, 'inv-ic'); } catch (err) { return ''; }
+/* Ảnh của chiêu mà linh bảo mang (giống ảnh trên thanh chiêu), đứng cạnh dòng "Chiêu" trong thẻ chi tiết */
+function invSkillIcon(def) {
+    if (!def || typeof ActionIcons === 'undefined') return '';
+    try { return ActionIcons.img(def, 48, 'inv-chieu'); } catch (err) { return ''; }
 }
 
 /* Công pháp trong túi chính là chiêu trên chiến trường: ô 1-5 theo loại, ô R Tuyệt kỹ, ô ◇ Tâm pháp (ActionSkills) */
@@ -1712,7 +1712,7 @@ function invLbFieldHTML(f) {
     const head = f.where ? `<b style="color:#4ade80">⚔️ Đang dùng trên trận: ${f.where}</b>` : `🎯 Vào ${f.slot}`;
     const lock = f.ok ? '' : `<div class="small" style="color:#ff8787">🔒 ${f.msg}</div>`;
     return `<div class="small" style="color:${f.info.color}">${head} · ${f.info.rarityName}</div>
-            ${f.use ? `<div class="small" style="color:#ffd43b">🗡️ Chiêu: ${f.use}</div>` : ''}${lock}`;
+            ${f.use ? `<div class="small inv-use" style="color:#ffd43b">${invSkillIcon(f.def) || '🗡️'} Chiêu: ${f.use}</div>` : ''}${lock}`;
 }
 
 function invLbUnequip(uid) {
@@ -1765,7 +1765,7 @@ function renderInventory() {
         else if (item.type === 'life') desc = `(+${item.value} Thọ nguyên)`;
         else if (item.type === 'weapon' || item.type === 'armor') desc = `${typeof ItemIcons !== 'undefined' ? '' : GEAR_SLOTS[item.slot]?.icon || ''}${gearGateTier(item)?.icon || ''} (${gearStatText(item)})`;
         else if (item.type === 'defense') desc = `(maxDEF +${item.value})`;
-        else if (item.type === 'relic') desc = `💠 Linh Bảo — ${item.effect} (${item.uses} lần)`;
+        else if (item.type === 'relic') desc = `Thánh bảo: ${item.effect} (${item.uses} lần)`;
         else if (item.type === 'dan') desc = `(${danText(item)})`;
         else if (item.type === 'consumable') desc = `(Hồi ${Math.round((item.healPct || 0) * 100)}% HP)`;
         else if (item.type === 'luck') desc = `Tăng cường vận khí — +${item.value * 100}% vận may)`;
@@ -1773,7 +1773,7 @@ function renderInventory() {
         if (item.type === 'linhbao') {
             const field = invLbField(item);
             const onBoard = field ? !!field.where : Array.isArray(state.board) && item.uid && state.board.includes(item.uid);
-            const icons = invSkillIcon(item) || ((typeof lbEffectIcons === 'function') ? lbEffectIcons(item) : '⚜️');
+            const icons = invItemIcon(item);
             const summary = (typeof lbEffectSummary === 'function') ? lbEffectSummary(item) : (item.action || '');
             const col = (typeof LB_ELEMENT_COLORS !== 'undefined' && LB_ELEMENT_COLORS[item.element]) || '#a6ffd1';
             const cd = (typeof lbEffCooldown === 'function') ? lbEffCooldown(item).toFixed(1) : item.cooldown;
@@ -1786,7 +1786,7 @@ function renderInventory() {
             const canFuseGrade = !atMaxGrade;
             const sockets = (typeof lbSockets === 'function') ? lbSockets(item) : 0;
             const gemCount = Array.isArray(item.gems) ? item.gems.length : 0;
-            const gemIcons = (typeof lbGemIcons === 'function') ? lbGemIcons(item) : '';
+            const gemIcons = (item.gems || []).map(gem => invItemIcon({ type: 'gem', ...gem }, 22)).join('') + '◦'.repeat(Math.max(0, sockets - gemCount));
             // Get tooltip for true values (damage/heal/shield)
             const tooltipText = !field && typeof getLinhBaoTooltipText === 'function' ? getLinhBaoTooltipText(item) : '';
             // Get gem effect info for tooltip
@@ -1838,12 +1838,11 @@ function renderInventory() {
         else if (item.type === 'gem') {
             const gemKind = item.gemKind || 'power';
             const gemDef = (typeof LB_GEM_KINDS !== 'undefined') ? LB_GEM_KINDS[gemKind] : null;
-            const gemIcon = gemDef ? gemDef.icon : '💎';
             const gemColor = gemDef ? gemDef.color : '#ff9800';
             const tierName = GEM_FUSION_NAMES[item.tier || 0] || 'Thô';
             const canFuse = (item.tier || 0) < gemMaxTier();
             d.innerHTML = `
-                <div>${invItemIcon(item) || gemIcon}<b style="color:${gemColor}"> ${item.name}</b> <span class="small">(${tierName})</span></div>
+                <div>${invItemIcon(item)}<b style="color:${gemColor}"> ${item.name}</b> <span class="small">(${tierName})</span></div>
                 <div class="small" style="color:${gemColor}">+${((item.magnitude || 0.1) * 100).toFixed(0)}% ${gemDef?.desc || 'Tăng sức'}</div>
                 <div class="small">${item.desc || ''}</div>
                 <div class="inv-buttons">
@@ -1854,7 +1853,7 @@ function renderInventory() {
         }
         else {
             d.innerHTML = `
-                        <div style="cursor:pointer" onclick="showItemDetailModal(${realIndex})">${item.type === 'relic' ? invSkillIcon(item) : invItemIcon(item)}<b style="color:#e6c97a">${item.name}${item.count > 1 ? ` ×${item.count}` : ''}</b> ${desc}</div>
+                        <div style="cursor:pointer" onclick="showItemDetailModal(${realIndex})">${invItemIcon(item)}<b style="color:#e6c97a">${item.name}${item.count > 1 ? ` ×${item.count}` : ''}</b> ${desc}</div>
                         <div class="inv-buttons">
                             ${item.type === 'weapon' || item.type === 'armor'
                     ? `<button class="equip-btn" onclick="useItem(${realIndex})">

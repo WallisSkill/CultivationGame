@@ -56,6 +56,14 @@ const PO_NOI = {
     kiem_trung: [['dai_dien', 'Kiếm Điện'], ['kinh_cac', 'Kiếm Phổ Các'], ['trai_duong', 'Trai Đường'], ['de_tu', 'Đệ Tử Phòng']],
     dao_tri: [['dai_dien', 'Dao Trì Điện'], ['kinh_cac', 'Tàng Kinh Các'], ['trai_duong', 'Bếp Bàn Đào'], ['dan_phong', 'Đan Phòng'], ['de_tu', 'Tiên Nga Phòng']]
 };
+/* Chủ điện ngồi trong điện của mình: nơi -> [nhân vật, kiểu gian, chỗ ngồi, độ cao chỗ ngồi]. Ngoài sân không còn người đó;
+   muốn gặp thì vào cửa điện, mũi tên và chữ của nhiệm vụ cũng chỉ vào cửa rồi mới tới người */
+const PO_CHU_DIEN = {
+    lang_tieu: ['tien_de', 'dien_chau', [0, 186], 74], than_dinh: ['dao_to', 'dien_chau', [0, 186], 74], tu_tieu: ['tien_de', 'dai_dien', [-150, 640], 8], cuc_lac: ['chuan_de', 'dai_dien', [0, 214], 7],
+    dao_tri: ['dao_tri_mau', 'dai_dien'], ngoc_hu: ['nguyen_thuy', 'dai_dien'], bat_canh: ['thai_thanh', 'dai_dien'], bich_du: ['thong_thien', 'dai_dien'], oa_hoang: ['nu_oa', 'dai_dien'], ma_vuc: ['la_hau', 'dai_dien'], minh_ha: ['minh_ha_to', 'dai_dien'],
+    am_gioi: ['hau_tho', 'dai_dien'], thuy_van: ['dia_tang', 'dai_dien', [0, 214], 7], thap_dien: ['diem_vuong', 'phan_quan', [0, 160], 46], sinh_tu: ['phan_quan', 'phan_quan', [0, 160], 46]
+};
+const poChu = (locId, key) => { const c = PO_CHU_DIEN[locId]; return c && (!key || c[0] === key) ? c : null; };
 const poStyle = loc => PO_PHAI[loc.id] || (loc.type === 'town' ? 'dan' : loc.path === 'phat' ? 'phat' : 'chinh');
 const poList = loc => PO_NOI[loc?.id] || (loc?.type === 'sect' ? PO_TONG[poStyle(loc)] || PO_TONG.chinh : loc?.type === 'town' ? PO_PHO : []);
 
@@ -139,6 +147,35 @@ function poItem(k, e, art) {
             R(g, -52, -96, 104, 92, F(g, 0, -96, 0, -4, C[1], C[0]), 2.6); const d = F(g, 0, -88, 0, -12, ...(S.kinh || ['#fff6d4', '#f4d9a0'])); R(g, -44, -88, 88, 76, d, 1.8);
             g.strokeStyle = C[1]; g.lineWidth = 3; for (let i = 1; i < 5; i++) { g.beginPath(); g.moveTo(-44 + i * 17.6, -88); g.lineTo(-44 + i * 17.6, -12); g.stroke(); } for (const y of [-70, -30]) { g.beginPath(); g.moveTo(-44, y); g.lineTo(44, y); g.stroke(); } if (!S.tho) { ell(g, 0, -50, 17, 17, S.kinh?.[0] || '#fff6d4', 2.6); g.strokeStyle = C[1]; g.lineWidth = 3; g.stroke(); phuCloud(g, 0, -48, 7, C[1], 2.4); } R(g, -56, -8, 112, 6, F(g, 0, -8, 0, -2, C[2], C[1]), 1.7);
         }, { wall: 58 });
+        if (s !== 'thien') return;
+        /* ---- điện chầu lớn ---- */
+        const mayVang = (g, x, y, q, c = K[2], w = 2.6) => { phuCloud(g, x, y, q, INK, w + 2.4); phuCloud(g, x, y, q, c, w); };
+        /* Cột rồng: thân sơn đỏ ôm rồng vàng nổi, chân bạch ngọc, đầu đấu củng */
+        reg(`po_cotrong_${s}`, 60, 40, 104, 352, g => {
+            const D2 = ['#c23a2a', '#e86a48', '#8a1f1a']; R(g, -23, -320, 46, 294, F(g, -23, 0, 23, 0, D2[0], D2[1], D2[0], D2[2]), 2.8);
+            sceneryRongCuon(g, 23, -58, -286, 4); sceneryRongDau(g, 2, -284, 1);
+            for (const y of [-44, -324]) R(g, -28, y, 56, 12, F(g, -28, 0, 28, 0, K[1], K[2], K[0]), 2.2); P(g, [[-50, -324], [50, -324], [30, -312], [-30, -312]], S.xa[1], 2.2); P(g, [[-46, 0], [-38, -20], [38, -20], [46, 0]], F(g, -40, 0, 40, 0, '#f4f8f6', '#cfdde0', '#8fa3ae'), 2.6); P(g, [[-36, -20], [-30, -34], [30, -34], [36, -20]], '#e6eef0', 2.2);
+        });
+        /* Bệ ngai ba bậc chạy ngang điện */
+        reg(`po_bacchau_${s}`, 1180, 400, 1200, 420, (g, r) => {
+            for (let i = 0; i < 3; i++) { const w = 590 - i * 62, y = -i * 54; P(g, [[-w, y - 34], [w, y - 34], [w - 22, -404], [-w + 22, -404]], F(g, 0, -404, 0, y, ['#5f8496', '#6f95a6', '#81a6b5'][i], ['#4a6c7c', '#587e8f', '#688e9e'][i]), 2.8); R(g, -w, y - 34, w * 2, 32, F(g, 0, y - 34, 0, y - 2, '#f2f7f6', '#9fb3be'), 2.6); phuFret(g, -w + 14, y - 27, w - 190, 16, K[1], 2.2); phuFret(g, 176, y - 27, w - 190, 16, K[1], 2.2); g.fillStyle = 'rgba(255,255,250,.6)'; g.fillRect(-w + 2, y - 33, w * 2 - 4, 3); for (let k = 0; k <= 10; k++) { const x = -w + 12 + k * (w * 2 - 24) / 10; if (Math.abs(x) < 170) continue; R(g, x - 5, y - 62, 10, 30, '#f2f7f6', 1.8); ell(g, x, y - 64, 7, 7, K[1], 1.7); } }
+            for (let i = 0; i < 9; i++) { const w = 268 + i * 9, y = -144 + i * 16; R(g, -w / 2, y, w, 17, F(g, 0, y, 0, y + 17, '#f7faf8', '#a9bcc6'), 2); } P(g, [[-52, 2], [52, 2], [44, -146], [-44, -146]], F(g, 0, -146, 0, 2, '#1f4f94', '#163a70'), 2.4); for (let i = 0; i < 4; i++) mayVang(g, 0, -122 + i * 33, 11); void r;
+        }, { flat: true });
+        /* Ngai rồng: bình phong vàng năm cánh, mặt trời sau lưng, tay vịn đầu rồng */
+        reg(`po_ngairong_${s}`, 250, 56, 430, 366, g => {
+            for (const [x, h, w] of [[-160, 214, 84], [160, 214, 84], [-86, 252, 78], [86, 252, 78], [0, 292, 104]]) { R(g, x - w / 2, -h, w, h - 16, F(g, x - w / 2, 0, x + w / 2, 0, K[1], K[2], K[0]), 2.8); R(g, x - w / 2 + 9, -h + 14, w - 18, h - 56, F(g, 0, -h, 0, -20, '#23539c', '#142e5e'), 2); for (let i = 0; i < 3; i++) mayVang(g, x, -h + 46 + i * 44, 11); P(g, [[x - w / 2 - 6, -h], [x + w / 2 + 6, -h], [x + w * 0.24, -h - 20], [x - w * 0.24, -h - 20]], F(g, 0, -h - 20, 0, -h, K[2], K[1]), 2.4); ell(g, x, -h - 25, 7, 8, '#e0503c', 1.8); }
+            const d = g.createRadialGradient(0, -214, 8, 0, -214, 92); d.addColorStop(0, 'rgba(255,240,180,.7)'); d.addColorStop(0.5, 'rgba(255,206,100,.32)'); d.addColorStop(1, 'rgba(255,196,80,0)'); g.fillStyle = d; g.fillRect(-92, -306, 184, 184); ell(g, 0, -214, 42, 42, F(g, -30, -244, 30, -180, '#fff6cc', '#f0b840'), 2.6); for (let i = 0; i < 20; i++) { const a = i / 20 * TAU; line(g, [[Math.cos(a) * 46, -214 + Math.sin(a) * 46], [Math.cos(a) * (i % 2 ? 56 : 66), -214 + Math.sin(a) * (i % 2 ? 56 : 66)]], K[2], 3); }
+            g.beginPath(); g.moveTo(-62, -58); g.lineTo(-68, -150); g.quadraticCurveTo(-44, -186, 0, -190); g.quadraticCurveTo(44, -186, 68, -150); g.lineTo(62, -58); g.closePath(); g.fillStyle = F(g, -66, -190, 66, -58, K[2], K[1], K[0]); g.fill(); phuInk(g, 2.8); P(g, [[-48, -62], [-52, -142], [-28, -166], [28, -166], [52, -142], [48, -62]], F(g, -50, -160, 50, -62, '#d8402e', '#7a1614'), 2.2); mayVang(g, 0, -122, 17);
+            R(g, -76, -56, 152, 40, F(g, 0, -56, 0, -16, K[2], K[0]), 2.6); phuFret(g, -64, -46, 128, 17, '#7a1614', 2.2); P(g, [[-88, 0], [-80, -17], [80, -17], [88, 0]], F(g, 0, -17, 0, 0, '#f2f7f6', '#93a8b4'), 2.4); P(g, [[-72, -56], [72, -56], [62, -80], [-62, -80]], F(g, 0, -80, 0, -56, '#e8583c', '#94201a'), 2.2);
+            for (const q of [-1, 1]) { P(g, [[q * 60, -60], [q * 82, -52], [q * 86, -104], [q * 66, -112]], F(g, q * 60, 0, q * 86, 0, K[1], K[0]), 2.4); P(g, [[q * 62, -108], [q * 84, -128], [q * 106, -122], [q * 100, -106], [q * 108, -98], [q * 84, -94]], F(g, 0, -128, 0, -94, '#ffe9a2', '#d99a2c'), 2.2); ell(g, q * 92, -114, 3, 3, '#a02018', 0); rod(g, [[q * 78, -126], [q * 70, -142]], '#f0b840', 3); }
+        });
+        reg(`po_thamchau_${s}`, 236, 1090, 242, 1096, g => {
+            R(g, -118, -1092, 236, 1088, F(g, -118, 0, 118, 0, '#8a1a1c', '#c23028', '#8a1a1c'), 2.8); for (const [x, c, w] of [[-104, K[1], 7], [97, K[1], 7], [-90, K[2], 2.4], [88, K[2], 2.4]]) { g.fillStyle = c; g.fillRect(x, -1088, w, 1080); } for (let i = 0; i < 7; i++) { const y = -82 - i * 154; ell(g, 0, y, 56, 38, '#7a1416', 2); g.strokeStyle = K[1]; g.lineWidth = 4; g.beginPath(); g.ellipse(0, y, 50, 33, 0, 0, TAU); g.stroke(); mayVang(g, 0, y - 4, 17, K[2], 3.4); mayVang(g, 0, y + 77, 9, K[1], 2.4); }
+        }, { flat: true });
+        reg(`po_vitri_${s}`, 66, 40, 72, 46, g => { P(g, [[-33, -3], [33, -3], [29, -42], [-29, -42]], '#1f4f94', 1.8); g.strokeStyle = K[2]; g.lineWidth = 2; g.strokeRect(-25, -38, 50, 31); mayVang(g, 0, -20, 6, K[2], 1.8); }, { flat: true });
+        reg(`po_phuonglon_${s}`, 104, 10, 112, 292, g => { R(g, -54, -288, 108, 10, F(g, 0, -288, 0, -278, K[2], K[0]), 2); P(g, [[-44, -278], [44, -278], [44, -40], [0, -8], [-44, -40]], F(g, -44, 0, 44, 0, '#24559e', '#153466'), 2.6); g.strokeStyle = K[2]; g.lineWidth = 3; g.beginPath(); g.moveTo(-35, -270); g.lineTo(35, -270); g.lineTo(35, -46); g.lineTo(0, -20); g.lineTo(-35, -46); g.closePath(); g.stroke(); ell(g, 0, -188, 24, 24, K[1], 2.2); ell(g, 0, -188, 17, 17, '#a02a20', 1.6); for (const y of [-240, -130, -86]) mayVang(g, 0, y, 13); }, { wall: 18 });
+        reg(`po_cuasolon_${s}`, 176, 10, 188, 232, g => { R(g, -88, -226, 176, 218, F(g, 0, -226, 0, -8, C[1], C[0]), 3); R(g, -76, -214, 152, 194, F(g, 0, -214, 0, -20, ...(S.kinh || ['#fff6d4', '#f4d9a0'])), 2); g.strokeStyle = C[1]; g.lineWidth = 4; for (let i = 1; i < 6; i++) { g.beginPath(); g.moveTo(-76 + i * 25.3, -214); g.lineTo(-76 + i * 25.3, -20); g.stroke(); } for (const y of [-180, -58]) { g.beginPath(); g.moveTo(-76, y); g.lineTo(76, y); g.stroke(); } ell(g, 0, -118, 34, 34, S.kinh?.[0] || '#fff6d4', 3); mayVang(g, 0, -114, 13, C[1], 3); R(g, -94, -12, 188, 9, F(g, 0, -12, 0, -3, C[2], C[1]), 2); }, { wall: 66 });
+        reg(`po_bienlon_${s}`, 330, 10, 344, 100, g => { R(g, -165, -96, 330, 88, F(g, 0, -96, 0, -8, '#f6cf62', '#8a5f1f'), 3); R(g, -153, -85, 306, 66, F(g, 0, -85, 0, -19, '#1f3f8c', '#101f4c'), 2.2); phuFret(g, -148, -82, 296, 6, 'rgba(246,207,98,.75)', 1.4); [...(sceneState.locId === 'than_dinh' ? '天道殿' : '凌霄殿')].forEach((c, i) => han(g, c, (i - 1) * 86, -50, 52, '#ffe9a2')); }, { wall: 226 });
     });
 
     /* Hoành phi: ba chữ theo kiểu gian */
@@ -263,14 +300,17 @@ function poItem(k, e, art) {
    items(S, s): [món, x, y, xoay]; @ ở cuối tên thay bằng phái. y là giữa chỗ chiếm trên nền; món treo vách để y = 0 */
 Object.assign(PHU_ROOM, {
     dien: { w: 1180, h: 780, r: 14, wall: 196 }, kinh: { w: 1080, h: 690, r: 14, wall: 184 }, trai: { w: 1060, h: 680, r: 14, wall: 170 }, dan: { w: 940, h: 620, r: 14, wall: 176 }, ngu: { w: 1040, h: 620, r: 14, wall: 170 },
-    quan: { w: 1000, h: 650, r: 14, wall: 176 }, tiem: { w: 860, h: 570, r: 14, wall: 176 }, lan: { w: 840, h: 560, r: 14, wall: 132 }
+    quan: { w: 1000, h: 650, r: 14, wall: 176 }, tiem: { w: 860, h: 570, r: 14, wall: 176 }, bao: { w: 1900, h: 1480, r: 14, wall: 340 }, lan: { w: 840, h: 560, r: 14, wall: 132 }
 });
 const poMirror = l => l.flatMap(([k, x, y, r = 0]) => [[k, -x, y, r], [k, x, y, r ? r : 0]]);
 const poHall = (S, s) => [['po_bac_@', 0, 146], ['po_thamdai_@', 0, 504], ['po_bien_dai_dien', 0, 0], ...poMirror([['po_phuong_@', 150, 0], ['po_cuaso_@', 292, 0], ['po_phuong_@', 402, 0], ['po_cuaso_@', 500, 0], ['po_den_@', 236, 176], ['po_cot_@', 330, 286], ['po_cot_@', 330, 640], ['po_den_@', 548, 84]]),
     ...[330, 424, 518].flatMap(y => [[`po_ghe_@`, -232, y, 0], [`po_ghe_@`, 232, y, 2]])];
 const PO_GIAN = {
     dai_dien: { room: 'dien', items: (S, s) => [...poHall(S, s), ...(s === 'phat' ? [['po_tuongphat', 0, 104], ['bodoan', 0, 214]] : [['po_ngai_@', 0, 128]]), ['po_luhuong', 0, 330], ['anthu', -440, 226], ...(s === 'ma' ? [['po_giakhi', 446, 78]] : s === 'yeu' ? [['truc', -540, 700], ['duong_xi', 540, 700], ['gia_son', 450, 130]] : [['tienhac', -196, 130], ['tienhac', 196, 130, 2], ['binhphong', 446, 80]]), ...(s === 'ma' ? [] : [['bonsai', 530, 560], ['bonsai', -530, 560], ['binhhoa', 446, 240]])] },
-    dien_chau: { room: 'dien', items: (S, s) => [...poHall(S, s).filter(i => !/po_ghe|po_bien/.test(i[0])), ['po_bien_dien_chau', 0, 0], ['po_ngai_@', 0, 128], ['tienhac', -196, 130], ['tienhac', 196, 130, 2], ['po_luhuong', -436, 130], ['po_luhuong', 436, 130], ['anthu', -470, 280], ['cocam', 470, 280], ['bonsai', 536, 620], ['bonsai', -536, 620]] },
+    /* Điện chầu: rộng gấp bốn đại điện thường, bốn hàng cột rồng, thảm dài, chỗ đứng của bá quan, bệ ngai ba bậc */
+    dien_chau: { room: 'bao', items: () => [['po_bacchau_@', 0, 230], ['po_thamchau_@', 0, 930], ['po_bienlon_@', 0, 0], ['po_ngairong_@', 0, 142], ['tienhac', -300, 200], ['tienhac', 300, 200, 2],
+        ...poMirror([['po_phuonglon_@', 270, 0], ['po_cuasolon_@', 440, 0], ['po_phuonglon_@', 612, 0], ['po_cuasolon_@', 782, 0], ['po_den_@', 190, 250], ['po_den_@', 440, 250], ...[520, 830, 1140].flatMap(y => [['po_cotrong_@', 390, y], ['po_cotrong_@', 700, y]]), ['po_luhuong', 250, 470], ['po_den_@', 545, 670], ['po_den_@', 545, 980], ['po_den_@', 545, 1290], ['bonsai', 880, 1400], ['bonsai', 880, 480],
+            ...[600, 690, 780, 870, 960, 1050].flatMap(y => [['po_vitri_@', 196, y], ['po_vitri_@', 290, y]])]), ['anthu', -800, 330], ['cocam', 800, 330]] },
     phan_quan: { room: 'dien', items: (S, s) => [['po_bac_@', 0, 146], ['po_thamdai_@', 0, 504], ['po_bien_phan_quan', 0, 0], ['po_anphan', 0, 180], ...poMirror([['po_phuong_@', 150, 0], ['po_cuaso_@', 292, 0], ['po_phuong_@', 402, 0], ['po_den_@', 236, 176], ['po_cot_@', 330, 286], ['po_cot_@', 330, 640], ['po_ke', 460, 40], ['po_den_@', 552, 330]]), ['anthu', -452, 240], ['po_giakhi', 470, 250]] },
     kinh_cac: { room: 'kinh', items: () => [['po_bien_kinh_cac', 0, 0], ...poMirror([['po_ke', 416, 32], ['po_ke', 212, 32], ['po_ke', 392, 226], ['po_ke', 392, 404], ['po_cot_@', 262, 270], ['po_cot_@', 262, 590], ['po_den_@', 506, 560], ['po_phuong_@', 104, 0]]), ['thamtron', 0, 250], ['anthu', 0, 156], ['po_den_@', -96, 156], ['po_thang', 300, 66], ['anthu', -130, 372], ['anthu', 130, 372], ['anthu', -130, 520], ['anthu', 130, 520], ['bodoan', -130, 334], ['bodoan', 130, 334], ['bodoan', -130, 482], ['bodoan', 130, 482], ['ruong', -410, 590], ['binhhoa', 410, 590]] },
     trai_duong: { room: 'trai', items: () => [['po_bien_trai_duong', 60, 0], ['po_cuaso_@', -60, 0], ['po_cuaso_@', 220, 0], ['po_cuaso_@', 380, 0], ['po_bep', -374, 66], ['po_bancat', -150, 104], ['po_gao', 440, 50], ['chum', 350, 44], ['chum', 306, 48], ['po_gianphoi', 210, 44], ['po_mang', -470, 210], ...poMirror([['po_bandai', 232, 338], ['po_bandai', 232, 506], ['po_ghedai', 232, 304], ['po_ghedai', 232, 472], ['po_cot_@', 440, 270], ['po_cot_@', 440, 560], ['po_den_@', 66, 262]])] },
@@ -283,6 +323,9 @@ const PO_GIAN = {
     binh_phong: { room: 'quan', items: () => [['po_bien_binh_phong', 0, 0], ['po_giakhi', -96, 40], ['po_giakhi', 96, 40], ['po_giuongtang', -390, 128], ['po_giuongtang', 390, 128], ['po_giuongtang', -390, 306], ['po_giuongtang', 390, 306], ['po_giuongtang', -390, 484], ['po_giuongtang', 390, 484], ['po_saban', 0, 296], ...poMirror([['po_phuong_@', 236, 0], ['po_cot_@', 236, 200], ['po_cot_@', 236, 470], ['po_den_@', 156, 226], ['ruong', 220, 560]]), ['po_banvuong', -120, 470], ['po_banvuong', 130, 470]] },
     lan_no: { room: 'lan', items: () => [['po_vachngay', -220, 0], ['po_vachngay', 40, 0], ['po_vachngay', 262, 0], ['po_chieurach', -310, 106], ['po_chieurach', -150, 100], ['po_chieurach', 130, 104], ['po_chieurach', 296, 98], ['po_chieurach', -320, 236], ['po_chieurach', 312, 232], ['po_chieurach', -310, 366], ['po_chieurach', 308, 362], ['po_bepnho', 0, 250], ['po_chau', 96, 268], ['chum', -20, 60], ['po_cot_@', -196, 300], ['po_cot_@', 196, 300], ['po_chau', -240, 480], ['po_chau', 350, 470], ['chum', -366, 500]] }
 };
+
+/* Nền điện chầu: đá sẫm mài bóng cho thảm đỏ, ngai vàng và cột rồng nổi lên */
+const PO_NEN_CHAU = { lang_tieu: { slab: ['#4f7280', '#5a7e8c', '#466775'], line: '#22363f' }, than_dinh: { slab: ['#3f3a66', '#494474', '#363159'], line: '#17142b' } };
 
 const PhongOc = {
     cache: null,
@@ -333,7 +376,7 @@ const PhongOc = {
         const walk = (x, y) => seen[Math.floor(y / G) * C + Math.floor(x / G)] === 1;
         /* Nhà bị kè đá áp sát trước mặt thì coi như không có cửa */
         const fit = d => { const y = d.y + d.foot + d.r * 0.4 + 14; if (d.kind === 'hall' || d.kind === 'pagoda') return [0, -16, 16, -32, 32].some(x => !hit(d.x + x, y, 13)); for (let k = 0; k < 6; k++) for (const x of [d.x, d.x - 16, d.x + 16]) if (!hit(x, y + k * 11, 13) && !hit(x, y + k * 11 + 30, 13) && (walk(x, y + k * 11) || walk(x, y + k * 11 + 30))) return true; return false; };
-        want.forEach(([kind]) => { const d = (this.WANT[kind] || ['house']).flatMap(k => L.solids.filter(o => o.kind === k && !used.has(o))).find(fit); if (d) used.add(d); else lack.push(kind); });
+        want.forEach(([kind]) => { if (L.solids.some(o => o.phong === kind)) return; const d = (this.WANT[kind] || ['house']).flatMap(k => L.solids.filter(o => o.kind === k && !used.has(o))).find(fit); if (d) used.add(d); else lack.push(kind); });
         const hole = (x, y, r) => typeof terrainSolid === 'function' && terrainSolid(x, y, r);
         /* Cửa động phủ của người chơi đã mở ở đây thì không dựng nhà đè lên */
         const nha = typeof phuDoors === 'function' && dongPhuAt(loc.id) ? phuDoors()[loc.id] : null;
@@ -365,7 +408,8 @@ const PhongOc = {
         room.path = (x0, y0, x1, y1) => this.path(room, x0, y0, x1, y1);
         return room;
     },
-    enter(door) {
+    /* hen: vào điện là để gặp người này, vào xong thì đi thẳng tới */
+    enter(door, hen = null) {
         if (sceneState.room || OpenWorld.pocket || !PO_GIAN[door.kind] || !PhuTrong.canMove()) return;
         if (state.autoTrain) standUp();
         /* Lưu lại chỗ trước cửa: tắt game trong gian thì mở lại đứng ở đây */
@@ -374,7 +418,20 @@ const PhongOc = {
         sceneState.room = room;
         PhuTrong.place(0, room.R.h - 46);
         PhuTrong.swap(door.name);
+        if (hen) setTimeout(() => { if (sceneState.room === room) ActionField.goTalk(hen); }, 420);
     },
+    /* Chủ điện có đang ở trong điện không. Đang có bước khiêu chiến người đó thì đã ra sân, ngai trống */
+    chu(loc, key = null) {
+        const c = poChu(loc?.id, key); if (!c || npcGone(c[0], loc.id)) return null;
+        if (!npcNeededHere(c[0], loc.id) && (state.questActive || []).some(rt => { const st = questStep(rt); return st?.boss && BOSSES[st.boss]?.npc === c[0]; })) return null;
+        return c;
+    },
+    /* Ngoài sân: người này đang ở sau cửa nào. Dựng cảnh xong mà không có cửa thì trả null, người đó đứng ngoài như cũ */
+    cuaCua(key, loc = currentLocation()) {
+        const c = this.chu(loc, key); if (!c || sceneState.room) return null;
+        return this.doors().find(d => d.kind === c[1]) || null;
+    },
+    trongDien(key, loc) { if (!this.chu(loc, key)) return false; return sceneState.locId !== loc.id || !sceneState.decorGrid || !sceneState.decor?.layout || !!this.cuaCua(key, loc); },
     leave() {
         const room = sceneState.room; if (!room?.hall) return;
         if (state.autoTrain) standUp();
@@ -408,7 +465,7 @@ const PhongOc = {
 
     /* ---------- vẽ gian ---------- */
     paint(G, g, X, Y, S0) {
-        const room = sceneState.room, S = PO_STYLE[room.hall.sty], R = room.R, N = S.nen, hw = R.w / 2, H = R.wall, W = 26, C = S.cot;
+        const room = sceneState.room, S = PO_STYLE[room.hall.sty], R = room.R, N = room.hall.kieu === 'dien_chau' ? PO_NEN_CHAU[room.loc] || PO_NEN_CHAU.lang_tieu : S.nen, hw = R.w / 2, H = R.wall, W = 26, C = S.cot;
         const tile = (name, world, ramp, back) => (MapArt.get(name) ? MapArt.graded(g, name, world, ramp) : null) || back, x0 = X - room.cx, y0 = Y - room.fy;
         g.lineJoin = g.lineCap = 'round'; g.fillStyle = S.ngoai; g.fillRect(X, Y, S0, S0);
         g.save(); g.translate(room.cx, room.fy);
@@ -480,9 +537,10 @@ const PhongOc = {
             const far = Math.hypot(me.x - d.x, me.y - d.y), near = F.near?.phong === d;
             units.push({ y: d.d.y + (d.d.foot || 0) * 0.4 + 1, draw: g => {
                 fieldBlot(g, d.x, d.y - 2, 46, 20, '255,214,140', (near ? 0.55 : 0.3) + 0.06 * Math.sin(now / 600 + d.x));
-                const size = 15, dx = d.d.x, y = d.base - Math.min(d.h * 0.5, 128); g.font = `bold ${size}px 'Noto Serif', 'Times New Roman', serif`; const w = g.measureText(d.name).width + 26, h = 26;
+                const lon = !!d.d.dien, size = lon ? 15 + d.w / 120 : 15, dx = d.d.x, y = lon ? d.base - d.w * (/thiendan/.test(d.d.kind) ? 0.4 : 0.325) : d.base - Math.min(d.h * 0.5, 128); g.font = `bold ${size}px 'Noto Serif', 'Times New Roman', serif`; const w = g.measureText(d.name).width + 26, h = lon ? size + 13 : 26;
                 g.globalAlpha = d.d.fade ?? 1; g.fillStyle = 'rgba(12,8,8,.4)'; g.fillRect(dx - w / 2 + 3, y - h / 2 + 4, w, h); g.fillStyle = '#d9ad58'; g.strokeStyle = SCENERY_INK; g.lineWidth = 2; g.fillRect(dx - w / 2, y - h / 2, w, h); g.strokeRect(dx - w / 2, y - h / 2, w, h); g.fillStyle = '#2a1712'; g.fillRect(dx - w / 2 + 3, y - h / 2 + 3, w - 6, h - 6); g.fillStyle = '#f6dc8e'; g.textAlign = 'center'; g.textBaseline = 'middle'; g.fillText(d.name, dx, y + 1); g.textBaseline = 'alphabetic'; g.globalAlpha = 1;
             } });
+            const chu = this.chu(currentLocation()); if (chu && chu[1] === d.kind && npcOffers(chu[0]).length + npcReports(chu[0]).length) units.push({ y: 1e6, draw: g => F.label(g, '!', d.x, d.y - 96, '#ffd040', 30, true) });
             if (near || far < 120) units.push({ y: 1e6, draw: g => { g.strokeStyle = '#f2e2b0'; g.lineWidth = 2; g.beginPath(); g.ellipse(d.x, d.y + 2, 30, 11, 0, 0, SCENERY_TAU); g.stroke(); F.label(g, `Vào ${d.name}`, d.x, d.y + 26, '#ffe9a8', 13, true); } });
         });
     }
@@ -602,9 +660,13 @@ Object.assign(PhongOc, {
         const loc = currentLocation(), k = room.hall.kieu, s = room.hall.sty, out = [], at = (x, y) => ({ x: room.cx + x, y: room.fy + y });
         const add = (id, label, x, y, action, on = true, cao) => { if (on) out.push({ id: `phong_${id}`, icon: '📜', label, bare: true, viec: true, cao, ...at(x, y), action }); };
         const R = room.R; out.push({ id: 'exit', icon: '🚪', label: 'Ra ngoài', bare: true, ...at(0, R.h + 40), action: () => this.leave() });
+        const chu = this.chu(loc);
+        /* Người ngồi trên bệ cao với tay không tới: điểm bấm ở chân bệ cũng là nói chuyện với người đó */
+        if (chu && chu[1] === k) { const [x, y] = chu[2] || [0, 146]; out.push({ npc: chu[0], label: NPCS[chu[0]].name, action: () => openNpcTalk(chu[0]), mark: npcOffers(chu[0]).length + npcReports(chu[0]).length > 0, ngoi: chu[3] ?? 44, ...at(x, y - SCENE_NPC_FOOT) }); }
         if (k === 'dai_dien' || k === 'dien_chau') {
+            const lon = k === 'dien_chau';
             add('nhap', `Bái nhập ${loc.name}`, 150, 270, () => { joinSect(loc.id); PhuTrong.refresh(false); }, loc.type === 'sect' && state.sect !== loc.id && !state.ownSect);
-            add('chau', courtOpenHere() ? courtWord('hall') : '', -150, 270, () => openCourt(), courtOpenHere());
+            add('chau', courtOpenHere() ? courtWord('hall') : '', lon ? -330 : -150, lon ? 520 : 270, () => openCourt(), courtOpenHere());
         }
         if (k === 'kinh_cac') {
             [[-212, 84], [212, 84], [-392, 292], [392, 292]].forEach(([x, y], i) => add(`doc${i}`, s === 'am' ? 'Lật sổ' : 'Đọc sách', x, y, () => this.read(), true, 96));
@@ -658,7 +720,20 @@ const PO_BUA = h => (h >= 6 && h < 7.6) || (h >= 11 && h < 13) || (h >= 17.4 && 
     const sit = toggleMeditate; toggleMeditate = window.toggleMeditate = (at = null, wild = null) => (inHall() && !state.autoTrain ? PhongOc.sit() : sit(at, wild));
     const trial = startTrial; startTrial = window.startTrial = (...a) => { if (inHall() && pendingTrial()) PhongOc.leave(); return trial(...a); };
     const bar = activityBarHTML; activityBarHTML = (...a) => { const t = bar(...a); return inHall() ? t.replace('ngồi chỗ nào trong động phủ này cũng bế quan được', `đang ở ${sceneState.room.name}`) : t; };
-    window.addEventListener('DOMContentLoaded', () => { const quest = window.questAction; window.questAction = id => { if (inHall()) { const rt = (state.questActive || []).find(x => x.id === id); if (rt && questStep(rt)) PhongOc.leave(); } return quest(id); }; });
+    window.addEventListener('DOMContentLoaded', () => { const quest = window.questAction; window.questAction = id => { if (inHall()) { const rt = (state.questActive || []).find(x => x.id === id); const st = rt && questStep(rt); if (st && !(st.talk && st.loc === state.location && ActionField.npcTarget(st.talk))) PhongOc.leave(); } return quest(id); }; });
+
+    /* Chủ điện ngồi trong nhà: tìm người thì ra cửa điện; tới cửa thì vào, vào rồi mới nói chuyện */
+    wrap(ActionField, 'npcTarget', (own, key) => { const t = own(key); if (t || inHall()) return t; const d = PhongOc.cuaCua(key); return d ? { x: d.x, y: d.y, label: `${NPCS[key].name} trong ${d.name}`, phong: d, run: () => setTimeout(() => PhongOc.enter(d, key)) } : null; });
+    wrap(ActionField, 'nearNpc', (own, key) => (ActionField.npcTarget(key)?.phong ? false : own(key)));
+    const text = questStepText; questStepText = window.questStepText = rt => { const t = text(rt), st = questStep(rt), c = st?.talk && poChu(st.loc, st.talk); return c && !t.includes('trong ') ? t.replace(`tại ${LOCATIONS[st.loc].name}`, `tại ${LOCATIONS[st.loc].name}, trong ${(poList(LOCATIONS[st.loc]).find(q => q[0] === c[1]) || [])[1] || 'điện'}`) : t; };
+    /* Thách đấu, luận đạo với người đang ngồi trong điện: ra sân rồi mới đánh */
+    const boss = spawnBoss; spawnBoss = window.spawnBoss = (...a) => { if (inHall()) PhongOc.leave(); return boss(...a); };
+    /* Ngồi trên ngai, trên bồ đoàn */
+    const habit = NhipSong.habit; NhipSong.habit = (spot, e, near, now) => {
+        if (spot.ngoi == null) return habit?.(spot, e, near, now);
+        const m = (PhongOc.ma = PhongOc.ma?.key === spot.npc ? PhongOc.ma : { key: spot.npc, memo: {}, seed: 2.4, scale: 1.06, moving: false, step: {}, unit: { look: NPCS[spot.npc].look, name: NPCS[spot.npc].name, side: 'player', realmIndex: NPCS[spot.npc].look?.ringRealm ?? null, ref: { look: NPCS[spot.npc].look, name: NPCS[spot.npc].name, realmIndex: NPCS[spot.npc].look?.ringRealm ?? 0, realmStage: 1 } } });
+        return g => NhipSong.units.art.draw(g, Object.assign(m, { x: e.x, y: e.y, face: Math.PI / 2, pose: 'sit', step: { rest: spot.ngoi }, ring: NPCS[spot.npc].look?.ringRealm ?? null }), now);
+    };
 
     const decor = sceneDecor; sceneDecor = window.sceneDecor = (locId, spots) => { const out = decor(locId, spots); try { if (LOCATIONS[locId] && !LOCATIONS[locId].seatOnly) PhongOc.build(LOCATIONS[locId], out, spots); } catch (err) { console.warn('PhongOc', err); } return out; };
     wrap(ActionField, 'candidates', own => { const out = own(); PhongOc.candidates(ActionField, out); return out; });
@@ -693,7 +768,7 @@ const PO_NGUOI = {
     /* Đại điện: buổi sớm và buổi chiều nghị sự, trưa vắng, đêm có người gác và giữ hương */
     dai_dien(K) {
         const { A, at, DI, RA, h: H } = K, T = K.T, trieu = h => K.in(h, 7, 11.4) || K.in(h, 13.4, 17.6), phat = K.sty === 'phat';
-        const chu = A({ name: K.chuVang ? T.thay : T.chu, ring: K.ring(4), look: K.chu, vai: 'chu', noi: [...K.cau('chu'), ...(K.chuVang ? [`${K.chuVang} đang ở ngoài sân, ta ngồi thay nghe tấu.`] : [])], home: at(0, 146), when: h => (trieu(h) || K.in(h, 6.4, 7) ? 'x' : 'di'), plan: { x: [{ go: at(0, phat ? 214 : 146) }, { do: 'sit', s: 60, rest: phat ? 7 : 44, face: H.down }], di: DI } });
+        const chu = A({ name: K.chuVang ? T.thay : T.chu, ring: K.ring(4), look: K.chu, vai: 'chu', noi: [...K.cau('chu'), ...(K.chuVang ? [`${K.chuVang} đang ở ngoài sân, ta ngồi thay nghe tấu.`] : [])], home: at(0, 146), when: h => (!K.trong && (trieu(h) || K.in(h, 6.4, 7)) ? 'x' : 'di'), plan: { x: [{ go: at(0, phat ? 214 : 146) }, { do: 'sit', s: 60, rest: phat ? 7 : 44, face: H.down }], di: DI } });
         K.elders.forEach((name, i) => A({ name, ring: K.ring(3), look: K.lao(i), noi: K.cau('lao'), when: h => (trieu(h) && (i < 4 || (i < 5 && h < 12)) ? 'x' : i === 5 && K.in(h, 19, 7) ? 'truc' : 'di'), plan: { x: [{ go: at((i % 2 ? 1 : -1) * 232, 339 + Math.floor(i / 2) * 94) }, { do: 'sit', s: 50, rest: 32, face: i % 2 ? H.left : H.right, say: K.cau('lao'), p: 0.2 }], truc: [{ go: at(232, 339) }, { do: 'sit', s: 30, rest: 32, face: H.left, carry: 'cuon' }, { go: at(90, 300), carry: 'den' }, { do: 'idle', s: 4, face: H.up, carry: 'den' }], di: DI } }));
         K.them(`${T.de} lau điện`, K.de(8), ['Lau cột xong thì trời sáng, lau bậc xong thì có người giẫm lên.', 'Đêm vắng, tiếng giẻ lau cũng vang.'], 20, 5.4, [{ go: at(-300, 300) }, { do: 'work', s: 7, per: 0.9, face: H.left }, { go: at(-196, 180) }, { do: 'work', s: 6, per: 0.9, face: H.up }, { go: at(300, 310) }, { do: 'work', s: 7, per: 0.9, face: H.right }]);
         const Q = K.N.queue(i => [...at(0, 480 + i * 52), H.up], 3.4);
@@ -704,22 +779,24 @@ const PO_NGUOI = {
         K.gac([[118, 726]], [[-430, 640], [-430, 300], [0, 400], [430, 300], [430, 640], [0, 690]]);
     },
 
-    /* Điện chầu: hai hàng bá quan, tấu lần lượt, chiều có đàn múa */
+    /* Điện chầu lớn: bốn hàng bá quan đứng đúng ô thảm, tấu lần lượt, chiều có đàn múa. Ngai trống thì đọc sổ cho cả điện nghe */
     dien_chau(K) {
-        const { A, at, DI, h: H } = K, trieu = h => K.in(h, 5.5, 11) || K.in(h, 13, 17.4), ten = ['Tư Lục Tinh Quân', 'Hộ Tào Tinh Quân', 'Thiên Lôi Phó Sứ', 'Tư Vũ Tiên Quan', 'Chưởng Tịch Tiên Quan', 'Tuần Thiên Ngự Sử'];
-        A({ name: 'Nội thị chấp nghi', ring: K.ring(2), look: K.L('out_court', 'm', '#6a5aa8', '#e8e4dc'), noi: ['Bệ hạ chưa lên triều. Đứng đợi cho ngay hàng.', 'Quỳ sai một nhịp là phải quỳ lại từ đầu, ta thương ngươi nên nhắc.'], home: at(-150, 226), when: h => (trieu(h) ? 'x' : 'di'), plan: { x: [{ go: at(-128, 232) }, { do: 'idle', s: 9, face: H.down, say: ['Có việc thì tấu, không việc thì đứng thẳng.', 'Bá quan, chỉnh mũ!'], p: 0.6, carry: 'cuon' }, { go: at(128, 232), carry: 'cuon' }, { do: 'raise', s: 2, face: H.down }], di: DI } });
-        for (let i = 0; i < K.many(6); i++) { const s = i % 2 ? 1 : -1, x = s * 178, y = 330 + Math.floor(i / 2) * 82; A({ name: ten[i], ring: K.ring(2), look: K.L('out_court', i % 3 === 2 ? 'f' : 'm', ['#3f69ae', '#a83c4a', '#3f8a78', '#8a5aa8', '#b8862c', '#4a7a9a'][i], i % 2 ? '#1b1b22' : '#cfd2d8'), noi: ['Đứng chầu ba nghìn năm, chân ta đã thành cột.', 'Hạ giới thế nào? Sổ của ta ghi là thái bình, nhưng ai cũng ghi thế.', 'Đừng nói to, tai vách mạch mây.'], home: at(x, y), when: h => (trieu(h) ? 'x' : 'di'), plan: { x: () => [{ go: at(x, y) }, { do: 'idle', s: 7 + i * 3, face: s < 0 ? H.right : H.left, carry: 'cuon' }, { do: 'bow', s: 2.6, sync: 1, face: H.up }, { go: at((i % 3 - 1) * 50, 356), carry: 'cuon', v: 0.7 }, { do: 'bow', s: 3.4, face: H.up, p: 1, say: ['Khởi tấu, mỏ phía tây xin thêm người.', 'Khởi tấu, sổ hạn hán hạ giới thiếu chữ ký.', 'Khởi tấu, biển mây mòn ba tấc.', 'Khởi tấu, có kẻ phi thăng không qua cổng.'] }], di: DI } }); }
-        A({ name: 'Tiên nhạc cầm sư', ring: K.ring(1), look: K.L('out_tien', 'f', '#c8a0d0'), noi: ['Khúc này đàn cho người ngồi trên, nhưng người đứng dưới mới nghe.'], when: h => (K.in(h, 17.4, 22) ? 'x' : 'di'), plan: { x: [{ go: at(470, 262) }, { do: 'sit', s: 40, face: H.left }], di: DI } });
-        for (let i = 0; i < K.many(3); i++) A({ name: 'Tiên nga', ring: K.ring(1), look: K.L('out_dancer', 'f', ['#e8a0b4', '#a0c8e8', '#e8d090'][i]), noi: ['Múa xong lại quét hoa, hoa cũng do chúng ta rắc.'], when: h => (K.in(h, 17.4, 21) ? 'x' : 'di'), plan: { x: () => [0, 1, 2, 3].flatMap(k => { const a = (k / 4 + i / 3) * 6.283; return [{ go: at(Math.cos(a) * 118, 430 + Math.sin(a) * 66) }, { do: 'raise', s: 1.6, fix: 1, sync: 1, face: H.down }]; }), di: DI } });
-        for (const s of [-1, 1]) A({ name: 'Kim giáp vệ', ring: K.ring(2), look: K.L('foe_kim_giap', 'm', '#d2a040'), noi: ['Điện chầu trọng địa. Tay đừng đặt lên chuôi kiếm.', 'Đổi ca rồi mới được ngáp.'], home: at(s * 262, 238), when: h => (K.in(h, 6, 18) === (s < 0) ? 'gac' : 'tuan'), plan: { gac: [{ go: at(s * 262, 238) }, { do: 'idle', s: 14, face: H.down }, { go: at(s * 262, 560) }, { do: 'idle', s: 10, face: H.down }], tuan: [{ go: at(s * 440, 420) }, { go: at(s * 440, 690), carry: 'den' }, { do: 'idle', s: 6, face: H.up }, { go: at(s * 120, 700), carry: 'den' }, { do: 'idle', s: 8, face: H.up }] } });
-        K.quet([[-420, 560], [420, 520], [0, 560], [-120, 280]], h => K.in(h, 11, 13) || K.in(h, 21, 24));
-        K.them('Tiên quan trực chiếu', K.L('out_court', 'f', '#4a7a9a'), ['Chiếu ban đêm toàn là chiếu gấp. Gấp mà ba ngày chưa ai đọc.'], 21, 5.5, [{ go: at(-470, 268) }, { do: 'sit', s: 26, rest: 26, face: H.right, carry: 'cuon' }, { go: at(-120, 300), carry: 'cuon' }, { do: 'bow', s: 3, face: H.up }], { ring: K.ring(1) });
-        A({ name: 'Tiên quan chép biên niên', ring: K.ring(1), look: K.L('out_scholar', 'm', '#7a92b0'), noi: ['Ta ghi việc có thật. Phần khen thì có người khác lo.'], home: at(-470, 268), when: h => (K.in(h, 5.5, 20) ? 'x' : 'di'), plan: { x: [{ go: at(-470, 268) }, { do: 'sit', s: 40, rest: 26, face: H.right, carry: 'cuon' }], di: DI } });
+        const { A, at, DI, RA, h: H } = K, trieu = h => K.in(h, 5.5, 11) || K.in(h, 13, 17.4), chu = PhongOc.chu(K.N.loc), ten = ['Tư Lục Tinh Quân', 'Hộ Tào Tinh Quân', 'Thiên Lôi Phó Sứ', 'Tư Vũ Tiên Quan', 'Chưởng Tịch Tiên Quan', 'Tuần Thiên Ngự Sử', 'Thái Âm Tinh Quân', 'Ngũ Cốc Tinh Quân'], mau = ['#3f69ae', '#a83c4a', '#3f8a78', '#8a5aa8', '#b8862c', '#4a7a9a'];
+        A({ name: 'Nội thị chấp nghi', ring: K.ring(2), look: K.L('out_court', 'm', '#6a5aa8', '#e8e4dc'), noi: chu ? ['Quỳ sai một nhịp là phải quỳ lại từ đầu, ta thương ngươi nên nhắc.', 'Bệ hạ đang nghe tấu. Muốn thưa gì thì bước tới chân bệ.'] : ['Ngai để trống. Ai có việc cứ nói.', 'Lau ngai vẫn phải lau, dù không còn ai ngồi.'], home: at(-150, 452), when: h => (trieu(h) ? 'x' : 'di'), plan: { x: [{ go: at(-150, 452) }, { do: 'idle', s: 9, face: H.down, say: ['Có việc thì tấu, không việc thì đứng thẳng.', 'Bá quan, chỉnh mũ!'], p: 0.6, carry: 'cuon' }, { go: at(150, 452), carry: 'cuon' }, { do: 'raise', s: 2, face: H.down }, { do: 'idle', s: 6, face: H.down, carry: 'cuon' }], di: DI } });
+        const tau = chu ? ['Muôn tâu, hạ giới ba năm được mùa.', 'Muôn tâu, sổ thọ tháng này khớp đủ.', 'Muôn tâu, thiên hà tràn bờ hai thước.'] : ['Khoản thứ nhất: linh tủy, trả về dân.', 'Xin đọc to để người ngoài cửa cũng nghe.', 'Khoản này trước ghi là hao hụt. Nay ghi lại cho đúng.'];
+        for (let i = 0; i < K.many(16); i++) { const q = i % 2 ? 1 : -1, x = q * (i % 4 < 2 ? 196 : 290), y = 600 + Math.floor(i / 4) * 90 + (i > 11 ? 90 : 0); A({ name: ten[i % 8], ring: K.ring(2), look: K.L('out_court', i % 3 === 2 ? 'f' : 'm', mau[i % 6], i % 2 ? '#1b1b22' : '#cfd2d8'), noi: ['Đứng chầu ba nghìn năm, chân ta đã thành cột.', 'Hạ giới thế nào? Sổ của ta ghi là thái bình, nhưng ai cũng ghi thế.', 'Đừng nói to, tai vách mạch mây.'], home: at(x, y), when: h => (trieu(h) ? 'x' : 'di'), plan: { x: () => [{ go: at(x, y) }, { do: 'idle', s: 16 + i * 5, face: H.up }, ...(i % 4 < 2 ? [{ go: at(q * 40, 560), carry: 'cuon', v: 0.7 }, { do: 'bow', s: 3, fix: 1, face: H.up }, { do: 'idle', s: 4, face: H.up, carry: 'cuon', say: tau, p: 1 }, { do: 'bow', s: 2, fix: 1, face: H.up }] : [{ do: 'bow', s: 2.4, face: H.up }])], di: DI } }); }
+        A({ name: 'Tiên nhạc cầm sư', ring: K.ring(1), look: K.L('out_tien', 'f', '#c8a0d0'), noi: ['Khúc này đàn cho người ngồi trên, nhưng người đứng dưới mới nghe.'], when: h => (K.in(h, 17.4, 22) ? 'x' : 'di'), plan: { x: [{ go: at(800, 390) }, { do: 'sit', s: 40, face: H.left }], di: DI } });
+        for (let i = 0; i < K.many(5); i++) A({ name: 'Tiên nga', ring: K.ring(1), look: K.L('out_dancer', 'f', ['#e8a0b4', '#a0c8e8', '#e8d090'][i % 3]), noi: ['Múa xong lại quét hoa, hoa cũng do chúng ta rắc.'], when: h => (K.in(h, 17.4, 21) ? 'x' : 'di'), plan: { x: () => [0, 1, 2, 3].flatMap(k => { const a = (k / 4 + i / 5) * 6.283; return [{ go: at(Math.cos(a) * 190, 780 + Math.sin(a) * 120) }, { do: 'raise', s: 1.6, fix: 1, sync: 1, face: H.down }]; }), di: DI } });
+        for (const q of [-1, 1]) { A({ name: 'Kim giáp vệ', ring: K.ring(2), look: K.L('foe_kim_giap', 'm', '#d2a040'), noi: ['Điện chầu trọng địa. Tay đừng đặt lên chuôi kiếm.', 'Đổi ca rồi mới được ngáp.'], home: at(q * 470, 480), when: h => (K.in(h, 6, 18) === (q < 0) ? 'gac' : 'tuan'), plan: { gac: [{ go: at(q * 470, 480) }, { do: 'idle', s: 14, face: H.down }, { go: at(q * 470, 900) }, { do: 'idle', s: 10, face: H.down }], tuan: [{ go: at(q * 800, 640) }, { go: at(q * 800, 1360), carry: 'den' }, { do: 'idle', s: 6, face: H.up }, { go: at(q * 160, 1400), carry: 'den' }, { do: 'idle', s: 8, face: H.up }, { go: at(q * 545, 1080), carry: 'den' }] } });
+            for (const y of [670, 980, 1300]) if (!K.N.light || y === 670) A({ name: 'Điện tiền vệ', ring: K.ring(1), look: K.L('foe_thien_binh', 'm', '#5a80b8'), noi: ['Đứng cạnh cột rồng thì không được dựa.', 'Thảm chỉ có bá quan mới được giẫm. Ngươi thì... thôi, đi đi.'], home: at(q * 470, y), when: () => 'x', plan: { x: [{ go: at(q * 470, y) }, { do: 'idle', s: 30, face: q < 0 ? H.right : H.left }] } }); }
+        K.quet([[-620, 900], [620, 760], [0, 1200], [-160, 480], [540, 1340]], h => K.in(h, 11, 13) || K.in(h, 21, 24));
+        K.them('Tiên quan trực chiếu', K.L('out_court', 'f', '#4a7a9a'), ['Chiếu ban đêm toàn là chiếu gấp. Gấp mà ba ngày chưa ai đọc.'], 21, 5.5, [{ go: at(-800, 318) }, { do: 'sit', s: 26, rest: 26, face: H.down, carry: 'cuon' }, { go: at(-150, 480), carry: 'cuon' }, { do: 'bow', s: 3, face: H.up }], { ring: K.ring(1) });
+        A({ name: 'Tiên quan chép biên niên', ring: K.ring(1), look: K.L('out_scholar', 'm', '#7a92b0'), noi: ['Ta ghi việc có thật. Phần khen thì có người khác lo.'], home: at(-800, 318), when: h => (K.in(h, 5.5, 20) ? 'x' : 'di'), plan: { x: [{ go: at(-800, 318) }, { do: 'sit', s: 40, rest: 26, face: H.down, carry: 'cuon' }], di: DI } }); void RA;
     },
 
     /* Điện phán quan: xử án suốt ngày đêm, hồn xếp hàng */
     phan_quan(K) {
-        const { A, at, RA, h: H } = K, judge = d => ({ name: d ? 'Phán Quan ca ngày' : 'Phán Quan ca đêm', ring: K.ring(3), look: K.L('out_court', 'm', d ? '#8a2a30' : '#2f4a6a', d ? '#1b1b22' : '#cfd2d8', '#e2b85c'), vai: 'chu', noi: ['Người sống không được ngồi hàng này.', 'Công là công, tội là tội. Khó nhất là phần ở giữa.', 'Án của ngươi à? Chưa mở. Cứ sống tiếp đi.'], when: h => (K.in(h, 6, 18) === d ? 'x' : 'di'), plan: { x: [{ go: at(0, 160) }, { do: 'sit', s: 50, rest: 46, face: H.down }], di: K.DI } });
+        const { A, at, RA, h: H } = K, judge = d => ({ name: d ? 'Phán Quan ca ngày' : 'Phán Quan ca đêm', ring: K.ring(3), look: K.L('out_court', 'm', d ? '#8a2a30' : '#2f4a6a', d ? '#1b1b22' : '#cfd2d8', '#e2b85c'), vai: 'chu', noi: ['Người sống không được ngồi hàng này.', 'Công là công, tội là tội. Khó nhất là phần ở giữa.', 'Án của ngươi à? Chưa mở. Cứ sống tiếp đi.'], when: h => (!K.trong && K.in(h, 6, 18) === d ? 'x' : 'di'), plan: { x: [{ go: at(0, 160) }, { do: 'sit', s: 50, rest: 46, face: H.down }], di: K.DI } });
         const ngay = A(judge(true)), dem = A(judge(false)), quan = () => (ngay.key === 'x' ? ngay : dem);
         const hon = [['Hồn lão nông', 'm', '#c8d4d8'], ['Hồn thư sinh', 'm', '#b4c8d4'], ['Hồn thiếu phụ', 'f', '#d4c8d4'], ['Hồn tướng quân', 'm', '#b8c4b8']], Q = K.N.queue(i => [...at(0, 470 + i * 54), H.up], 3);
         hon.slice(0, K.many(4)).forEach(([name, b, c], i) => A({ name, look: K.L('out_wraith', b, c, '#4a5860'), alpha: 0.72, noi: ['Ta quên tắt bếp. Cho ta về một lát thôi.', 'Hỏi gì ta cũng khai, chỉ xin đừng hỏi tới con ta.', 'Hóa ra chết rồi vẫn phải xếp hàng.'], home: at(0, 500 + i * 54), when: () => 'x', plan: { x: () => [{ go: RA }, { do: 'hide', s: 2 + i * 3 }, { go: at(0, 720), v: 0.7 }, { q: Q }, { go: at((i - 1.5) * 44, 330), v: 0.6 }, { do: 'bow', s: 5, fix: 1, face: H.up, p: 1, say: ['Tiểu nhân cả đời chỉ trộm một con gà.', 'Xin tra lại, ta chết nhầm giờ.', 'Ta nhận. Ta chỉ xin gặp mẹ.', 'Ta giết giặc, có tính là giết người không?'] }, { fn: () => NhipSong.say(quan(), NhipSong.pick(['Tra sổ. Công bảy, tội ba. Cho qua.', 'Khai lại từ đầu, chậm thôi.', 'Cho gặp. Nửa nén hương.', 'Giam ba tháng, nhớ cho ăn đủ bữa.', 'Người tiếp theo.']), true), do: 'idle', s: 2.6, face: H.up }, { go: at(410, 380), v: 0.7 }, { go: at(410, 716), v: 0.7 }] } }));
@@ -857,7 +934,7 @@ NhipSong.makers.push(N => {
     /* Người mang binh khí mà lau bàn, xếp sách thì lúi húi tay không, không rút kiếm ra */
     const tayKhong = o => { if (/^(job_|out_peasant|foe_nguc_tot)/.test(o.look.sprite)) return o.plan; const doi = l => l.map(q => (q.do === 'work' ? { ...q, do: 'tend' } : q)); return Object.fromEntries(Object.entries(o.plan).map(([q, l]) => [q, typeof l === 'function' ? a => doi(l(a)) : doi(l)])); };
     const K = {
-        N, T, sty, k, at, RA, DI, ao, L, in: N.within, many: N.many, A: o => N.actor({ home: RA, ...o, plan: tayKhong(o) }), h: { up: -Math.PI / 2, down: Math.PI / 2, left: Math.PI, right: 0 }, chuVang: npc?.name || '', elders: T.lao,
+        N, T, sty, k, at, RA, DI, ao, L, in: N.within, many: N.many, A: o => N.actor({ home: RA, ...o, plan: tayKhong(o) }), h: { up: -Math.PI / 2, down: Math.PI / 2, left: Math.PI, right: 0 }, chuVang: poChu(loc.id) ? '' : npc?.name || '', trong: !!poChu(loc.id) || loc.id === 'tu_tieu', elders: T.lao,
         ring: n => Math.min(31, Math.max(0, (loc.minR || 0) + n)), cau: q => PO_CAU[q][k] || PO_CAU[q].chinh,
         de: i => { const b = i % 3 === 1 ? 'f' : 'm'; return sty === 'phat' ? L('out_phat', b, lech('#c8862c', i), '#2a2420') : sty === 'ma' ? L('out_ma', b, lech(ao, i), toc(i), '#c23a34') : sty === 'yeu' ? L('out_tribal', b, lech(ao, i), ['#5a3a20', '#c8a068', '#2a2420', '#8a4a2a'][i % 4]) : sty === 'am' ? (i % 2 ? L('foe_quy_sai', 'm', '#3a4a58') : L('out_wraith', b, lech('#5a7a82', i), '#2a3a42')) : L(i % 4 === 2 ? 'out_martial' : 'out_dao', b, lech(ao, i), toc(i)); },
         lao: i => { const b = i % 3 === 2 ? 'f' : 'm', bac = ['#dcdcd8', '#8a8a90', '#c8c4bc', '#1b1b22'][i % 4]; return sty === 'phat' ? L('out_kasaya', b, lech('#b8542c', i), '#d8d4cc') : sty === 'ma' ? L(i % 2 ? 'out_ma' : 'out_armor', b, lech('#5a1c28', i), bac, '#c23a34') : sty === 'yeu' ? L('out_tribal', b, lech('#8a5a2c', i), bac, '#d8c070') : sty === 'am' ? L('out_court', b, lech('#34505a', i), bac, '#9fd8c8') : L(sty === 'thien' ? 'out_tien' : 'out_court', b, lech(ao, i + 2), bac, '#e2c878'); },
@@ -871,3 +948,15 @@ NhipSong.makers.push(N => {
     K.chu = sty === 'phat' ? L('out_kasaya', 'm', '#c23a2c', '#e8e4dc', '#f4d67e') : sty === 'ma' ? L('out_ma', 'm', '#7a1420', '#dcdce4', '#e8604c') : sty === 'yeu' ? L('out_tribal', 'm', '#8a4a1c', '#d8a040', '#f0d880') : sty === 'am' ? L('out_court', 'm', '#1c3a44', '#1b1b22', '#9fd8c8') : L(sty === 'thien' ? 'out_tien' : 'out_court', 'm', sty === 'thien' ? '#dfe8f0' : ao, '#e8e8ea', '#f0cf7c');
     PO_NGUOI[hall.kieu](K);
 });
+
+/* Cổng, điện, tháp là ảnh lớn, thu lần đầu mất vài chục ms: vừa vào nơi mới thì mỗi khung thu sẵn một cái, đi tới nơi không khựng */
+(() => {
+    let decor = null, scale = 0, cho = [];
+    const own = ActionField.collectUnits;
+    ActionField.collectUnits = function (now) {
+        const D = sceneState.decor, s = this.scaleNow || 1;
+        if (D !== decor || s !== scale) { decor = D; scale = s; const co = new Set(), P = this.player; cho = (D || []).filter(d => d.w > 150 && d.kind !== 'block' && !MapArt.names(d.kind).length && !co.has(`${d.kind}|${d.w}|${d.f}`) && co.add(`${d.kind}|${d.w}|${d.f}`)); if (P) cho.sort((a, b) => Math.hypot(b.x - P.x, b.y - P.y) - Math.hypot(a.x - P.x, a.y - P.y)); }
+        const d = cho.pop(); if (d) sceneryScaled(d.kind, d.v ?? Math.floor((d.k || 0) * 40), d.w, s, d.flip, d.f ?? sceneryFilter(d.kind, sceneryBiome(this.locId)));
+        return own.call(this, now);
+    };
+})();

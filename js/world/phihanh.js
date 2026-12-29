@@ -65,8 +65,8 @@ const BayGround = {
     locate(loc, spots, T) {
         if (!loc || !BAY.grounds.includes(loc.id) || !sceneIsField(loc)) return null;
         const P = scenePlaza(loc), rx = this.r * 1.1, boss = sceneBossSpot(loc);
-        const places = [[1.62, 0.1], [-1.62, 0.1], [1.5, -0.8], [-1.5, -0.8], [1.5, 0.9], [-1.5, 0.9], [2.1, 0.4], [-2.1, 0.4], [0, -2.1]].map(([a, b]) => ({ x: P.cx + a * P.rx, y: P.cy + b * P.ry }))
-            .filter(p => p.x > rx + 60 && p.y > 300 && p.x < SCENE_W - rx - 60 && p.y < SCENE_H - 260);
+        const places = [[1.62, 0.1], [-1.62, 0.1], [1.5, -0.8], [-1.5, -0.8], [1.5, 0.9], [-1.5, 0.9], [2.1, 0.4], [-2.1, 0.4], [0, -2.1], [2.6, 0.1], [-2.6, 0.1], [2.6, -1.7], [-2.6, -1.7], [2.9, -3], [-2.9, -3]].map(([a, b]) => ({ x: P.cx + a * P.rx, y: P.cy + b * P.ry }))
+            .filter(p => !thanhNe(loc, p.x, p.y, this.r + 60) && p.x > rx + 60 && p.y > 300 && p.x < SCENE_W - rx - 60 && p.y < SCENE_H - 260);
         const score = p => {
             let n = 0;
             for (let i = 0; i < 40; i++) { const a = i * 2.4, d = this.r * Math.sqrt(i / 40); if (terrainSolidIn(T, p.x + Math.cos(a) * d, p.y + Math.sin(a) * d * 0.62, 20)) n++; }

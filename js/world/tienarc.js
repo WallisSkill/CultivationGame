@@ -442,9 +442,9 @@ reviseQuest('mc13_1', {
 reviseQuest('mc13_2', {
     title: 'Hầm Dưới Cùng',
     steps: [
-        { go: 'tien_khoang', say: [['tien_lai', 'Tầng dưới cùng không có đèn. Mấy trăm năm nay người xuống đó đều không lên.'], ['me', 'Ở dưới đó có gì?'], ['tien_lai', 'Có chỗ bắt đầu của đường ống. Đóng ở đó thì cả mỏ chết.']] },
+        { go: 'tien_khoang', say: [['tien_lai', 'Con nhận được lời nhắn rồi à? Lão tìm ra lối xuống tầng dưới cùng. Ở đó không có đèn. Mấy trăm năm nay người xuống đều không lên.'], ['me', 'Ở dưới đó có gì?'], ['tien_lai', 'Có chỗ bắt đầu của đường ống. Đóng ở đó thì cả mỏ chết.']] },
         { hunt: { loc: 'tien_khoang', name: 'Khoáng Thi', n: 6 }, say: [['narr', 'Tầng dưới cùng là một cái hồ linh tủy. Bên bờ chất đầy những chiếc cuốc đã mòn nhẵn.']] },
-        { go: 'tien_khoang', say: [['me', 'Bỏ cuốc xuống. Từ hôm nay không còn ca nào nữa.'], ['tien_lai', 'Nghe chưa, số bốn trăm mười hai này ba ngàn năm mới được nghe câu đó.'], ['narr', 'Hàng vạn tiên nô đứng im. Rồi có người bật khóc, không ai biết nên đi về đâu.'], ['yeu_ha_chu', 'Về Yêu Hà. Sông cạn rồi, cần người đào lại lòng sông. Lần này đào cho mình.']] }
+        { go: 'tien_khoang', say: [['me', 'Bỏ cuốc xuống. Từ hôm nay không còn ca nào nữa.'], ['tien_lai', 'Nghe chưa, số bốn trăm mười hai này ba ngàn năm mới được nghe câu đó.'], ['narr', 'Hàng vạn tiên nô đứng im. Rồi có người bật khóc, không ai biết nên đi về đâu.'], ['narr', 'Đuốc sáng dần từ phía trên. Vân Nguyệt và Bích Lân dẫn người xuống tới nơi.'], ['yeu_ha_chu', 'Về Yêu Hà. Sông cạn rồi, cần người đào lại lòng sông. Lần này đào cho mình.']] }
     ]
 });
 
@@ -467,14 +467,14 @@ extendQuest('mc14_0', {
             when: { rankMin: 6 }, tag: 'Linh căn thượng thừa',
             after: [
                 { go: 'bac_thien_mon', say: [['thai_bach', 'Bệ hạ nhìn tờ khai cũ của ngươi rồi. Linh căn như vậy, ngài ban hẳn chức Tiên Khanh, trên Tiên Quan một bậc.'], ['me', 'Vì sao?'], ['thai_bach', 'Vì một thanh kiếm tốt thì phải treo trong nhà mình, kẻo người khác nhặt được.']] },
-                { hunt: { loc: 'bac_thien_mon', name: 'Huyền Vũ Vệ', n: 3 }, say: [['narr', 'Ấn Tiên Khanh nặng gấp đôi ấn Tiên Quan. Trên ấn không khắc Lục Tam Sinh mà khắc tên thật của ngươi, nét mực còn ướt như vừa viết hôm qua.'], ['van_nguyet', 'Hắn đã chuẩn bị ấn từ trước khi ngươi đóng mỏ. Hiểu chưa? Hắn biết ngươi sẽ thắng.']] }
+                { hunt: { loc: 'bac_thien_mon', name: 'Huyền Vũ Vệ', n: 3 }, say: [['narr', 'Ấn Tiên Khanh nặng gấp đôi ấn Tiên Quan. Trên ấn không khắc Lục Tam Sinh mà khắc tên thật của ngươi, nét mực còn ướt như vừa viết hôm qua.'], ['van_nguyet', '(Thư nhét trong tay áo) Hắn đã chuẩn bị ấn từ trước khi ngươi đóng mỏ. Hiểu chưa? Hắn biết ngươi sẽ thắng.']] }
             ]
         },
         thap: {
             when: { rankMax: 2 }, tag: 'Linh căn tầm thường',
             after: [
                 { go: 'bac_thien_mon', say: [['thai_bach', 'Ấn thì là ấn Tiên Quan, còn việc là Giám Mã, trông chuồng thiên mã ở Bắc Thiên Môn. Đừng giận, triều đình đọc tờ khai chứ không đọc chiến công.'], ['me', 'Ta không giận. Chuồng ngựa ở gần cổng.'], ['thai_bach', 'Ha. Ta sẽ coi như không nghe thấy câu đó.']] },
-                { gather: { loc: 'bac_thien_mon', hours: 1, label: 'Cho thiên mã ăn' }, say: [['narr', 'Thiên mã ăn cỏ từ tay ngươi. Lính gác cổng cười cợt, nhưng tối đó chúng kể với nhau rằng Giám Mã mới biết tên từng con ngựa.'], ['van_nguyet', 'Kẻ trông ngựa biết cổng mở lúc nào. Việc thấp nhất lại là việc có ích nhất.']] }
+                { gather: { loc: 'bac_thien_mon', hours: 1, label: 'Cho thiên mã ăn' }, say: [['narr', 'Thiên mã ăn cỏ từ tay ngươi. Lính gác cổng cười cợt, nhưng tối đó chúng kể với nhau rằng Giám Mã mới biết tên từng con ngựa.'], ['van_nguyet', '(Thư giấu trong bó cỏ) Kẻ trông ngựa biết cổng mở lúc nào. Việc thấp nhất lại là việc có ích nhất.']] }
             ]
         }
     }
@@ -483,7 +483,7 @@ extendQuest('mc14_0', {
 /* ---------- Tiên Đế: một đời trên một ghế ---------- */
 extendQuest('mc15_0', {
     after: [
-        { gather: { loc: 'lang_tieu', hours: 1, label: 'Đứng hầu buổi chầu cuối của Thiên Đế' }, say: [['narr', 'Trăm quan tâu chuyện mưa gió, không ai nhắc tới cái mỏ đã đóng. Hạo Thiên nghe hết, không ngắt lời ai.'], ['tien_de', 'Ngươi thấy không? Họ không hỏi ta linh tủy đi đâu. Ba ngàn năm, không một ai hỏi.']] }
+        { gather: { loc: 'lang_tieu', hours: 1, label: 'Đứng hầu buổi chầu cuối của Thiên Đế' }, say: [['narr', 'Chuông điểm, trăm quan vào đứng kín hai hàng cột, tâu chuyện mưa gió, không ai nhắc tới cái mỏ đã đóng. Hạo Thiên nghe hết, không ngắt lời ai.'], ['tien_de', 'Ngươi thấy không? Họ không hỏi ta linh tủy đi đâu. Ba vạn năm, không một ai hỏi.']] }
     ],
     branches: {
         cao: {
@@ -664,7 +664,7 @@ extendQuest('mc18_2', {
 const TIEN_SIDE_QUESTS = [
     {
         id: 'tp_yeu_ha', loc: 'yeu_ha', npc: 'yeu_ha_chu', title: 'Thuyền Đêm Yêu Hà', needs: [10, 1], reward: { hours: 3, goldRefs: 12 },
-        intro: [['yeu_ha_chu', 'Đêm nay có một thuyền tiên nô trốn mỏ xuôi Yêu Hà. Hà Giao rình ở khúc quanh, chúng ăn cả người lẫn thuyền.']],
+        intro: [['yeu_ha_chu', 'Đêm nay có một thuyền tiên nô trốn mỏ xuôi Yêu Hà. Hà Giao rình ở khúc quanh, chúng ăn cả người lẫn thuyền.'], ['me', 'Sao không đi ban ngày?'], ['yeu_ha_chu', 'Ban ngày giám binh đứng dọc bờ. Hà Giao ăn no thì ngủ, giám binh thì không ngủ bao giờ.']],
         steps: [{ hunt: { loc: 'yeu_ha', name: 'Hà Giao', n: 4 }, say: [['yeu_ha_chu', 'Thuyền qua rồi. Mười một người, không thiếu ai. Lần đầu ta đếm được số tròn.']] }],
         branches: {
             thuy: {
@@ -672,35 +672,35 @@ const TIEN_SIDE_QUESTS = [
                 intro: [['yeu_ha_chu', 'Thủy linh căn à? Khúc quanh có xoáy nước, thuyền nào qua cũng lật. Ngươi dẫn dòng được thì khỏi phải đánh.']],
                 steps: [
                     { gather: { loc: 'yeu_ha', hours: 1, label: 'Nắn dòng xoáy cho thuyền qua' }, say: [['narr', 'Dòng xoáy dịu xuống theo tay ngươi. Chiếc thuyền lướt qua khúc quanh như trôi trên mặt gương.']] },
-                    { hunt: { loc: 'yeu_ha', name: 'Hà Giao', n: 2 }, say: [['yeu_ha_chu', 'Hai con Hà Giao đói quá nên mới bám theo. Thôi, coi như ngươi giúp chúng khỏi đói nữa.']] }
+                    { hunt: { loc: 'yeu_ha', name: 'Hà Giao', n: 2 }, say: [['yeu_ha_chu', 'Hai con Hà Giao đói quá nên mới bám theo. Thôi, coi như ngươi giúp chúng khỏi đói nữa.'], ['me', 'Thuyền đi tới đâu rồi?'], ['yeu_ha_chu', 'Qua ba khúc nữa là cổng sau Vạn Tiên Thành. Mười một người. Ta đếm lại rồi, vẫn mười một.']] }
                 ]
             },
             hoa: {
                 when: { el: 'Hỏa' }, tag: 'Hỏa linh căn',
-                intro: [['yeu_ha_chu', 'Thuyền tuần của giám binh đậu ở bến dưới. Hỏa linh căn thì ngươi biết phải làm gì rồi.']],
+                intro: [['yeu_ha_chu', 'Thuyền tuần của giám binh đậu ở bến dưới. Hỏa linh căn thì ngươi biết phải làm gì rồi.'], ['me', 'Đốt thì chúng biết có người giúp.'], ['yeu_ha_chu', 'Đêm nào chúng chẳng nghi ta, đốt hay không cũng vậy. Ngươi đốt dây neo trước, cho nó trôi xuôi mà cháy.']],
                 steps: [
-                    { gather: { loc: 'yeu_ha', hours: 1, label: 'Đốt thuyền tuần ở bến dưới' }, say: [['narr', 'Ánh lửa đỏ rực một khúc sông. Giám binh chạy lên bờ dập lửa, không ai còn nhìn xuống nước.']] },
-                    { hunt: { loc: 'yeu_ha', name: 'Hà Giao', n: 3 }, say: [['yeu_ha_chu', 'Ồn ào quá. Nhưng hiệu quả. Mười một người qua, không ai bị đóng dấu lại.']] }
+                    { gather: { loc: 'yeu_ha', hours: 1, label: 'Đốt thuyền tuần ở bến dưới' }, say: [['narr', 'Ánh lửa đỏ rực một khúc sông. Giám binh chạy lên bờ dập lửa, không ai còn nhìn xuống nước.'], ['narr', 'Mấy cuộn sổ điểm danh tiên nô trôi ra từ khoang thuyền. Mép giấy đóng một dấu đen nhỏ, lửa liếm tới đó thì tắt.'], ['me', 'Cái dấu này không cháy.'], ['yeu_ha_chu', 'Vớt lên đưa ta. Ta đem đè dưới đá đáy sông, cho nó làm bạn với bùn.']] },
+                    { hunt: { loc: 'yeu_ha', name: 'Hà Giao', n: 3 }, say: [['yeu_ha_chu', 'Ồn ào quá. Nhưng hiệu quả. Mười một người qua, không ai bị đóng dấu lại.'], ['me', 'Ông già ngồi mũi thuyền cứ ngoái nhìn đám cháy mãi.'], ['yeu_ha_chu', 'Ông ấy ở mỏ hai ngàn năm, lần đầu thấy lửa mà không phải lò nung.']] }
                 ]
             }
         }
     },
     {
         id: 'tp_bat_hoang', loc: 'bat_hoang', npc: 'dau_no', title: 'Đài Sinh Tử', needs: [10, 2], reward: { hours: 3, goldRefs: 14 },
-        intro: [['dau_no', 'Có tên tiên quan tới Bát Hoang mua đấu nô về làm trò tiêu khiển. Ta nói đấu nô không bán. Hắn bảo vậy thì thắng đài của hắn.']],
+        intro: [['dau_no', 'Có tên tiên quan tới Bát Hoang mua đấu nô về làm trò tiêu khiển. Ta nói đấu nô không bán. Hắn bảo vậy thì thắng đài của hắn.'], ['me', 'Đài của hắn có gì?'], ['dau_no', 'Bốn đấu nô hắn mua từ nơi khác, nuôi bằng thuốc. Đánh cho họ ngã thôi, đừng đánh chết. Họ cũng từ mỏ ra cả.']],
         steps: [{ hunt: { loc: 'bat_hoang', name: 'Đấu Nô', n: 4 }, say: [['dau_no', 'Đấu nô thuê của hắn đã gục cả. Hắn bỏ về, không trả tiền đài. Thế là quá đủ.']] }],
         branches: {
             cao: {
                 when: { rankMin: 6 }, tag: 'Linh căn thượng thừa',
-                intro: [['dau_no', 'Tên tiên quan nhìn ngươi như nhìn món hàng. Hắn trả giá ngươi bằng cả đấu trường của ta.'], ['me', 'Vậy để hắn thua cả đấu trường của hắn.']],
-                steps: [{ hunt: { loc: 'bat_hoang', name: 'Đấu Nô', n: 6 }, say: [['dau_no', 'Sáu trận, không trận nào quá ba chiêu. Hắn sẽ kể với cả Lăng Tiêu rằng có món hàng không mua được.']] }]
+                intro: [['dau_no', 'Tên tiên quan nhìn ngươi như nhìn món hàng. Hắn trả giá ngươi bằng cả đấu trường của ta.'], ['me', 'Vậy để hắn thua cả đấu trường của hắn.'], ['dau_no', 'Hắn chịu ngay. Hắn tưởng linh căn đẹp thì chỉ để trưng.']],
+                steps: [{ hunt: { loc: 'bat_hoang', name: 'Đấu Nô', n: 6 }, say: [['dau_no', 'Sáu trận, không trận nào quá ba chiêu. Hắn sẽ kể với cả Lăng Tiêu rằng có món hàng không mua được.'], ['me', 'Thua rồi hắn có trả người không?'], ['dau_no', 'Trả. Sáu đấu nô, sáu tờ giấy thả. Hắn ký mạnh tới thủng cả giấy.'], ['narr', 'Sáu người đứng giữa đài nhìn tờ giấy của mình. Không ai biết chữ, họ chuyền tay nhau xem nét mực.'], ['dau_no', 'Đài này thêm sáu miệng ăn. Ngươi gây ra thì ngươi góp gạo.'], ['me', 'Góp bao nhiêu?'], ['dau_no', 'Mỗi lần ghé qua đánh cho ta một trận. Rẻ rồi.']] }]
             },
             thap: {
                 when: { rankMax: 2 }, tag: 'Linh căn tầm thường',
                 intro: [['dau_no', 'Hắn đem tới khôi lỗi cương thiết, đòn nào cũng đủ giết người phẩm thấp. Ta luyện cho ngươi cách đỡ trước đã.']],
                 steps: [
                     { gather: { loc: 'bat_hoang', hours: 1, label: 'Luyện đỡ đòn với Thiết Ngưu' }, say: [['dau_no', 'Đừng đỡ thẳng. Lùi nửa bước rồi đánh vào khớp. Khôi lỗi không biết đau, nhưng biết gãy.']] },
-                    { hunt: { loc: 'bat_hoang', name: 'Tiên Cương Khôi', n: 4 }, say: [['dau_no', 'Bốn con, gãy cả bốn. Linh căn kém mà học nhanh thế, ta mới gặp lần đầu.']] }
+                    { hunt: { loc: 'bat_hoang', name: 'Tiên Cương Khôi', n: 4 }, say: [['dau_no', 'Bốn con, gãy cả bốn. Linh căn kém mà học nhanh thế, ta mới gặp lần đầu.'], ['me', 'Tên tiên quan đâu?'], ['dau_no', 'Đang nhặt từng mảnh khôi lỗi bỏ vào bao. Đồ mượn của Lăng Tiêu, thiếu một cái khớp hắn cũng phải đền.']] }
                 ]
             }
         }
@@ -714,16 +714,16 @@ const TIEN_SIDE_QUESTS = [
                 when: { el: 'Mộc' }, tag: 'Mộc linh căn',
                 intro: [['hac_chu', 'Kẻ buôn người bỏ chạy, đứa nhỏ bị chúng cho uống thuốc mê, mãi không tỉnh.']],
                 steps: [
-                    { hunt: { loc: 'hac_thi', name: 'Kẻ Cướp Hắc Thị', n: 2 }, say: [['narr', 'Trong túi kẻ buôn người có gói thuốc mê. Mùi thảo dược hắc nồng.']] },
+                    { hunt: { loc: 'hac_thi', name: 'Kẻ Cướp Hắc Thị', n: 2 }, say: [['narr', 'Trong túi kẻ buôn người có gói thuốc mê. Mùi thảo dược hắc nồng.'], ['me', 'Liều này để cho ngựa uống, không phải cho trẻ con.'], ['hac_chu', 'Chúng tính theo đường đi. Đường xa thì đổ nhiều. Ngươi gỡ được không?']] },
                     { gather: { loc: 'hac_thi', hours: 1, label: 'Giải thuốc mê cho đứa trẻ' }, say: [['hac_chu', 'Nó mở mắt rồi. Câu đầu tiên nó hỏi là mẹ đâu. Ta không biết trả lời sao.']] }
                 ]
             },
             kim: {
                 when: { el: 'Kim' }, tag: 'Kim linh căn',
-                intro: [['hac_chu', 'Đứa nhỏ bị khóa xích tiên kim, chìa thì kẻ buôn người nuốt mất rồi.']],
+                intro: [['hac_chu', 'Đứa nhỏ bị khóa xích tiên kim, chìa thì kẻ buôn người nuốt mất rồi.'], ['me', 'Mổ bụng hắn ra mà lấy.'], ['hac_chu', 'Ta cũng nghĩ tới. Nhưng đứa nhỏ đang nhìn.']],
                 steps: [
-                    { gather: { loc: 'hac_thi', hours: 1, label: 'Tháo xích tiên kim bằng tay không' }, say: [['narr', 'Từng mắt xích mềm ra dưới tay ngươi rồi rơi xuống như những đồng xu cũ.']] },
-                    { hunt: { loc: 'hac_thi', name: 'Kẻ Cướp Hắc Thị', n: 3 }, say: [['hac_chu', 'Bọn đồng bọn kéo tới đòi hàng. Giờ thì chúng biết Hắc Thị có luật.']] }
+                    { gather: { loc: 'hac_thi', hours: 1, label: 'Tháo xích tiên kim bằng tay không' }, say: [['narr', 'Từng mắt xích mềm ra dưới tay ngươi rồi rơi xuống như những đồng xu cũ.'], ['narr', 'Đứa nhỏ nhặt từng mắt xích, xếp thành hàng trên sạp, đếm được ba mươi hai.'], ['me', 'Xếp làm gì vậy?'], ['hac_chu', 'Nó bảo để bán. Đấy, ta đã kịp dạy gì đâu.']] },
+                    { hunt: { loc: 'hac_thi', name: 'Kẻ Cướp Hắc Thị', n: 3 }, say: [['hac_chu', 'Đồng bọn của hắn kéo tới đòi hàng. Giờ thì chúng biết Hắc Thị có luật.'], ['narr', 'Đứa nhỏ bán hàng mắt xích cho một lão thợ rèn, được hai đồng. Nó chia cho ngươi một đồng.'], ['hac_chu', 'Cầm đi. Ngươi không nhận là nó tưởng mình bán lỗ.']] }
                 ]
             }
         }
@@ -761,13 +761,13 @@ const TIEN_SIDE_QUESTS = [
         branches: {
             tap: {
                 when: { hybrid: true }, tag: 'Tạp linh căn',
-                intro: [['ho_hau', 'Mật thám dò linh căn để tìm ngươi. Tạp linh căn như ngươi giả làm hồ tộc lai là đẹp nhất.']],
-                steps: [{ gather: { loc: 'thanh_khau', hours: 2, label: 'Giả làm hồ tộc giữa chợ Thanh Khâu' }, say: [['ho_hau', 'Mật thám đi ngang ngươi ba lần mà không nhận ra. Ngươi nói dối giỏi hơn ta tưởng.']] }]
+                intro: [['ho_hau', 'Mật thám dò linh căn để tìm ngươi. Tạp linh căn như ngươi giả làm hồ tộc lai là đẹp nhất.'], ['me', 'Hồ tộc lai thì phải có đuôi.'], ['ho_hau', 'Buộc đuôi giả. Ai hỏi thì bảo mới mọc, còn ngượng.']],
+                steps: [{ gather: { loc: 'thanh_khau', hours: 2, label: 'Giả làm hồ tộc giữa chợ Thanh Khâu' }, say: [['narr', 'Giữa chợ, một bà hồ bán bánh kéo ngươi lại, mắng sao lâu quá không ghé thăm dì. Cả dãy hàng gật đầu theo.'], ['me', 'Bà ấy là dì của ai vậy?'], ['ho_hau', 'Chẳng của ai cả. Thấy người ngượng thì họ nhận bà con. Người ngoài nhìn vào chỉ thấy một nhà đang mắng nhau.'], ['narr', 'Một khách lạ đứng cạnh ngươi mua bánh, trả thừa một đồng, rồi hỏi đường về phía tây.'], ['ho_hau', 'Mật thám đấy. Hắn đi ngang ngươi ba lần mà không nhận ra. Ngươi nói dối giỏi hơn ta tưởng.'], ['me', 'Vậy là trót lọt lần thứ một ngàn.'], ['ho_hau', 'Ừ. Cái đuôi thì giữ lấy, lần sau tới đeo sẵn vào.']] }]
             },
             cao: {
                 when: { rankMin: 6 }, tag: 'Linh căn thượng thừa',
-                intro: [['ho_hau', 'Linh căn ngươi sáng như ngọn đèn, ảo trận nào cũng không giấu nổi. Phải dẹp mật thám trước khi chúng thấy.']],
-                steps: [{ hunt: { loc: 'thanh_khau', name: 'Cửu Vĩ Vệ', n: 4 }, say: [['ho_hau', 'Mật thám đội lốt Cửu Vĩ Vệ. Chúng không bao giờ về được nữa. Lần này hồ tộc không cần nói dối.']] }]
+                intro: [['ho_hau', 'Linh căn ngươi sáng như ngọn đèn, ảo trận nào cũng không giấu nổi. Phải dẹp mật thám trước khi chúng thấy.'], ['me', 'Mật thám mất tích thì Thiên Đình cũng biết.'], ['ho_hau', 'Biết thì phải phái người mới. Người mới phải học lại đường, mà đường ở đây sáng nào ta cũng đổi.']],
+                steps: [{ hunt: { loc: 'thanh_khau', name: 'Cửu Vĩ Vệ', n: 4 }, say: [['ho_hau', 'Mật thám đội lốt Cửu Vĩ Vệ. Chúng không bao giờ về được nữa. Lần này hồ tộc không cần nói dối.'], ['me', 'Sao bà biết chúng là giả?'], ['ho_hau', 'Cửu Vĩ Vệ thật đi ngang hàng bánh thì nuốt nước bọt. Bốn tên này nhìn thẳng.'], ['narr', 'Trong áo giáp giả có một cuộn giấy vẽ mặt ngươi. Vẽ khá giống, chỉ sai đôi tai.'], ['me', 'Sao lại vẽ tai cáo?'], ['ho_hau', 'Lời nói dối thứ bảy trăm mấy của ta. Hóa ra có người tin thật.'], ['narr', 'Hồ Hậu cuộn bức vẽ lại, cất vào tay áo, bảo để treo trong miếu tổ.']] }]
             }
         }
     },
@@ -800,20 +800,20 @@ const TIEN_SIDE_QUESTS = [
                 when: { el: 'Thổ' }, tag: 'Thổ linh căn',
                 intro: [['yeu_hoang', 'Nền điện này lát bằng xương những kẻ không quỳ. Thổ linh căn thì nghe được họ. Họ nói gì?']],
                 steps: [
-                    { gather: { loc: 'yeu_hoang_dien', hours: 1, label: 'Nghe xương dưới nền điện' }, say: [['me', 'Họ không hận ngươi. Họ chỉ muốn được chôn.'], ['yeu_hoang', 'Ba vạn năm, chưa ai nói với ta câu đó.']] },
-                    { hunt: { loc: 'yeu_hoang_dien', name: 'Yêu Hoàng Hộ Long', n: 2 }, say: [['yeu_hoang', 'Hộ Long chỉ thử ngươi thôi. Mai ta sẽ cho cạy nền điện lên.']] }
+                    { gather: { loc: 'yeu_hoang_dien', hours: 1, label: 'Nghe xương dưới nền điện' }, say: [['me', 'Họ không hận ngươi. Họ chỉ muốn được chôn.'], ['yeu_hoang', 'Mười vạn năm, chưa ai nói với ta câu đó.']] },
+                    { hunt: { loc: 'yeu_hoang_dien', name: 'Yêu Hoàng Hộ Long', n: 2 }, say: [['yeu_hoang', 'Hộ Long chỉ thử ngươi thôi. Mai ta sẽ cho cạy nền điện lên.'], ['me', 'Cạy lên rồi chôn ở đâu?'], ['yeu_hoang', 'Dưới gốc Phù Tang. Đất ấy là đất nhà ta, Thiên Đình chưa bao giờ dám đòi.']] }
                 ]
             },
             hoa: {
                 when: { el: 'Hỏa' }, tag: 'Hỏa linh căn',
-                intro: [['yeu_hoang', 'Rượu của ta phải hâm bằng lửa của kẻ ngang hàng. Lửa của ngươi đủ nóng chưa?']],
-                steps: [{ hunt: { loc: 'yeu_hoang_dien', name: 'Yêu Thánh Cận Vệ', n: 3 }, say: [['yeu_hoang', 'Rượu ấm rồi. Lửa ngươi không khói. Kẻ không khói thì không giấu gì.']] }]
+                intro: [['yeu_hoang', 'Rượu của ta phải hâm bằng lửa của kẻ ngang hàng. Lửa của ngươi đủ nóng chưa?'], ['me', 'Nóng quá thì rượu bay hết.'], ['yeu_hoang', 'Biết câu đó là được nửa bài. Nửa còn lại thì hỏi ba cận vệ của ta.']],
+                steps: [{ hunt: { loc: 'yeu_hoang_dien', name: 'Yêu Thánh Cận Vệ', n: 3 }, say: [['yeu_hoang', 'Rượu ấm rồi. Lửa ngươi không khói. Kẻ không khói thì không giấu gì.'], ['me', 'Rượu này ủ lâu chưa?'], ['yeu_hoang', 'Từ ngày yêu tộc bị đuổi khỏi Thiên Đình. Ta ôm xuống được một vò rượu với hai cái chén.'], ['narr', 'Hai cái chén đều sứt. Hơi rượu bốc lên trên lửa của ngươi, cong thành hình một cái cây mười cành.'], ['me', 'Cây gì vậy?'], ['yeu_hoang', 'Nhà cũ của ta. Uống đi, trước khi nó tan.'], ['narr', 'Ngươi uống. Đắng. Cái cây tan dần, cành tan sau cùng là cành thấp nhất.']] }]
             }
         }
     },
     {
         id: 'tp_bac_minh', loc: 'bac_minh', npc: 'con_bang', title: 'Giấc Mơ Của Côn', needs: [16, 0], reward: { hours: 6, goldRefs: 30 },
-        intro: [['con_bang', 'Ta mơ một giấc ba vạn năm. Côn Ngư con cháu ta quẫy nước làm ta tỉnh. Dỗ chúng đi, ta muốn ngủ tiếp.']],
+        intro: [['con_bang', 'Ta mơ một giấc ba vạn năm. Côn Ngư con cháu ta quẫy nước làm ta tỉnh. Dỗ chúng đi, ta muốn ngủ tiếp.'], ['me', 'Dỗ kiểu gì?'], ['con_bang', 'Đánh cho mệt. Con cháu ta từ bé tới lớn, có đánh mệt mới chịu ngủ.']],
         steps: [{ hunt: { loc: 'bac_minh', name: 'Côn Ngư', n: 5 }, say: [['con_bang', 'Yên rồi. Ta sẽ mơ thấy ngươi một lúc, rồi quên. Đừng giận.']] }],
         branches: {
             thuy: {
@@ -821,13 +821,13 @@ const TIEN_SIDE_QUESTS = [
                 intro: [['con_bang', 'Thủy linh căn. Ngươi lặn xuống đáy Bắc Minh được không? Giấc mơ của ta ở dưới đó, có kẻ đang gặm nó.']],
                 steps: [
                     { gather: { loc: 'bac_minh', hours: 2, label: 'Lặn xuống đáy Bắc Minh' }, say: [['narr', 'Dưới đáy biển, giấc mơ của Côn Bằng trôi như một tấm lụa xanh. Bắc Minh Giao đang xé từng mảnh.']] },
-                    { hunt: { loc: 'bac_minh', name: 'Bắc Minh Giao', n: 3 }, say: [['con_bang', 'Ngươi mang giấc mơ về nguyên vẹn. Trong đó có cảnh trời đất chưa chia. Ngươi thấy chưa?'], ['me', 'Thấy. Rất yên.']] }
+                    { hunt: { loc: 'bac_minh', name: 'Bắc Minh Giao', n: 3 }, say: [['con_bang', 'Ngươi mang giấc mơ về nguyên vẹn. Trong đó có cảnh trời đất chưa chia. Ngươi thấy chưa?'], ['me', 'Thấy. Rất yên.'], ['con_bang', 'Yên là phải. Lúc đó đã có ai để mà ồn đâu.']] }
                 ]
             },
             cao: {
                 when: { rankMin: 6 }, tag: 'Linh căn thượng thừa',
-                intro: [['con_bang', 'Linh căn như ngươi... Côn Ngư sẽ theo ngươi như theo cha. Dẫn chúng ra khỏi chỗ ta nằm là được.']],
-                steps: [{ gather: { loc: 'bac_minh', hours: 2, label: 'Dẫn đàn Côn Ngư ra biển xa' }, say: [['con_bang', 'Chúng đi theo ngươi thật. Ta nên ghen tị không nhỉ? Thôi, ta ngủ.']] }]
+                intro: [['con_bang', 'Linh căn như ngươi... Côn Ngư sẽ theo ngươi như theo cha. Dẫn chúng ra khỏi chỗ ta nằm là được.'], ['me', 'Con cháu lão mà chịu theo người lạ?'], ['con_bang', 'Cá thì theo chỗ sáng. Ngươi đi chậm thôi, đừng ngoái lại. Ngoái lại là chúng đuổi nhau.']],
+                steps: [{ gather: { loc: 'bac_minh', hours: 2, label: 'Dẫn đàn Côn Ngư ra biển xa' }, say: [['narr', 'Đàn Côn Ngư xếp thành một hàng dài sau lưng ngươi. Con nhỏ nhất cắn gấu áo ngươi cho khỏi lạc.'], ['me', 'Con nhỏ này cắn rồi không chịu nhả.'], ['con_bang', 'Giống ta hồi bé. Ta cũng từng cắn gấu áo một người mà theo ra khỏi một biển xám.'], ['me', 'Người đó là ai?'], ['con_bang', 'Quên mặt rồi. Chỉ nhớ người đó đi rất chậm, tay cầm cái gì dài dài.'], ['narr', 'Con cá nhỏ nhả gấu áo ra, nhìn ngươi, rồi quẫy đuôi đuổi theo đàn.'], ['con_bang', 'Chúng đi theo ngươi thật. Ta nên ghen tị không nhỉ? Thôi, ta ngủ.']] }]
             }
         }
     }

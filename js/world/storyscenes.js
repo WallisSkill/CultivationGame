@@ -8,19 +8,19 @@ const MAIN_SCENES = {
     m02: { intro: [['narr', 'Chín ngàn bậc đá dẫn lên Thanh Vân Tông. Mây quấn quanh chân ngươi, sau lưng là {behind}.'], ['me', '{vow}'], ['mac', '(Tiếng chổi vọng từ rất xa) Bậc nào cũng phải bước, đừng nhảy.']], outro: [['narr', 'Động phủ của ngươi chỉ là một hang đá ẩm. Nhưng đêm đầu tiên, ngươi nghe được tiếng linh khí chảy.']] },
     m03: { intro: [['to_dao', 'Đệ tử ngoại môn chỉ được ăn phần thừa của linh mạch. Muốn lên nội môn phải có công.'], ['me', 'Sư tỷ giúp ta vì sao?'], ['to_dao', 'Vì ánh mắt đệ giống một người ta từng quen. Đừng hỏi thêm.']], outro: [['lang_phong', 'Lần này là ta sơ ý. Lần sau ngươi sẽ không còn đứng được.'], ['narr', 'Hắn cười, nhưng bàn tay cầm kiếm siết đến trắng bệch.']] },
     m04: { intro: [['narr', 'Đêm ở Thanh Vân bỗng im hơn thường lệ. Sáng ra, thêm một chiếc giường đệ tử bỏ trống.'], ['to_dao', 'Đệ có để ý không? Không ai dám nhắc tới tên họ.']], outro: [['narr', 'Trong mật thất của Hắc Bào Trưởng Lão có mười hai chiếc bình, mỗi bình một làn khói đang cào vào thành.'], ['to_dao', 'Đệ mở nút đi. Để họ được về.']] },
-    m05: { intro: [['narr', 'Vân Long Thành đông như hội, mùi đan dược lẫn mùi sắt nung tràn khắp phố.'], ['to_dao', 'Ở đây có tiền là có đường. Giữ chặt túi và cả cái miệng của đệ.']], outro: [['narr', 'Nguyên Anh trong đan điền mở mắt lần đầu. Nó nhìn ngươi, gương mặt y hệt, chỉ già hơn một chút.']] },
+    m05: { intro: [['to_dao', 'Đệ chưa xuống Vân Long Thành bao giờ nhỉ? Đông như hội, mùi đan dược lẫn mùi sắt nung ngửi từ ngoài cổng.'], ['to_dao', 'Ở đó có tiền là có đường. Giữ chặt túi, và giữ cả cái miệng của đệ.']], outro: [['narr', 'Nguyên Anh trong đan điền mở mắt lần đầu. Nó nhìn ngươi, gương mặt y hệt, chỉ già hơn một chút.']] },
     m06: { intro: [['narr', 'Một cánh hạc truyền thư đậm máu rơi xuống bàn ngươi. Chỉ có bốn chữ: "Thanh Vân có biến".'], ['me', 'Lăng Phong...']], outro: [['narr', 'Ngươi và Tô Thanh Dao hạ huyệt chưởng môn dưới gốc tùng già. Cả tông môn còn chưa đầy một trăm người.'], ['to_dao', 'Từ nay đệ không còn là đệ tử nữa. Đệ là cái cột của nơi này.']] },
-    m07: { intro: [['to_dao', 'Đệ không ngủ ba tháng rồi. Trong mắt chỉ còn Lăng Phong.'], ['to_dao', 'Có một người ở Băng Phong Cốc từng chữa bệnh này. Đừng để ta phải đi chôn thêm một người nữa.']], outro: [['narr', 'Tuyết phủ kín vai ngươi. Bảy ngày sau, lần đầu tiên từ đêm chưởng môn mất, ngươi thở chậm lại được.']] },
-    m08: { intro: [['narr', 'Cửa vực Vô Tận thở ra gió nóng như hơi thở của con vật đang ngủ.'], ['to_dao', 'Tất cả những gì sư phụ giấu đều dẫn về đây.'], ['me', 'Tỷ ở lại giữ sơn môn. Xuống dưới đó một mình ta là đủ.']], outro: [['narr', 'Dưới đáy Ma Uyên, ngươi tìm thấy một tấm bia. Tên những kẻ phi thăng được khắc kín, tất cả đều bị gạch ngang.']] },
+    m07: { intro: [['to_dao', 'Ta pha trà cho đệ ba tháng, được đúng một đêm đệ ngủ yên. Trong mắt đệ vẫn chỉ có Lăng Phong.'], ['to_dao', 'Có một người ở Băng Phong Cốc từng chữa bệnh này. Đừng để ta phải đi chôn thêm một người nữa.']], outro: [['narr', 'Tuyết phủ kín vai ngươi. Bảy ngày sau, lần đầu tiên từ đêm chưởng môn mất, ngươi thở chậm lại được.']] },
+    m08: { intro: [['narr', 'Cửa vực Vô Tận thở ra gió nóng như hơi thở của con vật đang ngủ.'], ['to_dao', 'Tất cả những gì sư phụ giấu đều dẫn về đây.'], ['me', 'Tỷ ở lại giữ sơn môn. Xuống dưới đó một mình ta là đủ.']], outro: [['narr', 'Đêm về tới Thanh Vân, nhắm mắt lại ngươi vẫn thấy tấm bia dưới đáy vực. Tên những kẻ phi thăng khắc kín mặt đá, tên nào cũng bị gạch ngang.']] },
     m09: { intro: [['narr', 'Trời đổi màu từ ba ngày trước. Chim không bay, cá không bơi. Cả Phàm Giới đang nín thở chờ ngươi.'], ['mac', 'Sấm chỉ biết đánh vào kẻ đứng cao nhất. Vậy nên hãy đứng cho vững.']], outro: [['narr', 'Tầng kiếp thứ chín tan đi. Mưa rơi xuống, {rain}.']] },
     m10: { intro: [['narr', '{farewell}']], outro: [['to_dao', 'Ta vẫn giữ lửa ở đây. Đừng để ta đợi uổng.'], ['narr', 'Ánh sáng nuốt lấy ngươi. Ngươi không biết rằng cánh cửa phía trên chỉ mở một chiều.']] },
     m11: { outro: [['narr', 'Câu cuối của Bạch Lão Đầu vẫn văng vẳng: "Ba ngàn năm chưa từng thấy đốc công đổ máu. Hóa ra máu chúng cũng đỏ."'], ['narr', 'Sau lưng ngươi, những chiếc cuốc lần lượt rơi xuống đất.']] },
     m12: { intro: [['narr', 'Vạn Tiên Thành lộng lẫy như bức tranh. Đi sâu vào ngõ sau là những tiên nhân không còn đan điền, ngồi xin một giọt linh dịch.'], ['van_nguyet', 'Hôm nay ngươi phải chứng minh mình với Tán Tiên Minh. Theo ta, đừng ngẩng đầu.']], outro: [['van_nguyet', 'Từ giờ kẻ giết giám sát có hình vẽ trong lệnh truy nã của Thiên Đình. Chúc mừng, ngươi đã thành người của chúng ta.'], ['me', 'Ta còn một cái tên trong sổ vàng của chúng: Lục Tam Sinh.'], ['van_nguyet', '(Im lặng rất lâu) Thẻ người chết. Bạch Lão Đầu bày cho ngươi?'], ['van_nguyet', 'Vậy cứ lĩnh lệnh, cứ thăng chức. Hình vẽ thì bọn chúng vẽ xấu lắm. Ba trăm năm nay ta chưa cài được ai vào cuốn sổ đó.']] },
     m13: { intro: [['narr', 'Thiên Hà không có nước, chỉ có tinh quang chảy qua những đường ống lớn bằng cả tòa thành.'], ['van_nguyet', 'Tiên Giới rực rỡ nhờ cái thứ chạy trong đó. Và nó được ép ra từ những người như ngươi.']], outro: [['narr', 'Vết kiếm trên ngực ngươi không chảy máu, chỉ phát sáng. Mỗi lần thở, nó lại cắt sâu thêm một chút.']] },
-    m14: { intro: [['van_nguyet', 'Kiếm khí của Thánh Nhân sẽ giết ngươi trong bảy ngày. Chỉ có Thánh Mẫu Dao Trì rút được.'], ['me', 'Bà ấy vẫn là người của Thiên Đình.'], ['van_nguyet', 'Từng là. Hơn nữa ngươi chẳng còn cách nào khác. Về ao sen đi.']], outro: [['dao_tri_mau', 'Ao sen này trồng bằng nước mắt của ta. Hàng ngàn năm trước ta cũng đã muốn lật đổ một người.']] },
-    m15: { intro: [['narr', 'Khắp Vạn Tiên Thành, những tiên nô phá xiềng đổ về quảng trường. Không ai hô khẩu hiệu. Họ chỉ cầm cuốc.'], ['tien_lai', 'Lão già này đào đất ba ngàn năm. Hôm nay muốn đào thứ khác.']], outro: [['narr', 'Đường ống linh tủy gãy làm đôi. Lần đầu sau vạn năm, đèn của Lăng Tiêu Bảo Điện chập chờn.'], ['van_nguyet', 'Chuyện mỏ xong rồi. Giờ tới thứ khó hơn: những kẻ đã hưởng từ nó.']] },
+    m14: { intro: [['van_nguyet', 'Hàn khí Quảng Hàn sắp tan. Vết kiếm lại lan rồi. Về ao sen đi, Thánh Mẫu nhắn nước ao đã lặng.'], ['me', 'Đổi lại bà ấy muốn gì?'], ['van_nguyet', 'Ngươi xuống U Minh rồi mà còn hỏi. Bà ấy muốn con mình. Người ba trăm năm không ra khỏi nhà mà nhắn một câu, thì câu ấy không rẻ đâu.']], outro: [['dao_tri_mau', 'Ao sen này trồng bằng nước mắt của ta. Hàng ngàn năm trước ta cũng đã muốn lật đổ một người.']] },
+    m15: { intro: [['narr', 'Khắp Vạn Tiên Thành, những tiên nô phá xiềng đổ về quảng trường. Không ai hô khẩu hiệu. Họ chỉ cầm cuốc.'], ['tien_lai', 'Lão già này đào đất ba ngàn năm. Hôm nay muốn đào thứ khác.']], outro: [['narr', 'Đường ống linh tủy gãy làm đôi. Lần đầu sau ba vạn năm, đèn của Lăng Tiêu Bảo Điện chập chờn.'], ['van_nguyet', 'Chuyện mỏ xong rồi. Giờ tới thứ khó hơn: những kẻ đã hưởng từ nó.']] },
     m16: { intro: [['tien_lai', 'Nếu lão ngã, đừng quay lại. Cuốc này là của ngươi.'], ['me', 'Lão sẽ không ngã.'], ['tien_lai', 'Tiên nô nào cũng ngã, con ạ. Chỉ là được chọn ngã ở đâu.']], outro: [['narr', 'Nam Thiên Môn đổ xuống. Trong đống đá, ngươi nhặt lại một chiếc cuốc cũ, cán đã ướt.'], ['tien_lai', 'Của lão. Trả đây. Mồ hôi chứ không phải máu, đừng có nhìn lão như thế.'], ['van_nguyet', 'Lục Tam Sinh hôm nay chết lần thứ hai, lần này trong sổ vàng. Công của hắn ta chép cả sang sổ Tán Tiên Minh, ghi tên thật của ngươi.'], ['van_nguyet', 'Từ nay nhận lệnh ở Nghĩa Quân Đường. Muốn đứng ngang Tiên Đế thì sau lưng phải có quân, mà ghế Minh Soái thì đang trống.']] },
-    m17: { intro: [['narr', 'Lăng Tiêu Bảo Điện vắng tanh. Chín ngàn bậc thềm ngọc, giống hệt bậc đá Thanh Vân năm nào.'], ['me', 'Ta đã leo bậc này một lần rồi.']], outro: [['narr', 'Tiên nô quỳ xuống hát một bài ca cũ. Ngươi không ngồi lên ngai vàng. Ngươi đi về phía vết nứt.']] },
+    m17: { intro: [['narr', 'Cổng Lăng Tiêu không còn ai gác. Chín ngàn bậc thềm ngọc, giống hệt bậc đá Thanh Vân năm nào.'], ['me', 'Ta đã leo bậc này một lần rồi.'], ['narr', 'Cửa điện mở sẵn. Hai hàng cột đứng không, mũ quan rơi lăn lóc dưới chân cột. Trên bục cao, Hạo Thiên vẫn ngồi trên ngai, bên cạnh là chiếc ghế trống.']], outro: [['narr', 'Tiên nô quỳ xuống hát một bài ca cũ. Ngươi không ngồi lên ngai vàng. Ngươi đi về phía vết nứt.']] },
     m23: { intro: [['narr', 'Cực Lạc thơm mùi sen. Những người tụng kinh ở đây đều mỉm cười giống nhau, và không ai chớp mắt.'], ['narr', 'Nguyên Thủy cho người gọi ngươi về Tử Tiêu Cung trước. Lục Thánh muốn nghị chuyện Thiên Ma.']], outro: [['narr', 'Khe nứt mở ra phía dưới đài sen. Không có gió, không có sao, chỉ có tiếng trái tim ngươi đang đập.']] },
     m24: { intro: [['narr', 'Ra khỏi vũ trụ, ngươi mới biết bầu trời cũng có mép. Bên ngoài trôi lững lờ xác của những thế giới khác.'], ['ly_khach', 'Đứng đó mãi cũng không sống lại được đâu. Theo ta ra Vạn Giới, rồi về quán ăn gì đó.']], outro: [['ly_khach', 'Con khôi lỗi này thu hoạch thay Thiên Đạo, sau khi Thiên Ma đào xong. Nó còn nhớ tên người cuối cùng nó gặt, nhưng ngươi đừng hỏi.']] },
     m25: { intro: [['narr', 'Luân Hồi Hải không có sóng. Mỗi giọt nước là một đời người đã sống xong.'], ['me', 'Bao nhiêu trong đó là ta?'], ['ly_khach', 'Đừng đếm. Có người đếm rồi không về nữa.']], outro: [['narr', 'Ngươi nhớ lại mùi lá khô. Nhớ cả cảm giác cán chổi trong lòng bàn tay, dù đời này ngươi chưa từng quét.']] },
@@ -30,8 +30,9 @@ const MAIN_SCENES = {
     m29: { intro: [['ly_khach', 'Ta mở quán ở đây lâu lắm rồi. Hàng vạn kẻ bước qua, ta chỉ mời cơm lần này.'], ['me', 'Vì sao?'], ['ly_khach', 'Vì ngươi là kẻ đầu tiên hỏi quán có đắt không.']], outro: [['narr', 'Bánh răng dừng lại. Ở một phàm giới xa xôi, Tô Thanh Dao ngẩng lên, không hiểu sao thấy nhẹ cả người.']] },
     m30: { intro: [['narr', 'Bờ biển này không có nước. Hỗn độn cuộn lại thành sóng rồi tan ra thành những khái niệm chưa ai đặt tên.']], outro: [['narr', 'Ngươi đứng dậy, cười. Từ rất lâu rồi mới có người dạy cho ngươi biết mình nhỏ tới đâu.']] },
     m31: { intro: [['vo_danh', 'Am ở sâu trong kia. Trên đường đi, ghé Thái Sơ Thủy và Ma Thần Mộ chào hai kẻ ngồi đó. Đạo Giả không thích bị đi ngang mà không chào.']], outro: [['vo_danh', 'Ma Thần chết rồi vẫn còn mơ. Nghe tiếng mơ đó, ngươi sẽ hiểu vì sao Đạo Giả không ngủ.']] },
-    m32: { intro: [['vo_danh', 'Muốn qua Hải Tâm thì phải luận đạo thắng một trong sáu người. Trước khi luận, đi nghe đạo của kẻ khác đã.'], ['vo_danh', 'Âm Dương ngồi ở Khai Hỗn Kiếm Bích, Thích Thiên ở Thái Sơ Cốt Nguyên. Nghe xong thì về am, Cửu Duệ chờ ngươi.'], ['vo_danh', 'Thua cũng được. Chỉ là thua thì ngươi quét sân.'], ['me', 'Sao ai cũng bắt ta quét?']], outro: [['narr', 'Vọng Kỷ nhấp ngụm trà nguội, lần đầu tiên sau vạn kỷ nguyên mỉm cười.']] },
-    m33: { intro: [['narr', 'Hải Tâm là con mắt của cơn bão. Ở giữa có một người ngồi, trước mặt là bàn cờ chưa ai đi nước nào.']], outro: [['narr', 'Ngươi nhìn xuống tay mình. Những vết chai ngươi không nhớ đã có từ bao giờ, nằm đúng chỗ người ta cầm chổi.']] },
+    m32: { intro: [['vo_danh', 'Muốn qua Hải Tâm thì phải luận đạo thắng một trong sáu người. Trước khi luận, đi nghe đạo của kẻ khác đã.'], ['vo_danh', 'Âm Dương ngồi ở Khai Hỗn Kiếm Bích, Thích Thiên ở Thái Sơ Cốt Nguyên. Nghe xong thì về am, Cửu Duệ chờ ngươi.'], ['vo_danh', 'Thua cũng được. Chỉ là thua thì ngươi quét sân.'], ['me', 'Sao ai cũng bắt ta quét?']], outro: [['narr', 'Cửu Duệ nhấp ngụm trà nguội, lần đầu tiên sau vạn kỷ nguyên mỉm cười.']] },
+    m36: { intro: [['narr', 'Cổ Thụ đã cao quá tầm mắt. Trên ngọn nó có một khoảng bằng phẳng, vừa đúng chỗ đặt một chiếc ghế.'], ['me', 'Đi xa thế này, ngồi một chút chắc không sao.']] },
+    m33: { intro: [['narr', 'Lần trước Thích Thiên ngồi ở rìa Hải Tâm xem vũ trụ diệt. Lần này mắt bão lặng hẳn. Ở giữa có một người, trước mặt là bàn cờ chưa ai đi nước nào.'], ['vo_danh', 'Tới rồi à. Quân trắng của ngươi. Ta chờ nước đầu tiên này lâu quá, quên cả luật.'], ['me', 'Không biết luật thì đánh thế nào?'], ['vo_danh', 'Thì đánh thật. Cờ bày ra cho có chỗ đặt tay thôi.']], outro: [['narr', 'Ngươi nhìn xuống tay mình. Những vết chai ngươi không nhớ đã có từ bao giờ, nằm đúng chỗ người ta cầm chổi.']] },
 };
 
 Object.entries(MAIN_SCENES).forEach(([id, scene]) => Object.assign(QUEST_INDEX[id], scene));
@@ -398,12 +399,26 @@ function stageLines(seed, offset, loc, enemy, ...pools) {
     return pools.map(pool => own?.get(pool) || pool).flatMap((pool, i) => stagePick(pool, seed, i * 7 + pools.length, offset)).map(([who, text]) => [who, stageFill(text, loc, enemy)]);
 }
 
+function stageSiteOpen(loc, realm, stage) {
+    const tier = WORLD_TIERS.find(w => w.id === loc.world);
+    if (realm < tier.from || realm > tier.to) return false;
+    if (!tier.release) return true;
+    /* Cùng cách tính với STORY_AREA_UNLOCK ở dưới, bảng ấy phải đợi mọi nhiệm vụ nạp xong mới dựng được */
+    const releaseAt = MAIN_QUESTS.findIndex(q => q.id === tier.release);
+    const told = MAIN_QUESTS.findIndex(q => questAllSteps(q).some(step => stepLocations(step).includes(loc.id)));
+    const lock = told < 0 ? releaseAt : told <= releaseAt ? -1 : told - 1;
+    const [r, s] = lock < 0 ? [0, 0] : MAIN_QUESTS[lock].needs;
+    return r < realm || (r === realm && s <= stage);
+}
+
 function stageQuest(realm, stage, slot) {
     /* Tán Tiên từ sơ kỳ tới hậu kỳ còn bị giam trong mỏ (tienno.js): việc phải ở trong mỏ mới làm được */
     const sites = realm === 9 && stage < 3 ? [LOCATIONS[PLACE_MINE]] : Object.values(LOCATIONS).filter(l => l.minR <= realm && l.maxR >= realm && (l.enemies || []).length);
     const seed = realm * 31 + stage * 7 + slot * 3;
     const mix = realm * 1000 + stage * 10;
-    const loc = sites[(seed + slot * Math.ceil(sites.length / STAGE_QUEST_COUNT)) % sites.length];
+    /* Nơi bốc trúng mà tiểu kỳ này chưa tới được (Giới dưới, khu vực còn khóa) thì lấy nơi kế tiếp trong danh sách */
+    const first = (seed + slot * Math.ceil(sites.length / STAGE_QUEST_COUNT)) % sites.length;
+    const loc = sites.map((_, i) => sites[(first + i) % sites.length]).find(l => stageSiteOpen(l, realm, stage)) || sites[first];
     const id = `st_${realm}_${stage}_${slot}`;
     const base = { id, loc: loc.id, npc: 'narr', needs: [realm, stage], until: [realm, stage], stageQuest: true, reward: { hours: 0.5 + stage * 0.25, goldRefs: 3 + stage } };
     const report = { go: loc.id, say: stageLines(mix, slot, loc, '', STAGE_REPORT_OPENS, STAGE_REPORT_REMARKS) };
@@ -625,7 +640,7 @@ Object.values(LOCATIONS).forEach(loc => {
 });
 
 /* Người đã chết hay đã bỏ đi trong cốt truyện không còn đứng ở địa điểm, trừ khi nhiệm vụ đang cần gặp */
-const NPC_DIES_IN = { tien_de: 'm17', chuong_mon: 'm06', lang_phong: 'm06' };
+const NPC_DIES_IN = { tien_de: 'm17', chuong_mon: 'm06', lang_phong: 'm06', ma_quan: 'm08' };
 /* Kẻ chết ở Lăng Tiêu chỉ là con rối: Hạo Thiên thật ngồi ở Tử Tiêu Cung, chỉ hiện ra sau chương lộ chuyện */
 const NPC_RETURNS = { tien_de: { loc: 'tu_tieu', after: 'mc20_1' } };
 
@@ -751,6 +766,8 @@ const HIDDEN_QUESTS = Object.values(LOCATIONS).filter(loc => (loc.enemies || [])
     const id = `an_${loc.id}`;
     treasureBoss(loc, id, realm);
     return {
+        /* Nơi thuộc Giới dưới: nhận được khi đang xuống theo việc khác, nhận rồi thì phải còn lối xuống để làm nốt */
+        ...(realm > WORLD_TIERS.find(w => w.id === loc.world).to ? { crossWorld: true } : {}),
         id, loc: loc.id, npc: 'narr', hidden: true, realmOnly: realm, needs: [realm, 0],
         title: `${HIDDEN_TITLES[seed % HIDDEN_TITLES.length]} Ở ${loc.name}`,
         intro: [[key, `Tu vi như ngươi thì ta mới dám nói. Ở ${loc.name} có thứ người xưa chôn lại, và thứ giữ nó vẫn còn thức. Quét sạch đường vào, hạ nó rồi quay về gặp ta.`]],

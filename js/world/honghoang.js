@@ -168,7 +168,7 @@ const LUC_NGUYEN_QUESTS = [
         loc: 'nam_thien_mon', npc: 'duong_tien',
         intro: [['duong_tien', 'Thần nguyên là con mắt bên trong. Thiên nhãn của ta nhìn thấy thật giả, nhưng phải đổi bằng một giọt máu mỗi lần mở.'], ['me', 'Ngài dạy ta mở?'], ['duong_tien', 'Ta không dạy. Ta đánh. Nhìn được đường thương của ta thì thần nguyên tự sáng.']],
         steps: [
-            { boss: 'hh_duong_tien', say: [['duong_tien', 'Ngươi nhìn thấy mũi thương trước khi nó tới. Được. Đừng nhìn ngai vàng quá lâu, có những thứ nhìn thấy rồi không nói được.']] },
+            { boss: 'hh_duong_tien', say: [['duong_tien', 'Ngươi nhìn thấy mũi thương trước khi nó tới. Được. Đừng ngó cái ngai trống kia quá lâu, có những thứ nhìn thấy rồi không nói được.']] },
             { gather: { loc: 'nam_thien_mon', hours: 6, label: 'Ngưng Thần Nguyên trên cổng trời' }, say: [['narr', 'Giữa trán ngươi nóng lên. Nguồn thứ ba mở ra, mọi thứ trước mắt có thêm một lớp bóng.']] }
         ]
     },
@@ -215,7 +215,7 @@ function lucNguyenStatHTML() {
 const TAM_GIOI_QUESTS = [
     {
         id: 'tg_sinh', loc: 'am_gioi', npc: 'hau_tho', title: 'Tam Giới · Sinh', needs: [11, 0],
-        intro: [['hau_tho', 'Con muốn làm Thánh à? Thánh nhìn chúng sinh từ trên cao. Ai chưa từng là chúng sinh thì nhìn gì cũng sai.'], ['me', 'Ta từng là tiên nô.'], ['hau_tho', 'Đó là khổ, chưa phải đời. Đi xem một sinh mệnh bắt đầu, ở cả ba cõi.']],
+        intro: [['hau_tho', 'Con muốn đi tới tận trên cùng à? Trên đó là Thánh, nhìn chúng sinh từ trên cao. Ai chưa từng là chúng sinh thì nhìn gì cũng sai.'], ['me', 'Ta từng là tiên nô.'], ['hau_tho', 'Đó là khổ, chưa phải đời. Đi xem một sinh mệnh bắt đầu, ở cả ba cõi.']],
         steps: [
             { go: 'hoa_qua', say: [['ngo_khong', 'Hòn đá này là mẹ ta. Nó nứt ra một sáng gió to, ta nhảy ra, mắt bắn hai tia vàng lên tận Lăng Tiêu.'], ['me', 'Thiên Đình có sợ không?'], ['ngo_khong', 'Sợ thì đã không phái ta đi chăn ngựa. Sinh ra ở trời hay ở đá cũng phải tự đi tìm tên của mình.']] },
             { gather: { loc: 'thanh_thuy', hours: 2, label: 'Ngồi ngoài cửa chờ một đứa trẻ chào đời' }, say: [['thuy_ba', 'Đứa bé này đẻ ngược, ta tưởng mất cả mẹ lẫn con.'], ['narr', 'Tiếng khóc đầu tiên vang lên lúc gà gáy. Ngươi nhận ra mình đã nín thở cả đêm, như một phàm nhân.']] },
@@ -248,8 +248,8 @@ const TAM_GIOI_QUESTS = [
         intro: [['hau_tho', 'Còn một thứ con chưa trải. Lần này ta không cho con mượn kiếp người. Con tự đi qua cửa tử.'], ['me', 'Ta sẽ chết?'], ['hau_tho', 'Một lúc thôi. Đủ để biết.']],
         steps: [
             { boss: 'hh_vo_thuong', say: [['narr', 'Xích Câu Hồn quấn cổ ngươi. Ngươi để yên cho nó kéo, đi qua cầu Nại Hà như mọi hồn khác.']] },
-            { gather: { loc: 'vong_huong', hours: 4, label: 'Đứng trên Vọng Hương Đài nhìn lại đời mình' }, say: [['narr', 'Trên Vọng Hương Đài, ngươi thấy Thanh Thủy Thôn, Lão Mặc quét lá, sư tỷ Tô Thanh Dao, hầm mỏ Vô Quang. Không ai trong đó biết ngươi đang nhìn.'], ['dia_tang', 'Ai đứng ở đây cũng khóc. Ngươi không khóc thì ta lo.']] },
-            { go: 'thanh_thuy', say: [['thuy_ba', 'Có ai đó đứng ngoài cửa à? Gió lạnh quá.'], ['narr', 'Ngươi là một hồn ma đứng ở làng cũ. Thủy Bà quàng thêm áo, không nhìn thấy ngươi. Chết là như vậy: mọi thứ vẫn tiếp tục.']] },
+            { gather: { loc: 'vong_huong', hours: 4, label: 'Đứng trên Vọng Hương Đài nhìn lại đời mình' }, say: [['narr', 'Trên Vọng Hương Đài, ngươi thấy nơi mình lớn lên, Lão Mặc quét lá, sư tỷ Tô Thanh Dao, hầm mỏ Vô Quang. Không ai trong đó biết ngươi đang nhìn.'], ['dia_tang', 'Ai đứng ở đây cũng khóc. Ngươi không khóc thì ta lo.']] },
+            { go: 'thanh_thuy', say: [['thuy_ba', 'Có ai đó đứng ngoài cửa à? Gió lạnh quá.'], ['narr', 'Ngươi là một hồn ma đứng ở đầu Thanh Thủy Thôn. Thủy Bà quàng thêm áo, không nhìn thấy ngươi. Chết là như vậy: mọi thứ vẫn tiếp tục.']] },
             { go: 'am_gioi', say: [['hau_tho', 'Về đi. Sinh, lão, bệnh, tử, con đã đi đủ ở cả ba cõi.'], ['me', 'Giờ ta làm Thánh được chưa?'], ['hau_tho', 'Giờ con mới được phép thử. Thánh mà chưa từng chết thì chỉ là kẻ mạnh ngồi cao.']] }
         ],
         reward: { hours: 14, goldRefs: 80, statBless: 0.03 }
@@ -285,7 +285,7 @@ const HH_SIDE_QUESTS = [
         id: 'hh_na_tra', loc: 'bac_thien_mon', npc: 'na_tra', title: 'Tòa Tháp Trên Tay Cha', needs: [13, 1],
         intro: [['na_tra', 'Ngày bé ta róc thịt trả mẹ, lóc xương trả cha. Sư phụ Thái Ất lấy hoa sen làm thân mới cho ta.'], ['ly_tinh', 'Còn ta thì cầm tòa tháp Nhiên Đăng cho, để con ta không giết ta.'], ['na_tra', 'Ngươi đánh với ta một trận. Ta muốn xem cha ta còn phải cầm tháp tới bao giờ.']],
         steps: [
-            { boss: 'hh_na_tra', say: [['na_tra', 'Đánh với người lạ mà không thấy giận. Cha, chắc người bỏ tháp xuống được rồi.'], ['ly_tinh', 'Bỏ thì bỏ. Tay ta mỏi ba ngàn năm nay rồi.']] }
+            { boss: 'hh_na_tra', say: [['na_tra', 'Đánh với người lạ mà không thấy giận. Cha, chắc người bỏ tháp xuống được rồi.'], ['ly_tinh', 'Bỏ thì bỏ. Tay ta mỏi ba vạn năm nay rồi.']] }
         ],
         reward: { hours: 5, goldRefs: 25 }
     },
@@ -320,14 +320,14 @@ const HH_SIDE_QUESTS = [
         id: 'hh_wk_3', loc: 'ngu_hanh', npc: 'ngo_khong', title: 'Đấu Chiến · Năm Trăm Năm Dưới Núi', needs: [14, 0], after: 'hh_wk_2',
         intro: [['narr', 'Ngươi nhảy một cái mười vạn tám ngàn dặm, tới năm cột trời, đề tên và đi tiểu. Hóa ra đó là năm ngón tay của Phật Tổ.']],
         steps: [
-            { gather: { loc: 'ngu_hanh', hours: 5, label: 'Nằm dưới Ngũ Hành Sơn năm trăm năm' }, say: [['narr', 'Đói thì ăn viên sắt, khát thì uống nước đồng. Mùa xuân có cỏ mọc qua kẽ tay. Năm thứ ba trăm, ngươi thôi chửi trời.'], ['narr', 'Năm thứ năm trăm, có một hòa thượng gầy leo lên núi, gỡ lá bùa. Ngươi không biết nên cảm ơn hay ghét hắn.']] },
-            { go: 'ngu_hanh', say: [['quan_am', 'Vòng kim cô này không trói con. Nó chỉ nhắc con đừng quên con vừa ra từ đâu.'], ['ngo_khong', 'Lúc đó ta tưởng là xiềng. Giờ ta tháo được rồi mà vẫn không muốn tháo.']] }
+            { gather: { loc: 'ngu_hanh', hours: 5, label: 'Nằm dưới Ngũ Hành Sơn năm trăm năm' }, say: [['narr', 'Đói thì ăn viên sắt, khát thì uống nước đồng. Mùa xuân có cỏ mọc qua kẽ tay. Năm thứ ba trăm, ngươi thôi chửi trời.'], ['narr', 'Có một tiều phu hay tới ngồi cạnh tảng đá ăn cơm nắm, kể chuyện làng dưới núi. Ngươi không trả lời, ông vẫn kể.']] },
+            { go: 'ngu_hanh', say: [['quan_am', 'Vòng kim cô này không trói con. Nó chỉ nhắc con đừng quên con vừa ra từ đâu.'], ['ngo_khong', 'Lúc đó ta tưởng là xiềng. Tới hôm được tháo ra, ta còn đưa tay lên đầu tìm nó.']] }
         ],
         reward: { hours: 6, goldRefs: 30 }
     },
     {
         id: 'hh_wk_4', loc: 'thien_ha', npc: 'bat_gioi', title: 'Đấu Chiến · Thầy Trò Bốn Người', needs: [15, 0], after: 'hh_wk_3',
-        intro: [['bat_gioi', 'Ta từng thống lĩnh tám vạn thủy quân Thiên Hà. Say rượu trêu Hằng Nga một câu, bị đánh xuống đầu thai nhầm vào bụng heo.'], ['me', 'Có hối hận không?'], ['bat_gioi', 'Hối hận chứ. Giá biết trước thì ta đã uống ít hơn một chén.']],
+        intro: [['bat_gioi', 'Ta từng thống lĩnh tám vạn thủy quân Thiên Hà. Say rượu trêu Hằng Nga một câu, bị đánh xuống đầu thai nhầm vào bụng heo.'], ['me', 'Có hối hận không?'], ['bat_gioi', 'Hối hận chứ. Giá biết trước thì ta đã uống ít hơn một chén. Ngươi lên cung trăng thì xin lỗi nàng giùm ta.']],
         steps: [
             { go: 'quang_han', say: [['hang_nga', 'Thiên Bồng nhờ người tới xin lỗi à? Ba ngàn năm rồi. Bảo hắn ta không giận, chỉ là không muốn gặp.'], ['narr', 'Ra khỏi cung trăng, sợi lông khỉ trong tay áo nóng lên. Ánh trăng dưới chân hóa thành cát chảy Lưu Sa Hà.']] },
             { boss: 'hh_sa_tang', say: [['sa_tang', 'Ta làm vỡ chén lưu ly ở yến Bàn Đào, bị đày xuống Lưu Sa Hà, bảy ngày một lần bị phi kiếm đâm sườn. Đánh xong rồi, giờ ta theo ai?'], ['narr', 'Đội của ngươi có đủ bốn người: một hòa thượng, một con khỉ, một con heo, một gã râu đỏ. Thêm một con ngựa trắng vốn là rồng.']] },
@@ -348,7 +348,7 @@ const HH_SIDE_QUESTS = [
         intro: [['kim_thien', 'Ta ngủ gật khi Phật Tổ giảng pháp. Phạt mười kiếp làm người, kiếp nào cũng phải đi lấy kinh.'], ['me', 'Chín kiếp trước thì sao?'], ['kim_thien', 'Chết ở cùng một con sông. Ngươi đi xem giúp ta.']],
         steps: [
             { gather: { loc: 'sinh_tu', hours: 3, label: 'Lật Sổ Sinh Tử tìm chín kiếp Kim Thiền' }, say: [['dia_tang', 'Chín dòng, chín cái tên khác nhau, cùng một chữ chết: Lưu Sa Hà.'], ['hau_tho', 'Ta đã tiễn hắn chín lần. Lần nào hắn cũng hỏi đường về phía tây.']] },
-            { go: 'luu_sa', say: [['sa_tang', 'Chuỗi đầu lâu trên cổ ta à? Chín cái, của chín hòa thượng đi lấy kinh ăn thịt không tan, nổi trên mặt sông.'], ['me', 'Đều là một người.'], ['sa_tang', 'Ta biết. Vì vậy ta mới đeo. Kiếp thứ mười ta sẽ không ăn, ta theo hắn.']] }
+            { go: 'luu_sa', say: [['sa_tang', 'Chuỗi đầu lâu trên cổ ta à? Chín cái, của chín hòa thượng đi lấy kinh. Hồi còn làm yêu dưới sông này, ta ăn thịt họ, đầu thì cứ nổi trên mặt nước.'], ['me', 'Đều là một người.'], ['sa_tang', 'Ta biết. Vì vậy ta mới đeo. Kiếp thứ mười ta không ăn nữa, ta theo hắn. Lấy kinh xong ta lại về đây, ở chỗ khác ngủ không quen.']] }
         ],
         reward: { hours: 6, goldRefs: 30 }
     },
@@ -366,7 +366,7 @@ const HH_SIDE_QUESTS = [
         intro: [['di_lac', 'Nhiên Đăng là Quá Khứ, Như Lai là Hiện Tại, ta là Vị Lai. Ba người ba chiếc ghế, chưa ai chịu đứng dậy.'], ['me', 'Vị Lai Phật cười gì?'], ['di_lac', 'Cười vì tới lượt ta thì có khi chẳng còn ai để độ.']],
         steps: [
             { go: 'tay_giao', say: [['nhien_dang', 'Trước khi có Phật, ta ngồi ở Tử Tiêu Cung, sau lưng là sáu bồ đoàn. Ta không giành được ghế nào, nên phải tự làm một con đường.']] },
-            { gather: { loc: 'tay_giao', hours: 3, label: 'Ngồi giữa Quá Khứ và Vị Lai' }, say: [['di_lac', 'Ngồi giữa hai ta mà không ngả về bên nào. Ngươi lên Linh Sơn mà gặp Hiện Tại đi, người ấy có chuyện muốn kể.']] }
+            { gather: { loc: 'tay_giao', hours: 3, label: 'Ngồi giữa Quá Khứ và Vị Lai' }, say: [['di_lac', 'Ngồi giữa hai ta mà không ngả về bên nào. Khi nào ngươi lên tới Linh Sơn thì ghé gặp Hiện Tại, người ấy có chuyện muốn kể.']] }
         ],
         reward: { hours: 6, goldRefs: 30 }
     },
@@ -434,7 +434,7 @@ const HH_MA_THAN_QUESTS = [
         id: 'hh_ma_la_hau', loc: 'ma_vuc', npc: 'la_hau', needs: [27, 1], boss: 'hh_la_hau', place: 'ma_vuc',
         intro: [['la_hau', 'Ngồi đi. Ở Ma Vực này, chỉ ta với ngươi là còn biết đếm thời gian theo ngày.']],
         sense: 'Nhìn bốn thanh kiếm cắm quanh chỗ hắn ngồi',
-        reveal: [['narr', 'Bốn thanh kiếm khắc chữ Tru, Lục, Hãm, Tuyệt. Ngươi từng thấy chúng treo ở Bích Du Cung.'], ['la_hau', 'La Hầu. Ma Tổ. Tru Tiên Tứ Kiếm vốn là của ta. Năm xưa ta cùng Hồng Quân tranh đạo ở Tu Di Sơn, ta thua, hắn thành Đạo Tổ, kiếm của ta về tay đồ đệ hắn.']],
+        reveal: [['narr', 'Trên bốn thân kiếm khắc chữ Tru, Lục, Hãm, Tuyệt. Chỉ là bóng kiếm. Kiếm thật thì ngươi từng thấy treo ở Bích Du Cung.'], ['la_hau', 'La Hầu. Ma Tổ. Tru Tiên Tứ Kiếm vốn là của ta. Năm xưa ta cùng Hồng Quân tranh đạo ở Tu Di Sơn, ta thua, hắn thành Đạo Tổ, kiếm của ta về tay đồ đệ hắn.']],
         win: [['la_hau', 'Hồng Quân thắng ta vì có Thiên Đạo đứng sau. Ngươi thắng ta mà không có ai sau lưng. Ta sẽ chờ xem ngươi gặp Hồng Quân thì ai cúi đầu.']]
     },
     {
@@ -466,7 +466,7 @@ function syncAmGioi() {
 const AM_GIOI_QUESTS = [
     {
         id: 'am_manh_ba', loc: 'manh_ba', npc: 'manh_ba', title: 'Chén Canh Thứ Một Vạn', needs: [12, 0],
-        intro: [['manh_ba', 'Hôm nay ta nấu chén thứ một vạn ức. Ngạ Quỷ ngoài kia cướp canh, uống vào quên luôn cả cơn đói.'], ['me', 'Thế không tốt sao?'], ['manh_ba', 'Quên đói thì không đi đầu thai. Chúng sẽ ở lại đây mãi.']],
+        intro: [['manh_ba', 'Hôm nay ta nấu nồi thứ một vạn. Ngạ Quỷ ngoài kia cướp canh, uống vào quên luôn cả cơn đói.'], ['me', 'Thế không tốt sao?'], ['manh_ba', 'Quên đói thì không đi đầu thai. Chúng sẽ ở lại đây mãi.']],
         steps: [
             { hunt: { loc: 'manh_ba', name: 'Ngạ Quỷ', n: 5 }, say: [['manh_ba', 'Đuổi được rồi. Đứa nào còn nhớ mình đói thì còn cứu được.']] },
             { gather: { loc: 'vong_xuyen', hours: 2, label: 'Vớt hồn rơi xuống Vong Xuyên Hà' }, say: [['narr', 'Ngươi kéo lên một hồn già. Ông chỉ nhớ một câu hát ru, hát mãi không dứt.'], ['manh_ba', 'Để ta nấu chén khác cho ông ấy. Chén này không quên câu hát.']] }
@@ -550,7 +550,7 @@ const LUC_THANH_QUESTS = [
         id: 'lt_thong_thien', loc: 'bich_du', npc: 'thong_thien', title: 'Lục Thánh · Thông Thiên', needs: [20, 0], gate: 'm20',
         intro: [['thong_thien', 'Tới Bích Du thì phải qua kiếm. Tru Tiên Tứ Kiếm của ta treo ở bốn cửa, mỗi cửa một ý.']],
         steps: [
-            { hunt: { loc: 'bich_du', name: 'Tru Tiên Kiếm Linh', n: 4 }, say: [['thong_thien', 'Tru, Lục, Hãm, Tuyệt. Ngươi qua đủ bốn cửa. Có biết bốn thanh kiếm này vốn của ai không?'], ['me', 'Của ngài.'], ['thong_thien', 'Không. Sư tôn đưa ta, còn trước sư tôn thì là của một kẻ đã thua. Lên Ngoại Vực rồi ngươi sẽ gặp.']] }
+            { hunt: { loc: 'bich_du', name: 'Tru Tiên Kiếm Linh', n: 4 }, say: [['thong_thien', 'Tru, Lục, Hãm, Tuyệt. Ngươi qua đủ bốn cửa. Có biết bốn thanh kiếm này vốn của ai không?'], ['me', 'Của ngài.'], ['thong_thien', 'Không. Sư tôn đưa ta, còn trước sư tôn thì là của một kẻ đã thua. Hắn bỏ ra ngoài trời ngồi, nghe nói vẫn còn sống.']] }
         ],
         reward: { hours: 7, goldRefs: 45 }
     },
@@ -562,15 +562,15 @@ const LUC_THANH_QUESTS = [
     },
     {
         id: 'lt_chuan_de', loc: 'cuc_lac', npc: 'chuan_de', title: 'Lục Thánh · Chuẩn Đề', needs: [21, 0], gate: 'm22',
-        intro: [['chuan_de', 'Tây Phương nghèo, đất cằn, linh mạch mỏng. Bọn ta phải xin, phải đổi, phải mời người về.'], ['me', 'Kể cả mời một con khỉ đi phá Thiên Đình?'], ['chuan_de', 'Con khỉ tự đi. Ta chỉ dạy nó bay.']],
+        intro: [['chuan_de', 'Tây Phương nghèo, đất cằn, linh mạch mỏng. Bọn ta phải xin, phải đổi, phải mời người về.'], ['me', 'Kể cả mời một con khỉ đi phá Thiên Đình?'], ['chuan_de', 'Con khỉ tự đi. Bần đạo chỉ dạy nó bay.']],
         steps: [{ hunt: { loc: 'cuc_lac', name: 'Kim Cương Hộ Pháp', n: 4 }, say: [['chuan_de', 'Kim Cương ở đây không biết đau, cũng không biết vì sao đứng gác. Ngươi đánh xong mà không giận, vậy là hiểu Tây Phương hơn chúng.']] }],
         reward: { hours: 8, goldRefs: 50, relic: 'Thất Bảo Diệu Thọ' }
     },
     {
         id: 'lt_tiep_dan', loc: 'linh_son', npc: 'tiep_dan', title: 'Lục Thánh · Tiếp Dẫn', needs: [21, 1], gate: 'm22', after: 'lt_chuan_de',
-        intro: [['tiep_dan', 'Ta khóc vì Tây Phương khổ. Ngồi ở Tử Tiêu Cung nghe giảng, ta khóc tới khi Hồng Vân đạo hữu nhường ghế.'], ['me', 'Ngài có thấy nợ ông ấy không?'], ['tiep_dan', 'Mỗi ngày. Món nợ đó là lý do ta vẫn còn khóc.']],
+        intro: [['tiep_dan', 'Bần đạo khóc vì Tây Phương khổ. Ngồi ở Tử Tiêu Cung nghe giảng, bần đạo khóc tới khi Hồng Vân đạo hữu nhường ghế.'], ['me', 'Ngài có thấy nợ ông ấy không?'], ['tiep_dan', 'Mỗi ngày. Món nợ đó là lý do bần đạo vẫn còn khóc.']],
         steps: [
-            { hunt: { loc: 'linh_son', name: 'La Hán Sa Đọa', n: 3 }, say: [['tiep_dan', 'Họ từng là đệ tử ta. Đói lâu quá thì tu hành cũng hóa thành tham.']] },
+            { hunt: { loc: 'linh_son', name: 'La Hán Sa Đọa', n: 3 }, say: [['tiep_dan', 'Họ từng là đệ tử của bần đạo. Đói lâu quá thì tu hành cũng hóa thành tham.']] },
             { gather: { loc: 'linh_son', hours: 3, label: 'Đi cùng Tiếp Dẫn qua đất Tây Phương' }, say: [['tiep_dan', 'Đây là ruộng của dân Tây Phương. Thánh Nhân không cày được, chỉ đứng nhìn họ cày.'], ['narr', 'Ông cúi nhặt một bông lúa lép, cất vào tay áo như một món bảo vật.']] },
             { go: 'linh_son', say: [['tiep_dan', 'Ngươi đã gặp đủ Lục Thánh. Sáu kẻ ngồi cao nhất mà chẳng ai rảnh tay.'], ['tiep_dan', 'Còn một vị Thánh ở dưới đáy Tam Giới. Bà ấy không ngồi với bọn ta, nhưng ngươi đã gặp rồi.']] }
         ],
@@ -583,7 +583,7 @@ LUC_THANH_QUESTS.forEach(q => { QUEST_INDEX[q.gate].needsSide = [...(QUEST_INDEX
 const BAN_CO_QUESTS = [
     {
         id: 'bc_mau', loc: 'ban_co_dien', npc: 'de_giang', title: 'Cội Nguồn · Máu', needs: [12, 0],
-        intro: [['de_giang', 'Ngươi thờ tượng này mà không biết thờ ai. Mười hai Tổ Vu bọn ta sinh từ tinh huyết của người đó.'], ['me', 'Người đó là ai?'], ['de_giang', 'Kẻ đầu tiên cầm rìu. Muốn biết thì để máu ngươi nói chuyện với máu ông ấy.']],
+        intro: [['de_giang', 'Ngươi đứng ngắm tượng này mà không biết là tượng ai. Mười hai Tổ Vu bọn ta sinh từ tinh huyết của người đó.'], ['me', 'Người đó là ai?'], ['de_giang', 'Kẻ đầu tiên cầm rìu. Muốn biết thì để máu ngươi nói chuyện với máu ông ấy.']],
         steps: [
             { hunt: { loc: 'ban_co_dien', name: 'Vu Binh', n: 4 }, say: [['de_giang', 'Vu Binh đánh bằng máu Bàn Cổ còn sót trong thân. Ngươi thắng được, nghĩa là máu ngươi đủ nóng để nghe.']] },
             { gather: { loc: 'ban_co_dien', hours: 2, label: 'Áp tay lên tượng Bàn Cổ nghe mạch đập' }, say: [['narr', 'Tượng đá lạnh. Rồi rất lâu sau, dưới lòng bàn tay ngươi có một nhịp, chậm như một năm mới đập một lần.'], ['de_giang', 'Ngươi cũng nghe thấy. Ông ấy chưa chết hẳn. Thân thể hóa thành trời đất, nên đi khắp trời đất mà tìm.'], ['hau_nghe', 'Bắt đầu từ đôi mắt. Ta từng bắn rơi chín cái, chỉ chừa một. Lên Tiên Giới mà hỏi người ở cung trăng.']] }
@@ -592,7 +592,7 @@ const BAN_CO_QUESTS = [
     },
     {
         id: 'bc_mat', loc: 'quang_han', npc: 'hang_nga', title: 'Cội Nguồn · Đôi Mắt', needs: [13, 0], after: 'bc_mau',
-        intro: [['hang_nga', 'Hậu Nghệ bảo ngươi tới à. Ông ấy vẫn không dám tự lên đây.'], ['me', 'Mặt trăng là mắt của Bàn Cổ?'], ['hang_nga', 'Mắt phải. Mắt trái thành mặt trời. Ta sống trong một con mắt đã nhắm, nên ở đây không bao giờ có ngày.']],
+        intro: [['hang_nga', 'Hậu Nghệ bảo ngươi tới à. Chàng vẫn không dám tự lên đây.'], ['me', 'Mặt trăng là mắt của Bàn Cổ?'], ['hang_nga', 'Mắt phải. Mắt trái thành mặt trời. Ta sống trong một con mắt đã nhắm, nên ở đây không bao giờ có ngày.']],
         steps: [
             { gather: { loc: 'quang_han', hours: 2, label: 'Nhìn xuống Tam Giới qua ánh trăng' }, say: [['narr', 'Từ Quảng Hàn nhìn xuống, núi sông dưới kia xếp thành hình một người nằm ngửa.'], ['hang_nga', 'Ngươi thấy rồi. Mỗi đêm con mắt này vẫn nhìn cái thân của chính nó.'], ['hang_nga', 'Mắt trái ở Phù Tang Thụ, chỗ Kim Ô ngủ. Ta đi cùng ngươi, lâu rồi ta chưa nhìn nó.']] },
             { hunt: { loc: 'phu_tang', name: 'Kim Ô Non', n: 3 }, say: [['narr', 'Kim Ô non sinh từ lửa của con mắt trái. Lông chúng còn nóng hơi ấm của một ánh nhìn rất cũ.'], ['hang_nga', 'Một mắt nhìn ban ngày, một mắt nhìn ban đêm. Người khai thiên chưa từng thôi trông chừng thế giới của mình.']] }
@@ -623,7 +623,7 @@ const BAN_CO_QUESTS = [
         intro: [['thong_thien', 'Ngươi hỏi cây rìu khai thiên đâu. Nó vỡ làm ba sau nhát bổ đầu tiên.'], ['me', 'Ba mảnh đó ở đâu?'], ['thong_thien', 'Một mảnh trên tay ta, một mảnh trên tay mỗi sư huynh.']],
         steps: [
             { hunt: { loc: 'bich_du', name: 'Tru Tiên Kiếm Linh', n: 4 }, say: [['thong_thien', 'Lưỡi rìu thành Tru Tiên Tứ Kiếm. Kiếm linh vẫn nhớ mình từng bổ cả trời, nên ngông.']] },
-            { go: 'tu_tieu', say: [['nguyen_thuy', 'Cán rìu thành Bàn Cổ Phiên của ta.'], ['thai_thanh', 'Cái sức để bổ thành Thái Cực Đồ, nằm ở chỗ ta.'], ['thong_thien', 'Ba anh em ta cầm ba mảnh của một cây rìu, còn người cầm rìu thì chưa ai tìm.'], ['thai_thanh', 'Ngoài màn trời, ở chỗ nhát bổ đầu tiên rơi xuống. Lên Ngoại Vực đi.']] }
+            { go: 'tu_tieu', say: [['nguyen_thuy', 'Cán rìu thành Bàn Cổ Phiên của ta.'], ['thai_thanh', 'Cái sức để bổ thành Thái Cực Đồ, nằm ở chỗ ta.'], ['thong_thien', 'Ba anh em ta cầm ba mảnh của một cây rìu, còn người cầm rìu thì chưa ai tìm.'], ['thai_thanh', 'Phải tới chỗ nhát bổ đầu tiên rơi xuống, ở ngoài trời. Ngoài đó bọn ta chưa ai nhìn thấy. Khi nào ngươi ra được thì hỏi đường tiếp.']] }
         ],
         reward: { hours: 8, goldRefs: 50 }
     },
@@ -653,7 +653,7 @@ SIDE_QUESTS.push(...HH_QUESTS);
 HH_QUESTS.forEach(q => { QUEST_INDEX[q.id] = q; });
 QUEST_INDEX.m17a.needsSide = [...(QUEST_INDEX.m17a.needsSide || []), ...LUC_NGUYEN_QUESTS.map(q => q.id)];
 
-Object.assign(QUEST_INDEX.mc16_2, { steps: [{ go: 'dao_tri', say: [['dao_tri_mau', 'Thần Cảnh Lục Nguyên không phải một cảnh giới mà là sáu: Tinh, Khí, Thần, Hồn, Phách, Đạo. Mỗi nguyên phải ngưng ở một nơi khác nhau.'], ['me', 'Ở đâu?'], ['dao_tri_mau', 'Tinh ở Bàn Cổ Điện, Khí ở Ngũ Trang Quán, Thần ở Nam Thiên Môn, Hồn ở Âm Giới, Phách ở Yêu Đình, Đạo dưới ngọn đèn của Nhiên Đăng. Đủ sáu rồi hãy về đây Quy Nhất.']] }] });
+Object.assign(QUEST_INDEX.mc16_2, { steps: [{ go: 'dao_tri', say: [['dao_tri_mau', 'Thần Cảnh Lục Nguyên không phải một cảnh giới mà là sáu: Tinh, Khí, Thần, Hồn, Phách, Đạo. Mỗi nguyên phải ngưng ở một nơi khác nhau.'], ['me', 'Ở đâu?'], ['dao_tri_mau', 'Tinh ở Bàn Cổ Điện, Khí ở Ngũ Trang Quán, Thần ở Nam Thiên Môn, Hồn ở Âm Giới, Phách ở Yêu Đình, Đạo dưới ngọn đèn của Nhiên Đăng. Đủ sáu rồi hãy về đây Quy Nhất.'], ['dao_tri_mau', 'Bàn Cổ Điện và Ngũ Trang Quán nằm dưới phàm giới, sau lớp sương mà người phàm gọi là cấm địa. Tới lúc đi, cổng sẽ mở cho ngươi xuống.']] }] });
 
 Object.assign(NPC_STORIES, {
     hau_tho: [

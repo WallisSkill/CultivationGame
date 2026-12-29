@@ -504,7 +504,7 @@ function eloPillStock() {
 
 function openPillExchange() {
     const rows = eloPillStock().map(si => `<div class="shop-item forge-row">
-        <div><b>${si.name}</b><div class="small">${shopItemDesc(si)}</div></div>
+        <div>${invItemIcon(si)}<b>${si.name}</b><div class="small">${shopItemDesc(si)}</div></div>
         <button onclick="buyPillWithElo('${si.id}')" ${(state.luanElo || 0) < si.elo ? 'disabled' : ''}>${si.elo ? `${si.elo} elo` : 'Nhận'}</button>
     </div>`).join('');
     openWorldModal('pillModal', '⚗️ Đổi đan dược', `<div class="small">${state.realmIndex >= FREE_GOODS_REALM ? 'Từ Hồng Mông Chúa Tể trở lên đan dược không cần elo.' : `Elo hiện có: ${state.luanElo || 0}. Mỗi trận thắng luận đạo được ${LUAN_DAO_ELO} elo.`}</div>${rows}`);
@@ -583,7 +583,7 @@ function renderLinhBaoShop(listEl) {
         const view = { ...def, grade: offer.grade, level: 1, rarity: offer.rarity };
         const col = typeof actionRarityColor === 'function' ? actionRarityColor(offer.rarity) : ((typeof LB_ELEMENT_COLORS !== 'undefined' && LB_ELEMENT_COLORS[def.element]) || '#a6ffd1');
         const tag = typeof actionLbInfo === 'function' ? (() => { const inf = actionLbInfo({ linhBaoId: def.id, rarity: offer.rarity }); return `${inf.rarityName} · ${inf.catName} · ${inf.bandLabel} · ${inf.elements.join(' ')}`; })() : '';
-        const icons = (typeof lbEffectIcons === 'function') ? lbEffectIcons(view) : '⚜️';
+        const icons = lbPic(view, 42);
         const summary = (typeof lbEffectSummary === 'function') ? lbEffectSummary(view) : '';
         const gradeLabel = (typeof LB_GRADE_NAMES !== 'undefined') ? LB_GRADE_NAMES[offer.grade] : `G${offer.grade}`;
         const cd = (typeof lbEffCooldown === 'function') ? lbEffCooldown(view).toFixed(1) : def.cooldown;

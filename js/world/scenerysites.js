@@ -109,10 +109,13 @@ function sceneryTools(A, stone = false) {
 /* Bố cục vùng hoang */
 function scenerySite(loc, A) {
     const { cx, cy, sx, rand, B, spots, solids, flats, roads, lairs, boss, put, flat, pond, front } = A, name = sceneryLayoutOf(loc.id), bx = (boss.x - cx) * sx, by = boss.y - cy;
-    const { X, Y, pick, trail, clear, spans, river, basin, ridge, terrace } = sceneryTools(A);
+    const T0 = sceneryTools(A), { X, Y, pick, trail, clear, spans, river, basin, ridge, terrace } = T0;
 
+    congHoang(loc, A, T0);
     /* Đường đi riêng của từng bố cục; hubs: nơi các đường mòn ra ổ quái bắt đầu */
     let hubs = [[-820, 40], [820, 40], [0, -640]], spotsAt = [[440, 316], [-440, 316]];
+    /* Phế tích: vài đoạn tường thành cũ còn đứng, đi vòng qua được */
+    const tuongHoang = kieu => { const M = luyKit(A, T0, kieu, 1); for (const q of [[-1180, -240, -1180, 260], [1160, -300, 1160, 220], [-1080, 400, -640, 400], [700, 410, 1100, 410], [-920, -800, -420, -800], [460, -820, 960, -820]]) M.luy(...q); };
     const toBoss = pts => trail([...pts, [bx * 0.4, by + 260], [bx, by + 40]]);
     if (name === 'forest') {
         trail([[0, 660], [-50, 470], [70, 300], [190, 120], [170, -80], [40, -210]]); trail([[190, 60], [420, -70], [720, -60]], 78); trail([[60, 260], [-190, 140], [-430, -30], [-720, -60]], 78);
@@ -128,6 +131,7 @@ function scenerySite(loc, A) {
         basin('abyss', -760, 340, 480, 248); basin('abyss', 1010, -560, 380, 210);
         trail([[0, 660], [70, 460], [-120, 290], [-190, 90], [-60, -90], [40, -240]]); trail([[-170, 60], [-430, -20], [-740, -50]], 82); trail([[-20, -110], [330, -90], [740, -50]], 78);
         clear(60, -220, 270, 110); toBoss([[40, -240], [-110, -430]]); spotsAt = [[440, 316], [120, 76]];
+        if (loc.id === 'van_gioi') tuongHoang('ngoc');
         for (let i = 0; i < 5; i++) put('fence', -238 + i * 6, 180 + i * 62, 12, 96);
     } else if (name === 'ruins') {
         flats.push({ t: 'ruin', x: X(0), y: Y(-60), rx: 380, ry: 208, s: rand() * 9, box: [X(0) - 440, Y(-60) - 260, X(0) + 440, Y(-60) + 260] });
@@ -136,6 +140,7 @@ function scenerySite(loc, A) {
         for (let i = 0; i < 14; i++) { const a = i / 14 * SCENERY_TAU + 0.2; put('pillar', Math.cos(a) * 455, -60 + Math.sin(a) * 268, 18, 74 + (i % 3) * 12, { v: i % 3 }); }
         for (let i = 0; i < 30; i++) flat('rock', (rand() - 0.5) * 1100, 40 + (rand() - 0.5) * 760, { w: 12 + rand() * 26 });
         spotsAt = [[-470, 560]];
+        tuongHoang({ tinh_mo: 'ngoc', sinh_tu: 'quy' }[loc.id] || 'gach');
     } else if (name === 'lake') {
         const y0 = 320, pier = [-520, -120], L = basin('lake', -660, y0, 500, 232, (x, y) => Math.abs(y - Y(y0)) < 74 && (x - X(pier[0])) * (x - X(pier[1])) < 0);
         if (L && !L.moved) { const a = X(pier[0]), b = X(pier[1]); flats.push({ t: 'pier', x: Math.min(a, b), y: Y(y0), w: Math.abs(a - b), s: 1, box: [Math.min(a, b) - 40, Y(y0) - 90, Math.max(a, b) + 40, Y(y0) + 90] }); trail([[60, 340], [-60, 325], [-170, 320]], 70); }
@@ -167,7 +172,9 @@ function scenerySite(loc, A) {
     let spot = spotsAt.find(p => fits(p[0], p[1]));
     if (!spot) search: for (const y of [320, 250, 180, 400, 480, 110, 60, 560, 640]) for (const x of [430, -430, 520, -520, 620, -620, 340, -340, 250, -250, 740, -740, 860, -860, 0]) if (fits(x, y)) { spot = [x, y]; break search; }
     if (spot) { front.push({ x: X(spot[0]), y: Y(spot[1]) + (F.foot || 14), w: F.w }); clear(spot[0], spot[1] + 6, F.w * 0.62, F.w * 0.24); put(F.kind, spot[0], spot[1], F.r, F.w, { ...F, foot: F.foot || 14, blocks, force: true }); }
-    if (B.throne != null) { clear(bx, by, 270, 150); put('icespire', bx, by - 210, 62, 330, { foot: 34, force: true, f: B.throne, blocks: [[-104, 6, 40], [104, 6, 40]] }); } else clear(bx, by + 10, 250, 140);
+    if (B.throne != null && !DIEN_HOANG[loc.id]) { clear(bx, by, 270, 150); put('icespire', bx, by - 210, 62, 330, { foot: 34, force: true, f: B.throne, blocks: [[-104, 6, 40], [104, 6, 40]] }); } else clear(bx, by + 10, 250, 140);
+    /* Công trình lớn đứng riêng phía sau bãi yêu vương */
+    if (DIEN_HOANG[loc.id]) { dienLon(A, T0, DIEN_HOANG[loc.id], 0, -1200); trail([[0, by + 60], [0, -1040], [0, -1180]], 150); }
     if (loc.type === 'gate') { for (const s of [-1, 1]) for (const y of [540, 420]) put('pillar', s * 170, y, 18, 74, { v: 1 }); }
     put('sign', 118, 500, 14, 84); for (const s of [-1, 1]) put('lantern', s * 96, 580, 13, 42);
     if (SCENERY_LAKES.has(loc.id)) for (const [x, y, w] of [[-1500, -300, 330], [1500, -420, 340], [-1250, -1350, 360], [1250, -1500, 330], [-420, -1950, 320], [2300, -1100, 350], [-2400, -1200, 350]]) pond(x, y, w, w * 0.52);
@@ -177,7 +184,7 @@ function scenerySite(loc, A) {
 /* ---------- vẽ địa hình của bố cục (nướng vào ô đất) ---------- */
 Object.assign(SceneryGround, {
     site(g, f, B, r, hit) {
-        const fn = { river: 'siteRiver', bridge: 'siteBridge', abyss: 'siteAbyss', lake: 'siteLake', ridge: 'siteRidge', terrace: 'siteTerrace', ruin: 'siteRuin', pier: 'sitePier', wall: 'siteWall' }[f.t];
+        const fn = { river: 'siteRiver', bridge: 'siteBridge', abyss: 'siteAbyss', lake: 'siteLake', ridge: 'siteRidge', terrace: 'siteTerrace', ruin: 'siteRuin', pier: 'sitePier', luy: 'siteLuy', san: 'siteSan' }[f.t];
         if (fn) this[fn](g, f, B, r, hit);
     },
 

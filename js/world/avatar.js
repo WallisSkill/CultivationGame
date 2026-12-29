@@ -150,7 +150,8 @@ function weaponLayer(kind, color) {
         case 'orb': return `<circle cx="99" cy="76" r="8" fill="${color}" stroke="${glow}" stroke-width="1"/><circle cx="96.6" cy="73.6" r="2.2" fill="#fff" opacity=".75"/>`;
         case 'staff': return `<rect x="97.4" y="20" width="1.8" height="130" fill="#4b3320"/><path d="M98.2 8 Q106 14 98.2 22 Q90.6 14 98.2 8 Z" fill="${color}" stroke="${INK}" stroke-width=".5"/>`;
         case 'huvo': return huVoBladeLayer(color);
-        default: return `<g transform="rotate(9 98 92)"><path d="M96.7 22 L98 12 L99.3 22 L99.3 84 L96.7 84 Z" fill="${shadeColor(color, 0.35)}" stroke="${INK}" stroke-width=".5"/><path d="M98 14 L98 84" stroke="${color}" stroke-width=".7"/><path d="M92.6 84 Q98 86.6 103.4 84" stroke="#caa24a" stroke-width="1.8" fill="none" stroke-linecap="round"/><rect x="97.1" y="85" width="1.8" height="11" fill="#2f2118"/><path d="M98 96 Q95 104 98 110" stroke="#a33" stroke-width="1" fill="none"/></g>`;
+        case 'sword': case 'bare_sword': case 'greatsword': case 'twin_swords': case 'saber': case 'broken_sword': return `<g transform="rotate(9 98 92)"><path d="M96.7 22 L98 12 L99.3 22 L99.3 84 L96.7 84 Z" fill="${shadeColor(color, 0.35)}" stroke="${INK}" stroke-width=".5"/><path d="M98 14 L98 84" stroke="${color}" stroke-width=".7"/><path d="M92.6 84 Q98 86.6 103.4 84" stroke="#caa24a" stroke-width="1.8" fill="none" stroke-linecap="round"/><rect x="97.1" y="85" width="1.8" height="11" fill="#2f2118"/><path d="M98 96 Q95 104 98 110" stroke="#a33" stroke-width="1" fill="none"/></g>`;
+        default: return '';
     }
 }
 
@@ -647,8 +648,8 @@ function npcDressRule(npc) {
     return null;
 }
 
-/* Nhân vật có bộ tranh riêng: assets/chars/npc_<id> */
-const NPC_OWN_ART = ['thiet_lao', 'a_thach', 'tieu_linh', 'thac_bat_liet', 'cuu_xich_ha', 'nhiep_suong', 'nhiep_dieu', 'hoa_bat_ta', 'co_hoang', 'da_minh', 'tram_thanh_pho', 'dao_gia_vo_danh', 'khuong_vo_tuong', 'ngo_khong', 'bat_gioi', 'na_tra', 'nu_oa', 'ban_co'];
+/* Năm hình thần thoại cổ: assets/chars/npc_<id>. Những người có tên khác mặc theo npcart.js */
+const NPC_OWN_ART = ['ngo_khong', 'bat_gioi', 'na_tra', 'nu_oa', 'ban_co'];
 
 function dressNpcs() {
     if (typeof NPCS !== 'object') return;
@@ -666,6 +667,15 @@ function dressNpcs() {
     });
 }
 if (typeof window.addEventListener === 'function') window.addEventListener('load', dressNpcs);
+
+/* Viền và đai trùng tông với áo thì cả bộ nhòe thành một mảng: giữ nguyên sắc, kéo đậm hẳn xuống */
+const FABRIC_APART = 105;
+function apartFrom(robe, color, amount = -0.62) {
+    const rgb = c => [1, 3, 5].map(i => parseInt(c.slice(i, i + 2), 16));
+    if (![robe, color].every(c => /^#[0-9a-f]{6}$/i.test(c || ''))) return color;
+    const a = rgb(robe), b = rgb(color);
+    return Math.hypot(a[0] - b[0], a[1] - b[1], a[2] - b[2]) < FABRIC_APART ? shadeColor(color, amount) : color;
+}
 
 function playerLook() {
     const look = { ...defaultLook(), ...(state.look || {}) };
@@ -713,6 +723,7 @@ function playerLook() {
     }
     if (!armor && typeof pathOutfit === 'function') look.outfit = pathOutfit();
     if (!amulet && typeof pathAccent === 'function') look.sash = pathAccent() || look.sash;
+    if (armor && !armor.huVo) { look.trim = apartFrom(look.robe, look.trim); look.sash = apartFrom(look.robe, look.sash); }
     look.parasol = false;
     if (armor?.huVo) look.outfit = 'huvo';
     /* Tranh vẽ sẵn (assets/chars): đồ khởi đầu mặc dáng riêng của hệ tu, giáp khác mặc bộ tranh theo kiểu y phục của món đó */

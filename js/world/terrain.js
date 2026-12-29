@@ -170,11 +170,13 @@ function terrainBuild(loc, spots) {
     const plaza = scenePlaza(loc), boss = sceneBossSpot(loc);
     if (loc.type === 'dungeon') { T.dungeon = terrainDungeon(loc, spots, plaza, boss, rand); return T; }
     const counts = TERRAIN_COUNTS[loc.type] || TERRAIN_COUNTS.wild;
-    const placed = [];
+    const placed = []; let dangVach = false;
     const clear = (x, y, R) => {
         const ex = (x - plaza.cx) / (plaza.rx * 1.1 + R + 260), ey = (y - plaza.cy) / (plaza.ry * 1.1 + R + 260);
         if (ex * ex + ey * ey < 1) return false;
         if (Math.hypot(x - boss.x, y - boss.y) < R + 420) return false;
+        /* Khu có tường: núi đứng hẳn ngoài; suối, khe thì xét từng điểm sau khi vạch xong */
+        if (thanhNe(loc, x, y, dangVach ? 100 : R + 130)) return false;
         if (Math.hypot(x - plaza.entry.x, y - plaza.entry.y) < R + 300) return false;
         if (spots.some(s => Math.hypot(s.x - x, s.y - y) < R + 200)) return false;
         return placed.every(p => Math.hypot(p.x - x, p.y - y) > R + p.R + 180);
@@ -206,12 +208,13 @@ function terrainBuild(loc, spots) {
             { f: 1, face: TERRAIN_FACE.plateau, gaps: [{ a: Math.PI / 2 + side * (0.3 + rand() * 0.15), kind: 'ladder' }, { a: Math.PI / 2 - side * (0.42 + rand() * 0.2), kind: 'stairs' }] }
         ] }));
     }
+    const vach = (R, len, wobble) => { for (let t = 0; ; t++) { dangVach = true; const n = placed.length, L = terrainLine(rand, place, R, len, wobble); dangVach = false; if (!thanhKhu(loc) || t > 9 || !L || !L.pts.some(p => thanhNe(loc, p[0], p[1], 170))) return L && t > 9 && L.pts.some(p => thanhNe(loc, p[0], p[1], 170)) ? null : L; placed.length = n; } };
     for (let i = 0; i < counts.rav; i++) {
-        const line = terrainLine(rand, place, 1100, 2000 + rand() * 700, 160);
+        const line = vach(1100, 2000 + rand() * 700, 160);
         if (line) T.ravines.push({ ...line, bridges: [0.3, 0.72].map(t => t * line.len) });
     }
     for (let i = 0; i < counts.str; i++) {
-        const line = terrainLine(rand, place, 1300, 2600 + rand() * 900, 220);
+        const line = vach(1300, 2600 + rand() * 900, 220);
         if (line) T.streams.push({ ...line, stones: [0.22, 0.55, 0.85].map(t => t * line.len) });
     }
     for (let i = 0; i < counts.scree; i++) {

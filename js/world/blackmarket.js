@@ -130,9 +130,16 @@ function bidLot(index) {
     renderAll();
 }
 
+/* Hình của món chợ đen: phần lớn có hình riêng, đồ mặc thì hiện đúng dải cảnh giới sẽ nhận */
+function marketPic(item) {
+    const realm = state.realmIndex || 0, own = { mat: ItemIcons.matKey(realmWorld()), age: 'life', lb: 'scroll', thanh_bao: 'vault', co_thu_dan: 'cho_co_thu', sao: 'starstone' }[item.id];
+    if (item.id === 'gear' || item.id === 'thanh_giap') return ItemIcons.html({ type: 'armor', slot: 'armor', reqRealm: realm, quality: item.id === 'gear' ? 3 : 4, style: item.id === 'gear' ? 'da' : 'armor' }, 42);
+    return ItemIcons.html(own || `cho_${item.id}`, 42);
+}
+
 function marketRow(item, action) {
     const flawNote = item.flaw ? ` <span style="color:#ff8a80">Tổn ${item.flaw}% căn cơ</span>` : '';
-    return `<div class="market-row"><div><b>${item.icon} ${item.name}</b><div class="small">${item.desc}${flawNote}</div></div>${action}</div>`;
+    return `<div class="market-row"><div class="has-pic">${marketPic(item) || item.icon}<b>${item.name}</b><div class="small">${item.desc}${flawNote}</div></div>${action}</div>`;
 }
 
 function openBlackMarket() {
@@ -153,7 +160,7 @@ function openBlackMarket() {
     }).join('');
     openWorldModal('blackMarketModal', '🕯️ Chợ Đen', `<div class="small">Hàng đổi mỗi giờ. Linh thạch: ${formatNumber(state.gold)} · Căn cơ: ${100 - (state.flaw || 0)}%</div>
         <div class="market-head">💠 Vượt Giới</div>
-        ${marketRow({ icon: '💠', name: `Tinh Không Thạch (có ${state.starStones || 0})`, desc: `Xuống Giới dưới ${STAR_STONE_MINUTES} phút rồi bị kéo về.` }, `<div><button class="mini-btn" onclick="buyStarStone()">${formatNumber(starStonePrice())}</button>${canUseStarStone() ? '<button class="mini-btn" onclick="useStarStone()">Dùng</button>' : ''}</div>`)}
+        ${marketRow({ id: 'sao', icon: '💠', name: `Tinh Không Thạch (có ${state.starStones || 0})`, desc: `Xuống Giới dưới ${STAR_STONE_MINUTES} phút rồi bị kéo về.` }, `<div><button class="mini-btn" onclick="buyStarStone()">${formatNumber(starStonePrice())}</button>${canUseStarStone() ? '<button class="mini-btn" onclick="useStarStone()">Dùng</button>' : ''}</div>`)}
         <div class="market-head">🕯️ Hàng hôm nay</div>${goodRows}
         <div class="market-head">🔨 Đấu giá</div>${lotRows}`);
 }

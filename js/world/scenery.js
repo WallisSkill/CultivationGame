@@ -395,14 +395,16 @@ function sceneryCompose(loc, plaza, spots, boss) {
     const kit = { cx, cy, rx, ry, sx, rand, B, spots, solids, flats, roads, lairs, boss, put, flat, pond, front, arc, line };
     if (!wild) site = sceneryHome(loc, kit); /* tông môn, thành trấn: sceneryhomes.js */
     else {
-        /* Bố cục, đường đi, địa hình chặn và công trình đặc trưng: scenerysites.js */
-        site = scenerySite(loc, kit);
+        /* Cung điện, trại có tường: thanhluy.js. Còn lại bố cục, địa hình chặn và công trình đặc trưng: scenerysites.js */
+        const khu = thanhKhu(loc);
+        site = CUNG[loc.id] ? thanhCung(loc, kit) : TRAI[loc.id] ? thanhTrai(loc, kit) : scenerySite(loc, kit);
         const ROCKS = ['crag', 'basalt', 'sandrock', 'snowrock', 'crystal'], kinds = [...new Set(B.wildKinds.map(k => k[0]))];
         const trees = kinds.filter(k => ![...ROCKS, 'log', 'fern', 'shrub'].includes(k)), rocks = kinds.filter(k => ROCKS.includes(k)), extra = SCENERY_ACCENT[loc.id];
         if (!trees.length) trees.push('crystal', 'crag');
         const pick = a => a[Math.floor(rand() * a.length)];
         /* Lùm: vài cây, một cụm đá, bụi thấp quanh gốc. Rải quanh bãi trống và dọc đường lên chỗ yêu vương */
         const grove = (x, y, big = 1) => {
+            if (khu && thanhNe(loc, cx + x * sx, cy + y, 130)) return;
             put(pick(trees), x, y, 24, 200 * big); put(pick(trees), x + 118, y - 52, 22, 170 * big); put(pick(trees), x - 112, y - 34, 22, 160 * big);
             if (extra && rand() < 0.75) { const w = SCENERY_ACCENT_W[extra[0]]; put(extra[0], x + (rand() - 0.5) * 60, y + 74, w > 120 ? 40 : 16, w * (0.8 + rand() * 0.4), { v: Math.floor(rand() * 3) }); }
             put(pick(rocks), x + 66, y + 48, 30, 118); put(pick(rocks), x - 82, y + 44, 20, 70);
@@ -418,6 +420,7 @@ function sceneryCompose(loc, plaza, spots, boss) {
     if (A) for (let i = 0; i < A[1] * 6; i++) {
         const a = i * 2.4, far = 0.9 + Math.sqrt(rand()) * (wild ? 3.2 : 0.7), w = SCENERY_ACCENT_W[A[0]] * (0.75 + rand() * 0.6);
         if (solids.filter(d => d.kind === A[0]).length >= A[1] * (wild ? 2 : 1)) break;
+        if (wild && thanhNe(loc, cx + Math.cos(a) * (rx + 160) * far * sx, cy + Math.sin(a) * (ry + 150) * far * (Math.sin(a) > 0 ? 0.6 : 1), 60)) continue;
         put(A[0], Math.cos(a) * (rx + 160) * far, Math.sin(a) * (ry + 150) * far * (Math.sin(a) > 0 ? 0.6 : 1), w > 120 ? 44 : 18, w, { v: i % 3 });
     }
     return { solids, flats, roads, biome: B, wild, hubs: site?.hubs || null, court: !!site?.court, front };
@@ -523,6 +526,8 @@ const SceneryGround = {
             if (f.t === 'lake' || f.t === 'abyss' || f.t === 'ruin') mark(f.x, f.y, f.rx + 34, f.ry + 34);
             if (f.t === 'terrace') [...f.segs, ...f.stairs.map(x => [x - 70, x + 70])].forEach(([a, b]) => { for (let x = a; x <= b; x += 30) mark(x, f.y + 20, 34, 46); });
             if (f.t === 'wall') for (let i = 0, n = Math.ceil(Math.hypot(f.x1 - f.x0, f.y1 - f.y0) / 30); i <= n; i++) mark(f.x0 + (f.x1 - f.x0) * i / n, f.y0 + (f.y1 - f.y0) * i / n + 22, 40, 62);
+            if (f.t === 'luy') for (let i = 0, n = Math.ceil(Math.hypot(f.x1 - f.x0, f.y1 - f.y0) / 40); i <= n; i++) mark(f.x0 + (f.x1 - f.x0) * i / n, f.y0 + (f.y1 - f.y0) * i / n + f.H / 2 - 10, 52, f.H / 2 + 44);
+            if (f.t === 'san') for (let x = f.x0; x <= f.x1; x += 60) for (let y = f.y0; y <= f.y1 + 20; y += 60) mark(Math.min(x, f.x1), Math.min(y, f.y1), 54, 54);
             if (f.t === 'garden') { const gw = f.cols * (f.w + f.gx), gh = f.rows * (f.h + f.gy); mark(f.x, f.y, gw * 0.62, gh * 0.72); this.blobs.push({ box: [f.x - gw * 0.7, f.y - gh * 0.8, f.x + gw * 0.7, f.y + gh * 0.8], path: sceneryBlob(f.x, f.y, gw * 0.62, gh * 0.72, f.s, 0.06) }); }
             if (f.t === 'stones') for (let i = 0; i < f.n; i++) mark(f.x + f.dx * i / (f.n - 1), f.y + f.dy * i / (f.n - 1), 26);
         });

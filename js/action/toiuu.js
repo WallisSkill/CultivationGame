@@ -102,7 +102,7 @@ function tuMakePlan() {
 function tuSlotName(i) { return i === TU_ULT ? 'Hạch tâm chiêu R' : `Ô ${i + 1} · ${ACTION_CATEGORIES[i].name}`; }
 
 function tuItemText(it) {
-    return `<b style="color:${ACTION_RARITY[asLbRarity(it)].color}">${actionUiEsc(it.name)}</b> <span class="small">${ACTION_RARITY[asLbRarity(it)].name}, ${LB_GRADE_NAMES[lbGradeOf(it)]}, thành thạo ${lbMasteryPct(it)}%</span>`;
+    return `${lbPic(it, 30)}<b style="color:${ACTION_RARITY[asLbRarity(it)].color}">${actionUiEsc(it.name)}</b> <span class="small">${ACTION_RARITY[asLbRarity(it)].name}, ${LB_GRADE_NAMES[lbGradeOf(it)]}, thành thạo ${lbMasteryPct(it)}%</span>`;
 }
 
 function openToiUuTran() {

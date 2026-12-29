@@ -385,6 +385,12 @@ function lbItemIcon(item) {
 function lbEffectIcons(item) {
     return lbEffectList(item).map(e => LB_ACTIONS[e.action] ? LB_ACTIONS[e.action].icon : '❔').join('');
 }
+/* Hình của linh bảo: nhận món trong túi hoặc mục trong danh sách LINH_BAO; đòn không thuộc món nào thì hiện dấu loại hiệu ứng */
+function lbPic(item, size = 36) {
+    const id = item && (item.linhBaoId || item.id);
+    if (typeof ItemIcons === 'undefined' || !LINH_BAO_MAP[id]) return lbEffectIcons(item);
+    return ItemIcons.html({ ...item, type: 'linhbao', linhBaoId: id }, size);
+}
 function lbDefOf(item) {
     if (item && item.huVoFrom && LINH_BAO_MAP[item.huVoFrom]) return LINH_BAO_MAP[item.huVoFrom];
     return LINH_BAO_MAP[item.linhBaoId || item.id] || item;
@@ -1074,7 +1080,7 @@ function openGemFusionModal() {
             display:flex;align-items:center;padding:10px 12px;margin-bottom:8px;
             border-radius:8px;background:rgba(255,255,255,0.05);cursor:pointer;
             transition:all 0.2s;">
-            <span style="font-size:1.4em;margin-right:10px;color:${gemDef.color}">${gemDef.icon}</span>
+            ${ItemIcons.html({ ...gem, type: 'gem' }, 40) || gemDef.icon}
             <div style="flex:1">
                 <b style="color:${gemDef.color}">${gem.name || gemDef.label}</b>
                 <div class="small">${tierName} · +${magnitude}% ${gemDef.desc || ''}</div>
@@ -1160,7 +1166,7 @@ function openGemSocketModal(gemInvIndex) {
         const free = lbSockets(lb) - (lb.gems ? lb.gems.length : 0);
         const disabled = free <= 0;
         return `<div style="display:flex;justify-content:space-between;align-items:center;padding:8px 10px;margin-bottom:8px;border-radius:8px;background:rgba(255,255,255,0.05);">
-            <div>${lbEffectIcons(lb)} <b>${lb.name}</b> <span class="small">(${lbGradePlain(lb)}) · ổ ${lb.gems ? lb.gems.length : 0}/${lbSockets(lb)}</span></div>
+            <div>${lbPic(lb, 34)} <b>${lb.name}</b> <span class="small">(${lbGradePlain(lb)}) · ổ ${lb.gems ? lb.gems.length : 0}/${lbSockets(lb)}</span></div>
             <button ${disabled ? 'disabled style="opacity:.5"' : `onclick="attachGem(${gemInvIndex},'${lb.uid}')"`}>Khảm</button>
         </div>`;
     }).join('') || '<div class="small">Chưa có pháp bảo để khảm ngọc.</div>';
@@ -1233,7 +1239,7 @@ function showBoardRewardChoice() {
             const mag = lbGemMagnitude(o.gemKind, o.tier);
             const tierName = GEM_FUSION_NAMES[o.tier] || 'Thô';
             return `<div class="lb-reward-card" onclick="pickBattleReward(${i})" style="border-color:${def.color}">
-                <div style="font-size:1.8em">${def.icon}</div>
+                <div class="rw-pic">${ItemIcons.html({ type: 'gem', gemKind: o.gemKind, tier: o.tier }, 64)}</div>
                 <div style="font-weight:700;color:${def.color}">${def.label}</div>
                 <div class="small">${tierName} · +${(mag * 100).toFixed(0)}%</div>
                 <div class="small">${def.desc}</div>
@@ -1242,7 +1248,7 @@ function showBoardRewardChoice() {
         const def = LINH_BAO_MAP[o.id];
         const col = typeof actionRarityColor === 'function' ? actionRarityColor(o.rarity) : (LB_ELEMENT_COLORS[def.element] || '#a6ffd1');
         return `<div class="lb-reward-card" onclick="pickBattleReward(${i})" style="border-color:${col}">
-            <div style="font-size:1.4em">${lbEffectIcons({ ...def, grade: o.grade })}</div>
+            <div class="rw-pic">${lbPic({ ...def, rarity: o.rarity }, 64)}</div>
             <div style="font-weight:700;color:${col}">${def.name}</div>
             <div class="small">${typeof actionRarityName === 'function' ? actionRarityName({ rarity: o.rarity }) + ' · ' : ''}${typeof actionCatLabel === 'function' ? actionCatLabel(o.id) + ' · ' : ''}${LB_GRADE_NAMES[o.grade]}</div>
             <div class="small">${lbEffectSummary({ ...def })}</div>
@@ -1942,7 +1948,7 @@ function lbSlotTileHTML(slot, idx, side) {
     return `
         <div class="lb-tile" data-side="${side}" data-idx="${idx}" style="border-color:${col}">
             <div class="lb-tile-top">
-                <span class="lb-tile-icon">${lbEffectIcons(def)}</span>
+                <span class="lb-tile-icon">${lbPic(def, 26)}</span>
                 <span class="lb-tile-tier">${lbGradeLabel(def)}</span>
             </div>
             <div class="lb-tile-name" style="color:${col}">${def.name}</div>
@@ -2096,7 +2102,7 @@ function renderBoardArena() {
         const gemEffectInfo = (typeof getLinhBaoGemEffectInfo === 'function') ? getLinhBaoGemEffectInfo(it) : '';
         const tooltipHtml = (tooltipText || gemEffectInfo) ? `<div class="lb-tile-tooltip">${tooltipText ? `📊 GIÁ TRỊ THỰC:\n${tooltipText.replace(/\n/g, '<br>')}${gemEffectInfo ? '<br><br>' : ''}` : ''}${gemEffectInfo ? `💎 HIỆU ỨNG NGỌC:\n${gemEffectInfo.replace(/\n/g, '<br>')}` : ''}</div>` : '';
         return `<div class="lb-tile" style="border-color:${col}" onclick="removeFromBoard(${i})" title="Gỡ khỏi trận">
-                    <div class="lb-tile-top"><span class="lb-tile-icon">${lbEffectIcons(it)}</span><span class="lb-tile-tier">${lbGradeLabel(it)}</span></div>
+                    <div class="lb-tile-top"><span class="lb-tile-icon">${lbPic(it, 26)}</span><span class="lb-tile-tier">${lbGradeLabel(it)}</span></div>
                     <div class="lb-tile-name" style="color:${col}">${it.name}</div>
                     <div class="lb-tile-sub small">${lbEffectSummary(it)} · CD ${lbEffCooldown(it).toFixed(1)}s</div>
                     ${tooltipHtml}

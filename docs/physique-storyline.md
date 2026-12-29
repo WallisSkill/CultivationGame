@@ -64,7 +64,7 @@ Token `{the}` cho tên thể chất, `{theRecog}` lấy từ `physiqueRecognizeL
 | co_hoang | Cơ Hoang (tàn hồn) | Thầy hồi III, Hoang Cổ Thánh thể cuối cùng | Hoang Cổ Thánh thể |
 | da_minh | Dạ Minh | Thánh thể bị cả trời lẫn Minh săn, **đồng hành** IV | Cửu U Ma thể |
 | tram_thanh_pho | Phó Sứ Trảm Thánh Ty | Quan Thiên Đình giữ Trảm Thánh Lệnh (boss) | — |
-| dao_gia_vo_danh | Đạo Giả Vô Danh | Người chỉ đường tới Hỗn Độn | — |
+| dao_gia_vo_danh | Đạo Giả Canh Am | Người chỉ đường tới Hỗn Độn | — |
 | khuong_vo_tuong | Khương Vô Tướng | **Kẻ chủ mưu**, Vạn Thể Ma Tôn | Phàm thể ghép vạn thể |
 
 ## Quái mới (dựa trên kind có sẵn; hành vi = kind + path + hệ + kỹ năng riêng)

@@ -573,7 +573,7 @@ const MYTHIC_SCENES = {
             ['>', 'show', 'hq', { dur: 2 }],
             ['+0', 'phen', 'pillar', { at: 'hq', part: 'feet', color: '#c58bff', dur: 5, w: 80, front: true }],
             ['+1', 'say', 'hq', 'Các con đánh nhau trên lưng chúng sinh đủ lâu rồi. Ai về nhà nấy.'],
-            ['>', 'narr', 'Đạo Tổ hạ xuống, ba sợi dây tím trói ba đồ đệ đứng yên. Cuộc chiến dừng không vì ai thắng, mà vì thầy của họ đã mỏi.'],
+            ['>', 'narr', 'Đạo Tổ xuống một lần, ba sợi dây tím trói ba đồ đệ đứng yên, rồi lại đi. Cuộc chiến dừng không vì ai thắng, mà vì thầy của họ đã mỏi.'],
             ['>', 'fade', 1, 1.2]
         ]
     },
@@ -614,9 +614,9 @@ const MYTHIC_HUNDON_QUESTS = [
         intro: [['hau_nghe', 'Lần này ngươi không xem. Ngươi là ông ấy, từ lúc mở mắt cho tới khi trời tách khỏi đất.'], ['me', 'Nếu ta làm sai thì sao?'], ['hau_nghe', 'Trời sẽ sập lên đầu ngươi trong mộng. Tỉnh dậy thì đau lưng ba ngày, không chết đâu.']],
         steps: [
             { scene: 'hdk_tinh_giac', loc: 'ban_co_dien' },
-            { boss: 'hdk_ma_ao', say: [['narr', 'Hình thù không tên tan ra như mực gặp nước. Những cái bóng khác lùi lại, nhưng chưa bỏ đi.']] },
-            { survive: { loc: 'ban_co_dien', seconds: 60, label: 'Đội trời giữa hỗn độn', foes: [{ name: 'Hỗn Độn Trọc Khí', kind: 'chaos' }, { name: 'Ma Thần Tàn Niệm', kind: 'spirit' }] }, alt: { hunt: { loc: 'ban_co_dien', name: 'Ôn Thần', n: 4 } }, say: [['narr', 'Hai tay ngươi tê dại, nhưng vòm trời phía trên không rơi xuống thêm tấc nào.']] },
-            { scene: 'hdk_khai_thien', loc: 'ban_co_dien', say: [['hau_nghe', 'Ngươi về rồi. Lưng còn thẳng chứ?'], ['me', 'Ta vừa đứng mười tám ngàn năm.'], ['hau_nghe', 'Thì nằm nghỉ một canh. Phần sau của giấc mộng buồn hơn, phải đủ sức mới xem nổi.']] }
+            { boss: 'hdk_ma_ao', say: [['narr', 'Hình thù không tên tan ra như mực gặp nước. Những cái bóng khác lùi lại, nhưng chưa bỏ đi.'], ['me', 'Chúng không ghét ta. Chúng chỉ muốn ta nằm xuống lại như cũ.'], ['narr', 'Cái bóng gần nhất dừng ngay ngoài tầm rìu. Nó không có mắt, mà ngươi biết nó đang nhớ mặt ngươi.']] },
+            { survive: { loc: 'ban_co_dien', seconds: 60, label: 'Đội trời giữa hỗn độn', foes: [{ name: 'Hỗn Độn Trọc Khí', kind: 'chaos' }, { name: 'Ma Thần Tàn Niệm', kind: 'spirit' }] }, alt: { hunt: { loc: 'ban_co_dien', name: 'Ôn Thần', n: 4 } }, say: [['narr', 'Hai tay ngươi tê dại, nhưng vòm trời phía trên không rơi xuống thêm tấc nào.'], ['narr', 'Không có ai đổi ca. Ngươi gọi thử một tiếng, tiếng gọi rơi xuống, nằm im dưới chân, thành hòn đá đầu tiên.']] },
+            { scene: 'hdk_khai_thien', loc: 'ban_co_dien', say: [['hau_nghe', 'Ngươi về rồi. Lưng còn thẳng chứ?'], ['me', 'Ta vừa đứng mười tám ngàn năm.'], ['hau_nghe', 'Có lúc nào ngươi muốn buông tay không?'], ['me', 'Có. Lúc trời đã đứng vững rồi. Hết việc để làm, tự nhiên thấy mỏi.'], ['hau_nghe', 'Ta bắn xong mũi thứ chín cũng y như vậy. Đứng giữa ruộng cháy mà chỉ muốn ngồi xuống.'], ['hau_nghe', 'Ngươi thì nằm hẳn một canh đi. Phần sau của giấc mộng buồn hơn, phải đủ sức mới xem nổi.']] }
         ],
         reward: { hours: 7, goldRefs: 30 }
     },
@@ -630,7 +630,7 @@ const MYTHIC_HUNDON_QUESTS = [
                 { text: 'Sức nặng của cây rìu', flag: 'hdk_riu', reward: { goldRefs: 10 }, say: [['hau_nghe', 'Ngươi giữ sức nặng. Tay ngươi sẽ biết lúc nào nên bổ, lúc nào nên để yên.']] },
                 { text: 'Câu nói "Đừng khép lại"', flag: 'hdk_loi', rep: { yeu_toc: -2 }, say: [['de_giang', 'Ngươi giữ lời nói. Lạ thật, xưa nay chưa ai chọn thứ không cầm được.']] }
             ] } },
-            { go: 'ban_co_dien', say: [['de_giang', 'Mười hai giọt máu cuối cùng là mười hai anh em ta. Giờ ngươi biết vì sao bọn ta cãi nhau mãi: cùng một trái tim mà mười hai cái miệng.'], ['hau_nghe', 'Đôi mắt ông ấy vẫn còn trên trời. Ai muốn tìm tiếp thì lên cung trăng mà hỏi.']] }
+            { go: 'ban_co_dien', say: [['de_giang', 'Mười hai giọt máu cuối cùng là mười hai anh em ta. Giờ ngươi biết vì sao bọn ta cãi nhau mãi: cùng một trái tim mà mười hai cái miệng.'], ['me', 'Cãi nhau chuyện gì?'], ['de_giang', 'Chuyện ai sinh trước. Rơi cùng một lúc, nhưng đứa nào cũng nhớ là mình chạm đất đầu tiên.'], ['me', 'Rốt cuộc là ai?'], ['de_giang', 'Ta. Ta nhanh nhất mà. Ta chạm đất rồi quay lại đỡ Hậu Thổ, nên tới giờ nàng vẫn cãi là nàng chưa hề rơi.'], ['narr', 'Đế Giang xòe tay ra. Giữa lòng bàn tay có một vết bỏng tròn, vừa bằng một giọt máu.'], ['hau_nghe', 'Đôi mắt ông ấy vẫn còn trên trời. Ai muốn tìm tiếp thì lên cung trăng mà hỏi.']] }
         ],
         reward: { hours: 8, goldRefs: 35, statBless: 0.01 }
     }
@@ -655,7 +655,7 @@ const MYTHIC_TUTIEU_QUESTS = [
                 { text: 'Đứng dậy nhường ghế', flag: 'ttc_nhuong', rep: { huyen_mon: 4 }, say: [['tiep_dan', 'Ân này Tây Phương nhớ đời đời. Bần đạo sẽ khóc cho đạo hữu mỗi ngày.'], ['narr', 'Côn Bằng ngồi cạnh ngáp một hơi dài, trượt khỏi bồ đoàn lúc nào không hay. Chuẩn Đề ngồi vào chỗ ấy, mắt còn ướt.']] },
                 { text: 'Nhắm mắt ngồi yên nghe giảng', flag: 'ttc_giu', say: [['narr', 'Ngươi ngồi yên. Nhưng tay áo đỏ của Hồng Vân tự đứng dậy, như thân thể nhớ một việc mà người mượn nó không đổi được.'], ['tiep_dan', 'Đạo hữu không muốn mà vẫn nhường. Món nợ này bần đạo phải trả gấp đôi.']] }
             ] } },
-            { boss: 'ttc_truy_sat', say: [['narr', 'Những kẻ tưởng tay áo đỏ giấu tử khí đuổi theo ngươi ra tận ngoài cung. Ngươi đánh lui chúng, lần này thì còn sống.'], ['narr', 'Ngươi mở mắt. Áo đỏ đã biến mất, Nữ Oa ngồi bên cạnh từ lúc nào.'], ['nu_oa', 'Trong mộng thì con thắng. Ngoài đời, hắn không có ai đứng bên cạnh như con.']] }
+            { boss: 'ttc_truy_sat', say: [['narr', 'Những kẻ tưởng tay áo đỏ giấu tử khí đuổi theo ngươi ra tận ngoài cung. Ngươi đánh lui chúng, lần này thì còn sống.'], ['narr', 'Ngươi mở mắt. Áo đỏ đã biến mất, Nữ Oa ngồi bên cạnh từ lúc nào.'], ['nu_oa', 'Trong mộng thì con thắng. Ngoài đời, hắn không có ai đứng bên cạnh như con.'], ['me', 'Nếu hôm đó hắn không nhường thì sao?'], ['nu_oa', 'Thì người khóc vẫn khóc, rồi sẽ có kẻ khác áy náy mà đứng dậy. Hắn chỉ áy náy nhanh nhất thôi.'], ['me', 'Nương nương ngồi sát bên. Lúc đó người làm gì?'], ['nu_oa', 'Ta cúi xuống vuốt lại vạt áo. Ta làm như không thấy.'], ['nu_oa', 'Từ đó ai ghé cung này ta cũng hỏi ăn chưa. Con tưởng ta thích nấu cơm lắm à?'], ['narr', 'Bà bày mâm. Hai người ngồi mà có ba cái bát, cái thứ ba không đặt trước mặt ai.']] }
         ],
         reward: { hours: 8, goldRefs: 45 }
     },
@@ -663,9 +663,9 @@ const MYTHIC_TUTIEU_QUESTS = [
         id: 'ttc_3', loc: 'bich_du', npc: 'thong_thien', title: 'Tử Tiêu · Hồng Mông Tử Khí', needs: [20, 2], after: 'ttc_2',
         intro: [['thong_thien', 'Luồng tử khí của ta giờ vẫn nằm sau xương ức. Có hôm nó lạnh, có hôm nóng, chưa hôm nào nó im.'], ['me', 'Ngài có hối hận vì nhận nó không?'], ['thong_thien', 'Ta hối hận vì ngày hôm đó không quay lại nhìn tay áo đỏ. Đi xem đi, ta chỉ chỗ cho.']],
         steps: [
-            { gather: { loc: 'tu_tieu', hours: 3, label: 'Ngồi trên bồ đoàn bụi phủ nghe dư âm lời giảng' }, say: [['narr', 'Bụi trên bồ đoàn dày một tấc. Ngồi lâu, ngươi nghe được tiếng ai đó đang đếm: một, hai, ba, bốn, năm, sáu... rồi ngừng.']] },
-            { scene: 'ttc_tu_khi', loc: 'tu_tieu', say: [['narr', 'Ra khỏi cung, bóng áo đỏ vẫn đứng ở bậc đá. Hắn chỉ về phía Ngũ Trang Quán, chỗ bạn cũ còn chờ.']] },
-            { escort: { loc: 'ngu_trang', npc: 'hong_van', label: 'Đưa bóng Hồng Vân qua núi tới chỗ bạn cũ', foes: [{ name: 'Kẻ Đòi Tử Khí', kind: 'spirit' }, { name: 'Bóng Tham Lam', kind: 'spirit' }] }, alt: { boss: 'ttc_truy_sat' }, say: [['tran_nguyen', 'Ngươi đưa được hắn tới đây, dù chỉ là cái bóng. Năm xưa hắn ngã cách gốc cây này ba bước.'], ['narr', 'Bóng áo đỏ ngồi xuống dưới cây Nhân Sâm, mỉm cười, rồi nhạt dần như mây cuối chiều.']] }
+            { gather: { loc: 'tu_tieu', hours: 3, label: 'Ngồi trên bồ đoàn bụi phủ nghe dư âm lời giảng' }, say: [['narr', 'Bụi trên bồ đoàn dày một tấc. Ngồi lâu, ngươi nghe được tiếng ai đó đang đếm: một, hai, ba, bốn, năm, sáu... rồi ngừng.'], ['me', 'Đếm tới sáu thì thôi. Người đếm quên số bảy à?'], ['thong_thien', '(Truyền âm) Không quên. Sư tôn nhìn ra cửa một lúc lâu, rồi không đếm nữa. Hồi đó ta tưởng người mỏi miệng.']] },
+            { scene: 'ttc_tu_khi', loc: 'tu_tieu', say: [['narr', 'Ra khỏi cung, bóng áo đỏ vẫn đứng ở bậc đá. Hắn chỉ về phía Ngũ Trang Quán, chỗ bạn cũ còn chờ.'], ['me', 'Đường xa, còn có kẻ đuổi. Đi được không?'], ['narr', 'Cái bóng gật đầu, rồi đứng tránh sang một bên, nhường ngươi bước xuống bậc trước.']] },
+            { escort: { loc: 'ngu_trang', npc: 'hong_van', label: 'Đưa bóng Hồng Vân qua núi tới chỗ bạn cũ', foes: [{ name: 'Kẻ Đòi Tử Khí', kind: 'spirit' }, { name: 'Bóng Tham Lam', kind: 'spirit' }] }, alt: { boss: 'ttc_truy_sat' }, say: [['tran_nguyen', 'Ngươi đưa được hắn tới đây, dù chỉ là cái bóng. Năm xưa hắn ngã cách gốc cây này ba bước.'], ['tran_nguyen', 'Hôm đó ta pha hai chén trà. Nghe tiếng đánh nhau ngoài núi, ta chạy ra, hắn còn bảo trà nguội uống cũng được.'], ['me', 'Hắn có giữ sợi tử khí nào thật không?'], ['tran_nguyen', 'Có thì đã không chết. Ta lục tay áo hắn, chỉ thấy hai hạt dưa. Bọn chúng giết hắn vì hai hạt dưa.'], ['narr', 'Bóng áo đỏ ngồi xuống dưới cây Nhân Sâm, mỉm cười, rồi nhạt dần như mây cuối chiều.'], ['tran_nguyen', 'Ngươi về nói với Thông Thiên: muốn xin lỗi thì tới đây mà uống trà, đừng ngồi trên đảo uống rượu một mình.']] }
         ],
         reward: { hours: 9, goldRefs: 50 }
     }
@@ -697,9 +697,9 @@ const MYTHIC_TIENMA_QUESTS = [
         intro: [['nhien_dang', 'Ta thắp đèn này từ ngày đó. Nhìn vào ngọn lửa, ngươi sẽ đứng ở chỗ người áo xám đã đứng.'], ['me', 'Ông ấy có biết mình sẽ thắng không?'], ['nhien_dang', 'Không. Vì thế ông ấy mới đáng để ngươi làm một lần.']],
         steps: [
             { scene: 'tmd_chien_truong', loc: 'tay_giao' },
-            { siege: { loc: 'tay_giao', label: 'Công phá ma trận trên đỉnh Tu Di', towers: 3, points: 2, start: [['nhien_dang', 'Ba ngọn tháp ma khí giữ cho trận đứng. Đạp đổ chúng, đèn của ta sẽ soi tới đỉnh.']] }, alt: { hunt: { loc: 'tay_giao', name: 'Tu Di Hộ Pháp', n: 5 } }, say: [['narr', 'Tháp cuối cùng đổ. Trên đỉnh núi chỉ còn một bóng đen ngồi chờ.']] },
-            { boss: 'tmd_ma_to', say: [['narr', 'Hư ảnh Ma Tổ vỡ ra, nhưng trước khi tan, nó nhìn ngươi như nhìn một người quen.']] },
-            { scene: 'tmd_tu_di_vo', loc: 'tay_giao', say: [['nhien_dang', 'Ngươi trả áo cho ông ấy rồi. Thấy nặng không?'], ['me', 'Nặng nhất là lúc cột sáng rơi xuống vai.'], ['nhien_dang', 'Ừ. Từ đó ông ấy không còn là người áo xám nữa. Có thứ đã ngồi vào trong ông.']] }
+            { siege: { loc: 'tay_giao', label: 'Công phá ma trận trên đỉnh Tu Di', towers: 3, points: 2, start: [['nhien_dang', 'Ba ngọn tháp ma khí giữ cho trận đứng. Đạp đổ chúng, đèn của ta sẽ soi tới đỉnh.']] }, alt: { hunt: { loc: 'tay_giao', name: 'Tu Di Hộ Pháp', n: 5 } }, say: [['nhien_dang', '(Trong lửa đèn) Dưới chân núi còn một xóm chưa chạy kịp. Đạo hữu giữ hắn trên đó thêm một khắc.'], ['me', 'Một khắc thì được. Bảo họ đừng quay lại lấy đồ.'], ['narr', 'Tháp cuối cùng đổ. Trên đỉnh núi chỉ còn một bóng đen ngồi chờ.']] },
+            { boss: 'tmd_ma_to', say: [['narr', 'Hư ảnh Ma Tổ vỡ ra, nhưng trước khi tan, nó nhìn ngươi như nhìn một người quen.'], ['narr', '"Đánh giỏi lắm," nó nói. "Ai trả công cho ngươi?"'], ['me', 'Không ai trả. Dưới kia có người chưa chạy kịp.'], ['narr', 'Nó cười. Tiếng cười chưa dứt thì trên đầu ngươi, có thứ gì sáng dần lên.']] },
+            { scene: 'tmd_tu_di_vo', loc: 'tay_giao', say: [['nhien_dang', 'Ngươi trả áo cho ông ấy rồi. Thấy nặng không?'], ['me', 'Nặng nhất là lúc cột sáng rơi xuống vai.'], ['nhien_dang', 'Ừ. Từ đó ông ấy không còn là người áo xám nữa. Có thứ đã ngồi vào trong ông.'], ['me', 'Ngài đứng gần như vậy, có thấy thứ đó không?'], ['nhien_dang', 'Đèn ta soi được ma khí, soi được người đi lạc. Soi vào chỗ ấy thì chỉ thấy lại ngọn đèn của mình.'], ['me', 'Ngài có nói với ông ấy không?'], ['nhien_dang', 'Có. Ông ấy bảo ta già rồi hoa mắt. Hồi đó ta trẻ hơn bây giờ mười mấy vạn năm.'], ['nhien_dang', 'Ngươi nghỉ đi rồi ghé Di Lặc. Hắn lại nhìn ra cái gì dưới lớp tro, cười từ sáng tới giờ.']] }
         ],
         reward: { hours: 9, goldRefs: 40 }
     },
@@ -707,13 +707,13 @@ const MYTHIC_TIENMA_QUESTS = [
         id: 'tmd_4', loc: 'tay_giao', npc: 'di_lac', title: 'Tiên Ma · Hạt Giống Dưới Tro', needs: [17, 3], after: 'tmd_3',
         intro: [['di_lac', 'Ha, ngươi về từ quá khứ. Ta là Vị Lai, nên ta lo chuyện sắp tới: dưới lớp tro có một hạt giống ma còn thở.'], ['me', 'Một hạt giống?'], ['di_lac', 'Bé như hạt cải, đen như mực. Nó sẽ nở thành gì, tùy ngươi.']],
         steps: [
-            { gather: { loc: 'tay_giao', hours: 2, label: 'Tìm hạt ma chủng dưới lớp tro Tu Di' }, say: [['narr', 'Hạt giống nằm trong lòng bàn tay, ấm như một con chim non. Nó không làm gì cả, chỉ chờ.']] },
+            { gather: { loc: 'tay_giao', hours: 2, label: 'Tìm hạt ma chủng dưới lớp tro Tu Di' }, say: [['narr', 'Hạt giống nằm trong lòng bàn tay, ấm như một con chim non. Nó không làm gì cả, chỉ chờ.'], ['di_lac', 'Đừng nắm chặt. Nó sợ.'], ['me', 'Ma chủng mà cũng biết sợ?'], ['di_lac', 'Nó đã biết mình là ma đâu. Ngươi hồi mới đẻ có biết mình là gì không?']] },
             { loc: 'tay_giao', choice: { prompt: 'Hạt ma chủng từ trận chiến xưa nằm trong tay ngươi. Ngươi làm gì?', options: [
                 { text: 'Bóp nát, không để mầm ma nào sống sót', flag: 'tmd_diet', rep: { ma_tu: -4, huyen_mon: 2 }, say: [['di_lac', 'Sạch sẽ. Tương lai bớt một nỗi lo, cũng bớt một điều bất ngờ.']] },
                 { text: 'Gieo xuống chỗ đất cằn nhất Tây Phương', flag: 'tmd_gieo', rep: { ma_tu: 3 }, say: [['di_lac', 'Ha! Đất cằn nhờ ma khí mà mọc cỏ. Ta sẽ ngồi đây xem nó lớn thành thứ gì.']] },
                 { text: 'Gửi Nhiên Đăng giữ trong đèn', flag: 'tmd_den', rep: { huyen_mon: 3 }, say: [['nhien_dang', 'Trong đèn ta đã có một ngọn lửa cũ. Thêm hạt giống này, nó sẽ cháy chậm lại một chút.']] }
             ] } },
-            { go: 'tay_giao', say: [['di_lac', 'Quá Khứ giữ tro, Hiện Tại giữ đất, Vị Lai giữ hạt. Chuyện Tiên Ma xưa giờ mới thật sự xong một nửa.'], ['nhien_dang', 'Nửa kia thì nằm ở chỗ La Hầu tan biến. Chưa ai đi tìm, ngươi cũng đừng vội.']] }
+            { go: 'tay_giao', say: [['di_lac', 'Nhiên Đăng giữ tro, Trấn Nguyên giữ đất, còn hạt giống thì ngươi đã định rồi. Chuyện Tiên Ma xưa giờ mới xong một nửa.'], ['me', 'Nửa kia ở đâu?'], ['nhien_dang', 'Nửa kia thì nằm ở chỗ La Hầu tan biến. Chưa ai đi tìm, ngươi cũng đừng vội.'], ['me', 'Hắn chết rồi mà.'], ['nhien_dang', 'Ta thấy hắn tan, không thấy hắn chết. Thắp đèn lâu thì biết hai thứ đó khác nhau.'], ['di_lac', 'Ta thấy ngươi ngồi uống nước với một người áo đen. Nước gì mà đen thế không biết.'], ['nhien_dang', 'Hắn lại nói trước rồi. Ngươi quên câu đó đi, tới lúc ấy hẵng nhớ.']] }
         ],
         reward: { hours: 9, goldRefs: 42, lb: 1 }
     }
@@ -726,8 +726,8 @@ const MYTHIC_PHONGTHAN_QUESTS = [
         intro: [['khuong_tu_nha', 'Ngươi là người lạ đầu tiên lên Côn Luân mà không hỏi đường lên trời. Hỏi gì đi.'], ['me', 'Ngài là ai?'], ['khuong_tu_nha', 'Một lão già câu cá. Cầm lấy cần câu này, ngươi sẽ thấy lão từng câu được thứ gì.']],
         steps: [
             { scene: 'ptn_cau_ca', loc: 'xien_giao' },
-            { boss: 'ptn_than_cong_bao', say: [['than_cong_bao', 'Sư huynh, đạo hữu xin dừng bước! Ta chỉ muốn rủ huynh đổi phe thôi mà.'], ['narr', 'Thân Công Báo cưỡi hổ đen bỏ chạy, vừa chạy vừa ngoái lại mời thêm ba lần nữa.']] },
-            { hunt: { loc: 'xien_giao', name: 'Xiển Giáo Môn Nhân', n: 4 }, say: [['khuong_tu_nha', 'Đồng môn thử tay ngươi, đừng giận. Côn Luân chỉ tin người nào đánh xong mà vẫn chào.']] }
+            { boss: 'ptn_than_cong_bao', say: [['than_cong_bao', 'Sư huynh, đạo hữu xin dừng bước! Ta chỉ muốn rủ huynh đổi phe thôi mà.'], ['me', 'Sư đệ mời được bao nhiêu người rồi?'], ['than_cong_bao', 'Ba mươi sáu vị, vị nào cũng nể mặt ta mà đi! Có điều chưa thấy vị nào về cảm ơn.'], ['narr', 'Thân Công Báo cưỡi hổ đen bỏ chạy, vừa chạy vừa ngoái lại mời thêm ba lần nữa.']] },
+            { hunt: { loc: 'xien_giao', name: 'Xiển Giáo Môn Nhân', n: 4 }, say: [['khuong_tu_nha', 'Đồng môn thử tay ngươi, đừng giận. Côn Luân chỉ tin người nào đánh xong mà vẫn chào.'], ['me', 'Lưỡi câu thẳng mà lão câu được cả một ông vua.'], ['khuong_tu_nha', 'Câu được vua thì phải đi đánh giặc cho vua. Biết vậy lão câu cá chép.'], ['me', 'Cuộn bảng trong tay áo lão hồi đó còn trống trơn.'], ['khuong_tu_nha', 'Sư tôn đưa giấy trắng, bảo ai chết thì tên tự bay vào. Lão hỏi sao người biết trước là sẽ có người chết.'], ['me', 'Người đáp thế nào?'], ['khuong_tu_nha', 'Người bảo có chép sẵn. Ngươi muốn nghe tiếp thì lên Bắc Thiên Môn tìm Na Tra, nó dính vào chuyện này từ năm lên bảy.']] }
         ],
         reward: { hours: 6, goldRefs: 25 }
     },
@@ -736,8 +736,8 @@ const MYTHIC_PHONGTHAN_QUESTS = [
         intro: [['na_tra', 'Lão Khương bảo ngươi đã mặc áo của lão rồi. Giờ thử mặc thân sen của ta xem, nóng lắm đấy.'], ['me', 'Ngươi không sợ ta làm hỏng?'], ['na_tra', 'Sen hỏng thì sư phụ nặn lại. Ta đã hỏng một lần rồi, có sao đâu.']],
         steps: [
             { scene: 'ptn_na_tra', loc: 'bac_thien_mon' },
-            { hunt: { loc: 'bac_minh', name: 'Bắc Minh Giao', n: 4 }, say: [['narr', 'Lũ giao long Bắc Minh vẫn nhớ mùi của đứa trẻ đã rút gân con rồng. Chúng không đợi ngươi giải thích.']] },
-            { defend: { loc: 'bac_thien_mon', waves: 5, label: 'Giữ cổng Tây Kỳ trong ký ức của Na Tra', structure: 'gate', foes: [{ name: 'Ma Gia Tứ Tướng', kind: 'human' }, { name: 'Hoa Hồ Điêu', kind: 'beast' }] }, alt: { hunt: { loc: 'bac_thien_mon', name: 'Thiên Binh Bắc Môn', n: 5 } }, say: [['na_tra', 'Năm đó ta mới tám tuổi mà giữ được cổng này. Ngươi giữ cũng không tệ.'], ['ly_tinh', 'Hai đứa đừng khoe nữa. Thành Tây Kỳ năm ấy suýt mất vì ai cũng muốn tự mình giữ.']] }
+            { hunt: { loc: 'bac_minh', name: 'Bắc Minh Giao', n: 4 }, say: [['narr', 'Lũ giao long Bắc Minh vẫn nhớ mùi của đứa trẻ đã rút gân con rồng. Chúng không đợi ngươi giải thích.'], ['me', 'Hắn chửi ta trước. Sao không ai nhớ khúc ấy?'], ['narr', 'Con giao già nhất nhả ra một mảnh vảy xanh, đẩy về phía ngươi rồi lặn. Không rõ là trả nợ hay đòi nợ.']] },
+            { defend: { loc: 'bac_thien_mon', waves: 5, label: 'Giữ cổng Tây Kỳ trong ký ức của Na Tra', structure: 'gate', foes: [{ name: 'Ma Gia Tứ Tướng', kind: 'human' }, { name: 'Hoa Hồ Điêu', kind: 'beast' }] }, alt: { hunt: { loc: 'bac_thien_mon', name: 'Thiên Binh Bắc Môn', n: 5 } }, say: [['na_tra', 'Năm đó ta mới tám tuổi mà giữ được cổng này. Ngươi giữ cũng không tệ.'], ['ly_tinh', 'Hai đứa đừng khoe nữa. Thành Tây Kỳ năm ấy suýt mất vì ai cũng muốn tự mình giữ.'], ['na_tra', 'Cha giữ cửa nam, thấy cổng con sắp vỡ mà có gọi con câu nào đâu.'], ['ly_tinh', 'Ta sợ gọi thì con bỏ cổng chạy sang cứu ta.'], ['narr', 'Na Tra quay mặt đi, đá một viên sỏi. Viên sỏi lăn tới mũi giày Lý Tịnh thì dừng.'], ['na_tra', '...Con sẽ chạy sang thật. Ngươi nghe xong rồi thì qua Nam Môn đi, Nhị Lang cũng có chuyện Phong Thần để kể.']] }
         ],
         reward: { hours: 6, goldRefs: 28 }
     },
@@ -765,7 +765,7 @@ const MYTHIC_PHONGTHAN_QUESTS = [
         intro: [['kim_linh', 'Kẻ cầm bảng sai ngươi tới đây à. Ở Kim Ngao Đảo, cái tên Phong Thần vẫn làm người ta nghiến răng.'], ['me', 'Ta chỉ muốn biết chuyện đã xảy ra.'], ['kim_linh', 'Vậy đứng giữa trận mà xem. Ta giữ cửa đông, ngươi đứng sau lưng ta.']],
         steps: [
             { scene: 'ptn_van_tien', loc: 'tiet_giao' },
-            { defend: { loc: 'tiet_giao', waves: 6, label: 'Giữ cờ hiệu Tiệt Giáo cho đệ tử kịp chạy', structure: 'pillar', foes: [{ name: 'Kim Tiên Phá Trận', kind: 'human' }, { name: 'Hoàng Cân Lực Sĩ', kind: 'golem' }] }, alt: { hunt: { loc: 'tiet_giao', name: 'Tiệt Giáo Ngoại Môn', n: 5 } }, say: [['kim_linh', 'Cờ còn đứng. Năm đó nếu có thêm một người như ngươi, có lẽ ba trăm sư đệ đã về được nhà.'], ['van_tieu', 'Chị Kim Linh, đừng nói nữa. Giờ chúng ta đều đã sống lại, chỉ là sống lại với tên trên bảng của người ta.']] }
+            { defend: { loc: 'tiet_giao', waves: 6, label: 'Giữ cờ hiệu Tiệt Giáo cho đệ tử kịp chạy', structure: 'pillar', foes: [{ name: 'Kim Tiên Phá Trận', kind: 'human' }, { name: 'Hoàng Cân Lực Sĩ', kind: 'golem' }] }, alt: { hunt: { loc: 'tiet_giao', name: 'Tiệt Giáo Ngoại Môn', n: 5 } }, say: [['kim_linh', 'Cờ còn đứng. Năm đó nếu có thêm một người như ngươi, có lẽ ba trăm sư đệ đã về được nhà.'], ['me', 'Ba trăm người đó tên gì?'], ['kim_linh', 'Ngươi là người đầu tiên hỏi tên. Kẻ cầm bảng chỉ hỏi chức.'], ['narr', 'Nàng đọc. Có tên người, tên hạc, tên một con rùa già giữ cửa đan phòng. Đọc tới tên cuối thì trời đã tối.'], ['van_tieu', 'Kim Linh sư tỷ, nghỉ một lát đi. Bọn ta đều đã sống lại, chỉ là sống lại với tên trên bảng của người ta.'], ['me', 'Con rùa ấy có tên trên bảng không?'], ['kim_linh', 'Không. Bảng không nhận rùa. Ngươi về gặp lão câu cá thì bảo: bảng của lão còn thiếu ba trăm cái tên.']] }
         ],
         reward: { hours: 8, goldRefs: 36 }
     },
@@ -773,14 +773,14 @@ const MYTHIC_PHONGTHAN_QUESTS = [
         id: 'ptn_6', loc: 'lang_tieu', npc: 'khuong_tu_nha', title: 'Phong Thần · Ô Trống Cuối Bảng', needs: [17, 0], after: 'ptn_5',
         intro: [['khuong_tu_nha', 'Ngươi đã thấy hết các trận. Giờ tới việc của lão: đọc tên. Đứng lên Phong Thần Đài với ta lần cuối.'], ['me', 'Ngài có được phong gì không?'], ['khuong_tu_nha', 'Đọc tới cuối rồi biết.']],
         steps: [
-            { capture: { loc: 'lang_tieu', points: 3, label: 'Giữ ba góc Phong Thần Đài cho hồn về bảng' }, alt: { hunt: { loc: 'lang_tieu', name: 'Kim Giáp Tiên Tướng', n: 4 } }, say: [['narr', 'Ba góc đài đã yên. Gió trên Lăng Tiêu bỗng mang theo mùi khói hương của một đời người đã cũ.']] },
+            { capture: { loc: 'lang_tieu', points: 3, label: 'Giữ ba góc Phong Thần Đài cho hồn về bảng' }, alt: { hunt: { loc: 'lang_tieu', name: 'Kim Giáp Tiên Tướng', n: 4 } }, say: [['narr', 'Ba góc đài đã yên. Gió trên Lăng Tiêu bỗng mang theo mùi khói hương của một đời người đã cũ.'], ['khuong_tu_nha', 'Kim Linh nhắn gì thì ngươi khỏi nói. Năm nào nàng cũng nhắn đúng một câu đó.'], ['me', 'Vậy sao lão chưa chép thêm?'], ['khuong_tu_nha', 'Bảng có ba trăm sáu mươi lăm dòng. Lão còn đúng một ô. Ba trăm người thì chép ai?']] },
             { scene: 'ptn_phong_than_bang', loc: 'lang_tieu' },
             { loc: 'lang_tieu', choice: { prompt: 'Phong Thần Bảng còn một ô trống. Cây bút trong tay ngươi. Ngươi viết gì?', options: [
                 { text: 'Để trống cho kẻ đến sau', flag: 'ptn_trong', rep: { thien_dinh: 2 }, say: [['khuong_tu_nha', 'Để trống. Sau này ai thấy ô trống ấy cũng phải nghĩ: chỗ này dành cho ai?']] },
                 { text: 'Viết tên Khương Tử Nha', flag: 'ptn_tu_nha', rep: { thien_dinh: 4 }, say: [['khuong_tu_nha', 'Ngươi viết tên lão... Mực không bám. Bảng này không nhận người còn sống, kể cả người cầm bảng.'], ['narr', 'Nét mực trôi khỏi giấy, rơi xuống thành một con cá nhỏ, bơi đi mất.']] },
                 { text: 'Viết tên chính mình', flag: 'ptn_ten_minh', rep: { thien_dinh: -3, tan_tien: 3 }, say: [['khuong_tu_nha', 'Ha! Tên ngươi vừa viết đã tự xóa. Bảng biết ngươi chưa muốn làm thần của ai.'], ['narr', 'Ô trống vẫn trống, nhưng giờ nó có một vết lõm nhỏ hình nét bút của ngươi.']] }
             ] } },
-            { go: 'lang_tieu', say: [['khuong_tu_nha', 'Ba trăm sáu mươi lăm vị thần, không ai là bạn lão. Lão về sông Vị câu cá tiếp.'], ['me', 'Câu vua nữa sao?'], ['khuong_tu_nha', 'Lần này câu cá thật. Lưỡi câu lão đã uốn cong rồi.']] }
+            { go: 'lang_tieu', say: [['khuong_tu_nha', 'Ba trăm sáu mươi lăm vị thần, không ai là bạn lão. Lão về sông Vị câu cá tiếp.'], ['me', 'Còn ba trăm cái tên của Tiệt Giáo?'], ['khuong_tu_nha', 'Lão khắc vào cần câu rồi, chữ nhỏ thôi. Mỗi lần thả câu lão đọc một tên. Cũng đủ dùng gần một năm.'], ['me', 'Câu vua nữa sao?'], ['khuong_tu_nha', 'Lần này câu cá thật. Lưỡi câu lão đã uốn cong rồi.']] }
         ],
         reward: { hours: 9, goldRefs: 45, statBless: 0.01 }
     }

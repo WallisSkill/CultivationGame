@@ -83,14 +83,14 @@ const SIDE_LORE_B = {
             ['me', 'Giờ họ ở đâu?'],
             ['de_tuan', 'Thành sao thật. Trận vỡ, chúng bị găm luôn lên trời. Đêm nào trời trong, ngươi đang nhìn mộ của Yêu Đình.'],
             ['me', 'Ngài có hối hận vì đã đánh Vu tộc không?'],
-            ['de_tuan', 'Ta hối hận vì không đánh sớm hơn. Đánh sớm thì chết sớm, đỡ mất thêm mười con.'],
+            ['de_tuan', 'Ta hối hận vì không đánh sớm hơn. Đánh sớm thì chết sớm, đỡ phải nhìn chín đứa con rơi.'],
             ['narr', 'Dư âm chuông lặng hẳn. Đế Tuấn ngồi xuống bậc thềm sụp, đếm sao bằng ngón tay như một người cha đếm con.']
         ]
     },
     ln_6: {
         'gather:tay_giao': [
             ['me', 'Ngọn đèn này cháy bằng dầu gì?'],
-            ['nhien_dang', 'Bằng năm tháng của ta. Mỗi đêm một năm. Ta thắp nó từ hôm rời Tử Tiêu Cung, chưa thấy đáy đĩa.'],
+            ['nhien_dang', 'Bằng năm tháng của ta. Mỗi đêm một năm. Ta thắp nó từ một trận đánh ở ngay núi này, chưa thấy đáy đĩa.'],
             ['me', 'Ngài ngồi hàng cuối ở đó. Hàng cuối nghe có rõ không?'],
             ['nhien_dang', 'Không rõ. Nhưng hàng cuối được ngủ gật mà không ai mắng. Những người ngồi trên phải thức, nên họ thành Thánh.'],
             ['me', 'Ngài không tiếc?'],
@@ -110,7 +110,7 @@ const SIDE_LORE_B = {
             ['narr', 'Lũ khỉ con nhảy quanh chân ngươi, tranh nhau một quả đào sâu. Con nhỏ nhất thắng, rồi chia cho cả đám.']
         ],
         'gather:thanh_thuy': [
-            ['thuy_ba', 'Cậu ngồi ngoài cửa cả đêm mà không hỏi trai hay gái. Người lạ ai cũng hỏi.'],
+            ['thuy_ba', 'Ngồi ngoài cửa cả đêm mà không hỏi trai hay gái. Ai đợi ở đây cũng hỏi câu đó trước.'],
             ['me', 'Bà đỡ bao nhiêu đứa rồi?'],
             ['thuy_ba', 'Không đếm. Đếm thì phải đếm cả đứa không giữ được. Ta chỉ nhớ đứa nào khóc to.'],
             ['me', 'Đứa này khóc to.'],
@@ -158,12 +158,12 @@ const SIDE_LORE_B = {
             ['narr', 'Người mẹ lắc đầu. Bà bảo chồng bà là lang trung của trấn, chết tuần trước vì chính trận dịch này. Giờ bà làm thay.'],
             ['me', 'Bà biết sắc thuốc à?'],
             ['narr', 'Bà bảo không. Bà chỉ nhớ chồng bà hay nói một câu: người bệnh cần thấy có ai ngồi cạnh hơn là cần thuốc.'],
-            ['narr', 'Đêm thứ tư, ngươi không sắc thuốc nữa. Ngươi đi từ giường này sang giường khác, ngồi mỗi chỗ một lúc.']
+            ['narr', 'Đêm thứ tư, ngươi không sắc thuốc nữa. Ngươi đi từ giường này sang giường khác, ngồi mỗi chỗ một lúc. Có người bệnh kể dưới Lưu Sa Hà có vị Bồ Tát cũng hay ngồi nghe như vậy.']
         ],
         'go:luu_sa': [
             ['me', 'Bồ Tát có cứu được trấn đó không?'],
             ['quan_am', 'Cứu một mùa. Bình nước của ta có đáy. Con người thì mùa nào cũng bệnh.'],
-            ['sa_tang', 'Ta nằm dưới sông này bảy trăm năm, sườn bị kiếm đâm bảy ngày một lần. Đau quen rồi thì thôi kêu, nhưng vẫn đau.'],
+            ['sa_tang', 'Hồi trước ta nằm dưới sông này bảy trăm năm, sườn bị kiếm đâm bảy ngày một lần. Đau quen rồi thì thôi kêu, nhưng vẫn đau.'],
             ['me', 'Vậy bệnh lâu thì thành quen?'],
             ['quan_am', 'Thành quen thì người ta thôi kể. Con nhớ đứa bé đó, là con còn chịu nghe kể. Giữ lấy cái đó.']
         ]
@@ -172,7 +172,7 @@ const SIDE_LORE_B = {
         'boss:hh_vo_thuong': [
             ['narr', 'Qua cầu, ngươi đi giữa một hàng hồn dài. Người phía trước là một ông lão lính, áo còn thủng lỗ tên.'],
             ['me', 'Ông có sợ không?'],
-            ['narr', 'Ông lão bảo hồi sống sợ cái chết. Giờ chết rồi, chỉ sợ xếp hàng lâu. Rồi ông hỏi ngươi có mang thuốc lá không.'],
+            ['narr', 'Ông lão bảo hồi sống sợ cái chết. Giờ chết rồi, chỉ sợ xếp hàng lâu. Rồi ông hỏi ngươi có giấu theo ngụm rượu nào không.'],
             ['me', 'Không có.'],
             ['narr', 'Ông thở dài, bảo dương gian thiếu gì thì Âm Giới cũng thiếu cái đó. Hàng người nhích lên một bước.']
         ],
@@ -184,7 +184,7 @@ const SIDE_LORE_B = {
             ['dia_tang', 'Người sống không thấy được đài này. Ta canh ở đây đã lâu. Lão quét lá ấy ngẩng lên không phải lần đầu.']
         ],
         'go:thanh_thuy': [
-            ['narr', 'Trẻ con trong làng chơi trò nhảy ô, đúng kiểu ô ngươi từng vẽ. Một đứa nhảy sai, cãi nhau ầm ĩ.'],
+            ['narr', 'Trẻ con trong làng chơi trò nhảy ô, đúng kiểu ô ngươi chơi hồi nhỏ. Một đứa nhảy sai, cãi nhau ầm ĩ.'],
             ['narr', 'Con chó vàng đầu ngõ sủa về phía ngươi. Chó thấy được hồn. Nó sủa ba tiếng rồi vẫy đuôi, như nhận ra người quen.'],
             ['me', 'Ít ra còn có một đứa nhớ ta.'],
             ['narr', 'Chó vẫy đuôi với mọi người. Ngươi biết vậy, mà vẫn đứng nhìn nó thêm một lúc.']
@@ -223,7 +223,7 @@ const SIDE_LORE_B = {
             ['ly_tinh', 'Ông ấy cười bảo khi nào thằng bé không còn giận thì đem về.'],
             ['na_tra', 'Vậy cha đem về đi. Con không còn giận.'],
             ['narr', 'Lý Tịnh đặt tòa tháp xuống bậc đá. Tháp nặng tới mức bậc đá nứt một đường. Ông nhìn đôi tay rỗng của mình rất lâu.'],
-            ['ly_tinh', 'Ba ngàn năm, ta quên mất tay mình để làm gì khác.'],
+            ['ly_tinh', 'Ba vạn năm, ta quên mất tay mình để làm gì khác.'],
             ['na_tra', 'Để vỗ vai con. Cha thử xem, con không đốt đâu.']
         ]
     },
@@ -277,11 +277,11 @@ const SIDE_LORE_B = {
     },
     hh_wk_3: {
         'gather:ngu_hanh': [
-            ['narr', 'Có một tiều phu hay tới ngồi cạnh tảng đá ăn cơm nắm, kể chuyện làng dưới núi. Ngươi không trả lời, ông vẫn kể.'],
             ['narr', 'Năm thứ bốn trăm, ông không tới nữa. Con trai ông tới, rồi tới cháu ông. Đứa cháu đem theo cả cơm nắm cho ngươi.'],
             ['me', 'Ba đời người, ta vẫn nằm đây.'],
             ['narr', 'Đứa cháu hỏi ngươi có phải yêu quái không. Ngươi bảo phải. Nó gật gù, bảo yêu quái gì mà nằm hiền thế.'],
-            ['narr', 'Đêm đó ngươi khóc lần đầu tiên dưới núi. Nước mắt khỉ chảy vào kẽ đá, mùa sau mọc lên một bụi hoa dại.']
+            ['narr', 'Đêm đó ngươi khóc lần đầu tiên dưới núi. Nước mắt khỉ chảy vào kẽ đá, mùa sau mọc lên một bụi hoa dại.'],
+            ['narr', 'Năm thứ năm trăm, một hòa thượng gầy leo lên núi, gỡ lá bùa. Ngươi không biết nên cảm ơn hay ghét hắn.']
         ],
         'go:ngu_hanh': [
             ['me', 'Vòng kim cô có đau không?'],
@@ -303,7 +303,7 @@ const SIDE_LORE_B = {
             ['me', 'Một chén lưu ly mà phạt nặng thế?'],
             ['sa_tang', 'Đêm đó yến tiệc vui quá. Thiên Bồng cười to ở bàn bên, ta giật mình đánh rơi chén. Cùng một đêm, hai đứa bị đày.'],
             ['me', 'Vậy hai người quen nhau từ trước.'],
-            ['sa_tang', 'Quen tiếng cười. Lúc gặp lại ở đội thỉnh kinh, hắn cười, ta nhận ra liền. Ta suýt đánh hắn.'],
+            ['sa_tang', 'Quen tiếng cười. Vừa rồi hắn đứng trên bờ cười một tiếng, ta nhận ra liền. Suýt nữa ta bỏ ngươi mà đánh hắn.'],
             ['narr', 'Sa Tăng lau cây trượng, ngước nhìn về phía đội ngũ đang chờ. Gã heo vẫy tay, tay kia vẫn cầm cái bánh.']
         ],
         'boss:hh_tam_ma_81': [
@@ -321,7 +321,7 @@ const SIDE_LORE_B = {
             ['ngo_khong', 'Mất Hoa Quả Sơn một thời, mất cái tên Tề Thiên, mất năm trăm năm. Còn lại cây gậy với một ông thầy hay khóc.'],
             ['me', 'Có hối hận không?'],
             ['ngo_khong', 'Không. Mất hết rồi mới thấy rõ chỗ mình đứng. Đứng trên chẳng có gì thì không ai lay được.'],
-            ['kim_thien', 'Từ hôm thành Phật, nó dùng gậy Như Ý để chống đi hái đào. Bảy tấn sắt mà làm gậy chống.'],
+            ['kim_thien', 'Từ hôm thành Phật, nó dùng gậy Như Ý để chống đi hái đào. Một vạn ba ngàn năm trăm cân sắt mà làm gậy chống.'],
             ['ngo_khong', 'Thầy nói thế là chê hay khen?'],
             ['kim_thien', 'Khen. Thầy chưa từng thấy ai đánh khắp trời đất xong lại chịu cầm gậy cho đúng chỗ.'],
             ['narr', 'Con khỉ gãi đầu, chỗ vòng kim cô cũ. Thói quen vẫn còn, dù vòng đã không còn.']
@@ -404,10 +404,10 @@ const SIDE_LORE_B = {
         ],
         'go:yeu_dinh': [
             ['me', 'Thiên Đình được dựng lại cho ai ngồi?'],
-            ['de_tuan', 'Cho một đồng tử từng giữ cửa cho Đạo Tổ. Hắn hiền, không biết đánh, không biết hỏi. Ngai đó cần đúng một người như thế.'],
+            ['de_tuan', 'Cho Tiên Đế đời đầu, vốn là một đứa giữ cửa ở Tử Tiêu. Hắn hiền, không biết đánh, đưa giấy gì cũng ký. Ngai đó cần đúng một người như thế.'],
             ['thai_nhat', 'Bọn ta đánh nhau mười vạn năm để dọn chỗ cho một đứa giữ cửa.'],
             ['me', 'Ngài có hận không?'],
-            ['de_tuan', 'Có lúc. Rồi ta nghĩ, ít ra hắn không đốt đất của ai. Ngồi ghế mà không làm gì, có khi là tài.']
+            ['de_tuan', 'Có lúc. Rồi ta thấy đời thứ hai, đời thứ ba ngồi lên cũng ký như vậy. Đổi người mà tay ký không đổi thì hận người làm gì.']
         ]
     },
     hh_kim_o: {
@@ -557,7 +557,7 @@ const SIDE_LORE_B = {
         'gather:phong_do': [
             ['me', 'Ai định giá vàng mã?'],
             ['narr', 'Chủ chợ Phong Đô bảo giá theo mùa. Tết trên dương gian người ta đốt nhiều, vàng mã rẻ như lá. Tháng bảy thì đắt.'],
-            ['narr', 'Hắn chỉ cho ngươi một quầy bán nhà giấy, ô tô giấy, cả người hầu giấy. Hồn nhà giàu dưới này cũng có người hầu.'],
+            ['narr', 'Hắn chỉ cho ngươi một quầy bán nhà giấy, ngựa xe giấy, cả người hầu giấy. Hồn nhà giàu dưới này cũng có người hầu.'],
             ['me', 'Người hầu giấy có hồn không?'],
             ['narr', 'Chủ chợ cười, bảo có. Hồn của những kẻ không ai cúng, được thuê vào làm người giấy, đổi lấy một bữa.']
         ],
@@ -597,10 +597,10 @@ const SIDE_LORE_B = {
         ],
         'gather:vong_huong': [
             ['me', 'Quê hắn còn không?'],
-            ['dia_tang', 'Còn. Mấy đứa trẻ năm đó giờ đã có cháu. Không đứa nào biết ông.'],
+            ['dia_tang', 'Còn. Mấy đứa trẻ năm đó đều sống tới già, con cháu giờ đông kín làng. Không ai trong số đó biết ông.'],
             ['narr', 'Người trưởng làng nhìn rất lâu. Rồi ông bảo vậy là được, không biết thì khỏi phải buồn.'],
             ['me', 'Giờ hắn đi đâu?'],
-            ['dia_tang', 'Đầu thai. Ta xin Hậu Thổ cho hắn về lại làng đó, làm con của một trong mấy đứa trẻ năm xưa.']
+            ['dia_tang', 'Đầu thai. Ta xin Hậu Thổ cho hắn về lại làng đó, làm cháu mười mấy đời của một trong mấy đứa trẻ năm xưa.']
         ]
     },
     am_cuu_u: {
@@ -668,7 +668,7 @@ const SIDE_LORE_B = {
     lt_nguyen_thuy: {
         'hunt:ngoc_hu': [
             ['me', 'Ngài chép thiên mệnh cho đệ tử. Ngài chép từ đâu?'],
-            ['nguyen_thuy', 'Mỗi sáng có một trang hiện trên án. Ta chép lại, chữ cho đẹp, chia cho đúng người.'],
+            ['nguyen_thuy', 'Mỗi vạn năm có một trang hiện trên án. Ta chép lại, chữ cho đẹp, chia cho đúng người.'],
             ['me', 'Ngài chưa từng sửa một chữ?'],
             ['nguyen_thuy', 'Một lần. Năm Phong Thần. Ta sửa một chữ cho đệ tử bớt khổ, và mười hai đứa mất Tam Hoa.'],
             ['narr', 'Ông kể như kể chuyện người khác. Nhưng ngòi bút trong tay ông dừng lại giữa một nét ngang.']
@@ -703,18 +703,18 @@ const SIDE_LORE_B = {
             ['nu_oa', 'Nó vá khít hơn đá của ta. Ta già rồi, có người vá giỏi hơn thì để họ vá.'],
             ['thai_van', 'Nương nương nói vậy thôi, tối nay lại ngồi ngắm chỗ đó tới sáng.'],
             ['nu_oa', 'Thải Vân, nấu cơm đi. Khách nhặt đá cả buổi chưa ăn gì.'],
-            ['me', 'Ta không đói.'],
-            ['nu_oa', 'Con nào cũng nói vậy. Rồi ăn hết ba bát. Ngồi xuống.']
+            ['me', 'Con không đói.'],
+            ['nu_oa', 'Đứa nào cũng nói vậy. Rồi ăn hết ba bát. Ngồi xuống.']
         ]
     },
     lt_chuan_de: {
         'hunt:cuc_lac': [
             ['me', 'Ngài dạy con khỉ bay, rồi để nó đi phá trời. Để đổi lấy gì?'],
-            ['chuan_de', 'Đất. Sau Đại Náo Thiên Cung, Tây Phương được thêm một châu. Tây Phương nghèo, ta không ngại mặc cả.'],
+            ['chuan_de', 'Đất. Sau Đại Náo Thiên Cung, Tây Phương được thêm một châu. Tây Phương nghèo, bần đạo không ngại mặc cả.'],
             ['me', 'Mặc cả với ai?'],
-            ['chuan_de', 'Với kẻ chia đất. Ta tưởng là Hạo Thiên. Ký giấy xong mới thấy chữ ký bên kia không phải chữ hắn. Ta đọc không ra.'],
+            ['chuan_de', 'Với kẻ chia đất. Bần đạo tưởng là Hạo Thiên. Ký giấy xong mới thấy chữ ký bên kia không phải chữ hắn, đọc không ra.'],
             ['me', 'Ngài vẫn giữ tờ giấy?'],
-            ['chuan_de', 'Giữ. Ta là kẻ buôn. Muốn xem thì đổi cho ta một thứ.'],
+            ['chuan_de', 'Giữ. Bần đạo là kẻ buôn. Muốn xem thì đổi cho bần đạo một thứ.'],
             ['me', 'Đổi gì?'],
             ['chuan_de', 'Một lời hứa. Khi ngươi đọc được chữ ký đó, nói cho Tây Phương biết trước Đông Phương.'],
             ['narr', 'Một Kim Cương Hộ Pháp ngã xuống, đứng dậy, rồi tự trở về chỗ gác như chưa có gì xảy ra.']
@@ -723,16 +723,16 @@ const SIDE_LORE_B = {
     lt_tiep_dan: {
         'hunt:linh_son': [
             ['me', 'Linh Sơn mà cũng đói?'],
-            ['tiep_dan', 'Tây Phương đất cằn. Cúng dường thì nhiều, ruộng thì ít. Đệ tử ta ăn một bữa, nhịn một bữa, giảng kinh cả ngày.'],
+            ['tiep_dan', 'Tây Phương đất cằn. Cúng dường thì nhiều, ruộng thì ít. Đệ tử bần đạo ăn một bữa, nhịn một bữa, giảng kinh cả ngày.'],
             ['me', 'Ngài không chia thêm cho họ?'],
-            ['tiep_dan', 'Ta chia hết rồi. Thánh Nhân cũng chỉ có hai bàn tay. Ta khóc vì biết hai bàn tay không đủ.'],
+            ['tiep_dan', 'Bần đạo chia hết rồi. Thánh Nhân cũng chỉ có hai bàn tay. Bần đạo khóc vì biết hai bàn tay không đủ.'],
             ['narr', 'Một La Hán sa đọa nằm dưới chân ngươi. Trong nắm tay hắn còn giữ một nắm gạo, đếm từng hạt.']
         ],
         'gather:linh_son': [
             ['me', 'Ruộng này gầy hơn ruộng Phàm Giới.'],
             ['tiep_dan', 'Vì nó ở dưới Linh Sơn. Người ở đây bỏ ruộng đi nghe giảng. Nghe xong thì đói.'],
             ['me', 'Ngài có thể bảo họ về cày.'],
-            ['tiep_dan', 'Ta bảo rồi. Họ bảo cày thì không thành Phật. Ta khóc thêm một lần.'],
+            ['tiep_dan', 'Bần đạo bảo rồi. Họ bảo cày thì không thành Phật. Bần đạo khóc thêm một lần.'],
             ['narr', 'Một ông nông dân già nhận ra Tiếp Dẫn. Ông không quỳ, chỉ hỏi năm nay có mưa không. Tiếp Dẫn lắc đầu, rồi cúi xuống nhổ cỏ giúp ông.']
         ],
         'go:linh_son': [
@@ -783,7 +783,7 @@ const SIDE_LORE_B = {
         'hunt:thien_ha': [
             ['me', 'Tinh Hồn rối vì sao?'],
             ['van_nguyet', 'Vì Thiên Hà từng là chiến trường. Thủy quân của Thiên Bồng đánh nhau ở đây, giẫm lên tóc ông ấy suốt mấy ngàn năm.'],
-            ['me', 'Nàng gỡ một mình?'],
+            ['me', 'Tỷ gỡ một mình?'],
             ['van_nguyet', 'Mỗi đêm vài sợi. Ta thích việc này. Gỡ tóc cho người khác là việc của người thân, mà ông ấy chẳng còn ai.'],
             ['narr', 'Ngươi gỡ xong một sợi. Ở chỗ đó, một vì sao nhỏ sáng lên, chớp hai lần như cảm ơn.']
         ],
@@ -792,7 +792,7 @@ const SIDE_LORE_B = {
             ['van_nguyet', 'Phải. Nguyên thần ông ấy tách thành ba người. Ba người đó giờ là Thánh, và không chịu nhận mình từng là một.'],
             ['sa_tang', 'Hèn chi sông này không bao giờ trong. Ta tưởng tại ta làm đục.'],
             ['me', 'Ngươi ở dưới máu Bàn Cổ bảy trăm năm mà không biết.'],
-            ['sa_tang', 'Biết thì sao? Biết thì ta vẫn bị kiếm đâm. Nhưng biết rồi, đau cũng thấy có chút tự hào.']
+            ['sa_tang', 'Biết thì sao? Biết thì hồi đó ta vẫn bị kiếm đâm. Có điều biết sớm, lúc đau chắc cũng thấy có chút tự hào.']
         ]
     },
     bc_nguyen_than: {
@@ -802,7 +802,7 @@ const SIDE_LORE_B = {
             ['me', 'Kể cả khi thế giới hỏng?'],
             ['thai_thanh', 'Hỏng thì tự sửa. Không sửa được thì tự chết. Chết rồi thì có cái khác mọc. Ngươi nghe thấy lạnh lùng à?'],
             ['me', 'Nghe thấy lười.'],
-            ['thai_thanh', 'Cũng đúng. Ông ấy bổ trời xong thì mệt, phần mệt đó là ta.']
+            ['thai_thanh', 'Cũng đúng. Ông ấy bổ trời xong thì mệt, phần mệt đó là ta. Hai phần kia hay nói hơn, ngươi qua Ngọc Hư rồi Bích Du mà hỏi.']
         ],
         'go:ngoc_hu': [
             ['me', 'Phải có thứ tự. Ngài lập Xiển Giáo để giữ thứ tự đó.'],
@@ -824,11 +824,11 @@ const SIDE_LORE_B = {
             ['me', 'Kiếm linh ngông vì nhớ chuyện bổ trời?'],
             ['thong_thien', 'Vì nhớ lúc đó trên nó không có gì. Giờ trên nó có trời, có Thánh, có ta. Nó không quen bị ai cầm.'],
             ['me', 'Nó muốn bổ lần nữa?'],
-            ['thong_thien', 'Nó muốn biết lần trước bổ đúng hay sai. Mỗi lần ta rút kiếm, nó hỏi. Ta chưa trả lời được.'],
+            ['thong_thien', 'Nó muốn biết lần trước bổ đúng hay sai. Kiếm treo trên vách mà đêm nào cũng hỏi. Ta chưa trả lời được.'],
             ['narr', 'Kiếm linh cuối cùng tan, để lại một vệt sáng thẳng tắp trên không trung. Vệt đó chỉ ra ngoài trời.']
         ],
         'go:tu_tieu': [
-            ['me', 'Ba vị ngồi chung một chỗ thế này hiếm lắm.'],
+            ['me', 'Ba vị họp thì nhiều, mà ngồi nói chuyện nhà thế này hiếm lắm.'],
             ['thong_thien', 'Lần trước là lúc nghe Đạo Tổ giảng. Nhị ca ngồi thẳng lưng, đại ca ngủ, ta ăn vụng.'],
             ['nguyen_thuy', 'Đệ ăn vụng đào của ta.'],
             ['thong_thien', 'Mười vạn năm rồi mà huynh còn nhớ.'],

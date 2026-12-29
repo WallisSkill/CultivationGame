@@ -2,16 +2,22 @@
    SCENERYMAP: Thiên Hạ Đồ và nền đấu trường, vẽ từ cùng bộ ảnh nền, đạo cụ và quần xã với bản đồ đi lại (scenery.js).
    Ảnh chưa tải xong thì trả null, nơi gọi dùng bản vẽ cũ.
 =========================================================== */
+/* Hầm và nơi không có cổng, điện riêng: [loại, bề ngang] */
+const MOC_RIENG = { tien_khoang: ['cave', 66], ma_than_mo: ['skull', 70], hu_nhan: ['portal', 70], vo_chung_lau: ['pagoda', 58], dao_thai: ['orb', 54], chung_dai: ['dais', 84] };
 const SceneryMap = {
     worlds: new Map(),
 
     /* Vật mốc của một địa danh trên Thiên Hạ Đồ: [loại, biến thể, bề ngang, bộ lọc] */
     landmark(loc) {
         const B = sceneryBiome(loc.id), F = SCENERY_FOCAL[loc.id] || B.focal;
+        /* Cùng một hình với công trình lớn nhất sẽ thấy khi tới nơi (thanhluy.js): cổng trời, đại điện, cổng thành, sơn trại */
+        const own = MOC_RIENG[loc.id], K = thanhKhu(loc), cong = CONG_HAM[loc.id] || CONG_HOANG[loc.id], keep = k => (['gate', 'citygate', 'house', 'hall', 'pagoda'].includes(k) ? B.buildF || '' : '');
+        if (own) return [own[0], 0, own[1], own[0] === 'cave' ? B.rockF || '' : keep(own[0])];
+        if (K?.dien) return [K.dien[0], 0, K.cung ? 104 : 88, ''];
+        if (cong) return [cong[0], 0, 96, (CONG_HAM[loc.id] && cong[2]) || ''];
+        if (K && !K.vo) { const c = LUY[K.kieu].cong[0]; return [c, 0, 88, keep(c)]; }
         if (loc.type === 'dungeon') return ['cave', 0, 66, B.rockF || ''];
-        if (loc.type === 'town') return ['house', 0, 64, B.buildF || ''];
-        if (loc.type === 'sect' || loc.type === undefined) return ['hall', 1, 82, B.buildF || ''];
-        if (loc.type === 'gate') return ['gate', 0, 78, B.buildF || ''];
+        if (loc.type === 'gate' && !SCENERY_FOCAL[loc.id]) return ['gate', 0, 78, B.buildF || ''];
         return [F.kind, F.v || 0, { spirittree: 74, willow: 72, plum: 66, deadtree: 66, icefall: 62, icespire: 58, sword: 30, ribs: 76, pillar: 32, stele: 44, orb: 48, lotusbig: 72 }[F.kind] || 66, F.f ?? sceneryFilter(F.kind, B)];
     },
 

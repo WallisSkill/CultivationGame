@@ -10,7 +10,7 @@ const NPC_VOICES = {
     thuy_ba: {
         up: ['Bà già này chưa từng cao hơn ai. Ngồi xuống uống bát nước đã.', 'Bà không biết vòng vèo gì đâu, chỉ biết con còn gầy lắm.'],
         even: ['{me} hả? Bà chỉ biết con vẫn ăn hai bát cơm như hồi nhỏ.', 'Người làng mình mà lên được {me} thì ông bà ở dưới mộ cũng ngồi dậy.'],
-        down: ['Ôi chao, cái vòng sau lưng con sáng quá, bà phải nheo mắt. Con vẫn nhớ đường về làng chứ?', 'Thanh Thủy dựng lại được mấy gian nhà rồi. Hôm nào về, bà nấu cháo cá cho.'],
+        down: ['Ôi chao, người con sao như có nắng đi theo, bà phải nheo mắt. Con vẫn nhớ đường về làng chứ?', 'Thanh Thủy dựng lại được mấy gian nhà rồi. Hôm nào về, bà nấu cháo cá cho.'],
         area: 'Làng bé tí, cháy một lần là thấy hết. Giờ chỉ còn mấy gian nhà mới với cái giếng cũ, bà vẫn ra đó gánh nước mỗi sáng.'
     },
     to_dao: {
@@ -29,7 +29,7 @@ const NPC_VOICES = {
         up: ['{me} à. Ta ngồi đây đã nhìn mấy trăm đứa đi qua cảnh giới ấy. Đứa nào chậm lại mới đi được xa.', 'Đừng vội. Con càng lên cao thì càng ít người dám nói thật với con, kể cả ta.'],
         even: ['Ngang ta rồi sao? Vậy uống với ta một chén, chén thầy trò cuối cùng.', 'Cùng một cảnh giới mới thấy, cái ghế chưởng môn này còn nặng hơn tu vi của ta.'],
         down: ['Con đã đi xa hơn ta. Đừng quay đầu cúi chào nữa, Thanh Vân sẽ tự biết mình được ai che chở.', 'Già rồi thì nhìn trò vượt mình là niềm vui duy nhất. Đừng tước của ta niềm vui đó.'],
-        area: 'Tông môn trăm năm, sổ sách thiếu mấy trang ta biết cả. Có những trang ta tự xé, đừng hỏi ta trang nào.'
+        area: 'Hai mươi đời chưởng môn ngồi ở đây, đời nào cũng để lại một chồng sổ. Ta đọc hết rồi, nên tối nào ta cũng ngủ ít.'
     },
     han_bang: {
         up: ['Lạnh à? Ở {me} thì tim ngươi còn nóng quá.', 'Ngồi xuống. Đừng nói. Tuyết rơi đủ lâu thì tâm ma cũng phải ngủ.'],
@@ -39,20 +39,20 @@ const NPC_VOICES = {
     },
     ma_quan: {
         up: ['Con kiến {me} cũng biết ngẩng đầu sao? Thú vị.', 'Ta nuốt cả trăm tông môn mới tới được chỗ này. Ngươi định trả bằng gì?'],
-        even: ['Cùng cảnh giới. Ngươi ngửi thấy mùi máu của chính mình chưa?', 'Ngươi và ta khác nhau ở chỗ ta không giả vờ mình sạch.'],
-        down: ['Ngươi đứng trên ta... Ma Uyên vẫn còn sâu hơn ngươi tưởng.', 'Giết ta đi thì vực này lại sinh ra một kẻ khác. Ngươi định giết bao nhiêu lần?'],
+        even: ['Đừng rút kiếm. Ngươi giết ta rồi, đây chỉ là chút tàn hồn. Thứ gì rơi xuống đáy vực thì không bay lên được nữa.', 'Ngươi và ta khác nhau ở chỗ ta không giả vờ mình sạch. Chết rồi ta vẫn nói thế.'],
+        down: ['Ngươi đi cao hơn ta nhiều rồi. Còn ta thì vẫn kẹt dưới này, sâu hơn ngươi tưởng.', 'Giết một lần chưa đủ, còn xuống xem? Chút tàn hồn này không đáng một kiếm nữa đâu.'],
         area: 'Ma Uyên không đáy. Mỗi kẻ rơi xuống đều tưởng mình là kẻ cuối cùng.'
     },
     tien_lai: {
-        up: ['Ta cũng từng ở {me}, trước khi đeo xiềng. Tu vi không cứu được ai ở đây đâu.', 'Đừng nhìn lưng ta. Vòng của tiên nô đều bị khắc số.'],
-        even: ['Cùng {me} à? Thế thì ngươi đào được bằng ta. Đừng để họ biết.', 'Ngang nhau thì đỡ ta cái gùi một đoạn. Ở đây chẳng ai giúp ai không công.'],
-        down: ['Ngươi vượt cả ta rồi. Lúc lên cao, nhớ quay xuống nhìn những cái hầm này.', 'Mang {ring} mà còn đứng nói chuyện với tiên nô, người ta sẽ ghi tên ngươi vào sổ đấy.'],
+        up: ['Lão cũng từng ở {me}, trước khi đeo xiềng. Tu vi không cứu được ai ở đây đâu, con ạ.', 'Đừng nhìn lưng lão. Vòng của tiên nô đều bị khắc số.'],
+        even: ['Cùng {me} à? Thế thì con đào được bằng lão. Đừng để họ biết.', 'Ngang nhau thì đỡ lão cái gùi một đoạn. Ở đây chẳng ai giúp ai không công.'],
+        down: ['Con vượt cả lão rồi. Lên cao thì thỉnh thoảng cúi xuống nhìn, dưới này có người ngẩng lên đấy.', 'Mang {ring} mà còn đứng nói chuyện với lão, con không sợ người ta cười à?'],
         area: 'Phía trên là ánh sáng phi thăng, phía dưới là mỏ. Người ta chỉ kể cho nhau nghe phần phía trên.'
     },
     van_nguyet: {
         up: ['{me} thì chưa đủ để xé khế ước. Luyện thêm, ta cần người biết đánh.', 'Tán Tiên không có tông môn chống lưng. Ngươi ngã ở đây không ai nhặt đâu.'],
         even: ['Ngang ta rồi. Tốt, ta không cần người theo, ta cần người đi cạnh.', 'Cùng cảnh giới thì cùng chia rượu, cùng chia nợ. Ở chỗ ta là thế.'],
-        down: ['Ngươi đã cao hơn ta. Đừng quên ai cho ngươi chỗ ngủ ngày mới lên.', 'Thiên Đình sẽ mời ngươi về. Đi hay không là việc của ngươi, nhưng đừng mang quân về đây.'],
+        down: ['Ngươi đã cao hơn ta. Đừng quên ai cho ngươi chỗ ngủ ngày mới lên.', 'Ngươi cao hơn ta thì gánh nhiều hơn ta. Ở chỗ ta tính thế, không tính theo vòng.'],
         area: 'Tán Tiên sống ở rìa mọi thứ: rìa thành, rìa luật, rìa trời. Rìa thì gió mạnh, nhưng thoáng.'
     },
     yeu_ha_chu: {
@@ -87,7 +87,7 @@ const NPC_VOICES = {
     },
     yeu_hoang: {
         up: ['{me} mà dám đứng thẳng trong điện của Yêu Hoàng?', 'Quỳ không phải vì ta mạnh. Quỳ vì nền điện này lát bằng xương những kẻ không quỳ.'],
-        even: ['Ngang ta. Thiên Đế cũng chỉ ngang ta. Ngươi hiểu nghĩa câu đó chứ?', 'Kẻ ngang hàng thì được uống rượu của ta. Ngồi.'],
+        even: ['Ngang ta. Lúc còn trên ngai, Thiên Đế cũng chỉ ngang ta. Ngươi hiểu nghĩa câu đó chứ?', 'Kẻ ngang hàng thì được uống rượu của ta. Ngồi.'],
         down: ['Ngươi đã cao hơn Yêu Hoàng. Yêu tộc sẽ hát về ngươi, dù ngươi là người.', 'Ta không cúi đầu với ai. Nhưng với ngươi, ta rót rượu trước.'],
         area: 'Yêu Hoàng Điện không có cửa sau. Vào thì vào bằng cửa trước, ra thì tùy sức.'
     },
@@ -106,8 +106,8 @@ const NPC_VOICES = {
     tien_de: {
         up: ['Ngươi còn ở {me}. Trẫm từng ở đó, với một cái cuốc trên vai.', 'Quỳ thì không cần. Đứng thẳng, trẫm muốn xem lưng ngươi có cong không.'],
         even: ['Ngang trẫm. Trong điện này chỉ hai người không phải quỳ, và trẫm không chắc người kia là ai.', 'Cùng cảnh giới thì nói thật đi: ngươi muốn ngai này hay muốn đập nó?'],
-        down: ['Ngươi đã vượt trẫm. Ngai vàng này không chịu nổi người như ngươi, nên đừng ngồi.', 'Trẫm cũng từng tưởng lên cao là thoát. Rồi trẫm thấy trời chỉ là cái mỏ lớn hơn.'],
-        area: { lang_tieu: 'Lăng Tiêu Bảo Điện, chín mươi chín bậc ngọc. Mỗi bậc chôn một người. Trẫm đếm rồi.', tu_tieu: 'Tử Tiêu Cung, chỗ Đạo Tổ từng giảng đạo. Tấm bồ đoàn cuối hàng là của trẫm, chưa ai đòi.', town: 'Lăng Tiêu Bảo Điện, chín mươi chín bậc ngọc. Mỗi bậc chôn một người. Trẫm đếm rồi.' }
+        down: ['Ngươi đã vượt ta. Con rối ngồi ngai thay ta ba vạn năm, giờ nghĩ lại, nó làm vua còn thật hơn ta.', 'Ta từng tưởng lên cao là thoát. Lên tới đây rồi, ta chỉ đổi được cái cuốc lấy tấm bồ đoàn.'],
+        area: { lang_tieu: 'Lăng Tiêu Bảo Điện, chín ngàn bậc ngọc. Bậc nào cũng khắc một con số. Trẫm đếm rồi.', tu_tieu: 'Tử Tiêu Cung, chỗ Đạo Tổ từng giảng đạo. Tấm bồ đoàn cuối hàng là của ta, chưa ai đòi.', town: 'Lăng Tiêu Bảo Điện, chín ngàn bậc ngọc. Bậc nào cũng khắc một con số. Trẫm đếm rồi.' }
     },
     da_bao: {
         up: ['{me} hả? Túi tiền ngươi còn nhẹ hơn tu vi. Xem thôi, đừng sờ.', 'Ta bán cho Thánh nhân. Còn ngươi, ta bán cho sau.'],
@@ -119,19 +119,19 @@ const NPC_VOICES = {
         up: ['{me}. Nước chảy chỗ thấp mà vẫn tới biển, ngươi đừng sốt ruột.', 'Ta không dạy ngươi gì đâu. Ngươi cứ ngồi đó, gió sẽ dạy.'],
         even: ['Ngang ta. Vậy ngồi im với ta một nén nhang, không làm gì cả. Khó hơn ngươi nghĩ.', 'Cùng ba vòng vàng, mà ta vẫn chưa hiểu Đạo hơn ngày đầu được bao nhiêu.'],
         down: ['Ngươi đã qua ta. Ta vui, mà cũng không vui. Đạo vốn chẳng có cao thấp.', 'Lão già này chỉ còn biết luyện đan. Ngươi muốn một viên thì cứ lấy.'],
-        area: 'Tử Tiêu Cung vốn chẳng có gì. Người ta tới đây tưởng nghe giảng, rồi chỉ nghe được tiếng mình thở.'
+        area: { bat_canh: 'Bát Cảnh Cung có một cái lò, một đứa quạt lò và một lão già. Trong ba thứ ấy, lão già là lười nhất.', town: 'Tử Tiêu Cung vốn chẳng có gì. Người ta tới đây tưởng nghe giảng, rồi chỉ nghe được tiếng mình thở.' }
     },
     nguyen_thuy: {
         up: ['{me} mà đã dám vào Ngọc Hư? Quy củ là thứ đầu tiên ngươi phải học.', 'Xiển Giáo không thu kẻ lai lịch không rõ. Ngươi chưa đủ tư cách hỏi ta.'],
         even: ['Cùng cảnh giới. Ta vẫn sẽ nói: căn cốt có cao thấp, đó là luật, không phải ác ý.', 'Ngang hàng thì ngồi, nhưng ngồi cho thẳng.'],
         down: ['Ngươi vượt ta... Phải ghi lại. Luật trời không sai, chỉ có kẻ đọc luật sai.', 'Được, ta thừa nhận. Nhưng quy củ Ngọc Hư không đổi vì một người.'],
-        area: 'Ngọc Hư Cung: mỗi viên gạch đều có thứ tự. Kẻ bước lệch một bước, ta đều biết.'
+        area: { tu_tieu: 'Tử Tiêu Cung có sáu tấm bồ đoàn, kê cách nhau đúng ba thước. Thêm ghế của ngươi, ta phải đo lại từ đầu.', town: 'Ngọc Hư Cung: mỗi viên gạch đều có thứ tự. Kẻ bước lệch một bước, ta đều biết.' }
     },
     thong_thien: {
         up: ['Ha! {me} mà dám tới Bích Du. Ta thích. Hữu giáo vô loại, vào đi.', 'Đừng sợ thanh kiếm sau lưng ta. Nó chỉ chém kẻ đóng cửa với người khác.'],
         even: ['Ngang ta rồi! Rút kiếm, chẳng cần lý do gì cả.', 'Cùng cảnh giới thì cùng uống. Đệ tử ta toàn yêu tinh, uống giỏi lắm.'],
         down: ['Ngươi qua ta rồi! Thế là tốt. Kẻ nào vượt được ta, Tiệt Giáo nợ một chén.', 'Đừng khách sáo. Bích Du chưa từng đóng cửa với ai, càng không đóng với ngươi.'],
-        area: 'Bích Du Cung không có tường. Ai tới cũng là khách, ai đánh cũng là bạn tập.'
+        area: { tu_tieu: 'Tử Tiêu Cung à? Sáu người ngồi họp, không ai nghe ai. Muốn vui thì về Bích Du với ta.', van_gioi: 'Chỗ này toàn xác thế giới. Ta nhìn tới được đây, chứ chưa dám bước hẳn sang.', town: 'Bích Du Cung không có tường. Ai tới cũng là khách, ai đánh cũng là bạn tập.' }
     },
     nu_oa: {
         up: ['{me}... Con người đất sét như ngươi đi được tới đây, ta vui lắm.', 'Ngồi gần lại. Ta muốn xem tay ngươi có còn mùi đất không.'],
@@ -173,7 +173,7 @@ const NPC_VOICES = {
         up: ['{me}. Lửa đan của ngươi còn chưa đều, đứng gần lò thì cẩn thận.', 'Nhân Giáo dạy chậm. Ngươi muốn nhanh thì sang Xiển Giáo.'],
         even: ['Cùng cảnh giới, vậy giúp ta canh lò một đêm. Đan Nhân Giáo không được để nguội.', 'Ngang hàng. Ta gọi ngươi là đạo hữu, nhưng đan thì vẫn tính tiền.'],
         down: ['Ngươi vượt ta rồi. Sư tôn từng nói, người nhanh nhất thường quên tắt lửa.', 'Ta chỉ giữ cửa Nhân Giáo ở Tiên Giới. Đường của ngươi ở trên cao hơn.'],
-        area: 'Nhân Giáo ở Tiên Giới chỉ có một lò, một am, một người. Thái Thanh sư tôn bảo vậy là đủ.'
+        area: 'Nhân Giáo ở Tiên Giới chỉ có một lò, một am, dăm đứa đệ tử. Thái Thanh sư tôn bảo vậy là đủ.'
     },
     quang_thanh: {
         up: ['{me}? Ở Xiển Giáo, đệ tử hầu trà cũng hơn thế.', 'Lai lịch ngươi thế nào? Xiển Giáo không thu đồ không rõ gốc.'],
@@ -221,13 +221,13 @@ const NPC_VOICES = {
         up: ['{me}. Con của ta còn đi xa hơn ngươi khi đang ngủ.', 'Đứng thẳng. Ở Hỗn Độn, kẻ khom lưng sẽ bị nuốt.'],
         even: ['Ngang hàng Đạo Giả. Vậy ngươi biết ta là kẻ thứ chín, không phải kẻ cuối.', 'Cùng chỗ đứng. Đừng gọi ta là viên mãn, viên mãn là một cách nói lịch sự của "hết đường".'],
         down: ['Ngươi đã vượt kẻ thứ chín. Ta mong ngươi đừng thành kẻ thứ mười.', 'Đường của ngươi giờ không còn ai đi trước. Chậm thôi, đừng để ai đuổi theo.'],
-        area: 'Hải Tâm là con mắt của Hỗn Độn Hải. Ngươi nhìn vào nó, nó cũng nhìn lại ngươi.'
+        area: { ma_than_mo: 'Trong mộ này là những kẻ khai thiên không thành. Ngủ cả rồi. Con ta cũng ngủ, nên ta nói khẽ.', town: 'Hải Tâm là con mắt của Hỗn Độn Hải. Ngươi nhìn vào nó, nó cũng nhìn lại ngươi.' }
     },
     am_duong: {
         up: ['Sáng là {me}, tối cũng là {me}. Ngươi còn hai mặt, ta thì đã khép lại.', 'Một nửa ta muốn dạy ngươi, nửa kia muốn diệt ngươi.'],
         even: ['Ngang nhau. Âm cân dương, ngươi cân ta.', 'Cùng chỗ đứng. Vậy ai là âm, ai là dương?'],
         down: ['Ngươi vượt ta. Âm dương đều nghiêng về phía ngươi.', 'Tịch diệt cũng phải cúi đầu một nửa. Nửa kia vẫn đứng.'],
-        area: 'Vô Chung Lâu không có tầng cuối, cũng không có tầng đầu. Ngươi đang ở giữa, như mọi người.'
+        area: { hon_kiem: 'Vách này do một nhát kiếm mở ra. Bên sáng, bên tối, đều cho rằng nhát ấy chém về phía mình.', town: 'Vô Chung Lâu không có tầng cuối, cũng không có tầng đầu. Ngươi đang ở giữa, như mọi người.' }
     },
     thich_thien: {
         up: ['{me}? Ta diệt cả trời rồi, ngươi là cái gì?', 'Tránh ra. Ta không muốn diệt thứ quá nhỏ.'],
@@ -245,7 +245,7 @@ const NPC_VOICES = {
         up: ['{me}? Cầm búa còn chưa vững thì đừng hỏi ta rèn gì.', 'Đứng xa lò ra, tóc cháy thì đừng trách.'],
         even: ['Ngang ta. Thế thì tự quạt lửa đi, ta nghỉ một lát.', 'Cùng cảnh giới thì sắt nghe lời cả hai ta.'],
         down: ['Ngươi vượt lão rồi. Đồ của lão giờ không xứng với ngươi, nhưng sửa thì vẫn được.', 'Lò Thanh Vân bé, nhưng ta rèn kiếm cho ngươi từ hồi ngươi còn ngoại môn. Nhớ đấy.'],
-        area: 'Lò Thanh Vân này đúc kiếm cho ba đời chưởng môn. Lửa chưa tắt lần nào, kể cả đêm máu chảy trên bậc đá.'
+        area: 'Lò Thanh Vân này đúc kiếm cho ba đời chưởng môn. Lửa chưa tắt lần nào, kể cả năm mái lò sập.'
     },
     thuong_hoi: {
         up: ['{me} à? Thương hội ta chưa làm ăn với cảnh giới đó, nhưng ta nhớ mặt ngươi rồi.', 'Muốn hỏi tin tức? Một câu một giá, khách mới thì giá đôi.'],
