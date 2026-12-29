@@ -3,7 +3,7 @@
    Nạp sau cùng: file này khởi động đạo lộ.
 =========================================================== */
 const WAY_FIRST_WORDS = {
-    sat: 'Ngươi có linh căn. Trên núi có người dạy đạo, mà nhìn mắt ngươi thì chắc không định lên đó. Vậy nhìn cho kỹ túi bạc của hắn đi.',
+    sat: 'Ngươi có linh căn. Trên núi có người dạy đạo, mà nhìn mắt ngươi thì chắc không định lên đó. Vậy nhìn cho kỹ kẻ vừa ngã đi. Có người trả tiền cho chuyện này đấy.',
     tan: 'Ngươi có linh căn. Người ta thường lên núi bái sư. Còn ngươi thì cứ nhìn mãi ra đường cái.',
     khai: 'Ngươi có linh căn. Lên núi xin học thì tùy họ nhận hay không. Mà ta thấy ngươi giống người đi dạy hơn người đi xin.'
 };
@@ -31,17 +31,17 @@ const WAY_LETTERS = {
     m08: { from: 'Thương Hội Vân Long', title: 'Kính gửi quý khách Ngọc Giản', text: ['Ngoài này đồn Ma Quân đã chết ở một ngọn núi có vườn sâm. Giá sâm tăng gấp chín.', 'Quý khách có cần chúng tôi nói với thiên hạ là vườn sâm đó ở chỗ khác không?'] },
     m11: { from: 'Bạch Lão Đầu', title: 'Nhờ người biết chữ viết hộ', text: ['Con ơi, từ hôm con đánh chết đốc công, bọn chúng không dám đếm người ban đêm nữa.', 'Lão nghe nói con tìm được chỗ ngồi yên. Tốt. Ở dưới này ngồi yên một khắc là bị roi.'] },
     m12: { from: 'Vân Nguyệt', title: 'Gửi kẻ ngồi sau vách', text: ['Tờ giấy sửa kế hoạch tháng trước cứu mười bốn người. Ta không hỏi ngươi là ai.', 'Nhưng nếu ngươi là người ta đang nghĩ tới, thì ghế trong Minh vẫn để trống một cái. Không ngồi cũng được, miễn đừng dọn đi.'] },
-    m13: { from: 'Vân Nguyệt', title: 'Trời nứt', text: ['Ngươi thấy đường kiếm ấy chưa? Từ một cõi cao hơn cõi này rơi xuống, chỉ là một sợi lạc.', 'Lần đầu ta sợ mà không biết sợ cái gì. Viết cho ngươi vì ngươi là người duy nhất ta quen không bao giờ hoảng.'] },
-    m14: { from: 'Dao Trì Thánh Mẫu', title: 'Về một bản khế ước', text: ['Hạo Thiên ký với kẻ không ở Tiên Giới. Ta đã đọc tên bên kia ba lần, mỗi lần đọc xong là quên.', 'Ngươi giỏi nhớ. Lần sau tới, đọc hộ ta.'] },
+    m13: { from: 'Vân Nguyệt', title: 'Trời nứt', text: ['Đường kiếm ấy rơi từ một cõi cao hơn cõi này xuống, chỉ là một sợi lạc. Nó trúng vườn sâm nhà ngươi, và ngươi bảo Thánh Nhân dọn đi.', 'Bên này vách, đêm nay không ai ngủ được. Ta gõ ba tiếng mà ngươi không thưa, chắc ngủ rồi. Sao ngươi ngủ được nhỉ?'] },
+    m14: { from: 'Dao Trì Thánh Mẫu', title: 'Về một bản khế ước', text: ['Hạo Thiên ký với kẻ không ở Tiên Giới. Ta đã đọc tên bên kia ba lần, mỗi lần đọc xong là quên.', 'Ngươi giỏi nhớ. Lần sau ta mang tới, ngươi đọc hộ ta.'] },
     m15: { from: 'Bạch Lão Đầu', title: 'Mỏ tắt đèn rồi', text: ['Ba ngàn năm, lần đầu lão thấy bóng tối mà không sợ.', 'Lão ra ngoài đứng một lúc. Trời rộng quá, lão chóng mặt, phải ngồi xuống. Lão ngồi kiểu của con đấy.'] },
     m16: { from: 'Mạnh Tiểu Đông', title: 'Viết ở trại Nam Thiên, đêm sau trận', text: ['Sư huynh về rồi mà ta ở lại đây đếm người. Ba ngàn người đi, hai ngàn chín trăm tám mươi mốt người về. Ta thuộc tên mười chín người kia rồi.', 'Người ta hỏi ta thuộc cánh quân nào. Ta bảo cánh quân trông núi.', 'Ta có để phần cơm cho Trầm Ngư. Nguội rồi.'] },
     m17: { from: 'Vân Nguyệt', title: 'Ngai trống', text: ['Hắn chết rồi. Bọn ta đứng quanh cái ngai cả buổi, không ai chịu ngồi.', 'Ngươi về trước nên không biết: sáng ra vẫn có người tới lạy cái ngai trống. Ta bảo họ lạy nhầm rồi, con hạc còn chê cơ mà.'] },
-    m19: { from: 'Đồng tử Bát Cảnh Cung', title: 'Mách lẻo', text: ['Lão gia nhà ta thua ván ấy là nhường đấy, bảo ta đừng nói. Ta nói cho ngươi vì ngươi cũng chẳng nói lại với ai.'] },
-    m20: { from: 'Quảng Thành Tử', title: 'Thỉnh giáo cách ngồi', text: ['Sư phụ ta chép thiên mệnh, không thấy tên ngươi. Người bảo ta tới hỏi ngươi trốn ở trang nào.', 'Riêng ta thì muốn hỏi: ngồi lâu thế, chân có tê không?'] },
-    m22: { from: 'Thông Thiên', title: 'Uống rượu không?', text: ['Đánh nhau xong ngươi về ngồi liền, chẳng ở lại uống. Chán chết.', 'Ta gửi hũ rượu theo thư. Hạc của ngươi uống mất nửa dọc đường rồi, đừng trách ta.'] },
+    m19: { from: 'Đồng tử Bát Cảnh Cung', title: 'Mách lẻo', text: ['Từ hôm ngồi ở nhà ngươi về, sáng nào lão gia nhà ta cũng đứng dậy, ra cửa ngó xuống mây rất lâu, rồi hỏi ta dưới đó có gì. Ta có biết đâu!', 'Tám vạn năm người chưa ra khỏi cửa. Ngươi dạy người trò gì thế? Lò nguội hai hôm rồi. Ta còn một chuyện nữa, để gặp ta mới nói.'] },
+    m20: { from: 'Quảng Thành Tử', title: 'Thỉnh giáo cách ngồi', text: ['Sư phụ ta dạo này chép thiên mệnh cứ chừa ra một dòng trắng giữa hai mục. Ta hỏi, người bảo run tay. Cả đời tay người chưa run bao giờ.', 'Người vừa ở chỗ ngươi về. Ngươi không muốn nói thì thôi. Nhưng cho ta hỏi riêng một câu: ngồi lâu thế, chân có tê không?'] },
+    m22: { from: 'Thông Thiên', title: 'Uống rượu không?', text: ['Đánh nhau ngay sân nhà ngươi mà xong trận ta lại quên uống. Về tới đảo mới nhớ ra. Chán chết.', 'Ta gửi hũ rượu theo thư. Hạc của ngươi uống mất nửa dọc đường rồi, đừng trách ta.'] },
     m23: { from: 'Tô Thanh Dao', title: 'Thư này đi mất chín năm', text: ['Đệ còn ngồi không? Vườn sâm giờ rộng bằng cả ngọn núi. Bọn nhỏ không biết đệ là ai nữa, chúng gọi chỗ đó là "chỗ đừng làm ồn".', 'Ta già rồi mà vẫn nấu mặn. Uống nhiều nước vào.'] },
     m24: { from: 'Vô Danh Lữ Khách', title: 'Để dưới đáy bát', text: ['Ta thấy nhiều người mạnh hơn ngươi. Họ đi qua quán ta rồi không quay lại.', 'Ngươi thì ngồi ở bàn trong góc, cách ta mười bước. Ta viết thư vì nói ra thì ngượng: từ hồi có ngươi, quán đỡ vắng.'] },
-    m27: { from: 'Hoang Công', title: 'Xin mảnh trời cũ', text: ['Nghe nói ngươi khai được khoảng trời bằng cái chiếu. Ta cả đời khai hoang, chưa thấy ai tiết kiệm thế.', 'Khi nào thay chiếu thì cho ta xin cái cũ.'] },
+    m27: { from: 'Hoang Công', title: 'Xin mảnh trời cũ', text: ['Ta tưởng ngươi nói đùa, ai ngờ khai đúng bằng năm cái chiếu thật. Ta cả đời khai hoang, chưa thấy ai tiết kiệm thế.', 'Khi nào thay chiếu thì cho ta xin cái cũ.'] },
     mc27_2: { from: 'Thám tử của Thiên Đạo', title: 'Không ký tên', text: ['Trong sổ ta vẫn ghi chỗ ngươi là "Vực". Nhưng sắp có đợt kiểm sổ.', 'Nếu phải ra khỏi cửa thì ra trước rằm. Hôm ấy ta trực, ta sẽ nhìn sang hướng khác.'] },
     m29: { from: 'Quế Nương', title: 'Sâm chín rồi', text: ['Tiên trưởng đánh nhau với Đạo Tổ, tôi ở nhà nhổ cỏ. Mỗi người một việc.', 'Lúc trời rung tôi có hơi lo. Rồi tôi nghĩ, tiên trưởng mà thua thì ai ăn chỗ sâm này. Thế là hết lo.'] }
 };
@@ -58,7 +58,7 @@ const WAY_KARMA = [
         ]
     },
     {
-        id: 'tieu_phu_2', from: 4, to: 10, title: 'Con trai bác tiều phu', need: ['nq_phu_save', 'nq_phu_hint', 'nq_phu_none'],
+        id: 'tieu_phu_2', from: 4, to: 8, title: 'Con trai bác tiều phu', need: ['nq_phu_save', 'nq_phu_hint', 'nq_phu_none'],
         text: 'Một thanh niên lạy trước cửa động, đặt xuống bó củi khô. "Cha con dặn mỗi năm phải mang lên một bó."',
         textIf: [{ flag: 'nq_phu_none', text: 'Một thanh niên đứng trước cửa động, tay cầm cây rìu cũ. "Đêm đó cha con ngồi ngay đây. Con chỉ muốn hỏi: trong này có người không?"' }],
         options: [
@@ -72,7 +72,7 @@ const WAY_KARMA = [
         text: 'Máu nhỏ thành vệt tới tận cửa đá. Một cô gái chống kiếm: "Cho ta trốn một đêm. Bọn chúng sẽ tới hỏi, tiền bối cứ nói không thấy."',
         options: [
             { text: 'Cho vào, tự mình ra tiếp truy binh', flag: 'nq_kiem_save', fight: { name: 'Truy Binh Hắc Y', path: 'ma' }, say: DL_SAY(['me|Ta không thấy ai cả. Các ngươi cũng nên không thấy ta.']) },
-            { text: 'Chỉ cho cô lối mòn sau vườn sâm', flag: 'nq_kiem_path', worth: 1, say: DL_SAY(['narr|Quế Nương nhét vào tay cô một gói thuốc, không hỏi tên.']) },
+            { text: 'Chỉ cho cô lối mòn sau núi', flag: 'nq_kiem_path', worth: 1, say: DL_SAY(['narr|Mạnh Tiểu Đông dẫn cô đi, dúi vào tay cô phần cơm của mình, không hỏi tên. Lối ấy chỉ kẻ hay trốn việc mới biết.']) },
             { text: 'Đóng cửa. Nhân quả này lớn quá', flag: 'nq_kiem_none', worth: 1.5, say: DL_SAY(['narr|Sáng ra trước cửa có một thanh kiếm gãy. Cô ấy để lại, hay làm rơi, ngươi không biết.']) }
         ]
     },
@@ -93,7 +93,7 @@ const WAY_KARMA = [
         ]
     },
     {
-        id: 'de_tu_tron', from: 10, to: 17, title: 'Thiên binh gửi con',
+        id: 'de_tu_tron', from: 10, to: 15, title: 'Thiên binh gửi con',
         text: 'Một thiên binh già dắt theo đứa bé: "Ngày mai tôi ra trận phía bên kia. Bên nào thắng thì nó cũng mồ côi. Người ta bảo chỗ này không thuộc bên nào."',
         options: [
             { text: 'Nhận đứa bé', flag: 'nq_be_keep', gold: -2, worth: 1, say: DL_SAY(['an_que|Bé này ăn khỏe. Tốt.', 'narr|Nó không khóc. Nó hỏi hạc có tên không, rồi tự đặt cho mình việc cho hạc ăn.']) },
@@ -118,12 +118,12 @@ const WAY_KARMA = [
         ]
     },
     {
-        id: 'thien_ma', from: 21, to: 28, title: 'Thiên Ma gõ cửa sổ',
-        text: 'Một Thiên Ma nhỏ bằng nắm tay bám ở khung cửa sổ, run cầm cập. Nó nói bằng thứ tiếng chắp vá: "Đói. Không ăn người. Cho chỗ. Ấm."',
+        id: 'thien_ma', from: 21, to: 28, title: 'Thứ gõ cửa sổ',
+        text: 'Có thứ gì nhỏ bằng nắm tay, đen như mực, bám ở khung cửa sổ, run cầm cập. Không giống loài nào ngươi từng thấy. Nó nói bằng thứ tiếng chắp vá: "Đói. Không ăn người. Cho chỗ. Ấm."',
         options: [
             { text: 'Cho nó vào ngủ cạnh lò', flag: 'nq_ma_in', worth: 1.4, say: DL_SAY(['an_dong|Sư huynh cho cả nó vào?!', 'narr|Nó ăn hết tâm ma vụn trong động rồi cuộn tròn ngủ. Từ đó ngươi ngồi êm hơn hẳn.']) },
             { text: 'Diệt nó', flag: 'nq_ma_kill', worth: 1, say: DL_SAY(['narr|Nó tan ngay, không kêu. Trên khung cửa còn một vệt nhỏ, lau mãi không sạch.']) },
-            { text: 'Mở cửa sổ khác cho nó bay đi', flag: 'nq_ma_out', worth: 1.2, say: DL_SAY(['narr|Nó quay đầu nhìn ba lần. Nhiều năm sau, trong trận lớn, có một đàn Thiên Ma vòng tránh ngọn núi của ngươi.']) }
+            { text: 'Mở cửa sổ khác cho nó bay đi', flag: 'nq_ma_out', worth: 1.2, say: DL_SAY(['narr|Nó quay đầu nhìn ba lần. Về sau, mỗi khi có bầy đen kịt kéo tới, bao giờ cũng có một đàn nhỏ bay vòng qua vườn sâm.']) }
         ]
     },
     {
@@ -206,7 +206,7 @@ const WAY_ENDINGS = {
     sat: {
         ngoi: ['🪑 Ngồi xuống, sửa lại tấm bảng', ['Ngươi ngồi xuống, trước mặt là tờ giấy trắng. Ngươi không viết luật nào cả.', 'Ngươi viết tên. Người thứ nhất, người thứ hai. Có Tạ Vô Cừu ở dòng một trăm bốn mươi ba. Rồi ngươi viết tiếp tên những người còn sống.']],
         pha: ['🔨 Bẻ bút, đốt bảng', ['Cây bút tím gãy làm đôi. Tấm bảng đầu tiên cháy, và mọi bản chép của nó, ở mọi thế giới, cùng cháy theo.', 'Kẻ mạnh không còn chỗ nào để đi lên. Họ ngơ ngác một lúc, rồi có người hỏi hàng xóm có cần gánh nước hộ không.', 'Yến Nhi quét tro thành một đống nhỏ. "Xong thật chưa?" nó hỏi. "Xong rồi," ngươi đáp.']],
-        ve: ['🎗️ Bỏ đao, về Vạn Mộc Lâm', ['Ngươi để lại chuỗi tiền, chỉ giữ đồng tiền của lão chưởng môn. Tô Thanh Dao xé tờ lệnh truy nã làm đôi: "Vào ăn cơm đi."', 'Bên bìa rừng có một cái giếng mới đào. Trên thành giếng khắc hai cái tên cùng họ Tạ.', 'Ngươi buộc một dải vải đỏ lên cành cây, thật thấp. Yến Nhi đi trước, cách ngươi không bước nào.']]
+        ve: ['🎗️ Bỏ đao, về Vạn Mộc Lâm', ['Ngươi để lại thanh đao. Trong người chỉ còn đồng tiền của lão chưởng môn. Tô Thanh Dao xé tờ lệnh truy nã làm đôi: "Vào ăn cơm đi."', 'Bên bìa rừng có một cái giếng mới đào. Trên thành giếng khắc hai cái tên cùng họ Tạ.', 'Ngươi buộc một dải vải đỏ lên cành cây, thật thấp. Yến Nhi đi trước, cách ngươi không bước nào.']]
     },
     tan: {
         ngoi: ['🪑 Ngồi xuống, giữ cho không ai tẩy', ['Ngươi ngồi xuống và giấu hai tay sau lưng. Ai lên tới đây xin xóa thứ gì, ngươi đều hỏi: "Đã tới tận nơi xem chưa?"', 'Chưa ai đi xem về mà còn muốn xóa.']],
@@ -226,6 +226,9 @@ const WAY_ENDINGS = {
     WAY_QUESTS.push(...WAY_GOD_QUESTS);
     new Set([...Object.values(WAY_STORY).flatMap(Object.keys), ...[...Object.values(WAY_GODS), ...Object.values(WAY_VEILED)].flatMap(Object.keys).map(key => key.split('.')[0])]).forEach(wayStash);
     WAY_SECT_QUESTS.forEach(id => { if (QUEST_INDEX[id]) QUEST_INDEX[id].ways = ['mon', 'an']; });
+    /* Việc riêng kể tiếp một chương chính thì đợi chương ấy xong */
+    const later = { dl_an_11: 'mc11_0', dl_sat_12: 'mc12_1' };
+    WAY_QUESTS.forEach(q => { const main = later[q.id] || (q.id.startsWith('dl_than_') ? 'mc22_2' : null); if (main) q.afterMain = main; });
     WAY_QUESTS.forEach(q => { SIDE_QUESTS.push(q); QUEST_INDEX[q.id] = q; });
     /* Ba lối kết giữ nguyên id; chữ và lời theo đường đang đi */
     ENDINGS.forEach(e => {

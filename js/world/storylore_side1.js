@@ -144,7 +144,7 @@ const SIDE_LORE_A = {
             ['hang_nga', 'Đêm rằm ta không ra gốc quế ngồi với nó. Ta bận tiếp khách của Lăng Tiêu. Nó đợi không được, đi tìm ta.'],
             ['me', 'Thỏ mà cũng giận?'],
             ['hang_nga', 'Giận lâu lắm. Ba ngàn năm nó chỉ có ta, còn ta thì có cả cung trăng phải lo. Nó thấy không công bằng.'],
-            ['narr', 'Thỏ ngọc rúc vào lòng Hằng Nga, quay lưng về phía bà. Bà vẫn vuốt lông nó, không nói gì.'],
+            ['narr', 'Thỏ ngọc rúc vào lòng Hằng Nga, quay lưng về phía nàng. Nàng vẫn vuốt lông nó, không nói gì.'],
             ['hang_nga', 'Lần sau Lăng Tiêu gửi khách tới, ta sẽ cho đóng cửa cung. Khách thì còn nhiều, thỏ chỉ có một.']
         ],
         'gather:quang_han': [
@@ -191,12 +191,12 @@ const SIDE_LORE_A = {
     },
     tp_yeu_hoang: {
         'hunt:yeu_hoang_dien': [
-            ['me', 'Ba vạn năm mới mở, sao lại mở cho ta?'],
+            ['me', 'Mười vạn năm mới mở, sao lại mở cho ta?'],
             ['yeu_hoang', 'Vì ngươi đánh tới tận bàn rượu mà không xin gì. Lâu rồi điện này mới có khách, chứ không phải kẻ tới cầu xin.'],
             ['me', 'Yêu tộc từng ở Thiên Đình thật sao?'],
             ['yeu_hoang', 'Phụ hoàng ta từng ngồi trên đó. Rồi có một ngày quá nhiều mặt trời, quá ít người tha thứ. Yêu tộc bị đuổi xuống, mang theo được hai cái chén.'],
             ['narr', 'Yêu Hoàng rót rượu ra hai cái chén sứt. Chén của vua mà sứt, ngươi nhìn mãi mới dám cầm.'],
-            ['yeu_hoang', 'Một chén cho ta, một chén cho kẻ ngang hàng. Ba vạn năm nay chén thứ hai để trống.'],
+            ['yeu_hoang', 'Một chén cho ta, một chén cho kẻ ngang hàng. Mười vạn năm nay chén thứ hai để trống.'],
             ['me', 'Rượu ngon.'],
             ['yeu_hoang', 'Đắng chứ. Ngươi nói dối kém hồ tộc nhiều.']
         ],
@@ -501,7 +501,7 @@ const SIDE_LORE_A = {
     gate_9_0: {
         'hunt:long_cung': [
             ['me', 'Long Cung để người lạ xuống lấy vảy giao sao?'],
-            ['dan_long_cung', 'Long Cung không còn ai để cấm. Long Vương lên trời từ lâu, cung chỉ còn giao long hoang và mấy kẻ đắm thuyền như ta.'],
+            ['dan_long_cung', 'Long Cung giờ không cấm nổi ai. Long Vương đóng cửa ngồi đếm tiền, ngoài này chỉ còn giao long hoang và mấy kẻ đắm thuyền như ta.'],
             ['me', 'Ngươi đắm thuyền ở đây?'],
             ['dan_long_cung', 'Ba mươi năm trước. Sóng đánh vỡ thuyền, ta chìm, tỉnh dậy đã thở được dưới nước. Không biết là phúc hay là phạt.'],
             ['narr', 'Diệp Tán Nhân khâu vảy giao bằng gân cá voi, đường kim đều như dệt lưới. Bàn tay lão nhăn nheo vì ngâm nước.'],
@@ -729,9 +729,9 @@ const SIDE_LORE_A = {
     lo_phong_do: {
         'hunt:phong_do': [
             ['me', 'Ác quỷ ở đây sao đông như chợ?'],
-            ['ren_phong_do', 'Vì cầu gãy. Hồn qua không được thì ở lại Phong Đô, ở lâu thì đói, đói lâu thì thành quỷ.'],
+            ['ren_phong_do', 'Vì cầu nghẽn. Hồn qua không kịp thì ở lại Phong Đô, ở lâu thì đói, đói lâu thì thành quỷ.'],
             ['me', 'Cầu nào?'],
-            ['ren_phong_do', 'Cầu Nại Hà. Gãy từ đời nào không ai nhớ. Mạnh Bà vẫn đứng đầu cầu nấu canh, chỉ là không còn ai qua để uống.'],
+            ['ren_phong_do', 'Cầu Nại Hà. Quỷ sai ăn tiền cho hồn giàu đi trước, hồn nghèo dồn lại không biết bao nhiêu đời. Mạnh Bà nấu canh không ngơi tay mà hàng vẫn dài thêm.'],
             ['narr', 'Cuối phố quỷ, một bóng người ôm quyển sổ nợ đứng chắn trước cửa lò. Trên trán hắn khắc một chữ thề đã mờ.']
         ],
         'boss:lo_phong_do': [
@@ -744,7 +744,7 @@ const SIDE_LORE_A = {
             ['narr', 'Lửa nghiệp trong lò Phong Đô cháy màu xanh lục. Ân Lão Đầu thả quyển sổ nợ vào, lửa bùng lên rồi dịu xuống như vừa được trả một món nợ cũ.'],
             ['ren_phong_do', 'Mẻ này rèn bằng nợ được tha. Nhẹ hơn mọi thứ ta từng rèn.'],
             ['me', 'Lão có định qua cầu không?'],
-            ['ren_phong_do', 'Khi nào cầu được nối lại. Ta muốn uống bát canh của Mạnh Bà một lần, quên cái nghề này đi.']
+            ['ren_phong_do', 'Khi nào hàng ngắn bớt. Ta muốn uống bát canh của Mạnh Bà một lần, quên cái nghề này đi.']
         ]
     },
     lo_kim_bang: {

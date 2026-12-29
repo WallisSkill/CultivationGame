@@ -107,7 +107,7 @@ const MAIN_QUESTS = [
         steps: [
             { go: 'thanh_thuy', say: [['narr', 'Có được hơi thở đầu tiên rồi mà việc vẫn thế: suối vẫn chảy, ruộng vẫn cày, lão già vẫn quét lá.'], ['thuy_ba', '{name}, sói đói lại xuống núi rồi. Con ra bờ suối đuổi chúng đi giúp bà.']] },
             { hunt: { loc: 'thanh_thuy', name: 'Sói Đói', n: 2 }, say: [['mac', 'Tay chân còn run mà mắt không chớp. Được.'], ['narr', 'Đêm đó, lửa cháy trên mái nhà đầu làng. Hắc Phong Trại đã xuống núi.']] },
-            { boss: 'hac_trai_chu', say: [['thuy_ba', 'Con... đã giết hắn? Thanh Thủy còn lại được mấy mái nhà đâu con.'], ['mac', 'Có tu vi mà ở lại đây thì chỉ thêm người tới đốt. Đến Thanh Vân Tông đi. Nói là Lão Mặc giới thiệu — dù chẳng ai nhớ cái tên đó.']] }
+            { boss: 'hac_trai_chu', say: [['thuy_ba', 'Con... đã giết hắn? Thanh Thủy còn lại được mấy mái nhà đâu con.'], ['mac', 'Chôn cất cho xong đi đã. Rồi lên Thanh Vân Tông, nói là Lão Mặc giới thiệu, dù chẳng ai nhớ cái tên đó. Có tu vi mà ở lại đây thì chỉ thêm người tới đốt.']] }
         ],
         reward: { hours: 6, goldRefs: 10, gear: ['ring', 1] }
     },
@@ -152,7 +152,7 @@ const MAIN_QUESTS = [
         id: 'm06', act: 1, title: 'Kiếm Trên Đỉnh Thanh Vân', unlock: 5, needs: [4, 2],
         steps: [
             { go: 'thanh_van', say: [['narr', 'Máu chảy trên bậc đá sơn môn. Lăng Phong đứng giữa quảng trường, sau lưng là ma khí.'], ['lang_phong', 'Thiên tài như ta sao phải đợi ngàn năm? Ma Quân cho ta thứ tông môn không dám cho.']] },
-            { boss: 'lang_phong_2', say: [['to_dao', 'Hắn chạy về Ma Uyên rồi. Chưởng môn... đã tọa hóa.'], ['chuong_mon', 'Thanh Vân giao lại cho các con. Đừng để lửa tắt.']] }
+            { boss: 'lang_phong_2', say: [['to_dao', 'Hắn chạy về Ma Uyên rồi. Đệ vào điện mau. Chưởng môn đang đợi đệ, người... không đợi được lâu.'], ['chuong_mon', 'Thanh Vân giao lại cho các con. Đừng để lửa tắt.']] }
         ],
         reward: { hours: 18, goldRefs: 40, gear: ['amulet', 2], boardSlot: true }
     },
@@ -251,7 +251,7 @@ const MAIN_QUESTS = [
         steps: [
             { go: 'lang_tieu', say: [['tien_de', 'Ngươi tưởng ta thích ngồi đây? Trên khế ước của ta có một cái tên không ai đọc được. Ta chỉ là kẻ thu thuế cho nó.']] },
             { boss: 'tien_de', say: [['tien_de', 'Giết ta thì chúng sẽ tìm kẻ khác. Đừng trách Lục Thánh, họ không thấy cái mỏ nào cả. Có thứ từ bên ngoài... đã che mắt họ. Muốn nói cho họ biết thì còn Lục Nguyên, Đại La, Chuẩn Thánh, ngươi còn xa lắm.'], ['narr', 'Sau ngai vàng, một phiến ngọc nứt ra. Bên kia là bóng cung điện tím.']] },
-            { boss: 'nguyen_thuy_phan', say: [['nguyen_thuy', 'Tự tay giết Tiên Đế là trái thiên mệnh ta chép. Một phân thân là đủ dạy bảo kẻ vô lễ. Lên tới Chuẩn Thánh, gom đủ Hồng Mông Tử Khí rồi hãy nói chuyện.'], ['van_nguyet', 'Ngài ấy không giết ngươi. Vậy là ngươi đã bị để ý.']] }
+            { boss: 'nguyen_thuy_phan', say: [['nguyen_thuy', 'Tự tay giết Tiên Đế là trái thiên mệnh ta chép. Một phân thân là đủ dạy bảo kẻ vô lễ. Lên tới Chuẩn Thánh, gom đủ Hồng Mông Tử Khí rồi hãy nói chuyện.'], ['narr', 'Vân Nguyệt chạy tới cửa điện, vừa kịp thấy phân thân thu tay.'], ['van_nguyet', 'Ngài ấy không giết ngươi. Vậy là ngươi đã bị để ý.']] }
         ],
         reward: { hours: 48, goldRefs: 300, gear: ['armor', 4] }
     },
@@ -285,7 +285,7 @@ const MAIN_QUESTS = [
     {
         id: 'm18', act: 3, title: 'Tử Tiêu Nghị Sự', needs: [19, 0],
         steps: [
-            { go: 'tu_tieu', say: [['thai_thanh', 'Cả thế gian chỉ có sáu vị Thánh. Hôm nay là bảy. Ghế thứ bảy của ngươi đó.'], ['thong_thien', 'Ngồi đi nhóc, ghế không cắn đâu.'], ['me', 'Dưới Tiên Giới có mỏ, tiên nô bị đào đến chết. Các vị có biết không?'], ['nguyen_thuy', 'Mỏ nào? Thiên mệnh ta chép không có chữ đó. Ở đây chỉ nghị chính sự.']] },
+            { go: 'tu_tieu', say: [['thai_thanh', 'Cả thế gian chỉ có sáu vị Thánh. Hôm nay là bảy. Ghế thứ bảy của ngươi đó.'], ['thong_thien', 'Ngồi đi nhóc, ghế không cắn đâu.'], ['me', 'Tiên Giới có mỏ đào bằng người. Ba mỏ, bảy mươi vạn tiên nô, đào tới chết thì đổ xuống hồ. Ta vừa đóng cái lớn nhất. Các vị có biết không?'], ['nguyen_thuy', 'Mỏ nào? Thiên mệnh ta chép không có chữ đó. Ở đây chỉ nghị chính sự.']] },
             { go: 'van_tien', say: [['van_nguyet', 'Thánh Nhân mà vẫn về đây ăn cơm với bọn ta à?'], ['me', 'Trên đó sáu người không hề biết có mỏ. Họ không nói dối, họ thật sự không thấy.']] }
         ],
         reward: { hours: 24, goldRefs: 200, gear: ['ring', 3] }
@@ -320,7 +320,7 @@ const MAIN_QUESTS = [
         steps: [
             { go: 'bich_du', say: [['thong_thien', 'Lớn nhanh thật, đã cao hơn ta rồi. Lần này ta dùng hết sức, đừng khóc.']] },
             { boss: 'thong_thien', say: [['thong_thien', 'Đã lắm! Ta chỉ đứng ở Chí Thánh Hậu Kỳ, trong sáu người chỉ Thái Thanh và Nguyên Thủy tới được Đại Thánh. Ngươi qua ta rồi, ta nói được cho ngươi nghe. Tru Tiên Kiếm là của ngươi.'], ['thong_thien', 'Ta chưa tới Đại Thánh, nên trên đầu ta là gì ta không biết. Đi hỏi Thái Thanh.']] },
-            { go: 'bat_canh', say: [['thai_thanh', 'Viên mãn rồi thì ta nói hết. Đại Đạo Chí Thượng chỉ là tên Đại Thánh gọi nhau cho đỡ sợ. Tên thật của nó là Thiên Cảnh.'], ['me', 'Chuẩn Thiên là gì?'], ['thai_thanh', 'Bước đầu tiên đặt chân vào Thiên Cảnh. Tới đó ngươi vẫn là Thánh Nhân, chỉ là Thánh Nhân đã thấy trời ở trên đầu mình.'], ['me', 'Còn sau đó?'], ['thai_thanh', 'Một người ở Thiên Cảnh thở ra, cả sáu chúng ta phải cúi đầu. Muốn bước thì mua đủ đồ ở Tử Tiêu Thị đi.']] }
+            { go: 'bat_canh', say: [['thai_thanh', 'Viên mãn rồi thì ta nói hết. Đại Đạo Chí Thượng chỉ là tên Đại Thánh gọi nhau cho đỡ sợ. Tên thật là Thiên Cảnh, bậc đầu tiên gọi là Chuẩn Thiên.'], ['me', 'Lên bậc ấy thì thành cái gì?'], ['thai_thanh', 'Thành người vừa đặt chân qua cửa. Tới đó ngươi vẫn là Thánh Nhân, chỉ là Thánh Nhân đã thấy trời ở trên đầu mình.'], ['me', 'Còn sau đó?'], ['thai_thanh', 'Một người ở Thiên Cảnh thở ra, cả sáu chúng ta phải cúi đầu. Muốn bước thì mua đủ đồ ở Tử Tiêu Thị đi.']] }
         ],
         reward: { hours: 48, goldRefs: 350, gear: ['weapon', 4], relic: 'Tru Tiên Kiếm' }
     },
@@ -328,8 +328,8 @@ const MAIN_QUESTS = [
         id: 'm23', act: 3, title: 'Dưới Đài Sen', unlock: 23, needs: [22, 2],
         steps: [
             { go: 'tu_tieu', say: [['nguyen_thuy', 'Ta đã chép lại thiên mệnh từ đầu. Từ nay trong sổ có chữ mỏ, chữ tiên nô, và chữ Thiên Ma.'], ['thai_thanh', 'Ta không thích làm việc. Lần này ta làm.'], ['chuan_de', 'Tây Phương xin thôi đòi đất. Đất còn thì mới có người.'], ['nu_oa', 'Các con ăn gì chưa? Ăn rồi cùng ra trận.'], ['thong_thien', 'Lần đầu sáu kẻ này ngồi một bàn mà không cãi nhau. Nhóc, ngươi sắp Diệt Thiên, cầm đầu đi.'], ['me', 'Các vị giữ Thánh Giới. Xé xong tấm màn, ta ra ngoài thế giới tìm chúng.']] },
-            { gather: { loc: 'tu_tieu', hours: 6, label: 'Chư Thánh hợp lực xé màn Thiên Ma' }, say: [['narr', 'Sáu đạo Thánh quang cùng rơi xuống Tiên Giới. Lần đầu sau ba ngàn năm, các Thánh thấy mỏ Vô Quang đúng như nó vốn có.'], ['tiep_dan', 'Giờ ta nghe thấy rồi. Tất cả.']] },
-            { go: 'cuc_lac', say: [['chuan_de', 'Thiên Ma chui vào qua khe nứt dưới đài sen này. Ba ngàn năm bọn ta ngồi ngay trên nó mà không hay.'], ['tiep_dan', 'Lên Diệt Thiên mới bước được ra ngoài thế giới, ngoài đó là Thiên Ma Ngoại Vực. Chưa đủ sức thì ra là chết, muốn qua thì bước qua chúng ta.']] },
+            { gather: { loc: 'tu_tieu', hours: 6, label: 'Chư Thánh hợp lực xé màn Thiên Ma' }, say: [['narr', 'Sáu đạo Thánh quang cùng rơi xuống Tiên Giới. Lần đầu sau mấy vạn năm, các Thánh thấy mỏ Vô Quang đúng như nó vốn có.'], ['tiep_dan', 'Giờ ta nghe thấy rồi. Tất cả.']] },
+            { go: 'cuc_lac', say: [['chuan_de', 'Thiên Ma chui vào qua khe nứt dưới đài sen này. Mấy vạn năm bọn ta ngồi ngay trên nó mà không hay.'], ['tiep_dan', 'Lên Diệt Thiên mới bước được ra ngoài thế giới, ngoài đó là Thiên Ma Ngoại Vực. Chưa đủ sức thì ra là chết, muốn qua thì bước qua chúng ta.']] },
             { boss: 'chuan_tiep', say: [['tiep_dan', 'Thiên Ma mất mỏ Tiên Giới, chúng sẽ đòi lại. Ngươi vừa khiến bên ngoài kia đói.'], ['narr', 'Dưới đài sen là bóng tối không có sao.']] }
         ],
         reward: { flag: 'world_thien', hours: 60, goldRefs: 400, gear: ['armor', 4], boardSlot: true }
@@ -419,8 +419,8 @@ const MAIN_QUESTS = [
     {
         id: 'm33', act: 5, title: 'Hải Tâm', unlock: 30, needs: [29, 2],
         steps: [
-            { go: 'hai_tam', say: [['vo_danh', 'Bên trên chúng ta không còn cảnh giới nào. Sáu người ngồi đây, không ai đi tiếp được. Thắng ta rồi nói chuyện.']], ruled: { say: [['vo_danh', 'Sáu người ngồi đây đều biết bên trên còn cảnh giới, vì đã có kẻ đi qua Hải Tâm này và không quay lại. Thắng ta rồi ta kể.']] } },
-            { boss: 'vo_danh', say: [['vo_danh', 'Hay. Viên mãn Hỗn Độn rồi, không còn đường nào có sẵn nữa. Muốn đi tiếp thì tự mà làm ra đường.'], ['narr', 'Ngươi ngồi xuống giữa Hải Tâm và tự sáng tạo một cảnh giới chưa từng có. Ngươi đặt tên nó là Hồng Mông Chúa Tể.']], ruled: { say: [['vo_danh', 'Hay. Viên mãn Hỗn Độn rồi thì nghe cho rõ. Trên Hỗn Độn là Hồng Mông Chúa Tể, trên nữa là Chung Nguyên Chí Cao. Không ai trong sáu người này mở ra chúng.'], ['vo_danh', 'Toàn giới này, từ Hải Tâm đến chiếc lá cuối cùng, đều có chủ. Tên người đó là {holder}.'], ['narr', 'Ngươi ngồi xuống giữa Hải Tâm và đi theo lối vừa nghe kể. Không có gì phải sáng tạo, lối ấy đã có sẵn dấu chân.']] } }
+            { go: 'hai_tam', say: [['vo_danh', 'Bên trên chúng ta không còn cảnh giới nào. Sáu người ngồi đây, không ai đi tiếp được.'], ['me', 'Sáu người ngồi đây bao lâu rồi?'], ['vo_danh', 'Từ lúc còn đếm được thì đã thôi đếm. Ai cũng bảo mình ngồi lại là do chọn. Riêng ta biết mình ngồi lại vì sợ.'], ['me', 'Sợ gì?'], ['vo_danh', 'Sợ bước qua rồi không còn là ta nữa.'], ['vo_danh', 'Thắng ta đi. Ta muốn xem một kẻ không sợ điều đó trông ra sao.']], ruled: { say: [['vo_danh', 'Sáu người ngồi đây đều biết bên trên còn cảnh giới, vì đã có kẻ đi qua Hải Tâm này và không quay lại.'], ['me', 'Sáu người ngồi đây bao lâu rồi?'], ['vo_danh', 'Từ lúc còn đếm được thì đã thôi đếm. Ai cũng bảo mình ngồi lại là do chọn. Riêng ta biết mình ngồi lại vì sợ.'], ['me', 'Sợ gì?'], ['vo_danh', 'Sợ bước qua rồi không còn là ta nữa.'], ['vo_danh', 'Thắng ta rồi ta kể kẻ đó là ai.']] } },
+            { boss: 'vo_danh', say: [['vo_danh', 'Hay. Viên mãn Hỗn Độn rồi, không còn đường nào có sẵn nữa. Muốn đi tiếp thì tự mà làm ra đường.'], ['me', 'Làm bằng gì?'], ['vo_danh', 'Bằng thứ ngươi còn giữ được sau khi bỏ hết tên gọi. Ngươi còn giữ gì?'], ['me', 'Một cây chổi nhỏ. Một cánh sen khô. Một bữa cơm chưa ăn.'], ['vo_danh', 'Ít thế. Ừ, ít thế thì mới lọt qua được.'], ['narr', 'Ngươi ngồi xuống giữa Hải Tâm và tự sáng tạo một cảnh giới chưa từng có. Ngươi đặt tên nó là Hồng Mông Chúa Tể.'], ['narr', 'Bàn cờ còn nguyên. Vô Danh nhặt một quân trắng, đặt vào giữa bàn thay ngươi, rồi cười như vừa thắng.']], ruled: { say: [['vo_danh', 'Hay. Viên mãn Hỗn Độn rồi thì nghe cho rõ. Trên Hỗn Độn là Hồng Mông Chúa Tể, trên nữa là Chung Nguyên Chí Cao. Không ai trong sáu người này mở ra chúng.'], ['vo_danh', 'Toàn giới này, từ Hải Tâm đến chiếc lá cuối cùng, đều có chủ. Tên người đó là {holder}.'], ['narr', 'Ngươi ngồi xuống giữa Hải Tâm và đi theo lối vừa nghe kể. Không có gì phải sáng tạo, lối ấy đã có sẵn dấu chân.'], ['narr', 'Bàn cờ còn nguyên. Vô Danh nhặt một quân trắng, đặt vào giữa bàn thay ngươi, rồi cười như vừa thắng.']] } }
         ],
         reward: { flag: 'world_hongmong', hours: 120, goldRefs: 1000 }
     },
@@ -430,7 +430,7 @@ const MAIN_QUESTS = [
         id: 'm34', act: 6, title: 'Tử Khí', needs: [30, 0],
         steps: [
             { go: 'tu_khi', say: [['narr', 'Cõi này do chính ngươi tạo ra. Không trời, không đất, không một ai. Chỉ có một màu tím đang chờ ngươi nghĩ.']], ruled: { say: [['narr', 'Cõi này đã có người mở từ trước. Không trời, không đất, không một ai. Chỉ có một màu tím và một hàng dấu chân đi thẳng lên trên.']] } },
-            { go: 'dao_gia_am', say: [['vong_ky', 'Bên trên có gì?'], ['me', 'Không có ai.'], ['vong_ky', 'Vậy ngươi xuống đây làm gì?'], ['me', 'Giao việc. Giữ Ma Thần trong mộ, đừng để chúng ra Hải Tâm.']], ruled: { say: [['vong_ky', 'Bên trên có gì?'], ['me', 'Dấu chân của {holder}.'], ['vong_ky', 'Vậy ngươi xuống đây làm gì?'], ['me', 'Giao việc. Giữ Ma Thần trong mộ, đừng để chúng ra Hải Tâm.']] } }
+            { go: 'dao_gia_am', say: [['vong_ky', 'Bên trên có gì?'], ['me', 'Không có ai.'], ['vong_ky', 'Vậy ngươi xuống đây làm gì?'], ['me', 'Giao việc. Giữ Ma Thần trong mộ, đừng để chúng ra Hải Tâm.'], ['vong_ky', 'Vậy là ngươi đã thành kẻ ở xa, ném việc xuống cho người ở gần.'], ['me', 'Ta đang cố để không thành như thế. Nên ta mới tự xuống nói.'], ['vong_ky', 'Đạo Tổ ngày xưa cũng tự xuống, được ba lần rồi thôi. Nhớ xuống lần thứ tư. Trà đây, vẫn nguội.']], ruled: { say: [['vong_ky', 'Bên trên có gì?'], ['me', 'Dấu chân của {holder}.'], ['vong_ky', 'Vậy ngươi xuống đây làm gì?'], ['me', 'Giao việc. Giữ Ma Thần trong mộ, đừng để chúng ra Hải Tâm.'], ['vong_ky', 'Vậy là ngươi đã thành kẻ ở xa, ném việc xuống cho người ở gần.'], ['me', 'Ta đang cố để không thành như thế. Nên ta mới tự xuống nói.'], ['vong_ky', 'Đạo Tổ ngày xưa cũng tự xuống, được ba lần rồi thôi. Nhớ xuống lần thứ tư. Trà đây, vẫn nguội.']] } }
         ],
         reward: { hours: 96, goldRefs: 800 }
     },
@@ -447,7 +447,7 @@ const MAIN_QUESTS = [
         id: 'm36', act: 6, title: 'Chúa Tể Tọa', unlock: 31, needs: [30, 2],
         steps: [
             { go: 'chua_te', say: [['narr', 'Ngươi dựng một chiếc ngai, ngồi thử rồi đứng dậy. Ở đây không có ai để làm chúa tể của.']] },
-            { gather: { loc: 'chua_te', hours: 12, label: 'Sáng tạo cảnh giới cuối cùng' }, say: [['narr', 'Ngươi vẽ thêm một cảnh giới phía trên chiếc ngai trống và gọi nó là Chung Nguyên Chí Cao. Sau đó không còn gì để vẽ.']], ruled: { gather: null, talk: 'vong_ky', loc: 'dao_gia_am', say: [['vong_ky', 'Ngồi thử ngai rồi à? Đó chưa phải chỗ cuối. Phía trên là Chung Nguyên Chí Cao, sáu người chúng ta đã thấy có kẻ bước lên đó.'], ['me', 'Ai?'], ['vong_ky', '{holder}, chủ nhân của toàn giới này. Cõi ấy mở sẵn cho kẻ đủ sức, ngươi không cần vẽ gì cả.']] } }
+            { gather: { loc: 'chua_te', hours: 12, label: 'Sáng tạo cảnh giới cuối cùng' }, say: [['narr', 'Ngươi vẽ thêm một cảnh giới phía trên chiếc ngai trống và gọi nó là Chung Nguyên Chí Cao. Sau đó không còn gì để vẽ.'], ['me', 'Vẽ thêm để làm gì?'], ['narr', 'Câu hỏi bay một vòng quanh chiếc ngai rồi rơi xuống. Có lẽ người ta vẽ thêm một tầng trời chỉ vì không chịu nổi chuyện đã hết trời.'], ['narr', 'Ngươi biết thế mà vẫn vẽ. Từ phía trên, rất khẽ, có tiếng chổi quét.']], ruled: { gather: null, talk: 'vong_ky', loc: 'dao_gia_am', say: [['vong_ky', 'Ngồi thử ngai rồi à? Đó chưa phải chỗ cuối. Phía trên là Chung Nguyên Chí Cao, sáu người chúng ta đã thấy có kẻ bước lên đó.'], ['me', 'Ai?'], ['vong_ky', '{holder}, chủ nhân của toàn giới này. Cõi ấy mở sẵn cho kẻ đủ sức, ngươi không cần vẽ gì cả.'], ['me', 'Người đó ngồi một mình à?'], ['vong_ky', 'Đi mà hỏi người đó. Ta ngồi với năm kẻ nữa mà vẫn thấy một mình.']] } }
         ],
         reward: { flag: 'world_chungnguyen', hours: 144, goldRefs: 1200 }
     },
@@ -457,7 +457,7 @@ const MAIN_QUESTS = [
         id: 'm37', act: 7, title: 'Trường Hà Tận Cùng', needs: [31, 0],
         steps: [
             { go: 'truong_ha', say: [['narr', 'Dòng thời gian đổ xuống hư vô như một thác nước im lặng. Trong nước là mọi kiếp của ngươi. Trên bờ không có ai.']] },
-            { go: 'thanh_van', say: [['to_dao', 'Đệ về rồi à? Cao đến đâu rồi?'], ['me', 'Hết trời rồi, tỷ.'], ['to_dao', 'Vậy thì ăn cơm đi. Trên đó chắc không có ai nấu.']], ruled: { say: [['to_dao', 'Đệ về rồi à? Cao đến đâu rồi?'], ['me', 'Chưa hết trời, tỷ. Trên đó còn một người.'], ['to_dao', 'Vậy thì ăn cơm đi rồi hẵng lên. Người đó chắc cũng chẳng có ai nấu cho.']] } }
+            { go: 'thanh_van', say: [['to_dao', 'Đệ về rồi à? Cao đến đâu rồi?'], ['me', 'Hết trời rồi, tỷ.'], ['to_dao', 'Vậy thì ăn cơm đi. Trên đó chắc không có ai nấu.'], ['me', 'Tỷ có già đi không?'], ['to_dao', 'Có. Bạc hai sợi, ta nhổ rồi. Đệ thì không già, nhưng trông mệt.'], ['me', 'Bàn thờ đệ ở sau điện, tỷ còn dẹp không?'], ['to_dao', 'Thôi dẹp rồi. Giờ ta đặt lên đó bát cơm. Thần thì không ăn, đệ thì đói.'], ['narr', 'Cơm hơi khê. Ngươi ăn hết ba bát.']], ruled: { say: [['to_dao', 'Đệ về rồi à? Cao đến đâu rồi?'], ['me', 'Chưa hết trời, tỷ. Trên đó còn một người.'], ['to_dao', 'Vậy thì ăn cơm đi rồi hẵng lên. Người đó chắc cũng chẳng có ai nấu cho.'], ['me', 'Tỷ có già đi không?'], ['to_dao', 'Có. Bạc hai sợi, ta nhổ rồi. Đệ thì không già, nhưng trông mệt.'], ['me', 'Bàn thờ đệ ở sau điện, tỷ còn dẹp không?'], ['to_dao', 'Thôi dẹp rồi. Giờ ta đặt lên đó bát cơm. Thần thì không ăn, đệ thì đói.'], ['narr', 'Cơm hơi khê. Ngươi ăn hết ba bát.']] } }
         ],
         reward: { hours: 144, goldRefs: 1200 }
     },
@@ -465,7 +465,7 @@ const MAIN_QUESTS = [
         id: 'm38', act: 7, title: 'Người Quét Lá', needs: [31, 2],
         steps: [
             { go: 'chung_dai', say: [['narr', 'Trên Chung Nguyên Đài có một chiếc ghế trống, cạnh ghế dựng một cây chổi cũ. Ngươi nhận ra cây chổi đó.']] },
-            { go: 'thanh_thuy', say: [['mac', 'Con đến rồi. {chore}'], ['me', 'Chiếc ghế trên đó là của lão.'], ['mac', 'Cũng là của con. Kiếp trước con cũng tự vẽ ra cảnh giới ấy, ngồi xuống rồi thấy cô đơn quá, nên quay về đây quét lá, đợi một đứa trẻ giống mình.'], ['mac', 'Giờ cầm chổi hay ngồi ghế, con là người chọn.']], ruled: { say: [['mac', 'Con đến rồi. {chore}'], ['me', 'Chiếc ghế trên đó là của lão.'], ['mac', 'Cũng là của con. Kiếp trước con cũng đi hết lối người khác để lại, ngồi xuống rồi thấy cô đơn quá, nên quay về đây quét lá, đợi một đứa trẻ giống mình.'], ['mac', 'Phía trên ghế ấy, {holder} vẫn đang nhìn xuống. Giờ cầm chổi hay ngồi ghế, con là người chọn.']] } }
+            { go: 'thanh_thuy', say: [['mac', 'Con đến rồi. {chore}'], ['me', 'Chiếc ghế trên đó là của lão.'], ['mac', 'Cũng là của con. Kiếp trước con cũng tự vẽ ra cảnh giới ấy, ngồi xuống rồi thấy cô đơn quá, nên quay về đây quét lá, đợi một đứa trẻ giống mình.'], ['me', 'Vậy con là lão, hay lão là con?'], ['mac', 'Con là đứa trẻ lão đợi. Còn lại thì lão quét mấy vạn kiếp chưa nghĩ ra, con đừng mất công.'], ['me', 'Sao lão không nói cho con biết từ đầu?'], ['mac', 'Nói thì con đi theo lời lão. Không nói thì con đi bằng chân con. Lão đi sai một lần rồi, dắt thêm đứa nữa đi sai làm gì.'], ['me', 'Lần nào con cũng hỏi lão câu này à?'], ['mac', 'Lần nào cũng hỏi. Nhưng lần này con ghé ăn cơm trước rồi mới lên hỏi. Vậy là khá hơn.'], ['mac', 'Giờ cầm chổi hay ngồi ghế, con là người chọn.']], ruled: { say: [['mac', 'Con đến rồi. {chore}'], ['me', 'Chiếc ghế trên đó là của lão.'], ['mac', 'Cũng là của con. Kiếp trước con cũng đi hết lối người khác để lại, ngồi xuống rồi thấy cô đơn quá, nên quay về đây quét lá, đợi một đứa trẻ giống mình.'], ['me', 'Vậy con là lão, hay lão là con?'], ['mac', 'Con là đứa trẻ lão đợi. Còn lại thì lão quét mấy vạn kiếp chưa nghĩ ra, con đừng mất công.'], ['me', 'Sao lão không nói cho con biết từ đầu?'], ['mac', 'Nói thì con đi theo lời lão. Không nói thì con đi bằng chân con. Lão đi sai một lần rồi, dắt thêm đứa nữa đi sai làm gì.'], ['me', 'Lần nào con cũng hỏi lão câu này à?'], ['mac', 'Lần nào cũng hỏi. Nhưng lần này con ghé ăn cơm trước rồi mới lên hỏi. Vậy là khá hơn.'], ['mac', 'Phía trên ghế ấy, {holder} vẫn đang nhìn xuống. Giờ cầm chổi hay ngồi ghế, con là người chọn.']] } }
         ],
         reward: { ending: true, hours: 0, goldRefs: 0 }
     },
@@ -489,7 +489,7 @@ const MAIN_QUESTS = [
     {
         id: 'm40', act: 7, title: 'Đại Kết Cục', needs: [31, 3], needsEnding: 'ngoi', unlock: 32,
         steps: [
-            { go: 'chung_dai', say: [['narr', 'Các Giới đã trở về chỗ cũ, nhưng ngươi vẫn chưa xong. Còn một thứ chưa từng thua ngươi, vì nó chưa từng rời khỏi ngươi.']] },
+            { go: 'chung_dai', say: [['narr', 'Các Giới đã trở về chỗ cũ, nhưng ngươi vẫn chưa xong. Còn một thứ chưa từng thua ngươi, vì nó chưa từng rời khỏi ngươi.'], ['narr', 'Chiếc ghế vẫn ở đó. Cây chổi cũng vẫn ở đó. Cả hai cùng im, như hai người đã nói hết chuyện với nhau.'], ['me', 'Ta biết mình còn phải trả lại cái gì rồi.']] },
             { gather: { loc: 'chung_dai', hours: 12, label: 'Dung hợp vạn giới vào một thân' }, say: [['narr', 'Hỗn Độn, Hồng Mông, Chung Nguyên và mọi đạo ngươi từng đi qua tan vào nhau. Khi không còn gì tách biệt, Chung Nguyên Đài biến mất dưới chân ngươi.'], ['narr', 'Trang bị trên người ngươi run lên. Từng món một tách khỏi thân, đứng dậy, quay lại nhìn ngươi.']], ruled: { gather: null, talk: 'hd_thu_cuu', loc: 'hai_tam', say: [['hd_thu_cuu', 'Trên Chung Nguyên còn một cảnh giới cuối, Hư Vô Chí Đạo. Không ai vẽ ra nó. Đó là chính con người, cả lục đạo, khi đã rời khỏi vạn giới.'], ['hd_thu_cuu', 'Kẻ đầu tiên đến đó là {holder}. Toàn giới này đều nằm dưới ngôi Hư Vô của kẻ đó, kể cả Hải Tâm ta đang ngồi.'], ['hd_thu_cuu', 'Muốn lên, ngươi phải trả lại mọi thứ đang mang trên người.'], ['narr', 'Trang bị trên người ngươi run lên. Từng món một tách khỏi thân, đứng dậy, quay lại nhìn ngươi.']] } },
             { boss: 'hv_gear', say: [['narr', 'Món cuối rơi xuống. Trên người ngươi giờ chỉ còn Hư Vô.'], ['narr', 'Trận pháp của ngươi nứt ra. Từng món pháp bảo đã theo ngươi từ những ngày đầu lần lượt rời ô, và lần đầu tiên chúng chĩa về phía ngươi.']] },
             { boss: 'hv_lb', say: [['narr', 'Trận pháp trống rỗng được lấp đầy bằng Chung Nguyên Chí Cao Chi Lực.'], ['narr', 'Những gì đã rời khỏi ngươi tụ lại quanh một người. Người đó mang lục đạo của con người và một cái tên ngươi biết rõ.'], ['narr', 'Tên của ngươi không còn là của ngươi nữa. Muốn giữ danh Hư Vô Chi Chủ, ngươi phải thắng trận này.']], ruled: { say: [['narr', 'Trận pháp trống rỗng được lấp đầy bằng Chung Nguyên Chí Cao Chi Lực.'], ['narr', 'Những gì đã rời khỏi ngươi tụ lại quanh một người. Người đó mang lục đạo của con người và một cái tên ngươi biết rõ.'], ['narr', 'Ngôi Hư Vô đã có {holder} ngồi. Muốn đến được đó, ngươi phải thắng chính cái tên của mình trước.']] } },
@@ -511,10 +511,10 @@ const ENDINGS = [
 const SIDE_QUESTS = [
     { id: 's_thuoc', loc: 'thanh_thuy', npc: 'thuy_ba', title: 'Thảo Dược Cho Làng', needs: [1, 0], steps: [{ gather: { loc: 'vu_moc_lam', hours: 2, label: 'Hái linh thảo' } }, { go: 'thanh_thuy', say: [['thuy_ba', 'Làng này còn có người nhớ tới. Cầm lấy, gói bánh và chút bạc của làng.']] }], reward: { hours: 4, goldRefs: 8 } },
     { id: 's_khoi', loc: 'thanh_van', npc: 'to_dao', title: 'Luyện Kiếm Cùng Sư Tỷ', needs: [1, 0], steps: [{ hunt: { loc: 'thanh_van', name: 'Khôi Lỗi Thí Luyện', n: 5 }, say: [['to_dao', 'Khá hơn rồi. Cái này ta giữ từ hồi Trúc Cơ, cho đệ.']] }], reward: { hours: 8, goldRefs: 10, gear: ['amulet', 1], tam: 'ho_tam_kiem_y' } },
-    { id: 's_bang', loc: 'bang_phong', npc: 'han_bang', title: 'Băng Hồn Không Yên', needs: [5, 0], steps: [{ hunt: { loc: 'bang_phong', name: 'Băng Hồn', n: 6 }, say: [['han_bang', 'Họ từng là đệ tử của ta. Cảm ơn ngươi đã tiễn họ.']] }], reward: { hours: 12, goldRefs: 20, gear: ['boots', 2], tam: 'han_bang_ho_the' } },
-    { id: 's_thu', loc: 'van_tien', npc: 'van_nguyet', title: 'Thư Về Phàm Giới', needs: [10, 0], steps: [{ gather: { loc: 'thien_ha', hours: 4, label: 'Tìm khe truyền âm' }, say: [['to_dao', '(Giọng nói vọng từ rất xa) Đệ còn sống là được rồi. Thanh Vân vẫn còn lửa.']] }], reward: { hours: 16, goldRefs: 30, statBless: 0.02 } },
-    { id: 's_cho', loc: 'da_bao', npc: 'da_bao', title: 'Món Nợ Của Đa Bảo', needs: [18, 1], steps: [{ hunt: { loc: 'da_bao', name: 'Thánh Giới Đạo Tặc', n: 6 }, say: [['da_bao', 'Làm ăn phải sòng phẳng. Đây là phần của ngươi.']] }], reward: { hours: 24, goldRefs: 80, gear: ['ring', 3] } },
-    { id: 's_quan', loc: 'vo_cuong', npc: 'ly_khach', title: 'Bữa Cơm Ở Vô Cương', needs: [25, 0], steps: [{ hunt: { loc: 'khai_thien', name: 'Hư Không Thú', n: 6 }, say: [['ly_khach', 'Thịt dai, nhưng ít ra là thật. Ngồi xuống ăn đi.']] }], reward: { hours: 36, goldRefs: 100, statBless: 0.02 } },
+    { id: 's_bang', loc: 'bang_phong', npc: 'han_bang', title: 'Băng Hồn Không Yên', needs: [5, 0], intro: [['han_bang', 'Người dưới núi lên à? Giẫm nhẹ thôi. Dưới lớp tuyết kia có người nằm.'], ['me', 'Những bóng trắng ngoài kia là gì?'], ['han_bang', 'Băng hồn. Sáu đứa. Đêm nào chúng cũng đứng trước cửa động, không gõ cửa, cũng không chịu đi.'], ['han_bang', 'Ta không xuống tay được. Ngươi làm giúp ta.']], steps: [{ hunt: { loc: 'bang_phong', name: 'Băng Hồn', n: 6 }, say: [['han_bang', 'Họ từng là đệ tử của ta. Cảm ơn ngươi đã tiễn họ.']] }], reward: { hours: 12, goldRefs: 20, gear: ['boots', 2], tam: 'han_bang_ho_the' } },
+    { id: 's_thu', loc: 'van_tien', npc: 'van_nguyet', title: 'Thư Về Phàm Giới', needs: [10, 0], intro: [['van_nguyet', 'Thiên Hà có mấy khe nứt thông xuống phàm giới. Thiên Đình dùng để nghe lén, ta dùng để nghe tiếng gà gáy.'], ['me', 'Nói xuống dưới được không?'], ['van_nguyet', 'Được vài câu. Khe đổi chỗ mỗi đêm, phải ngồi bên sông mà dò. Dưới đó có ai chờ ngươi không?'], ['me', 'Có.'], ['van_nguyet', 'Vậy thì đi đi. Nhớ nói chuyện vui trước, khe đóng lúc nào không biết đâu.']], steps: [{ gather: { loc: 'thien_ha', hours: 4, label: 'Tìm khe truyền âm' }, say: [['to_dao', '(Giọng nói vọng từ rất xa) Đệ còn sống là được rồi. Thanh Vân vẫn còn lửa.']] }], reward: { hours: 16, goldRefs: 30, statBless: 0.02 } },
+    { id: 's_cho', loc: 'da_bao', npc: 'da_bao', title: 'Món Nợ Của Đa Bảo', needs: [18, 1], intro: [['da_bao', 'Có người nợ ta. Nói cho đúng thì có người trộm của ta, nhưng gọi là nợ nghe còn có ngày đòi được.'], ['me', 'Bao nhiêu tên?'], ['da_bao', 'Sáu. Đều từ Thánh Giới xuống, áo đẹp, tay bẩn. Đòi về đủ thì ta chia phần.']], steps: [{ hunt: { loc: 'da_bao', name: 'Thánh Giới Đạo Tặc', n: 6 }, say: [['da_bao', 'Làm ăn phải sòng phẳng. Đây là phần của ngươi.']] }], reward: { hours: 24, goldRefs: 80, gear: ['ring', 3] } },
+    { id: 's_quan', loc: 'vo_cuong', npc: 'ly_khach', title: 'Bữa Cơm Ở Vô Cương', needs: [25, 0], intro: [['ly_khach', 'Bếp hết thịt rồi. Khách ăn rau ba ngày, có người bắt đầu gặm bàn.'], ['me', 'Chỗ này thì kiếm thịt ở đâu?'], ['ly_khach', 'Khai Thiên Hoang Nguyên. Hư Không Thú, chọn con nào còn nhớ mình có bốn chân. Con không nhớ thì nấu không chín.']], steps: [{ hunt: { loc: 'khai_thien', name: 'Hư Không Thú', n: 6 }, say: [['ly_khach', 'Thịt dai, nhưng ít ra là thật. Ngồi xuống ăn đi.']] }], reward: { hours: 36, goldRefs: 100, statBless: 0.02 } },
 ];
 
 /* Chủng tộc: chọn lúc tạo nhân vật cùng hệ tu đầu tiên, cố định cả đời; Yêu tộc luôn có xuất thân yeu */
@@ -534,54 +534,54 @@ const ORIGINS = {
         name: 'Kiếm đồng giữ mộ', loc: 'kiem_trung', path: 'kiem', title: 'Kẻ Lau Kiếm',
         boss: { id: 'kiem_no_truong', name: 'Kiếm Nô Trưởng', look: NPC_LOOK('m', 4, '#c9c9d6', '#55524a', { weapon: 'sword', weaponColor: '#b8c0c8' }) },
         steps: [
-            { go: 'kiem_trung', say: [['narr', 'Ngươi lớn lên giữa ba ngàn thanh kiếm cắm trên mộ, công việc mỗi ngày là lau sạch rỉ sét.'], ['narr', 'Đêm nay những thanh kiếm rung lên. Có kiếm hồn đã thức.']] },
-            { hunt: { loc: 'kiem_trung', name: 'Kiếm Hồn', n: 2 }, say: [['mac', 'Lão đi ngang quét lá thôi. Ngươi cầm kiếm như cầm chổi, thế mà lại đúng.']] },
-            { boss: 'kiem_no_truong', say: [['mac', 'Kiếm Trủng không giữ được ngươi nữa. Đến Thanh Vân Tông đi, nói là Lão Mặc giới thiệu.']] }
+            { go: 'kiem_trung', say: [['narr', 'Ngươi lớn lên giữa ba ngàn thanh kiếm cắm trên mộ, công việc mỗi ngày là lau sạch rỉ sét.'], ['narr', 'Đêm nay những thanh kiếm rung lên. Có kiếm hồn đã thức.'], ['kiem_lao', 'Nghe thấy không? Ba ngàn thanh, chưa đêm nào chúng cùng kêu.'], ['me', 'Lão bảo kiếm chết rồi thì nằm yên.'], ['kiem_lao', 'Thì nằm yên ba trăm năm rồi đấy. Có kẻ vừa nhổ một thanh ở hàng cuối. Cầm thanh kiếm gãy kia, ra xem.']] },
+            { hunt: { loc: 'kiem_trung', name: 'Kiếm Hồn', n: 2 }, say: [['mac', 'Lão đi ngang quét lá thôi. Ngươi cầm kiếm như cầm chổi, thế mà lại đúng.'], ['me', 'Lão là ai mà vào được đây?'], ['mac', 'Cổng mở. Mà lá thì không chờ ai mở cổng. Cẩn thận, ở hàng cuối còn một kẻ nữa, kẻ ấy không phải hồn.']] },
+            { boss: 'kiem_no_truong', say: [['narr', 'Kiếm Nô Trưởng gục trên nấm mộ hắn đào dở. Thứ hắn nắm trong tay không phải kiếm, mà là một túi bạc thêu đám mây đen.'], ['me', 'Hắn giữ mộ ở đây trước cả ta. Sao lại đi bán kiếm của người chết?'], ['kiem_lao', 'Có người trả giá. Kiếm chôn lâu thì giữ được linh khí. Thời này thứ gì giữ được linh khí cũng có kẻ mua.'], ['mac', 'Kiếm Trủng không giữ được ngươi nữa. Đến Thanh Vân Tông đi, nói là Lão Mặc giới thiệu.']] }
         ]
     },
     moc: {
         name: 'Đứa trẻ thú nuôi', loc: 'van_thu', path: 'dan', title: 'Tiếng Gầm Trên Vạn Thú Sơn',
         boss: { id: 'ho_vuong', kind: 'beast', name: 'Bạch Ngạch Hổ Vương' },
         steps: [
-            { go: 'van_thu', say: [['narr', 'Một con sói cái nhặt ngươi về từ xác đoàn thương nhân. Ngươi biết gầm trước khi biết nói.']] },
-            { hunt: { loc: 'van_thu', name: 'Hổ Yêu', n: 2 }, say: [['narr', 'Bầy hổ tràn qua lãnh địa. Mẹ sói của ngươi không trở về nữa.']] },
-            { boss: 'ho_vuong', say: [['mac', 'Một đứa bé cắn chết hổ vương. Thú rừng không dạy được ngươi điều tiếp theo. Xuống núi, tìm Thanh Vân Tông.']] }
+            { go: 'van_thu', say: [['narr', 'Một con sói cái nhặt ngươi về từ xác đoàn thương nhân. Ngươi biết gầm trước khi biết nói.'], ['narr', 'Đêm nay gió đổi chiều, mang theo mùi hổ. Mẹ sói đứng dậy, lấy mõm đẩy ngươi vào sâu trong hang.'], ['me', '(Gầm khẽ) Con đi cùng.'], ['narr', 'Mẹ sói cắn vào gáy ngươi một cái cho đau, rồi lao xuống sườn núi.']] },
+            { hunt: { loc: 'van_thu', name: 'Hổ Yêu', n: 2 }, say: [['narr', 'Bầy hổ tràn qua lãnh địa. Mẹ sói của ngươi không trở về nữa.'], ['narr', 'Trên cổ con hổ vừa ngã có một cái vòng sắt khắc đám mây đen. Thú rừng không tự đeo vòng.'], ['mac', '(Dừng chổi) Hổ phía bắc núi xưa nay không qua đây. Có người lùa chúng đấy.'], ['me', 'Người... ở đâu?'], ['mac', 'Người thì đi xa rồi. Con đầu đàn thì ở ngay mỏm đá kia.']] },
+            { boss: 'ho_vuong', say: [['narr', 'Hổ vương ngã xuống. Ngươi vẫn cắn chặt cổ nó, mãi sau mới nhớ ra là có thể nhả.'], ['mac', 'Một đứa bé cắn chết hổ vương. Thú rừng không dạy được ngươi điều tiếp theo. Xuống núi, tìm Thanh Vân Tông.'], ['me', 'Ở đó... có sói không?'], ['mac', 'Có người. Khó hơn sói. Nhưng ở đó con sẽ học được cách hỏi vì sao núi này cạn linh khí, để hổ phải đi cướp chỗ của sói.']] }
         ]
     },
     hoa: {
         name: 'Huyết nô bỏ trốn', loc: 'huyet_sat', path: 'ma', title: 'Đêm Vỡ Xiềng',
         boss: { id: 'huyet_do', name: 'Huyết Đồ Quản Sự', look: NPC_LOOK('m', 4, '#7a1f2b', '#2b2b35', { weapon: 'spear', weaponColor: '#a8342a', eyes: '#a8342a' }) },
         steps: [
-            { go: 'huyet_sat', say: [['narr', 'Huyết Sát Giáo trích máu ngươi từ năm năm tuổi. Máu ngươi mang hỏa linh căn, nên ngươi được sống lâu hơn những đứa khác.']] },
-            { hunt: { loc: 'huyet_sat', name: 'Huyết Nô Vệ', n: 2 }, say: [['narr', 'Xiềng đứt. Thứ công pháp ngươi trộm nghe qua vách đá đang nóng lên trong mạch máu.']] },
-            { boss: 'huyet_do', say: [['mac', 'Công pháp tà, nhưng tay ngươi không run. Thanh Vân Tông sẽ không hỏi ngươi từ đâu đến nếu ngươi không nói.']] }
+            { go: 'huyet_sat', say: [['narr', 'Huyết Sát Giáo trích máu ngươi từ năm năm tuổi. Máu ngươi mang hỏa linh căn, nên ngươi được sống lâu hơn những đứa khác.'], ['narr', 'Đêm nay phiên gác thay muộn. Đứa bé ở xiềng bên cạnh thì thào: "Số mười bảy, ngươi nóng quá. Xiềng của ngươi đỏ lên rồi kìa."'], ['me', 'Nhích ra xa một chút.'], ['narr', 'Nó không nhích. Nó chìa nốt cổ tay mình ra: "Làm luôn cho ta đi."']] },
+            { hunt: { loc: 'huyet_sat', name: 'Huyết Nô Vệ', n: 2 }, say: [['narr', 'Xiềng đứt. Thứ công pháp ngươi trộm nghe qua vách đá đang nóng lên trong mạch máu.'], ['narr', 'Chìa khóa trên thắt lưng hai tên vệ nô mở được mười một cái xiềng. Trong hầm có ba mươi.'], ['me', 'Những cái còn lại ai giữ chìa?'], ['narr', 'Mười một đứa trẻ cùng nhìn về phía cầu thang. Có tiếng giày đang đi xuống.']] },
+            { boss: 'huyet_do', say: [['narr', 'Huyết Đồ ngã ở bậc thang cuối. Trong ngực hắn rơi ra một cuốn sổ: tên từng đứa trẻ, mỗi ngày mấy chén máu, và một cột ghi "gửi Ma Uyên".'], ['me', 'Máu bọn ta được đem đi bán.'], ['mac', 'Công pháp tà, nhưng tay ngươi không run. Thanh Vân Tông sẽ không hỏi ngươi từ đâu đến nếu ngươi không nói.'], ['mac', 'Cuốn sổ thì mang theo. Sau này con còn gặp nhiều cuốn dày hơn.']] }
         ]
     },
     yeu: {
         name: 'Yêu thú khai linh trí', loc: 'van_thu', path: 'yeu', title: 'Khai Linh',
         boss: { id: 'lang_vuong', kind: 'beast', name: 'Xích Nhãn Lang Vương' },
         steps: [
-            { go: 'van_thu', say: [['narr', 'Ngươi vốn là một con yêu thú trên Vạn Thú Sơn. Một đêm trăng tròn, linh trí bừng mở và ngươi nhớ được cái tên {name}.']] },
-            { hunt: { loc: 'van_thu', name: 'Yêu Lang', n: 2 }, say: [['narr', 'Bầy sói không còn nhận ra ngươi. Kẻ biết suy nghĩ thì không thuộc về bầy nữa.']] },
-            { boss: 'lang_vuong', say: [['mac', 'Thân yêu mà tâm biết nghĩ, hiếm đấy. Hóa hình đi rồi tới Thanh Vân Tông, lão sẽ không nói ngươi từ đâu đến.']] }
+            { go: 'van_thu', say: [['narr', 'Ngươi vốn là một con yêu thú trên Vạn Thú Sơn. Một đêm trăng tròn, linh trí bừng mở và ngươi nhớ được cái tên {name}.'], ['narr', 'Cùng lúc đó ngươi thấy đói, và lần đầu tiên thấy xấu hổ vì đói.'], ['narr', 'Đồng loại quanh ngươi ngừng liếm lông. Chúng ngửi ra một con vật đang suy nghĩ.']] },
+            { hunt: { loc: 'van_thu', name: 'Yêu Lang', n: 2 }, say: [['narr', 'Bầy sói không còn nhận ra ngươi. Kẻ biết suy nghĩ thì không thuộc về bầy nữa.'], ['me', '(Tiếng gầm lẫn tiếng người) Ta vẫn là ta mà.'], ['narr', 'Không con nào hiểu. Trên mỏm đá, Lang Vương mắt đỏ đứng dậy. Luật của bầy rất gọn: con nào khác thì đuổi, không đi thì cắn.']] },
+            { boss: 'lang_vuong', say: [['narr', 'Lang Vương nằm xuống, mắt vẫn mở. Cả bầy lùi lại, chờ ngươi tru lên nhận ngôi. Ngươi không tru.'], ['mac', 'Thân yêu mà tâm biết nghĩ, hiếm đấy. Hóa hình đi rồi tới Thanh Vân Tông, lão sẽ không nói ngươi từ đâu đến.'], ['me', 'Hóa hình... có đau không?'], ['mac', 'Đau một lần. Làm người thì còn đau nhiều lần nữa, nhưng được quyền hỏi vì sao mình đau.']] }
         ]
     },
     tho: {
         name: 'Con trai thợ mỏ', loc: 'thiet_cot', path: 'the', title: 'Sập Hầm',
         boss: { id: 'quang_vuong', kind: 'golem', name: 'Quặng Khôi Vương' },
         steps: [
-            { go: 'thiet_cot', say: [['narr', 'Cha ngươi đào quặng cho Thiết Cốt Môn. Ngươi vác đá từ khi vai còn chưa rộng bằng cái giỏ.'], ['narr', 'Hôm nay hầm sập, và thứ dưới đáy hầm đang bò lên.']] },
-            { hunt: { loc: 'thiet_cot', name: 'Quặng Khôi', n: 2 } },
-            { boss: 'quang_vuong', say: [['mac', 'Tay không đập vỡ khôi lỗi. Ngươi không cần pháp bảo để sống, nhưng cần thầy. Tới Thanh Vân Tông.']] }
+            { go: 'thiet_cot', say: [['narr', 'Cha ngươi đào quặng cho Thiết Cốt Môn. Ngươi vác đá từ khi vai còn chưa rộng bằng cái giỏ.'], ['narr', 'Hôm nay hầm sập, và thứ dưới đáy hầm đang bò lên.'], ['me', 'Cha con còn ở dưới đó!'], ['narr', 'Cai mỏ đang cho người chèn gỗ vào cửa hầm. "Sập rồi. Dưới đó không còn ai đâu," hắn nói mà không nhìn ngươi.'], ['narr', 'Ngươi lách qua khe trước khi thanh gỗ cuối cùng được đóng lại.']] },
+            { hunt: { loc: 'thiet_cot', name: 'Quặng Khôi', n: 2 }, say: [['narr', 'Quặng Khôi vỡ ra. Bên trong rỗng, vách trong khắc một đám mây đen. Hầm không tự sập, có kẻ thả thứ này vào.'], ['me', 'Cha! Cha nghe con không?'], ['narr', 'Từ rất sâu có tiếng cuốc gõ ba nhịp. Thợ mỏ vẫn gõ như thế để báo mình còn sống. Rồi không gõ nữa.']] },
+            { boss: 'quang_vuong', say: [['narr', 'Khôi lỗi lớn nhất đổ xuống. Sau lưng nó đất đá lấp kín lối đi, chỉ thò ra một cán cuốc quen.'], ['mac', 'Tay không đập vỡ khôi lỗi. Ngươi không cần pháp bảo để sống, nhưng cần thầy. Tới Thanh Vân Tông.'], ['me', 'Con chỉ muốn kéo cha lên.'], ['mac', 'Ta biết. Cho nên con mới cần học đào sâu hơn thế.']] }
         ]
     },
     phap: {
         name: 'Thiên tài thế gia', loc: 'huyen_phap', path: 'phap', title: 'Bài Thi Cuối',
         boss: { id: 'tham_giao', name: 'Thẩm Giáo Tập', look: NPC_LOOK('m', 0, '#c9c9d6', '#6b4a8f', { weapon: 'staff', weaponColor: '#d59bff', beard: true }) },
         steps: [
-            { go: 'huyen_phap', say: [['narr', 'Sinh ra đã mang linh căn hiếm, ngươi được gửi vào Huyền Pháp Các với ba mươi người hầu. Không ai dám đánh thật với ngươi.']] },
-            { hunt: { loc: 'huyen_phap', name: 'Thí Pháp Khôi Lỗi', n: 2 } },
-            { boss: 'tham_giao', say: [['mac', 'Lão quét sân ở đây ba mươi năm rồi. Đây là lần đầu có đứa thắng thật. Muốn biết mình giỏi thật không thì đến Thanh Vân Tông, nơi không ai biết họ của ngươi.']] }
+            { go: 'huyen_phap', say: [['narr', 'Sinh ra đã mang linh căn hiếm, ngươi được gửi vào Huyền Pháp Các với ba mươi người hầu. Không ai dám đánh thật với ngươi.'], ['narr', 'Sáng nay là bài thi cuối. Đối thủ đều được dặn trước, kẻ nào cũng run tay đúng lúc.'], ['me', 'Các ngươi được trả bao nhiêu để thua?'], ['narr', 'Không ai trả lời. Người hầu đứng đầu cúi xuống chỉnh vạt áo cho ngươi, như chỉnh cho một pho tượng.']] },
+            { hunt: { loc: 'huyen_phap', name: 'Thí Pháp Khôi Lỗi', n: 2 }, say: [['narr', 'Hai khôi lỗi vỡ vụn. Khớp gối của chúng đã bị cưa sẵn một nửa.'], ['me', 'Cả gỗ đá cũng được dặn nhường ta.'], ['mac', '(Từ góc sân) Ông áo tím trên đài thì chưa ai dặn nổi đâu. Lão chưa thấy ông ấy nhường ai bao giờ.']] },
+            { boss: 'tham_giao', say: [['mac', 'Lão quét sân ở đây ba mươi năm rồi. Đây là lần đầu có đứa thắng thật. Muốn biết mình giỏi thật không thì đến Thanh Vân Tông, nơi không ai biết họ của ngươi.'], ['me', 'Tới đó mà ta thua thì sao?'], ['mac', 'Thì chúc mừng. Thua thật còn quý hơn thắng giả.']] }
         ]
     }
 };
@@ -615,7 +615,7 @@ const ORIGIN_MAC_STEADY = ['mac', 'Tay vững hơn hôm qua. Chổi của ta cũ
 const ORIGIN_STORY = {
     thuy: {
         outro: [['narr', 'Ngươi đắp mộ cho những người hàng xóm, tay còn dính tro. Lão Mặc vẫn quét lá trước đình, như thể đêm qua chưa từng có lửa.'], ['mac', 'Lá rụng thì quét. Người mất thì chôn. Còn sống thì đi.'], ['thuy_ba', 'Trên núi Thanh Vân có người dạy đạo. Con đi đi, đừng ngoảnh lại.']],
-        first: { title: 'Vết Tro Trên Tay', steps: [{ go: 'thanh_thuy', say: [['thuy_ba', 'Con ngủ được không? Ta thấy con ngồi bên mộ cả đêm.'], ['me', 'Bà ơi, tu tiên là gì?'], ['thuy_ba', 'Là đi thật xa để không ai bắt nạt được mình nữa. Chỉ có điều, đi xa rồi thì khó về.']] }, { hunt: { loc: 'thanh_thuy', name: 'Sói Đói', n: 2 }, say: [ORIGIN_MAC_STEADY] }] },
+        first: { title: 'Vết Tro Trên Tay', steps: [{ go: 'thanh_thuy', say: [['thuy_ba', 'Con có chợp mắt được không? Bà thấy con ngồi bên mộ cả đêm.'], ['me', 'Bà ơi, tu tiên là gì?'], ['thuy_ba', 'Là đi thật xa để không ai bắt nạt được mình nữa. Chỉ có điều, đi xa rồi thì khó về.'], ['me', 'Người ta bảo tu tiên thì cứu được người.'], ['thuy_ba', 'Cứu được hay không thì bà không biết. Bà chỉ biết đêm qua mà con không có tu vi thì sáng nay người ngồi bên mộ là bà.'], ['thuy_ba', 'Thôi, ra suối đi. Sói ngửi thấy mùi máu sẽ còn quay lại. Người chết cũng cần ngủ yên.']] }, { hunt: { loc: 'thanh_thuy', name: 'Sói Đói', n: 2 }, say: [ORIGIN_MAC_STEADY, ['thuy_ba', 'Đây, cầm lấy. Nắm cơm cuối cùng trong bếp. Đói thì ăn, đừng để dành.'], ['me', 'Bà giữ lại mà ăn.'], ['thuy_ba', 'Bà ăn rồi. Bà nói dối đấy, nhưng con cứ cầm.']] }] },
         text: {
             taunt: 'Một thằng nhà quê cũng đòi nhập môn sao?',
             behind: 'khói Thanh Thủy còn chưa tan',
@@ -638,7 +638,7 @@ const ORIGIN_STORY = {
     },
     kim: {
         outro: [['narr', 'Ngươi cắm lại từng thanh kiếm đổ, tay rớm máu vì rỉ sét. Lão Mặc đang quét lá giữa ba ngàn ngôi mộ, như thể đêm qua không có gì thức dậy.'], ['mac', 'Kiếm gãy thì chôn. Người còn sống thì đi.'], ['kiem_lao', 'Mộ này có ta giữ. Đi đi, đừng để mình thành thanh thứ ba ngàn lẻ một.']],
-        first: { title: 'Rỉ Sét Trên Tay', steps: [{ go: 'kiem_trung', say: [['kiem_lao', 'Không ngủ à? Ngươi lau thanh kiếm đó cả đêm rồi.'], ['me', 'Lão ơi, người từng cầm nó đã đi đâu?'], ['kiem_lao', 'Đi thật xa, rồi về nằm ở đây. Ai cầm kiếm cũng đi cùng một đường.']] }, { hunt: { loc: 'kiem_trung', name: 'Kiếm Hồn', n: 2 }, say: [ORIGIN_MAC_STEADY] }] },
+        first: { title: 'Rỉ Sét Trên Tay', steps: [{ go: 'kiem_trung', say: [['kiem_lao', 'Không ngủ à? Ngươi lau thanh kiếm đó cả đêm rồi.'], ['me', 'Lão ơi, người từng cầm nó đã đi đâu?'], ['kiem_lao', 'Đi thật xa, rồi về nằm ở đây. Ai cầm kiếm cũng đi cùng một đường.'], ['me', 'Thanh hắn định nhổ đêm qua là của ai?'], ['kiem_lao', 'Của một người từng lên Thanh Vân, giỏi lắm. Giỏi tới mức không ai dám bảo hắn lúc nào thì nên dừng.'], ['kiem_lao', 'Còn mấy kiếm hồn chưa chịu nằm. Ra dỗ chúng đi. Dỗ bằng kiếm, đừng dỗ bằng lời.']] }, { hunt: { loc: 'kiem_trung', name: 'Kiếm Hồn', n: 2 }, say: [ORIGIN_MAC_STEADY, ['kiem_lao', 'Cái giẻ lau này cho ngươi. Kiếm của mình thì phải tự lau.'], ['me', 'Còn ba ngàn thanh ở đây?'], ['kiem_lao', 'Chúng chờ được. Ngươi mới là kẻ sắp trễ.']] }] },
         text: {
             taunt: 'Đứa giữ mộ cũng đòi nhập môn sao? Người ngươi còn mùi rỉ sét.',
             behind: 'ba ngàn thanh kiếm đã khuất sau chân trời',
@@ -661,7 +661,7 @@ const ORIGIN_STORY = {
     },
     moc: {
         outro: [['narr', 'Ngươi chôn mẹ sói dưới gốc thông, móng tay còn dính máu hổ. Lão Mặc đang quét lá trên đường mòn, như thể núi này chưa từng có tiếng gầm.'], ['mac', 'Lá rụng thì quét. Thú chết thì chôn. Còn sống thì đi.'], ['narr', 'Bầy sói đứng trên mỏm đá nhìn ngươi xuống núi. Không con nào tru.']],
-        first: { title: 'Dấu Răng Trên Tay', steps: [{ go: 'van_thu', say: [['narr', 'Ngươi ngủ cạnh ổ sói trống. Bầy vẫn chừa phần thịt cho ngươi, nhưng không còn ai liếm vết thương.'], ['me', 'Lão ơi, tu tiên là gì?'], ['mac', 'Là đi thật xa khỏi tiếng gầm. Chỉ có điều, đi xa rồi thì khó về.']] }, { hunt: { loc: 'van_thu', name: 'Hổ Yêu', n: 2 }, say: [ORIGIN_MAC_STEADY] }] },
+        first: { title: 'Dấu Răng Trên Tay', steps: [{ go: 'van_thu', say: [['narr', 'Ngươi ngủ cạnh ổ sói trống. Bầy vẫn chừa phần thịt cho ngươi, nhưng không còn ai liếm vết thương.'], ['me', 'Lão ơi, tu tiên là gì?'], ['mac', 'Là đi thật xa khỏi tiếng gầm. Chỉ có điều, đi xa rồi thì khó về.'], ['me', 'Vậy sao mẹ không đi?'], ['mac', 'Vì có một đứa nhỏ đứng sau lưng. Có đứa nhỏ sau lưng thì không ai đi xa được.'], ['narr', 'Dưới khe núi lại có tiếng gầm. Bầy sói nhìn ngươi, chờ xem ngươi có đứng dậy không.']] }, { hunt: { loc: 'van_thu', name: 'Hổ Yêu', n: 2 }, say: [ORIGIN_MAC_STEADY, ['narr', 'Con sói non nhất tha tới đặt dưới chân ngươi một miếng thịt, rồi ngồi xuống đợi.'], ['me', 'Ta đi đây. Ngươi giữ ổ nhé.'], ['narr', 'Nó không hiểu tiếng người. Nhưng nó nằm xuống đúng chỗ mẹ sói vẫn nằm.']] }] },
         text: {
             taunt: 'Đứa này biết nói không đấy? Trông như vừa bò ra từ hang thú.',
             behind: 'tiếng sói tru còn vọng theo',
@@ -684,7 +684,7 @@ const ORIGIN_STORY = {
     },
     hoa: {
         outro: [['narr', 'Ngươi mở xiềng cho những đứa còn thở, tay còn dính máu của chính mình. Lão Mặc đang quét lá ngoài tường giáo, như thể đêm qua không có ai gào.'], ['mac', 'Xiềng đứt thì vứt. Người mất thì chôn. Còn sống thì đi.'], ['narr', 'Vết kim trên tay ngươi không bao giờ lành nữa. Ngươi kéo tay áo xuống và đi.']],
-        first: { title: 'Vết Kim Trên Tay', steps: [{ go: 'huyet_sat', say: [['narr', 'Ngươi nấp trong hang đá sau núi giáo, máu vẫn nóng trong mạch.'], ['me', 'Lão ơi, tu tiên là gì?'], ['mac', 'Là đi thật xa để không ai trích máu mình nữa. Chỉ có điều, đi xa rồi thì khó về.']] }, { hunt: { loc: 'huyet_sat', name: 'Huyết Nô Vệ', n: 2 }, say: [ORIGIN_MAC_STEADY] }] },
+        first: { title: 'Vết Kim Trên Tay', steps: [{ go: 'huyet_sat', say: [['narr', 'Ngươi nấp trong hang đá sau núi giáo, máu vẫn nóng trong mạch.'], ['me', 'Lão ơi, tu tiên là gì?'], ['mac', 'Là đi thật xa để không ai trích máu mình nữa. Chỉ có điều, đi xa rồi thì khó về.'], ['me', 'Những đứa kia thoát hết chưa?'], ['mac', 'Mười một đứa. Đứa hôm qua nằm cạnh con đang ngủ ở nhà bà bán cháo dưới núi, ngủ mà tay vẫn che cổ.'], ['mac', 'Hai tên vệ nô đang lần theo vết máu. Máu của con đấy. Băng tay lại trước đã.']] }, { hunt: { loc: 'huyet_sat', name: 'Huyết Nô Vệ', n: 2 }, say: [ORIGIN_MAC_STEADY, ['me', 'Con quay lại cứu nốt được không?'], ['mac', 'Được. Nhưng hôm nay thì chưa. Hôm nay con quay lại thì hầm chỉ có thêm một cái xiềng dùng được.']] }] },
         text: {
             taunt: 'Mặt trắng như xác thế kia, ngươi chui từ xó nào ra vậy?',
             behind: 'mùi máu vẫn chưa rửa hết khỏi tay áo',
@@ -707,7 +707,7 @@ const ORIGIN_STORY = {
     },
     yeu: {
         outro: [['narr', 'Ngươi đứng hai chân trên xác Lang Vương, lần đầu thấy móng vuốt của mình xa lạ. Lão Mặc đang quét lá trên đường mòn, như thể thú biết nghĩ là chuyện thường.'], ['mac', 'Lông rụng thì quét. Bầy cũ thì thôi. Còn sống thì đi.'], ['narr', 'Ngươi tập nói tên mình bằng giọng người, rồi xuống núi.']],
-        first: { title: 'Cái Tên Đầu Tiên', steps: [{ go: 'van_thu', say: [['narr', 'Ngươi ngồi trước vũng nước, tập gọi cái tên {name}. Tiếng phát ra vẫn là tiếng gầm.'], ['me', 'Lão ơi, vì sao chỉ mình ta nhớ được?'], ['mac', 'Vì có kẻ nhớ thì mới có kẻ phải đi. Chỉ có điều, đi xa rồi thì khó về.']] }, { hunt: { loc: 'van_thu', name: 'Yêu Lang', n: 2 }, say: [ORIGIN_MAC_STEADY] }] },
+        first: { title: 'Cái Tên Đầu Tiên', steps: [{ go: 'van_thu', say: [['narr', 'Ngươi ngồi trước vũng nước, tập gọi cái tên {name}. Tiếng phát ra vẫn là tiếng gầm.'], ['me', 'Lão ơi, vì sao chỉ mình ta nhớ được?'], ['mac', 'Vì có kẻ nhớ thì mới có kẻ phải đi. Chỉ có điều, đi xa rồi thì khó về.'], ['narr', 'Ngươi gọi lần nữa. Lần này nghe như một người đang bị cảm.'], ['mac', 'Khá rồi. Cứ gọi đi. Cái tên là thứ người ta dùng để gọi nhau về ăn cơm.'], ['me', 'Không có ai gọi ta.'], ['mac', 'Giờ có lão. Ăn chưa?']] }, { hunt: { loc: 'van_thu', name: 'Yêu Lang', n: 2 }, say: [ORIGIN_MAC_STEADY, ['narr', 'Hai con yêu lang lùi vào bụi. Chúng không nhận ra ngươi, nhưng đã thôi nhe răng.'], ['me', 'Chúng... tha cho ta?'], ['mac', 'Chúng sợ con. Đứng xa mà nhìn thì hai thứ ấy giống nhau.']] }] },
         text: {
             taunt: 'Mùi gì thế này? Ngươi có chắc mình là người không?',
             behind: 'bầy cũ đã không còn nhận ra ngươi',
@@ -730,7 +730,7 @@ const ORIGIN_STORY = {
     },
     tho: {
         outro: [['narr', 'Ngươi đào suốt đêm, chỉ lôi lên được mũ và cuốc của cha. Lão Mặc đang quét lá ở cửa hầm, như thể hầm chưa từng sập.'], ['mac', 'Đá sập thì đào. Người mất thì chôn. Còn sống thì đi.'], ['narr', 'Ngươi buộc cây cuốc lên vai và rời mỏ.']],
-        first: { title: 'Bụi Đá Trên Tay', steps: [{ go: 'thiet_cot', say: [['narr', 'Cửa hầm đã chèn gỗ. Ngươi ngồi đó cả đêm, nghe tiếng đá lăn ở dưới.'], ['me', 'Lão ơi, tu tiên là gì?'], ['mac', 'Là đào thật sâu vào chính mình. Chỉ có điều, đào sâu rồi thì khó lên.']] }, { hunt: { loc: 'thiet_cot', name: 'Quặng Khôi', n: 2 }, say: [ORIGIN_MAC_STEADY] }] },
+        first: { title: 'Bụi Đá Trên Tay', steps: [{ go: 'thiet_cot', say: [['narr', 'Cửa hầm đã chèn gỗ. Ngươi ngồi đó cả đêm, nghe tiếng đá lăn ở dưới.'], ['me', 'Lão ơi, tu tiên là gì?'], ['mac', 'Là đào thật sâu vào chính mình. Chỉ có điều, đào sâu rồi thì khó lên.'], ['me', 'Đào sâu nữa thì có gặp lại người đã mất không?'], ['mac', 'Không. Nhưng sẽ biết vì sao họ mất.'], ['narr', 'Dưới nền đá có tiếng thứ gì nặng đang lật mình. Đám khôi còn lại chưa chịu nằm yên.']] }, { hunt: { loc: 'thiet_cot', name: 'Quặng Khôi', n: 2 }, say: [ORIGIN_MAC_STEADY, ['narr', 'Người thợ già nhất mỏ đưa cho ngươi chiếc đèn dầu của cha. "Nó dặn để lại cho mày, từ hồi mày còn bé tí."'], ['me', 'Con sẽ về thắp nó ở đây.'], ['narr', 'Ông thợ gật đầu rồi quay vào hầm. Hết giờ nghỉ.']] }] },
         text: {
             taunt: 'Một đứa vác đá cũng đòi nhập môn sao? Phủi bụi trước khi vào.',
             behind: 'cây cuốc của cha vẫn buộc trên vai',
@@ -753,7 +753,7 @@ const ORIGIN_STORY = {
     },
     phap: {
         outro: [['narr', 'Thẩm Giáo Tập ngồi giữa sân thi, pháp bào rách một vạt. Ba mươi người hầu quỳ xuống chúc mừng, và ngươi nhận ra không ai trong họ dám nhìn ngươi.'], ['mac', 'Thắng thì quét sân. Thua cũng quét. Muốn biết mình là ai thì đi.'], ['narr', 'Ngươi để lại họ của mình trên bàn thi và đi một mình.']],
-        first: { title: 'Mực Trên Tay', steps: [{ go: 'huyen_phap', say: [['narr', 'Phủ cử người đến đón ngươi về. Ngươi cho họ về tay không.'], ['me', 'Lão ơi, tu tiên là gì?'], ['mac', 'Là đi thật xa để không ai biết họ của mình. Chỉ có điều, đi xa rồi thì khó về.']] }, { hunt: { loc: 'huyen_phap', name: 'Thí Pháp Khôi Lỗi', n: 2 }, say: [ORIGIN_MAC_STEADY] }] },
+        first: { title: 'Mực Trên Tay', steps: [{ go: 'huyen_phap', say: [['narr', 'Phủ cử người đến đón ngươi về. Ngươi cho họ về tay không.'], ['me', 'Lão ơi, tu tiên là gì?'], ['mac', 'Là đi thật xa để không ai biết họ của mình. Chỉ có điều, đi xa rồi thì khó về.'], ['me', 'Ở đây con chẳng học được gì, ngoài cách để người khác thua mình.'], ['mac', 'Vậy là nhiều rồi. Khối người cả đời không biết mình được nhường.'], ['narr', 'Ngoài sân còn hai khôi lỗi lành. Lần này ngươi tự tay vặn cho chúng chạy hết sức.']] }, { hunt: { loc: 'huyen_phap', name: 'Thí Pháp Khôi Lỗi', n: 2 }, say: [ORIGIN_MAC_STEADY, ['narr', 'Vai ngươi tím một mảng. Đó là lần đầu tiên trong đời.'], ['me', 'Đau thật.'], ['mac', 'Chúc mừng.']] }] },
         text: {
             taunt: 'Con nhà ai lạc đường thế? Ở đây không có người bưng trà đâu.',
             behind: 'cái họ của ngươi đã ở lại dưới chân núi',

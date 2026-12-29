@@ -712,7 +712,7 @@ wrapStoryGlobal('syncStorySect', original => () => {
 wrapStoryGlobal('renownShopMult', original => () => original() * (wayIs('tan') ? wayMarket() : 1));
 
 /* Nhiệm vụ phụ chỉ dành cho một số đường */
-const WAY_SECT_QUESTS = ['s_khoi', 's_ve_nha', 'ar_an_1', 'ar_an_2', 'ar_an_3', 'ar_an_4a', 'ar_an_4b', 'lk_to_dao'];
+const WAY_SECT_QUESTS = ['s_khoi', 's_ve_nha', 'ar_an_1', 'ar_an_2', 'ar_an_3', 'ar_an_4a', 'ar_an_4b', 'ar_an_4c', 'lk_to_dao'];
 wrapStoryGlobal('questOpen', original => q => (!q.ways || q.ways.includes(wayId())) && original(q));
 
 /* ---------- Ẩn tu: bấm vào nhiệm vụ thì hỏi ai đi ---------- */
@@ -820,7 +820,9 @@ function wayHomeQuest(q) {
 function wayFirstNight() {
     const q = QUEST_INDEX.m01, line = WAY_FIRST_WORDS[wayId()];
     const turn = lines => lines?.map(([who, text]) => (/Thanh Vân/.test(text) ? [who, who === 'mac' ? line : text.replace(/[^.!?]*Thanh Vân[^.!?]*[.!?]/g, '').trim() || '...'] : [who, text]));
-    q.steps = q.steps.map(s => (s.say ? { ...s, say: turn(s.say) } : s));
+    /* Câu hỏi thêm về chỗ sắp tới chỉ dành cho người sẽ lên núi */
+    const stays = lines => lines.filter(([, text], i) => !/^(Ở|Tới) đó/.test(text) && !/^(Ở|Tới) đó/.test(lines[i - 1]?.[1] || ''));
+    q.steps = q.steps.map(s => (s.say ? { ...s, say: stays(turn(s.say)) } : s));
     q.outro = turn(q.outro);
 }
 

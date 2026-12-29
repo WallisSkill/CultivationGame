@@ -22,8 +22,7 @@ const STORY_LORE_STEPS = {
         'boss:hac_trai_chu': [
             ['narr', 'Trên xác Hắc Phong Trại Chủ có một túi bạc nặng, mặt túi thêu hình một đám mây đen.'],
             ['me', 'Lão Mặc, lão là ai vậy?'],
-            ['mac', 'Một lão già quét lá. Mười năm nữa con hỏi lại, câu trả lời vẫn thế.'],
-            ['mac', 'Đi đi. Đường lên núi dài lắm. Lúc nào mệt thì nhớ ở dưới này vẫn có người quét sân chờ con.']
+            ['mac', 'Một lão già quét lá. Mười năm nữa con hỏi lại, câu trả lời vẫn thế.']
         ]
     },
     m02: {
@@ -80,7 +79,12 @@ const STORY_LORE_STEPS = {
         'boss:hoa_ma_vuong': [
             ['me', 'Lão đi ngang Xích Diệm Sơn? Chỗ này cách nơi con gặp lão cả ngàn dặm.'],
             ['mac', 'Lá thì rơi ở khắp nơi. Ta đi tới đâu quét tới đó.'],
-            ['mac', 'Lửa này cháy ba ngàn năm rồi, đừng phí. Kẻ biết luyện thì cầm lửa, kẻ không biết thì bị lửa cầm.']
+            ['mac', 'Lửa này cháy ba ngàn năm rồi, đừng phí. Kẻ biết luyện thì cầm lửa, kẻ không biết thì bị lửa cầm.'],
+            ['me', 'Lão dạy con luyện lửa được không?'],
+            ['mac', 'Ta chỉ dạy quét lá. Nhưng quét lá cũng như luyện lửa: biết cái gì nên giữ lại, cái gì nên đưa đi.'],
+            ['me', 'Lửa này nên giữ lại?'],
+            ['mac', 'Giữ đúng bằng con cần. Phần thừa trả cho núi. Núi cũng phải ăn.'],
+            ['narr', 'Lão quay đi. Ngọn lửa ba ngàn năm trong tay ngươi khẽ cúi xuống theo bước chân lão, như chào một người quen cũ.']
         ]
     },
     m06: {
@@ -109,13 +113,12 @@ const STORY_LORE_STEPS = {
         ],
         'gather:bang_phong': [
             ['me', 'Người trên kia là ai?'],
-            ['han_bang', 'Đệ tử của ta, chưởng môn của ngươi, cả Lăng Phong nếu hắn sống đủ lâu. Ai cũng từng ngồi trong băng, tưởng mình đã nguội.'],
-            ['han_bang', 'Đi đi. Ma Uyên đang mở. Lần sau gặp lại, mong là ngươi vẫn còn lạnh.']
+            ['han_bang', 'Đệ tử của ta, chưởng môn của ngươi, cả Lăng Phong nếu hắn sống đủ lâu. Ai cũng từng ngồi trong băng, tưởng mình đã nguội.']
         ]
     },
     m08: {
         'go:ma_uyen': [
-            ['me', 'Ngươi giết người Thanh Vân, đốt làng ta, mua chuộc Lăng Phong. Vì cái gì?'],
+            ['me', 'Ngươi giết người Thanh Vân, thả tay chân tới tận quê ta, mua chuộc Lăng Phong. Vì cái gì?'],
             ['ma_quan', 'Vì linh khí. Phàm giới đang bị hút cạn lên trời. Ta giữ lại một ít dưới vực, thứ gì rơi vào đây thì không bay lên được nữa.'],
             ['ma_quan', 'Ta không thiện. Nhưng ít ra cái ta ăn, ta ăn ở đây, không gửi đi cho ai.']
         ],
@@ -167,8 +170,7 @@ const STORY_LORE_STEPS = {
     /* ----- Hồi II ----- */
     m11: {
         'go:tien_khoang': [
-            ['me', 'Lão từng dặn con đừng ngẩng đầu.'],
-            ['tien_lai', 'Lão dặn ai cũng thế. Đây là Vô Quang Tiên Khoáng, mỏ lớn nhất của Thiên Đình. Chưa ai đánh đốc công mà sống.'],
+            ['tien_lai', 'Nói khẽ thôi. Đây là Vô Quang Tiên Khoáng, mỏ lớn nhất của Thiên Đình. Chưa ai đánh đốc công mà sống.'],
             ['tien_lai', 'Con còn trẻ, còn sức. Đừng ngẩng đầu, đừng nói to, đừng đánh lại đốc công. Ba điều ấy giữ con sống thêm vài trăm năm.'],
             ['me', 'Còn nếu con đánh lại?'],
             ['tien_lai', 'Thì lão phải học lại cách hy vọng. Lão già rồi, học cái đó mệt lắm.']
@@ -267,7 +269,7 @@ const STORY_LORE_STEPS = {
     m17: {
         'go:lang_tieu': [
             ['me', 'Cái tên đó là gì?'],
-            ['tien_de', 'Ta đọc mấy vạn năm vẫn không đọc được. Mỗi lần nhìn, nó lại thành một con số khác.'],
+            ['tien_de', 'Ta đọc ba vạn năm vẫn không đọc được. Mỗi lần nhìn, nó lại thành một con số khác.'],
             ['tien_de', 'Muốn đánh thì đánh. Nhưng biết trước điều này: ta chết, sổ không chết.']
         ],
         'boss:nguyen_thuy_phan': [
@@ -317,7 +319,7 @@ const STORY_LORE_STEPS = {
             ['thai_thanh', '...Tan họp.']
         ],
         'go:van_tien': [
-            ['van_nguyet', 'Không thấy? Ba ngàn năm, bảy mươi vạn người, mà không thấy?'],
+            ['van_nguyet', 'Không thấy? Mấy vạn năm, lúc nào cũng bảy mươi vạn người, mà không thấy?'],
             ['me', 'Như có tấm màn che mắt họ. Mắt họ nhìn xuống mà chỉ thấy mây.'],
             ['van_nguyet', 'Vậy kẻ thù không phải Lục Thánh, mà là thứ treo tấm màn ấy. Giờ ta càng sợ hơn.']
         ]
@@ -338,7 +340,7 @@ const STORY_LORE_STEPS = {
         'go:ngoc_hu': [
             ['me', 'Thiên mệnh ngài chép từ đâu ra?'],
             ['nguyen_thuy', 'Từ bản gốc trên đầu Thánh Giới. Mỗi vạn năm có một trang mới hiện lên, ta chép xuống không sai một chữ.'],
-            ['nguyen_thuy', 'Ba ngàn năm nay trang nào cũng có một ô trống đúng chỗ Tiên Giới. Ta đã tưởng đó là ân điển.']
+            ['nguyen_thuy', 'Mấy vạn năm nay trang nào cũng có một ô trống đúng chỗ Tiên Giới. Ta đã tưởng đó là ân điển.']
         ],
         'boss:nguyen_thuy': [
             ['me', 'Không ai xóa. Có lẽ bản gốc không đếm được ta.'],
@@ -357,7 +359,7 @@ const STORY_LORE_STEPS = {
             ['thai_thanh', 'Hồng Mông Tử Khí chúng ta quý như mạng, ở đó người ta đốt làm lửa sưởi.']
         ],
         'gather:tu_tieu': [
-            ['van_nguyet', '(Truyền âm từ Thánh Thị) Thấy rồi! Cửa Thánh lùi ra, bọn ta có chỗ đứng rồi!'],
+            ['van_nguyet', '(Truyền âm từ Tiên Giới) Thấy rồi! Cửa Thánh lùi ra, bọn ta có chỗ đứng rồi!'],
             ['narr', 'Ở rìa mới của Thánh Giới có một khe nứt rất nhỏ. Sau khe nứt là bóng tối, và một thứ đang nhìn lại.']
         ]
     },
@@ -378,7 +380,7 @@ const STORY_LORE_STEPS = {
     },
     m23: {
         'gather:tu_tieu': [
-            ['nu_oa', 'Con nhìn kìa. Những đứa trẻ ta nặn... ta đã để chúng đào ba ngàn năm.'],
+            ['nu_oa', 'Con nhìn kìa. Những đứa trẻ ta nặn... ta đã để chúng đào mấy vạn năm.'],
             ['thong_thien', 'Khóc sau đi. Giờ thì chém.']
         ],
         'boss:chuan_tiep': [
@@ -458,7 +460,7 @@ const STORY_LORE_STEPS = {
     m29: {
         'go:than_dinh': [
             ['me', 'Ngài là Đạo Tổ? Lục Thánh vẫn chờ ngài giảng đạo lần nữa.'],
-            ['dao_to', 'Ta biết. Ta xuống Tử Tiêu một lần, chia xong tử khí là phải về. Rời chỗ này lâu thì sổ không ai giữ.'],
+            ['dao_to', 'Ta biết. Ta xuống Tử Tiêu ba lần, lần cuối chia xong tử khí là phải về hẳn. Rời chỗ này lâu thì sổ không ai giữ.'],
             ['dao_to', 'Hạo Thiên vẫn ngồi cuối hàng chờ ta à? Nói với hắn đừng chờ nữa. Người hắn nên chờ là ngươi.']
         ]
     },
@@ -520,13 +522,18 @@ const STORY_LORE_STEPS = {
     m37: {
         'go:truong_ha': [
             ['narr', 'Ngươi thấy kiếp đầu tiên: một đứa trẻ lần đầu cầm vũ khí. Ở xa có một người quét lá mang gương mặt của ngươi.'],
-            ['narr', 'Thác nước không có tiếng, nhưng ngươi nghe tiếng chổi chạy dọc theo dòng chảy, từ kiếp này sang kiếp khác.']
+            ['narr', 'Thác nước không có tiếng, nhưng ngươi nghe tiếng chổi chạy dọc theo dòng chảy, từ kiếp này sang kiếp khác.'],
+            ['me', 'Vậy là kiếp nào ta cũng đã gặp lão.'],
+            ['narr', 'Kiếp nào cũng có lúc đứa trẻ ngẩng lên hỏi một câu, và người quét lá cúi xuống, giả vờ chưa nghe.']
         ]
     },
     m38: {
         'go:chung_dai': [
             ['narr', 'Trên cán chổi còn dính một chiếc lá tím chưa khô, như người cầm nó vừa rời đi.'],
-            ['narr', 'Dưới ghế khắc một dòng chữ nhỏ: "Đợi một đứa trẻ giống mình."']
+            ['narr', 'Dưới ghế khắc một dòng chữ nhỏ: "Đợi một đứa trẻ giống mình."'],
+            ['narr', 'Mặt ghế còn ấm. Không phải hơi ấm của người vừa đứng dậy, mà của người đã ngồi quá lâu.'],
+            ['me', 'Lão Mặc.'],
+            ['narr', 'Cán chổi ngả về phía dưới, chỉ đúng hướng quê nhà.']
         ]
     },
 
