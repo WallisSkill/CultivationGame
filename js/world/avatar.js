@@ -668,6 +668,15 @@ function dressNpcs() {
 }
 if (typeof window.addEventListener === 'function') window.addEventListener('load', dressNpcs);
 
+/* Viền và đai trùng tông với áo thì cả bộ nhòe thành một mảng: giữ nguyên sắc, kéo đậm hẳn xuống */
+const FABRIC_APART = 105;
+function apartFrom(robe, color, amount = -0.62) {
+    const rgb = c => [1, 3, 5].map(i => parseInt(c.slice(i, i + 2), 16));
+    if (![robe, color].every(c => /^#[0-9a-f]{6}$/i.test(c || ''))) return color;
+    const a = rgb(robe), b = rgb(color);
+    return Math.hypot(a[0] - b[0], a[1] - b[1], a[2] - b[2]) < FABRIC_APART ? shadeColor(color, amount) : color;
+}
+
 function playerLook() {
     const look = { ...defaultLook(), ...(state.look || {}) };
     look.aura = realmAuraColor(state.realmIndex || 0);
@@ -714,6 +723,7 @@ function playerLook() {
     }
     if (!armor && typeof pathOutfit === 'function') look.outfit = pathOutfit();
     if (!amulet && typeof pathAccent === 'function') look.sash = pathAccent() || look.sash;
+    if (armor && !armor.huVo) { look.trim = apartFrom(look.robe, look.trim); look.sash = apartFrom(look.robe, look.sash); }
     look.parasol = false;
     if (armor?.huVo) look.outfit = 'huvo';
     /* Tranh vẽ sẵn (assets/chars): đồ khởi đầu mặc dáng riêng của hệ tu, giáp khác mặc bộ tranh theo kiểu y phục của món đó */

@@ -79,10 +79,15 @@ function hudPixelPortrait(look) {
     return `<img class="px" src="${c.toDataURL()}" alt="" draggable="false">`;
 }
 
+/* Tranh phái chỉ đúng khi đang mặc y phục của phái và chưa tự chọn nét mặt */
+function hudArtWorn(look = playerLook()) {
+    const path = state.daoPath || state.startPath;
+    return !lookCustomised() && look?.sprite === `${path}_${look.body === 'f' ? 'f' : 'm'}`;
+}
+
 function hudPortrait() {
     const look = typeof playerLook === 'function' ? playerLook() : null;
-    /* Tranh phái không theo được nét tự chọn: ai đã tự chọn thì dùng hình pixel */
-    const def = lookCustomised() ? null : hudArt(look);
+    const def = look && hudArtWorn(look) ? hudArt(look) : null;
     const now = performance.now();
     const key = def ? def.src : JSON.stringify(look);
     if (HUD.portraitKey !== key || (!def && !HUD.portraitSettled && now - (HUD.portraitAt || 0) > 2000)) {
