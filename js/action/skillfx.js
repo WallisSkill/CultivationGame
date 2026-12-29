@@ -170,7 +170,15 @@ const ActionSkillArt = (() => {
     }
 
     /* ---------- hình bay ---------- */
+    /* Phi kiếm: kiếm quang chung của linhkhi.js, có vệt sáng kéo sau; các hình khác vẫn là ảnh điểm ảnh */
+    function kiemBay(g, x, y, r, ang, now, seed, alpha, scale) {
+        const len = clamp(r / 13, 0.7, 1.7) * 96 * scale * boost, tx = x + Math.cos(ang) * len * 0.42, ty = y + Math.sin(ang) * len * 0.42;
+        if (L().glow) LinhKhi.veVet(g, 'Kim', x, y, ang, len * 1.7, 20 * scale * boost, alpha * (0.75 + 0.2 * Math.sin(now / 60 + seed)));
+        LinhKhi.ve(g, 'kiem', 'Kim', tx, ty, ang, len, alpha, 1.1);
+        return true;
+    }
     function flyer(g, id, x, y, r, ang, now, seed, alpha, scale = 1) {
+        if (id === 'flying_swords') return kiemBay(g, x, y, r, ang || 1e-6, now, seed, alpha, scale);
         const e = sheet(id);
         if (!e) return false;
         const c = e.c, up = c.kind === 'up', k = clamp(r / c.r, 0.8, ACTION_SKILLFX_MAX_GROW) * scale * boost;
@@ -442,6 +450,8 @@ const ActionSkillArt = (() => {
     /* ---------- nổ theo hệ ---------- */
     const bursts = [];
     function addBurst(x, y, r, el, now) {
+        /* Tuyệt kỹ R có phần nổ riêng, không chồng thêm vành nổ chung */
+        if (r > 60 && SangFx.playing()) return;
         if (bursts.some(b => b.el === el && Math.hypot(b.x - x, b.y - y) < 12 && performance.now() - b.t0 < 120)) return;
         while (bursts.length >= L().bursts) bursts.shift();
         const crowd = bursts.filter(b => b.el === el).length;

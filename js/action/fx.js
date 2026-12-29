@@ -1845,6 +1845,12 @@ const ActionFx = (() => {
         return c;
     }
 
+    /* Hệ gần màu nhất, để kiếm đổi quầng sáng theo chiêu */
+    const KIEM_HE = new Map();
+    function kiemHe(color) {
+        if (!KIEM_HE.has(color)) { const n = parseInt(String(color).slice(1), 16) || 0, r = n >> 16, v = (n >> 8) & 255, b = n & 255, max = Math.max(r, v, b), min = Math.min(r, v, b); KIEM_HE.set(color, max - min < 46 ? 'Kim' : b === max ? 'Thủy' : v === max ? 'Mộc' : v > r * 0.68 ? 'Kim' : 'Hỏa'); }
+        return KIEM_HE.get(color);
+    }
     /* Phi kiếm: lưỡi, chắn, chuôi, tua; tâm ảnh ở giữa thân kiếm, mũi về +x */
     function swordSprite(color) {
         return spriteCanvas('sword' + color, 160, 40, (g) => {
@@ -1869,16 +1875,9 @@ const ActionFx = (() => {
     }
 
     function drawSword(g, color, x, y, ang, scale, alpha = 1) {
-        const c = swordSprite(color);
-        const prev = g.globalAlpha;
-        g.globalAlpha = prev * alpha;
-        g.save();
-        g.translate(x, y);
-        g.rotate(ang);
-        g.scale(scale, scale);
-        g.drawImage(c, -80, -20);
-        g.restore();
-        g.globalAlpha = prev;
+        /* Kiếm chung một dáng với tuyệt kỹ R (linhkhi.js): tâm ở giữa thân, mũi cách tâm 64 */
+        const len = 112 * scale, el = kiemHe(color);
+        LinhKhi.ve(g, 'kiem', el, x + Math.cos(ang) * 64 * scale, y + Math.sin(ang) * 64 * scale, ang, len, alpha, 1.15);
     }
 
     function phoenixSprite(frame) {

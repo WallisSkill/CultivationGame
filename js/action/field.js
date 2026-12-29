@@ -893,7 +893,10 @@ const ActionField = Object.assign(Object.create(ActionArena), {
             }
             /* Đổi đồ thì ăn chỉ số mới ngay, kể cả đang đánh; chỉ chờ xong chiêu đang giữ hoặc đang lướt */
             const free = !p.charge && !p.dash && (p.channelSlot == null || p.channelSlot < 0) && p.state !== 'cast' && p.state !== 'attack';
-            if ((calm || free) && now - this.sigAt > FIELD_SIG_MS) {
+            /* Chiêu nhiều nhịp đang đánh dở (tuyệt kỹ, mưa kiếm...): dựng lại nhân vật là mất các nhịp sau, nên đợi xong, tối đa 6 giây */
+            const nhip = AS_RT.timers.length > 0;
+            if (!nhip) this.nhipAt = now;
+            if ((calm || free) && (!nhip || now - (this.nhipAt || 0) > 6000) && now - this.sigAt > FIELD_SIG_MS) {
                 this.sigAt = now;
                 if (this.statSig() !== this.sig) this.replacePlayer(this.buildPlayer());
             }

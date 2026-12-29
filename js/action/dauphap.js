@@ -1025,8 +1025,8 @@ const DauPhap = (() => {
     }
 
     function drawSword(g, x, y, ang, len, color) {
-        const s = sprite('sword', color), h = len * s.height / s.width;
-        g.save(); g.translate(x, y); g.rotate(ang); g.drawImage(s, -len / 2, -h / 2, len, h); g.restore();
+        const he = Object.keys(COLOR).find(k => COLOR[k] === color) || 'Kim';
+        LinhKhi.ve(g, 'kiem', he, x + Math.cos(ang) * len / 2, y + Math.sin(ang) * len / 2, ang, len * 1.08, 1, 1.15);
     }
 
     function drawOrb(g, x, y, r, color) { g.drawImage(sprite('orb', color), x - r, y - r, r * 2, r * 2); }

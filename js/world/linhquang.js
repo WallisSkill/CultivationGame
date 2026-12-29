@@ -89,9 +89,8 @@ const LinhQuang = (() => {
 
     /* Vòng của một người, vẽ ngay trước khung hình rec tại đúng (x, y) và cỡ của khung đó.
        memo giữ độ dạt đang có để lúc quay người vòng lướt sang chứ không nhảy. Vừa đột phá thì vòng bung ra rồi thu về */
-    const BACK = { back: 1, qback: 1 };
-    /* Vòng nằm sau lưng người: quay lưng về phía mình nhìn thì vòng ở phía trước, che lên lưng */
-    const overBack = rec => !!BACK[rec?.view];
+    /* Vòng luôn vẽ sau người, kể cả lúc quay lưng: thấy rõ nhân vật quan trọng hơn đúng phối cảnh */
+    const overBack = () => false;
 
     function behind(g, look, rec, x, y, scale, now, { me = false, memo = null } = {}) {
         if (look?.ringRealm == null || !rec || rec.blank) return;
@@ -105,8 +104,6 @@ const LinhQuang = (() => {
         const at = was ? want.map((v, i) => was.now[i] + (v - was.now[i]) * k) : want;
         if (memo) memo.ring = { at: now, now: at };
         g.save();
-        /* Vòng dày hoa văn phủ lên lưng thì nhạt bớt cho còn thấy người */
-        if (overBack(rec)) g.globalAlpha *= look.ringRealm >= 32 ? 0.5 : look.ringRealm >= 22 ? 0.72 : 0.92;
         if (rec.pixel === 2 && ActionPainter.pixelSpace(g, rec, x, y, scale)) {
             draw(g, look.ringRealm, stage, rec.headX + (rec.flip ? -at[0] : at[0]), rec.headY, LINH_QUANG.r * grow, now, at[1]);
             band(g, look.ringRealm, look.ringStage, rec.headX + (rec.flip ? -at[0] : at[0]), rec.headY, LINH_QUANG.r * grow, now, at[1]);

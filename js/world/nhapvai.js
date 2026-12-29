@@ -100,7 +100,7 @@ const VAI_BOSS_LOC = { hh_sa_tang: 'luu_sa', hh_tam_ma_81: 'luu_sa', ttc_truy_sa
 Object.keys(VAI_BY_QUEST).forEach(id => (QUEST_INDEX[id]?.steps || []).forEach(s => { if (s.boss && !s.loc) s.loc = VAI_BOSS_LOC[s.boss] || QUEST_INDEX[id].loc; }));
 
 /* Sức của trùm khi người chơi mang vai: [cảnh giới, tiểu kỳ]. Không ghi thì giữ sức gốc */
-const VAI_BOSS = { hh_thien_binh: [13, 3], hh_sa_tang: [15, 0], hdk_ma_ao: [13, 2], tmd_ma_to: [18, 2], ptn_vien_hong: [15, 1] };
+const VAI_BOSS = { hh_thien_binh: [13, 3], hh_duong_tien: [14, 1], hh_sa_tang: [15, 0], hdk_ma_ao: [13, 2], tmd_ma_to: [18, 2], ptn_vien_hong: [15, 1] };
 
 /* ---------- đang là ai ---------- */
 const VAI_RT = { memo: new Map(), defs: {}, noi: [], bien: null, id: null, hookAt: 0 };
@@ -212,6 +212,7 @@ function vaiKit(role) {
             desc: `${SANG_FORMS[u.form].short}: ${SANG_FORMS[u.form].desc}. ${SANG_TRAITS[u.trait].desc}.`, sig: `${role.key}|${i}`
         });
     });
+    ults.forEach(u => SangFx.warm(u));
     return (VAI_RT.defs[role.key] = { skills, follow, ults });
 }
 
