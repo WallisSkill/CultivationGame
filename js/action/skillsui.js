@@ -202,6 +202,7 @@ function actionUiSlotRow(item, i, size) {
     const icon = item ? (def ? actionUiIcon(def) : (typeof lbItemIcon === 'function' ? lbItemIcon(item) : '⚜️')) : '·';
     const acts = [];
     if (item) acts.push(`<button class="ask-btn" onclick="event.stopPropagation();actionUiUnequip(${i})">Gỡ</button>`);
+    if (item && doiOpen()) acts.push(`<button class="ask-btn" onclick="event.stopPropagation();openDoiMon('${item.uid}')">Đổi công pháp</button>`);
     if (item && kind === 'passive' && !reserve) {
         const off = ActionSkills.passiveOff(passiveIdx);
         acts.push(`<button class="ask-btn" onclick="event.stopPropagation();ActionSkills.togglePassive(${passiveIdx});renderActionSkillsModal()">${off ? 'Bật' : 'Tắt'}</button>`);
@@ -374,6 +375,7 @@ function actionUiOwnedHTML(board) {
                 btns.push(`<button class="ask-btn" ${lbFuseReady(it) ? '' : 'disabled'} title="${lbFuseReady(it) ? 'Hợp nhất lên giai sau' : 'Cần thành thạo 100%'}" onclick="actionUiFuse(${idx})">🔥 Hợp nhất</button>`);
             }
             if (idx >= 0 && (it.gems || []).length && typeof detachGems === 'function') btns.push(`<button class="ask-btn" onclick="actionUiDetach('${it.uid}')">⛏️ Tháo ngọc</button>`);
+            if (doiOpen()) btns.push(`<button class="ask-btn" onclick="openDoiMon('${it.uid}')">Đổi công pháp</button>`);
             const open = ACTION_UI.detail === it.uid;
             return `<div class="ask-row ${at >= 0 ? 'equipped' : ''}" style="border-left-color:${info.color};cursor:pointer" onclick="actionUiDetail('${it.uid}')">
                 <span class="ask-key ${at >= ACTION_ACTIVE_SLOTS ? 'p' : ''}">${at >= 0 ? actionUiSlotLabel(at).key : '–'}</span><span class="ask-ic">${def ? actionUiIcon(def) : '⚜️'}</span>
@@ -425,7 +427,7 @@ function renderActionSkillsModal() {
         <div class="ask-hint">Ô 1-5 là năm loại chiêu: Võ kỹ, Linh kỹ, Thân pháp, Pháp thuật, Thần thông; mỗi ô chỉ nhận chiêu đúng loại. Bốn ô ◇ là tâm pháp tự phát theo tier: ◇1 Căn cơ, ◇2 Hộ thể, ◇3 Sát phạt, ◇4 Áo nghĩa; mỗi ô chỉ nhận tâm pháp đúng tier. Mở ô ◇ là tự lĩnh ngộ tâm pháp theo hệ tu và linh căn, phẩm linh căn quyết định độ hiếm; đổi hệ tu, thêm hay tiến giai linh căn thì tâm pháp đổi theo; nhiệm vụ chính, phụ thưởng tâm pháp thay thế. Chung Nguyên Chí Lực đặt được mọi ô. R là Tuyệt kỹ tự sáng, sinh ra từ mọi chiêu đang bày. Chiêu hiếm hơn mạnh hơn; chiêu của dải cảnh giới thấp sẽ lỗi thời khi ngươi vượt dải, giảm sát thương. ${touchUI() ? 'Chạm giữ nút chiêu của một cặp hợp chiêu' : 'Giữ Alt rồi bấm phím của một cặp hợp chiêu'} để phát Song Kỹ.</div>
         </details>
         ${actionUiRoleHint()}
-        <div class="ask-tools tu-open"><button class="ask-btn main" onclick="openToiUuTran()">Tối ưu trận, bán món yếu</button></div>
+        <div class="ask-tools tu-open"><button class="ask-btn main" onclick="openToiUuTran()">Tối ưu trận, bán món yếu</button>${doiButtonHTML()}</div>
         ${actionSkillBarHTML(false)}
         <div class="ask-rows">${rows.join('')}</div>
         <div class="ask-h">Tuyệt kỹ tự sáng${touchUI() ? '' : ' (phím R)'}</div>

@@ -67,8 +67,9 @@ function tuBest() {
     return { items: out, fixedUlt };
 }
 
+/* Món đã đổi bán theo giá của công pháp gốc */
 function tuSellGold(it) {
-    return Math.max(1, Math.floor(lbShopPrice(LINH_BAO_MAP[it.linhBaoId]?.cost || it.cost || 0, lbGradeOf(it)) * (1 + asLbRarity(it) * LB_SHOP_RARITY_PRICE) * TU_SELL_SHARE));
+    return Math.max(1, Math.floor(lbShopPrice(LINH_BAO_MAP[it.doi || it.linhBaoId]?.cost || it.cost || 0, lbGradeOf(it)) * (1 + asLbRarity(it) * LB_SHOP_RARITY_PRICE) * TU_SELL_SHARE));
 }
 
 function tuSellMats(it) { return TU_SELL_MATS[asLbRarity(it)] || 1; }

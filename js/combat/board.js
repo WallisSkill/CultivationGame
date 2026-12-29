@@ -490,7 +490,8 @@ function lbMigrateAffixes(it) {
     else if (it.affixes.length < lbAffixCount(lbGradeOf(it))) it.affixes = it.affixes.concat(rollLbAffixes(lbGradeOf(it), false, [], lbAffixCount(lbGradeOf(it))).filter(a => !it.affixes.some(b => b.kind === a.kind))).slice(0, lbAffixCount(lbGradeOf(it)));
 }
 function lbIsAoe(item) { return lbDefOf(item).target === 'aoe'; }
-function lbPathOf(item) { return lbDefOf(item).path || null; }
+/* Món đã đổi mà nằm trong bộ chuẩn của hệ đang tu thì tính là công pháp của hệ đó */
+function lbPathOf(item) { return typeof doiHopHe === 'function' && doiHopHe(item) ? state.daoPath : lbDefOf(item).path || null; }
 function lbEffectSummary(item) {
     const effects = lbEffectList(item).map(e => LB_ACTIONS[e.action] ? LB_ACTIONS[e.action].label : e.action).join(' + ');
     const path = lbPathOf(item);
