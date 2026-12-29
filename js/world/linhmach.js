@@ -71,6 +71,7 @@ function linhMachPlace(loc) {
         const a = Math.PI * (1.02 + rand() * 0.96), d = P.near + rand() * (P.far * wide - P.near);
         const x = plaza.cx + Math.cos(a) * d, y = plaza.cy + Math.sin(a) * d * 0.8;
         if (x < P.edge || y < P.edge || x > SCENE_W - P.edge || y > SCENE_H - P.edge) continue;
+        if (thanhNe(loc, x, y, 230)) continue;
         if (typeof terrainSolid === 'function' && [[0, 0], [90, 0], [-90, 0], [0, 80], [0, -80]].some(([ox, oy]) => terrainSolid(x + ox, y + oy, 60))) continue;
         if (typeof terrainKeepClear === 'function' && terrainKeepClear(x, y, 40)) continue;
         const room = Math.min(
