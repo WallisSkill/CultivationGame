@@ -250,7 +250,7 @@ const QuanXa = {
 
     /* ---------- dọn chỗ và đặt vật chắn khi dựng cảnh ---------- */
     clear(loc, out, spots) {
-        const forms = spots.filter(s => s.qx && !['tran', 'bien', 'cong', 'ai'].includes(s.qx)), L = out.layout, gone = new Set();
+        const forms = spots.filter(s => s.qx && !['tran', 'bien', 'cong', 'ai', 'ghe'].includes(s.qx)), L = out.layout, gone = new Set();
         if (!forms.length) return;
         const boxes = forms.map(s => { const w = this.width(s.qx), y = this.base(s), h = w * (SCENERY_PAINT[this.art(s.qx)]?.ratio || 1); return { x0: s.x - w / 2, x1: s.x + w / 2, y0: y - h, y1: y, w, y, s }; });
         const all = [...new Set([...out, ...(L?.solids || [])])];
