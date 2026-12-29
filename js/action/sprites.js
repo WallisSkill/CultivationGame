@@ -367,32 +367,12 @@ const ActionSprites = (() => {
         [/đế giang/, { type: 'creature', kind: 'chaos', palette: ['#3a0a12', '#a83a2a', '#ffcf40'] }],
         [/nữ oa/, { type: 'char', merge: { special: 'snake_tail' }, look: { body: 'f', hairStyle: 6, robe: '#3e7d5a', outfit: 'dancer' } }]
     ];
-    /* Hỗn Độn Đạo Giả: mỗi vị một dáng riêng theo tên */
-    const CANON = {
-        vong_ky: { special: 'nine', outfit: 'dancer', robe: '#f2ead8', trim: '#ffd479', hair: '#f4f0e8', helmStyle: 'crown', crownColor: '#ffd479', aura: '#ffe9a0', weapon: null },
-        vo_danh: { special: 'formless', outfit: 'dao', robe: '#bfe8f0', trim: '#e8f8ff', aura: '#bfe8ff', crown: null },
-        thich_thien: { special: 'destroyer', outfit: 'kasaya', robe: '#2a0b0b', trim: '#ff7a2a', skin: '#8a5a4a', eyes: '#ffcf40', weapon: 'khakkhara', weaponColor: '#ffb04a', aura: '#ff7a2a', props: ['beads'], crown: null },
-        am_duong: { special: 'yinyang', outfit: 'dancer', robe: '#f4f0e8', hair: '#f4f0e8', trim: '#1a1714', sash: '#1a1714', aura: '#e9eef7', weaponColor: '#f4f0e8' },
-        hd_vo_thuc: { special: 'cocoon', outfit: 'dao', robe: '#e8f4f4', hair: '#5fe6e6', aura: '#5fe6e6' },
-        hd_thu_cuu: { special: 'chaos_lord', outfit: 'huvo', robe: '#0a2a30', trim: '#5fe6e6', hair: '#0e3a40', eyes: '#5fe6e6', crown: 'huvo', crownColor: '#5fe6e6', crownStage: 3, weapon: 'huvo', weaponColor: '#5fe6e6', aura: '#5fe6e6', huVoGear: { armor: true } }
-    };
-    const canonByLook = new WeakMap();
-    let canonReady = false;
-
-    function canonOf(look) {
-        if (!look || typeof look !== 'object') return look;
-        if (!canonReady && typeof NPCS !== 'undefined') {
-            canonReady = true;
-            for (const id in CANON) if (NPCS[id] && NPCS[id].look) canonByLook.set(NPCS[id].look, { ...NPCS[id].look, ...CANON[id] });
-        }
-        return canonByLook.get(look) || look;
-    }
-
     /* Kẻ địch hình người có bộ tranh riêng, nhận theo tên */
     const FOE_ART = [
         [/huyết khẩu/i, 'foe_huyet_khau'], [/hàn thi/i, 'foe_han_thi'], [/huyết nô/i, 'foe_huyet_no'], [/truy binh/i, 'foe_truy_binh'], [/ngục tốt/i, 'foe_nguc_tot'],
         [/trảm thánh vệ/i, 'foe_tram_thanh_ve'], [/thổ phỉ|đạo tặc/i, 'foe_bandit'], [/tà tu|hắc bào/i, 'foe_ta_tu'], [/thiên binh/i, 'foe_thien_binh'],
-        [/kim giáp|kim tiên phá trận|ma gia tứ tướng/i, 'foe_kim_giap'], [/quỷ sai/i, 'foe_quy_sai'], [/a tu la/i, 'foe_a_tu_la']
+        [/kim giáp|kim tiên phá trận|ma gia tứ tướng/i, 'foe_kim_giap'], [/quỷ sai/i, 'foe_quy_sai'], [/a tu la/i, 'foe_a_tu_la'],
+        [/kẻ phản thệ/i, 'foe_phan_the'], [/kẻ canh mật tàng/i, 'foe_canh_tang'], [/oán linh cổ xưa/i, 'foe_oan_linh'], [/thủ mộ nhân/i, 'foe_thu_mo']
     ];
     const foeLooks = new WeakMap();
     function foeLook(name, look) {
@@ -410,6 +390,7 @@ const ActionSprites = (() => {
         for (const [re, d] of MYTHIC) {
             if (!re.test(n)) continue;
             if (d.type === 'creature') return d;
+            if (look && look.sprite) return null;      // người đã có bộ tranh riêng thì giữ nguyên
             const key = n + '|' + (look ? 1 : 0);
             let v = mythicMemo.get(key);
             if (!v) { v = { type: 'char', look: look && d.merge ? { ...look, ...d.merge } : d.look }; if (mythicMemo.size > 200) mythicMemo.clear(); mythicMemo.set(key, v); }
@@ -422,7 +403,7 @@ const ActionSprites = (() => {
         if (isPlayerUnit(unit) && !unit.look) return playerFigure(now);
         const src = sourceOf(unit);
         const name = unit.name || src.name || '';
-        let look = canonOf(unit.look || src.look);
+        let look = unit.look || src.look;
         let kind = unit.kind || src.kind;
         const realm = src.realmIndex ?? unit.realmIndex ?? unit.realm ?? 0;
         const tier = unit.tier || src.tier || null;
@@ -510,7 +491,7 @@ const ActionSprites = (() => {
     function drawCharacter(g, look, x, y, o = {}) {
         if (!hasPainter()) return null;
         const now = o.now ?? performance.now();
-        const L = ActionPainter.resolve(look == null || look === 'player' ? playerFigure(now).look : canonOf(look));
+        const L = ActionPainter.resolve(look == null || look === 'player' ? playerFigure(now).look : look);
         const s = o.scale || 1;
         const rec = ActionPainter.frame(L, { state: o.state, castType: o.castType, castSkill: o.castSkill, castPose: o.castPose, castHold: o.castHold, chargeK: o.chargeK, facing: o.facing, t: timeIn(o, now), rim: o.rim, force: o.force });
         if (o.aura !== false && L.aura) {
@@ -660,7 +641,7 @@ const ActionSprites = (() => {
     return {
         rgb, rgba, mix, glow, glowCanvas, inkBlot, spriteFor, tinted, drawSprite, drawDissolve, shadow,
         facingAngle, facingDir, swordShape, drawTraveler, drawMonster, sourceOf, isPlayerUnit,
-        figureOf, frameFor, canonOf, mythicOf, drawFrame, dissolveFrame, drawCharacter, drawCreature, playerFigure,
+        figureOf, frameFor, mythicOf, drawFrame, dissolveFrame, drawCharacter, drawCreature, playerFigure,
         clear() {
             rasters.clear();
             tints.clear();

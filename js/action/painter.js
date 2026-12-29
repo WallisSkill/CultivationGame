@@ -1262,7 +1262,7 @@ const ActionPainter = (() => {
             g.restore();
         }
         if (wp === 'parasol') parasolLocal(g, L, P, part);
-        else (WEAPONS[wp] || WEAPONS.sword)(g, c);
+        else WEAPONS[wp]?.(g, c);      // món cầm tay chỉ có trong bộ tranh pixel thì hình vẽ tay để tay không
         g.restore();
     }
 
@@ -3097,7 +3097,8 @@ const ActionPainter = (() => {
         fetchAgain(ATLAS_DIR + 'manifest.json', { cache: 'no-cache' }).then(r => r.json()).then(d => {
             if (!d) return;
             /* Bộ tranh pixel xếp ô giống hệt nhau nên bảng khung chỉ lưu một lần ở _common */
-            if (d._common) for (const id in d) if (id[0] !== '_') d[id] = { ...d._common, ...d[id] };
+            /* Người không ra trận chỉ có vài trạng thái: d.set trỏ tới bảng khung rút gọn trong _sets */
+            if (d._common) for (const id in d) if (id[0] !== '_') d[id] = { ...d._common, ...(d._sets?.[d[id].set] || null), ...d[id] };
             atlas.defs = d;
         }).catch(() => { });
     }
@@ -3430,7 +3431,7 @@ const ActionPainter = (() => {
         return true;
     }
 
-    const HEAD_MID = 24.5;   // tâm đầu trong ô tranh khi đứng yên, D.heads là độ lệch của từng khung
+    const HEAD_MID = 24.5;   // tâm đầu trong ô tranh khi đứng yên, D.heads là độ lệch của từng khung, D.hd là phần thấp hơn của trẻ con, người còng
     function pixelFrame(L, D, name, v, o) {
         const view = name === 'meditate' ? 'front' : name === 'climb' ? 'back' : v.view === 'side' ? 'side' : ATLAS_VIEW[v.view] === 'back' ? 'back' : 'front';
         const blade = name.startsWith('cast_') && BLADE_POSES[name.slice(5)];
@@ -3480,14 +3481,14 @@ const ActionPainter = (() => {
                 if (shape && kind !== 'death') c = AnhSang.dang(c, shape, D.ax + ox * 0.5, oy, view, !!v.flip);
                 const num = h => [1, 3, 5].map(q => parseInt(h.slice(q, q + 2), 16));
                 const hair = K?.ref?.hair || atlas.defs['k_' + L.sprite]?.ref?.hair || L.hair;
-                c = AnhSang.nuong(c, !!v.flip, { hx: D.ax + ox, hy: HEAD_MID + oy, hair: Array.isArray(L.custom?.hair ? num(L.custom.hair) : hair) ? (L.custom?.hair ? num(L.custom.hair) : hair) : num(L.custom?.hair || hair), trim: [255, 214, 122] });
+                c = AnhSang.nuong(c, !!v.flip, { hx: D.ax + ox, hy: HEAD_MID + oy + (D.hd || 0), hair: Array.isArray(L.custom?.hair ? num(L.custom.hair) : hair) ? (L.custom?.hair ? num(L.custom.hair) : hair) : num(L.custom?.hair || hair), trim: [255, 214, 122] });
             }
             keepFrame(key, c);
             lastPixel.set(who, key);
         } else { frames.delete(key); frames.set(key, c); lastPixel.set(who, key); }
         const [hx, hy] = D.heads?.[cell] || [0, 0];
         const k = (D.sh || SPRITE_H) / D.fh * L.size;
-        return { canvas: c, key, flip: v.flip, view: v.view, state: name, index: i, fw: D.cw * k, fh: D.ch * k, ax: D.ax * k, ay: D.ay * k, height: D.fh * k, aura: L.aura, atlas: true, pixel: 2, pax: D.ax, pay: D.ay, headX: hx, headY: hy + HEAD_MID - D.ay, pending, blank, n: S0.n };
+        return { canvas: c, key, flip: v.flip, view: v.view, state: name, index: i, fw: D.cw * k, fh: D.ch * k, ax: D.ax * k, ay: D.ay * k, height: D.fh * k, aura: L.aura, atlas: true, pixel: 2, pax: D.ax, pay: D.ay, headX: hx, headY: hy + HEAD_MID + (D.hd || 0) - D.ay, pending, blank, n: S0.n };
     }
 
     /* Vẽ khung pixel theo bội số nguyên của pixel màn hình, chân đặt đúng vào pixel: không mờ, không rung */

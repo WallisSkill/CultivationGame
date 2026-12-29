@@ -193,7 +193,8 @@ const UiFigure = (() => {
         const fig = ActionPainter.frame(rec.look, pose), H = fig.height;
         g.clearRect(0, 0, c.width, c.height);
         g.imageSmoothingEnabled = false;
-        const foot = rec.bust ? 34 + H * k : c.height - 28;
+        /* Chừa chỗ cho mũ cao; trẻ con và người còng đầu thấp hơn thì nhấc lên cho mặt vào giữa khung */
+        const low = Math.max(0, (fig.headY ?? -67.5) + 67.5), foot = rec.bust ? 46 + H * k - low * 3 : c.height - 28;
         if (typeof LinhQuang !== 'undefined') LinhQuang.behind(g, rec.look, fig, c.width / 2, foot, k, 0);
         const f = ActionPainter.draw(g, rec.look, c.width / 2, foot, pose);
         /* Tranh hay vòng còn đang tải thì đây mới là hình tạm (có khi là dáng quay lưng): lát nữa vẽ lại */

@@ -1907,7 +1907,7 @@ function npcFigureHTML(npc) {
 
 function speakerOf(who) {
     if (who === 'me') {
-        const art = typeof hudArt === 'function' && !lookCustomised() ? hudArt() : null;
+        const art = typeof hudArt === 'function' && hudArtWorn() ? hudArt() : null;
         return { name: state.name, svg: art?.bust ? hudArtCrop(art, art.bust) : UiFigure.html(playerLook(), { bust: true }) };
     }
     const npc = NPCS[who] || { name: who };
