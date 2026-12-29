@@ -1155,3 +1155,42 @@ body:not(.phone):has(#combatHud .ch-event:not([hidden])) #toastLayer { top: calc
 @keyframes tq-write { from { opacity: 0; transform: translateY(6px); filter: blur(6px); } to { opacity: 1; transform: none; filter: none; } }
 @keyframes tq-seal { from { opacity: 0; transform: scale(2.4) rotate(-14deg); } to { opacity: 1; transform: rotate(-4deg); } }
 #hudZone[data-gio]:not([data-gio=""])::after { content: attr(data-gio); position: absolute; top: 100%; left: 50%; transform: translate(-50%, 1px); padding: 1px 9px; font: 600 13px/1.35 var(--f-body); color: #e8dcc4; background: rgba(20, 11, 5, 0.72); border-radius: 8px; }
+
+/* ---------- nhập vai: thiệp vào vai, ô nối chiêu ---------- */
+#vaiCard { position: fixed; z-index: 60; left: 50%; top: calc(196px + var(--st)); transform: translateX(-50%); display: grid; grid-template-columns: 148px minmax(0, 1fr); gap: 6px 20px; width: min(94vw, 620px); box-sizing: border-box; padding: 18px 24px 18px 18px; color: var(--tx); font: 500 15px/1.45 var(--f-body); background: linear-gradient(105deg, color-mix(in srgb, var(--vai) 34%, #1a0e07), #1a0e07 46%); border: 2px solid var(--vai); border-radius: 10px; box-shadow: 0 0 0 4px rgba(20, 10, 4, 0.85), 0 14px 40px rgba(0, 0, 0, 0.6); cursor: pointer; animation: vaiIn 0.5s cubic-bezier(0.2, 1.3, 0.4, 1) both; }
+#vaiCard.out { opacity: 0; transition: opacity 0.5s; }
+@keyframes vaiIn { from { opacity: 0; transform: translateX(-50%) translateY(-18px) scale(0.94); } }
+@media (prefers-reduced-motion: reduce) { #vaiCard { animation: none; } }
+.vai-face { align-self: end; height: 168px; display: grid; place-items: end center; overflow: hidden; }
+.vai-face > * { max-width: 100%; max-height: 100%; }
+#vaiCard small { color: var(--vai); font-weight: 700; font-size: 14px; }
+#vaiCard h3 { margin: 0; font: 700 30px/1.15 var(--f-head, 'Philosopher', serif); color: #fff6dc; }
+#vaiCard p { margin: 4px 0 0; }
+#vaiCard .vai-rank { color: #f4d58a; font-weight: 600; }
+.vai-skills { display: flex; gap: 8px; margin: 10px 0 8px; }
+.vai-skills span { position: relative; width: 44px; height: 44px; }
+.vai-skills img { width: 100%; height: 100%; border-radius: 6px; border: 1.5px solid #6d4a24; box-sizing: border-box; }
+.vai-skills .r img { border-color: var(--vai); }
+.vai-skills b { position: absolute; left: -4px; top: -6px; padding: 0 5px; font-size: 12px; line-height: 17px; color: #2b1608; background: #f0cf86; border-radius: 4px; }
+#vaiCard ul { margin: 0; padding: 0; list-style: none; font-size: 14px; }
+#vaiCard li { display: flex; align-items: center; gap: 8px; margin-top: 4px; }
+#vaiCard li b { flex: none; display: flex; align-items: center; gap: 3px; color: #ffe08a; }
+#vaiCard li img { width: 24px; height: 24px; border-radius: 4px; }
+#vaiCard li u { text-decoration: none; margin-right: 2px; }
+.touch #vaiCard li u, .touch .vai-skills b { display: none; }
+#vaiCard li i { font-style: normal; color: #ffd9a0; }
+.phone #vaiCard { top: calc(54px + var(--st)); width: min(72vw, 520px); grid-template-columns: 92px minmax(0, 1fr); gap: 4px 12px; padding: 10px 14px 10px 10px; font-size: 13px; }
+.phone .vai-face { height: 112px; }
+.phone #vaiCard h3 { font-size: 21px; }
+.phone #vaiCard li { font-size: 13px; }
+.phone .vai-skills { gap: 6px; margin: 6px 0 5px; }
+.phone .vai-skills span { width: 32px; height: 32px; }
+.ch-slot.noi::before { content: ""; position: absolute; inset: -5px; border: 3px solid #ffe08a; border-radius: 13px; box-shadow: 0 0 14px 3px rgba(255, 196, 70, 0.85), inset 0 0 10px rgba(255, 226, 140, 0.7); animation: noiNhay 0.7s ease-in-out infinite alternate; pointer-events: none; }
+@keyframes noiNhay { from { opacity: 0.55; transform: scale(0.98); } to { opacity: 1; transform: scale(1.05); } }
+@media (prefers-reduced-motion: reduce) { .ch-slot.noi::before { animation: none; } }
+
+.sang-noi { margin: 10px 0; padding: 10px 14px; font: 500 14.5px/1.5 var(--f-body); background: rgba(255, 214, 120, 0.09); border: 1px solid #8a6630; border-radius: 8px; }
+.sang-noi > b { color: #ffe08a; margin-right: 4px; }
+.sang-noi > div { display: flex; flex-wrap: wrap; gap: 8px 18px; margin-top: 8px; }
+.sang-noi span { display: inline-flex; align-items: center; gap: 7px; }
+.sang-noi img { width: 32px; height: 32px; border-radius: 5px; }

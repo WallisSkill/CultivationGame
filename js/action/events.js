@@ -196,9 +196,10 @@ function feDirection(from, to) {
 function feRealm(locId) {
     const loc = LOCATIONS[locId];
     const [lo, hi] = enemyRealmRange(loc);
-    const me = state.realmIndex || 0;
+    const own = vaiPower(), me = own.realm;
     const realm = feClamp(me, lo, hi);
-    const stage = realm === me ? state.realmStage || 0 : realm < me ? 3 : 0;
+    /* Nhập vai một mình chống cả đám đông: địch thấp hơn hai tiểu kỳ */
+    const stage = realm === me ? (own.vai ? Math.max(0, own.stage - 2) : own.stage) : realm < me ? 3 : 0;
     return { realm, stage: realm === loc.maxR && loc.maxS != null ? Math.min(stage, loc.maxS) : stage };
 }
 

@@ -1663,7 +1663,9 @@ function spawnBoss(id, quest) {
     const npc = typeof b.npc === 'string' ? NPCS[b.npc] : b.npc;
     const piece = huVoPiece(id);
     let realm = b.realm, stage = b.stage || 0;
-    if (!b.scriptedLoss && quest && realm >= quest.needs[0]) {
+    /* Trong vai thì trùm mang sức của truyện, vì người chơi cũng mang sức của vai */
+    if (vaiPower().vai && VAI_BOSS[id]) [realm, stage] = VAI_BOSS[id];
+    if (!b.scriptedLoss && quest && realm >= quest.needs[0] && !vaiPower().vai) {
         realm = quest.needs[0];
         stage = Math.min(stage, quest.needs[1]);
     }

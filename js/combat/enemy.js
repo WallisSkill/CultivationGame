@@ -79,7 +79,17 @@ function enemyRealmRange(loc) {
     return [Math.min(loc.minR, top), top];
 }
 
+/* Đang nhập vai: quái quanh đó ngang sức nhân vật đang mang, thấp hơn một tiểu kỳ */
+function vaiFoeRealm(loc) {
+    const vai = typeof vaiPower === 'function' ? vaiPower() : null;
+    if (!vai?.vai) return null;
+    const [low, high] = enemyRealmRange(loc), realmIndex = Math.max(low, Math.min(high, vai.realm));
+    return { realmIndex, realmStage: realmIndex < vai.realm ? 3 : realmIndex > vai.realm ? 0 : Math.max(0, vai.stage - 1) };
+}
+
 function rollLocationRealm(loc, capRealm = Infinity) {
+    const vai = vaiFoeRealm(loc);
+    if (vai) return vai;
     const [low, high] = enemyRealmRange(loc);
     const top = Math.min(high, Math.max(low, capRealm));
     let realm = Math.min(low, top);
@@ -90,6 +100,8 @@ function rollLocationRealm(loc, capRealm = Infinity) {
 
 /* Đang làm nhiệm vụ săn ở đây thì không gặp quái vượt cảnh giới và tiểu cảnh giới của mình */
 function rollQuestRealm(loc) {
+    const vai = vaiFoeRealm(loc);
+    if (vai) return vai;
     const rolled = rollLocationRealm(loc, state.realmIndex);
     const realmIndex = Math.min(rolled.realmIndex, state.realmIndex);
     const realmStage = realmIndex === state.realmIndex ? Math.min(rolled.realmStage, state.realmStage || 0) : rolled.realmStage;
@@ -147,6 +159,7 @@ function unitRealmText(e) {
     if (!e) return '';
     const realm = e.shownRealm ?? e.ref?.shownRealm ?? e.realmIndex ?? e.realm ?? 0;
     const stage = e.realmStage ?? e.stage ?? 0;
+    if (capGiaDe(e, realm)) return `${realmRankText(14, 3)} (sức sánh ${REALMS[15]})`;
     if (capQuan(e, realm)) return `${realmRankText(14, stage)} (trận lực ${REALMS[realm]})`;
     return realmUnknown(realm) ? RANK_UNSEEN : realmRankText(realm, stage);
 }

@@ -199,7 +199,7 @@ function zoneConfigKey(loc) {
     const wanted = zoneWanted(loc);
     const order = zoneOrder(loc, wanted);
     const loot = typeof actionFieldLootKey === 'function' ? actionFieldLootKey(loc.id) : '';
-    return [loc.id, wanted ? `${wanted.name}` : '', order ? `${order.name}:${order.realm}` : '', state.realmIndex, state.realmStage, loot].join('|');
+    return [loc.id, wanted ? `${wanted.name}` : '', order ? `${order.name}:${order.realm}` : '', state.realmIndex, state.realmStage, loot, state.rolePlay?.key || ''].join('|');
 }
 
 function zoneDiscard(m) {

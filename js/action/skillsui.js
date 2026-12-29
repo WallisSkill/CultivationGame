@@ -296,6 +296,8 @@ function actionUiSangHTML(cur, hud) {
     const vote = (head, name, v, note = '') => `<div class="sang-vote"><span>${head}</span><b>${actionUiEsc(name)}</b><small>${v.by.length ? `${v.by.length}/${an.total}: ${actionUiEsc(v.by.join(', '))}` : 'không sở trường nào đủ hai chiêu'}${note}</small></div>`;
     const end = SangFx.color(lead.element), gems = cur.gems.map(g => `<span class="sang-gem" style="--c:${SangFx.color(g.element).body}">${actionUiEsc(g.name)}${g.add ? ` <small>${actionUiEsc(actionUiSangAdds(g.add, cur.scale).join(', '))}</small>` : ''}</span>`).join('');
     const kind = SangChieu.kinds[cur.form], finale = `${actionUiPct(cur.fin * cur.scale * cur.pve)} công trong vùng rộng${core && core.relic ? `. Trước Boss, còn lượt (${hud.charges}/${hud.maxCharges}) thì Thánh bảo thức tỉnh: ${actionUiEsc(core.desc)}` : ''}`;
+    /* Nối chiêu: chiêu cuối của nhịp quyết định R đổi sang lối nào */
+    const noi = cur.parts.map(q => `<span>${actionUiIcon(q)}<b>${SangChieu.kinds[sangFormOf(q.type)].short}</b></span>`).join('');
     return `<div class="sang" style="border-color:${cur.color}">
         <div class="sang-top"><span class="ask-key r">R</span>${actionUiIcon(cur)}
             <div class="ask-b"><input class="sang-name" maxlength="30" aria-label="Tên chiêu R" value="${actionUiEsc(cur.name)}" ${locked} onchange="actionUiSang({name:this.value})">
@@ -304,6 +306,7 @@ function actionUiSangHTML(cur, hud) {
         <div class="sang-why"><div class="ask-m">Phân tích ${an.total} chiêu và tâm pháp đang trang bị để chốt tuyệt kỹ. Đổi hay nâng chiêu nào thì chốt lại.</div>
             ${vote('Lối đánh', kind.short, an.form)}${vote('Binh khí', SangChieu.arms[an.arm.key], an.arm)}${vote('Hệ chủ', an.el.key, an.el)}${vote('Sở trường', trait.name, an.trait)}
             <div class="sang-so"><b>${actionUiEsc(cur.autoName)}</b>: ${kind.desc}; sau cùng một ${SangChieu.arms[an.arm.key]} khổng lồ hệ ${an.el.key} giáng xuống, ${trait.desc}.</div></div>
+        <div class="sang-noi"><b>Nối chiêu</b> Phát hai chiêu khác nhau liền tay trong 4 giây, ô R sáng lên: R mạnh thêm 10% và đổi lối theo chiêu cuối.<div>${noi}</div></div>
         ${cur.parts.map(row).join('')}
         <div class="sang-part end" style="--c:${end.body};--e:${end.edge}"><i class="sang-no">${cur.parts.length + 1}</i>${actionUiIcon(lead)}
             <div class="ask-b"><div class="ask-n">Đòn kết: ${actionUiEsc(cur.autoName)}</div>

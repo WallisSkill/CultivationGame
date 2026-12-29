@@ -56,7 +56,7 @@ const ThanThong = (() => {
 
     const store = () => (state.thanThong = state.thanThong || { on: null, cd: {}, seen: 0 });
     const open = id => (state.realmIndex || 0) >= byId[id].realm;
-    const current = () => { const s = store(); return s.on && byId[s.on] && open(s.on) ? byId[s.on] : null; };
+    const current = () => { const vai = typeof vaiThan === 'function' && vaiThan(byId); if (vai) return vai; const s = store(); return s.on && byId[s.on] && open(s.on) ? byId[s.on] : null; };
     const leftOf = id => Math.max(0, ((store().cd[id] || 0) - Date.now()) / 1000);
     const running = id => rt.act.find(a => a.id === id);
     const dist = (a, b) => Math.hypot(a.x - b.x, a.y - b.y);

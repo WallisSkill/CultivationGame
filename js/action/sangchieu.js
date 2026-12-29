@@ -177,6 +177,24 @@ function sangName(an) { return `${[...new Set([SANG_EL_WORD[an.el.key], SANG_SET
 
 function sangCleanName(text) { return String(text || '').replace(/[<>&"'`\\]/g, '').replace(/\s+/g, ' ').trim().slice(0, SANG_NAME_MAX); }
 
+/* ---------- nối chiêu: hai chiêu khác nhau phát liền tay thì R trong vài giây sau đổi sang lối đánh của chiêu cuối ---------- */
+const SANG_NOI_S = 4;
+const SANG_BIEN_S = 6;
+const SANG_BIEN_POWER = 1.1;
+const SANG_NOI = { last: null, bien: null };
+
+function sangNoi(def) {
+    const now = performance.now(), prev = SANG_NOI.last;
+    SANG_NOI.last = { id: def.id, at: now };
+    if (prev && prev.id !== def.id && now - prev.at < SANG_NOI_S * 1000) {
+        SANG_NOI.bien = { form: sangFormOf(def.type), until: now + SANG_BIEN_S * 1000 };
+        /* Vài lần đầu thì nói cho biết, sau đó ô R sáng là đủ */
+        if ((state.sangNoiThay || 0) < 4 && sangStat().ok) { state.sangNoiThay = (state.sangNoiThay || 0) + 1; showToast(`Nối chiêu! R đổi sang lối ${SANG_FORMS[SANG_NOI.bien.form].short.toLowerCase()}.`, 'good'); }
+    }
+}
+function sangBien() { const b = SANG_NOI.bien; return b && performance.now() < b.until ? b.form : null; }
+function sangHetBien() { SANG_NOI.last = SANG_NOI.bien = null; }
+
 /* awake: Thánh bảo thức tỉnh trong lần phát này (đang đấu Boss, còn lượt) */
 function sangDef(awake = false) {
     if (typeof state === 'undefined' || !state || !state.actionSkills) return null;
@@ -184,13 +202,23 @@ function sangDef(awake = false) {
     if (!item && src.length < SANG_NEED) return null;
     const relic = !!item && item.type === 'relic', gems = sangGems();
     const coreDef = !item ? null : relic ? actionRelicSkill(item) : actionLbSkill(item, 'ult');
-    const own = state.actionSkills.sang || {};
+    const own = state.actionSkills.sang || {}, bien = sangBien();
     const key = [src.map(q => `${q.d.id}~${q.d.power.toFixed(4)}~${q.d.scale.toFixed(4)}~${q.d.linkMul.toFixed(3)}~${q.d.elements.join('')}~${JSON.stringify(q.d.params)}`).join('|'),
-        gems.map(g => `${g.id}${g.kind}${g.element}`).join('|'), coreDef ? `${coreDef.id}~${coreDef.power.toFixed(4)}~${coreDef.scale.toFixed(4)}~${coreDef.cooldown}` : '', awake ? 1 : 0, own.name || ''].join('#');
+        gems.map(g => `${g.id}${g.kind}${g.element}`).join('|'), coreDef ? `${coreDef.id}~${coreDef.power.toFixed(4)}~${coreDef.scale.toFixed(4)}~${coreDef.cooldown}` : '', awake ? 1 : 0, own.name || '', bien || ''].join('#');
     if (SANG_RT.key === key) return SANG_RT.def;
+    const def = sangMake({ src, gems, coreDef, relic, awake, name: sangCleanName(own.name), force: bien ? { form: bien } : null });
+    if (bien) { def.power *= SANG_BIEN_POWER; def.bien = bien; }
+    Object.assign(SANG_RT, { key, def });
+    return def;
+}
+
+/* Ghép một bộ chiêu thành tuyệt kỹ. force chốt sẵn lối đánh, binh khí, hệ, sở trường (nối chiêu, nhập vai) */
+function sangMake({ src, gems = [], coreDef = null, relic = false, awake = false, name = '', force = null }) {
     const parts = src.map(sangPart).sort((a, b) => SANG_ORDER.indexOf(a.cat) - SANG_ORDER.indexOf(b.cat));
     const core = coreDef && { ...coreDef, relic, awake: relic && awake };
-    const an = sangAnalyze(src, gems, core), trait = SANG_TRAITS[an.trait.key];
+    const an = sangAnalyze(src, gems, core);
+    if (force) ['form', 'arm', 'el', 'trait'].forEach(k => { if (force[k]) an[k] = { ...an[k], key: force[k] }; });
+    const trait = SANG_TRAITS[an.trait.key];
     sangOneHold(parts, an.trait.key === 'cam' || !!(core && !relic && core.params.stun));
     const scale = core ? core.scale : parts.reduce((a, q) => a + q.scale, 0) / parts.length;
     const avg = parts.length ? parts.reduce((a, q) => a + sangQualityOf(q, src), 0) / parts.length : 1;
@@ -210,7 +238,7 @@ function sangDef(awake = false) {
     const auto = sangName(an), top = Math.max(...parts.map(q => q.rarity), core ? core.rarity : 0);
     const power = fin + beats;
     const def = {
-        id: SANG_ID, created: true, name: sangCleanName(own.name) || auto, autoName: auto, icon: '✦', type: core ? core.type : 'blast', template: core ? core.template : 'nhu_lai_chuong', templateName: 'Tự sáng',
+        id: SANG_ID, created: true, name: name || auto, autoName: auto, icon: '✦', type: core ? core.type : 'blast', template: core ? core.template : 'nhu_lai_chuong', templateName: 'Tự sáng',
         cat: 'U', slotKind: 'ult', element: lead.element, elements, tier: Math.max(0, ...parts.map(q => q.tier), core ? core.tier : 0), rarity: top, rarityName: ACTION_RARITY[top].name, color: ACTION_RARITY[top].color,
         set: lead.set, pose: 'sky_point', path: null, tags: lead.tags, fx: core ? core.fx : lead.fx, params, qi: 0, hold: null, dmgType: lead.dmgType, scale, falloff: 1, linkMul: 1, level: 1, grade: lead.grade || 0,
         power, power0: power, fin, pve: Math.max(SANG_PVE * base, SANG_PVE_CORE * old) / power, form: an.form.key, trait: an.trait.key, an, lead, parts, core,
@@ -219,7 +247,6 @@ function sangDef(awake = false) {
         desc: `${SANG_FORMS[an.form.key].short}, ${SANG_ARM[an.arm.key]}, hệ ${an.el.key}, sở trường ${trait.name.toLowerCase()}. Tự sáng từ ${[...parts.map(q => q.name), ...(core ? [core.name] : [])].join(', ')}.`
     };
     def.sig = [parts.map(q => `${q.src}${q.element}${q.fx}${q.set}`).join('+'), core ? core.id : '', def.form, def.trait, lead.set, lead.element, lead.name, gems.map(g => g.element).join('')].join('|');
-    Object.assign(SANG_RT, { key, def });
     return def;
 }
 function sangQualityOf(part, src) { const q = src.find(x => x.slot === part.slot); return q ? sangQuality(q.d) : 1; }
@@ -603,6 +630,50 @@ const SangFx = (() => {
             fill(g, disc(-42, 0, 16), rad(g, 16, L.body, L.deep), 5);
         }
     };
+    /* Binh khí của các vai nhập vai (nhapvai.js) */
+    Object.assign(ARM, {
+        /* Gậy Như Ý: thân sắt đen, hai đầu bịt vàng */
+        bong(g, L) {
+            fill(g, poly([[34, -6], [-34, -6], [-34, 6], [34, 6]]), lin(g, 0, -6, 0, 6, '#6a3030', '#3c1418', '#1c070a'), 6);
+            fill(g, poly([[32, -4], [-32, -4], [-32, -1.6], [32, -1.6]]), '#b8605a', 0);
+            for (const k of [-1, 1]) { fill(g, poly([[50 * k, -8], [30 * k, -8], [30 * k, 8], [50 * k, 8]]), lin(g, 0, -8, 0, 8, GOLD[0], GOLD[1], GOLD[2]), 5); for (const x of [35, 43]) fill(g, poly([[x * k, -8], [(x + 2.4) * k, -8], [(x + 2.4) * k, 8], [x * k, 8]]), GOLD[2], 0); }
+        },
+        /* Rìu khai thiên: lưỡi bản rộng, cán thô như rễ cây */
+        riu(g, L) {
+            fill(g, poly([[34, -4], [-50, -5], [-50, 5], [34, 4]]), lin(g, 0, -5, 0, 5, '#a8794a', '#6b4526', '#33200f'), 5);
+            fill(g, q => { q.moveTo(8, -5); q.quadraticCurveTo(12, -22, 26, -34); q.quadraticCurveTo(56, -16, 50, 0); q.quadraticCurveTo(56, 16, 26, 34); q.quadraticCurveTo(12, 22, 8, 5); }, lin(g, 6, 0, 52, 0, L.deep, L.body, L.hot), 6);
+            fill(g, q => { q.moveTo(26, -34); q.quadraticCurveTo(56, -16, 50, 0); q.quadraticCurveTo(56, 16, 26, 34); q.quadraticCurveTo(46, 14, 43, 0); q.quadraticCurveTo(46, -14, 26, -34); }, '#ffffff', 0);
+            fill(g, disc(16, 0, 6), GOLD[1], 4);
+        },
+        /* Hồ lô: miệng hướng tới trước, thắt eo */
+        ho_lo(g, L) {
+            fill(g, disc(-24, 0, 23), rad(g, 60, L.hot, L.body, L.deep), 6); fill(g, disc(12, 0, 15), rad(g, 44, L.hot, L.body, L.deep), 6);
+            fill(g, poly([[2, -9], [-6, -9], [-6, 9], [2, 9]]), GOLD[1], 5); fill(g, poly([[50, -7], [26, -5], [26, 5], [50, 7]]), lin(g, 0, -7, 0, 7, GOLD[0], GOLD[1], GOLD[2]), 5);
+            fill(g, disc(-32, -9, 6), L.hot, 0); fill(g, disc(8, -6, 3.6), L.hot, 0);
+        },
+        /* Phất trần: chùm sợi dày xòe ra trước */
+        phat_tran(g, L) {
+            for (const [a, w, c] of [[0.34, 15, L.body], [-0.34, 15, L.body], [0.16, 17, L.hot], [-0.16, 17, L.hot], [0, 18, '#ffffff']]) { g.save(); g.translate(-8, 0); g.rotate(a); fill(g, leaf(58, w), c, 5); g.restore(); }
+            fill(g, poly([[-6, -4], [-50, -3.4], [-50, 3.4], [-6, 4]]), lin(g, 0, -4, 0, 4, '#c08a50', '#7a4a24', '#3a200e'), 5); fill(g, disc(-7, 0, 7), GOLD[1], 4);
+        },
+        /* Đả Thần Tiên: roi gỗ hai mươi mốt đốt, bốn ấn phù */
+        roi(g, L) {
+            for (let i = 0; i < 7; i++) { const x = -36 + i * 12, h = 8.6 - i * 0.7; fill(g, poly([[x + 12, -h + 0.7], [x, -h], [x, h], [x + 12, h - 0.7]]), lin(g, 0, -h, 0, h, '#e8c98a', '#a8743a', '#5a3617'), 4); fill(g, poly([[x + 2, -h], [x, -h], [x, h], [x + 2, h]]), i % 2 ? L.body : GOLD[1], 0); }
+            fill(g, poly([[-36, -5], [-50, -5], [-50, 5], [-36, 5]]), L.deep, 5);
+        },
+        /* Hỏa Tiêm Thương: mũi nhọn bọc lửa, tua đỏ */
+        thuong(g, L) {
+            fill(g, poly([[20, -3], [-50, -3], [-50, 3], [20, 3]]), lin(g, 0, -3, 0, 3, '#c9584a', '#8a241c', '#430d0a'), 5);
+            fill(g, q => { q.moveTo(44, 0); q.quadraticCurveTo(24, -22, 4, -15); q.quadraticCurveTo(14, -8, -4, -5); q.lineTo(-4, 5); q.quadraticCurveTo(14, 8, 4, 15); q.quadraticCurveTo(24, 22, 44, 0); }, lin(g, 0, 0, 44, 0, '#c22a14', '#ff7a2a', '#ffd46a'), 5);
+            fill(g, poly([[50, 0], [28, -7], [16, 0], [28, 7]]), '#ffffff', 4); fill(g, disc(12, 0, 5), GOLD[1], 4);
+        },
+        /* Tam Tiêm Lưỡng Nhận Đao: ba mũi, hai lưỡi */
+        dao3(g, L) {
+            fill(g, poly([[12, -3.4], [-50, -3.4], [-50, 3.4], [12, 3.4]]), lin(g, 0, -3, 0, 3, '#8a93a8', '#4a5266', '#1e2330'), 5);
+            fill(g, poly([[50, 0], [36, -7], [40, -19], [22, -15], [8, -9], [8, 9], [22, 15], [40, 19], [36, 7]]), lin(g, 0, -18, 0, 18, L.hot, L.body, L.deep), 6);
+            fill(g, poly([[46, 0], [14, -2.4], [14, 2.4]]), L.deep, 0); fill(g, poly([[10, -11], [3, -8], [3, 8], [10, 11]]), GOLD[1], 5);
+        }
+    });
     const arms = new Map();
     function arm(q, tone, big) {
         const key = `${q.set}|${q.element}|${tone}|${big ? 1 : 0}`;

@@ -1,7 +1,7 @@
 /* ===========================================================
    THÁP CẢNH GIỚI: càng cao càng hiếm.
    - Người không tên trong mỗi Giới rút cảnh giới theo tháp (CAP_THAP): đáy đông, mỗi bậc trên ít hẳn đi, có trần cứng.
-     Tiên Giới dừng ở Kim Tiên: Tiên Đế chỉ có Hạo Thiên, nhờ vậy ngài mới trị được cả Giới.
+     Tiên Giới dừng ở Kim Tiên. Tiên Đế chỉ có năm người: Hạo Thiên mạnh nhất nên trị cả Giới, dưới ngài là Tứ Phương Thiên Đế giữ bốn phương.
    - Người có tên đứng trên Kim Tiên là danh sách ngắn CAP_TEN, ai cũng có lý do trong truyện.
    - Lính Thiên Đình hay Âm Ty mạnh hơn Kim Tiên là nhờ quân trận: hiện Kim Tiên kèm bậc trận lực, sức đánh giữ nguyên.
 =========================================================== */
@@ -20,7 +20,8 @@ const CAP_VAI = {
     thien: r => (r >= 27 ? 26 : r >= 25 ? r - 1 : r)
 };
 const CAP_TEN = {
-    /* Tiên Đế: một mình Hạo Thiên (thật ra là Chuẩn Thánh Viên Mãn, rings.js) */
+    /* Tiên Đế: Hạo Thiên đứng đầu (thật ra là Chuẩn Thánh Viên Mãn, rings.js), rồi tới Tứ Phương Thiên Đế */
+    tien_de: [15, 3], thanh_de: [15, 2], viem_de: [15, 2], bach_de: [15, 2], hac_de: [15, 2],
     /* Chuẩn Thánh: những kẻ sống từ thời khai thiên, đứng chờ ngoài cửa Thánh */
     huyen_do: [18, 2], nhien_dang: [18, 3], tran_nguyen: [18, 3], minh_ha_to: [18, 3], con_bang: [18, 2], nhu_lai: [18, 3], ta_co_hong: [18, 3],
     /* Đại La: cả Tiên Giới đếm được trên đầu ngón tay */
@@ -47,6 +48,9 @@ function capQuan(e, realm) {
     const kind = e?.kind || e?.ref?.kind, world = typeof currentLocation === 'function' && currentLocation()?.world;
     return kind === 'human' && ['tien', 'am', 'thanh'].includes(world) && !/Tán Đồ/.test(e.name || '') && realm > 14 && realm < 19 && !(e.bossId || e.ref?.bossId || e.isPvP || e.ref?.isPvP || e.duel);
 }
+
+/* Tiên Đế chỉ có Hạo Thiên và Tứ Phương Thiên Đế: trùm, yêu thú mạnh ngang bậc ấy vẫn chỉ là Kim Tiên có sức sánh Tiên Đế */
+function capGiaDe(e, realm) { return realm === 15 && !(e.isPvP || e.ref?.isPvP || e.duel || e.isPlayer) && !/Hạo Thiên|(Thanh|Viêm|Bạch|Hắc) Đế/.test(e.name || ''); }
 
 (() => {
     const cao = new Set(Object.keys(CAP_TEN)), dat = (key, realm, stage) => { const n = NPCS[key]; if (!n) return; n.daoRealm = realm; if (stage != null) n.daoStage = stage; if (n.look) { n.look.ringRealm = realm; if (stage != null) n.look.ringStage = stage; } };

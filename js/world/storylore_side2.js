@@ -251,13 +251,6 @@ const SIDE_LORE_B = {
             ['narr', 'Ngươi phá lồng. Lũ khỉ chạy ra, rồi quay lại nhặt mấy cây giáo gãy, ôm về núi.'],
             ['ngo_khong', '(Trong lông) Về sau ta cũng lập quân khỉ. Học của chính kẻ ta vừa đánh. Đời ngộ thế đấy.']
         ],
-        'gather:hoa_qua': [
-            ['narr', 'Ở Phương Thốn Sơn ngươi học được phép biến. Một hôm khoe với sư huynh, ngươi hóa thành cây tùng giữa sân.'],
-            ['narr', 'Sư phụ đi ra, nhìn cây tùng, nhìn đám đệ tử đang vỗ tay. Ông không mắng. Ông bảo ngươi thu dọn đồ.'],
-            ['me', 'Chỉ vì biến một cây tùng?'],
-            ['narr', 'Ông bảo phép không có lỗi. Lỗi là đem ra cho người ta xem. Kẻ thích được xem thì sớm muộn cũng bị bắt.'],
-            ['ngo_khong', 'Lời đó ta nhớ năm trăm năm sau, khi nằm dưới núi. Lúc đi thì ta chỉ thấy ông già khó tính.']
-        ]
     },
     hh_wk_2: {
         'boss:hh_thien_binh': [
@@ -276,13 +269,6 @@ const SIDE_LORE_B = {
         ]
     },
     hh_wk_3: {
-        'gather:ngu_hanh': [
-            ['narr', 'Năm thứ bốn trăm, ông không tới nữa. Con trai ông tới, rồi tới cháu ông. Đứa cháu đem theo cả cơm nắm cho ngươi.'],
-            ['me', 'Ba đời người, ta vẫn nằm đây.'],
-            ['narr', 'Đứa cháu hỏi ngươi có phải yêu quái không. Ngươi bảo phải. Nó gật gù, bảo yêu quái gì mà nằm hiền thế.'],
-            ['narr', 'Đêm đó ngươi khóc lần đầu tiên dưới núi. Nước mắt khỉ chảy vào kẽ đá, mùa sau mọc lên một bụi hoa dại.'],
-            ['narr', 'Năm thứ năm trăm, một hòa thượng gầy leo lên núi, gỡ lá bùa. Ngươi không biết nên cảm ơn hay ghét hắn.']
-        ],
         'go:ngu_hanh': [
             ['me', 'Vòng kim cô có đau không?'],
             ['ngo_khong', 'Đau lúc thầy niệm. Mà thầy chỉ niệm khi ta đánh người không đáng đánh. Tính ra ta đáng bị đau.'],
@@ -313,18 +299,6 @@ const SIDE_LORE_B = {
             ['bat_gioi', 'Rồi đại sư huynh về. Không ai xin lỗi ai. Cứ thế đi tiếp, vì đường còn dài hơn cái giận.'],
             ['narr', 'Dọc đường ngươi để ý: nhiều yêu quái ăn thịt người là thú cưỡi, đồng tử của các vị trên trời lẻn xuống.'],
             ['bat_gioi', 'Đánh xong là chủ nó xuống xin về. Mười lần thì chín lần như vậy. Lần thứ mười là yêu thật, đánh chết không ai đòi.']
-        ]
-    },
-    hh_wk_5: {
-        'gather:tay_giao': [
-            ['me', 'Ngươi mất những gì?'],
-            ['ngo_khong', 'Mất Hoa Quả Sơn một thời, mất cái tên Tề Thiên, mất năm trăm năm. Còn lại cây gậy với một ông thầy hay khóc.'],
-            ['me', 'Có hối hận không?'],
-            ['ngo_khong', 'Không. Mất hết rồi mới thấy rõ chỗ mình đứng. Đứng trên chẳng có gì thì không ai lay được.'],
-            ['kim_thien', 'Từ hôm thành Phật, nó dùng gậy Như Ý để chống đi hái đào. Một vạn ba ngàn năm trăm cân sắt mà làm gậy chống.'],
-            ['ngo_khong', 'Thầy nói thế là chê hay khen?'],
-            ['kim_thien', 'Khen. Thầy chưa từng thấy ai đánh khắp trời đất xong lại chịu cầm gậy cho đúng chỗ.'],
-            ['narr', 'Con khỉ gãi đầu, chỗ vòng kim cô cũ. Thói quen vẫn còn, dù vòng đã không còn.']
         ]
     },
     hh_kts_1: {

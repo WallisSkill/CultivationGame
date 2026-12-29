@@ -119,6 +119,124 @@ const MYTHIC_CROWD = [
 ];
 
 const MYTHIC_SCENES = {
+    /* ----- Đời của Ngộ Không ----- */
+    wk_tam_su: {
+        title: 'Tầm Sư', stage: 'sea', seed: 51,
+        cast: {
+            me: { player: true, at: [-380, 130], facing: 'right' },
+            su: { look: NPC_LOOK('m', 0, '#f4f0e6', '#6b6558', { beard: true, weapon: 'whisk', weaponColor: '#efe8da' }), name: 'Tổ sư Bồ Đề', at: [230, 70], scale: 1.6, facing: 'left', hidden: true }
+        },
+        beats: [
+            [0.3, 'title', 'Tầm Sư', 'Mười năm vượt biển', 3.2],
+            ['>', 'narr', 'Con khỉ già nhất đàn chết giữa mùa đào chín. Hôm sau ngươi đẵn thông làm bè.'],
+            ['+0', 'move', 'me', { to: [-120, 130], dur: 4 }],
+            ['>', 'bubble', 'me', 'Phải có ai đó biết cách không chết chứ.', 2.6],
+            ['>', 'fade', 1, 0.8],
+            ['>', 'tint', '#0a1030', 0.45, 0.6],
+            ['>', 'fade', 0, 0.8],
+            ['+0', 'show', 'su', { dur: 0.8 }],
+            ['>', 'narr', 'Linh Đài Phương Thốn Sơn. Giữa buổi giảng, tổ sư gõ đầu ngươi ba cái, chắp tay sau lưng, đi vào đóng cửa giữa.'],
+            ['>', 'bubble', 'me', 'Canh ba. Cửa sau.', 2],
+            ['>', 'move', 'me', { to: [70, 100], dur: 1.6 }],
+            ['>', 'say', 'su', 'Cả trăm đứa ngồi đó, chỉ có con khỉ hiểu. Ngồi xuống. Bảy mươi hai phép, ta đọc một lần.'],
+            ['>', 'pose', 'me', 'cast', { cast: 'raise', dur: 2.4 }],
+            ['+0.2', 'fx', 'clones', { of: 'me', n: 8, r: 190, color: '#ffe08a', dur: 2.8 }],
+            ['+0.4', 'fx', 'burst', { at: 'me', color: '#ffd479', dur: 1.4, n: 30 }],
+            ['>', 'say', 'su', 'Sau này có gây họa, đừng khai ra ta. Con nhất định sẽ gây họa.'],
+            ['>', 'pose', 'me', 'meditate', { dur: 2.4 }],
+            ['+0.4', 'bubble', 'me', 'Đệ tử nhớ rồi.', 1.8],
+            ['>', 'fade', 1, 1]
+        ]
+    },
+    wk_lo_bat_quai: {
+        title: 'Lò Bát Quái', stage: 'palace', seed: 52,
+        cast: {
+            lq: { npc: 'thai_thanh', name: 'Thái Thượng Lão Quân', at: [330, 130], scale: 1.4, facing: 'left', state: 'meditate' },
+            me: { player: true, at: [-60, 120], scale: 1.5, facing: 'right', hidden: true }
+        },
+        beats: [
+            [0, 'tint', '#3a0a04', 0.4, 0.5],
+            [0, 'phen', 'fire_sea', { dur: 15 }],
+            [0.3, 'title', 'Lò Bát Quái', 'Bốn mươi chín ngày', 3.2],
+            ['>', 'narr', 'Đao chém không đứt, sét đánh không cháy. Họ ném ngươi vào lò, đậy nắp, châm lửa thần.'],
+            ['>', 'narr', 'Ngươi nép vào cung Tốn, chỗ có gió. Gió thổi khói vào mắt. Từ hôm đó mắt ngươi nhìn xuyên được mọi lớp da.'],
+            ['>', 'bubble', 'lq', 'Khò...', 1.6],
+            ['>', 'narr', 'Ngày thứ bốn mươi chín, nắp lò hé một khe.'],
+            ['>', 'shake', 10, 1],
+            ['+0', 'flash', '#fff0c0', 0.6],
+            ['+0', 'show', 'me', { dur: 0.1 }],
+            ['+0', 'pose', 'me', 'cast', { cast: 'raise', dur: 2.2 }],
+            ['+0.1', 'fx', 'ring', { at: 'me', color: '#ffb050', dur: 1.2, r: 260 }],
+            ['+0.2', 'fx', 'burst', { at: 'me', color: '#ff7a2a', dur: 1.6, n: 44 }],
+            ['>', 'say', 'me', 'Lão Quân! Lửa của lão luyện hỏng ta rồi. Giờ ta nhìn cái gì cũng ra chân tướng!'],
+            ['>', 'bubble', 'lq', 'Ừ. Đi khẽ thôi, còn mẻ đan bên kia.', 2.4],
+            ['>', 'fx', 'dash', { from: 'me', to: [-560, 60], color: '#ffe08a', dur: 0.8 }],
+            ['+0.1', 'hide', 'me', { dur: 0.3 }],
+            ['>', 'narr', 'Ngươi đánh từ Đâu Suất Cung tới tận cửa Lăng Tiêu. Đến lúc đó, họ mới cho người đi mời Phật Tổ.'],
+            ['>', 'fade', 1, 1]
+        ]
+    },
+    wk_nam_tram_nam: {
+        title: 'Năm Trăm Năm', stage: 'mountain', seed: 53,
+        cast: {
+            me: { player: true, at: [-300, 150], facing: 'right' },
+            nl: { npc: 'nhu_lai', name: 'Như Lai', at: [300, -10], scale: 2.3, facing: 'left' },
+            tp: { look: NPC_LOOK('m', 1, '#3a2a1e', '#7a6a4a', { hat: 'straw' }), name: 'Tiều phu', at: [420, 150], facing: 'left', hidden: true },
+            tr: { npc: 'kim_thien', name: 'Hòa thượng gầy', at: [430, 150], facing: 'left', hidden: true }
+        },
+        beats: [
+            [0.3, 'title', 'Năm Ngón Tay', 'Mười vạn tám ngàn dặm', 3],
+            ['>', 'say', 'nl', 'Ngươi nhảy ra khỏi lòng bàn tay ta được thì ngôi trời là của ngươi.'],
+            ['>', 'bubble', 'me', 'Dễ!', 1.2],
+            ['>', 'fx', 'dash', { from: 'me', to: [520, -200], color: '#ffe08a', dur: 0.8 }],
+            ['>', 'narr', 'Tận cùng trời đất có năm cây cột. Ngươi đề tên lên cột giữa cho chắc, rồi nhảy về khoe.'],
+            ['>', 'say', 'nl', 'Con ngửi thử ngón tay giữa của ta xem.'],
+            ['>', 'phen', 'giant_palm', { at: [-300, 120], r: 260, dur: 2.4, color: '#ffd479' }],
+            ['+1.2', 'shake', 14, 1.2],
+            ['+0', 'pose', 'me', 'dead'],
+            ['+0.2', 'hide', 'nl', { dur: 0.8 }],
+            ['+0', 'phen', 'mountains_rise', { dur: 40 }],
+            ['>', 'narr', 'Đói thì ăn viên sắt, khát thì uống nước đồng. Năm thứ ba trăm, ngươi thôi chửi trời.'],
+            ['+0', 'phen', 'sun_moon', { at: [0, -140], dur: 9 }],
+            ['>', 'show', 'tp', { dur: 0.6 }],
+            ['+0', 'move', 'tp', { to: [-120, 160], dur: 2 }],
+            ['>', 'bubble', 'tp', 'Lại là ta đây. Cơm nắm hôm nay có muối vừng.', 2.6],
+            ['>', 'narr', 'Ông tiều phu kể chuyện làng dưới núi suốt bốn mươi năm. Rồi con trai ông tới thay. Rồi tới cháu ông.'],
+            ['>', 'hide', 'tp', { dur: 0.8 }],
+            ['+0', 'phen', 'rain', { dur: 5 }],
+            ['>', 'bubble', 'me', 'Hôm nay không có ai tới.', 2.4],
+            ['>', 'narr', 'Đêm ấy ngươi khóc lần đầu tiên. Nước mắt chảy vào kẽ đá, mùa sau mọc lên một bụi hoa dại.'],
+            ['>', 'show', 'tr', { dur: 0.6 }],
+            ['+0', 'move', 'tr', { to: [-110, 160], dur: 2.6 }],
+            ['>', 'say', 'tr', 'Bần tăng đi về phía tây. Trên núi có lá bùa, để bần tăng thử gỡ.'],
+            ['>', 'fx', 'burst', { at: 'me', color: '#ffd479', dur: 1.6, n: 40 }],
+            ['+0', 'shake', 12, 1],
+            ['+0.2', 'pose', 'me', 'idle'],
+            ['>', 'say', 'me', 'Năm trăm năm. Ngươi là người đầu tiên leo lên tới đỉnh.'],
+            ['>', 'fade', 1, 1]
+        ]
+    },
+    wk_tha_long: {
+        title: 'Thả Sợi Lông', stage: 'palace', seed: 54,
+        cast: {
+            me: { player: true, at: [-150, 130], scale: 1.6, facing: 'right' },
+            kt: { npc: 'kim_thien', at: [170, 120], scale: 1.5, facing: 'left' }
+        },
+        beats: [
+            [0, 'phen', 'lotus', { at: [0, 190], r: 220, dur: 24 }],
+            [0.3, 'title', 'Linh Sơn', 'Cuối con đường', 3.2],
+            ['>', 'say', 'kt', 'Tới nơi rồi. Con muốn thầy gọi con là gì? Hành Giả, Đại Thánh, hay Phật?'],
+            ['>', 'say', 'me', 'Gọi Ngộ Không. Mấy cái tên kia đánh nhau mới có, tên này thầy đặt.'],
+            ['>', 'narr', 'Ngươi đưa tay lên đầu. Vòng kim cô không còn. Không biết nó rơi mất từ lúc nào trên đường.'],
+            ['>', 'bubble', 'me', 'Thầy ơi, thầy niệm thử một câu xem.', 2.4],
+            ['>', 'bubble', 'kt', 'Thầy quên mất câu ấy rồi.', 2.2],
+            ['>', 'narr', 'Trong lòng bàn tay ngươi còn một sợi lông khỉ. Buông ra thì hết một đời.'],
+            ['>', 'pose', 'me', 'cast', { cast: 'raise', dur: 2.6 }],
+            ['+0.3', 'fx', 'orb', { from: 'me', to: [260, -240], color: '#ffe08a', dur: 2.6, r: 8, arc: 60 }],
+            ['>', 'flash', '#fff6d8', 0.8],
+            ['>', 'fade', 1, 1]
+        ]
+    },
     /* ----- Hỗn Độn Khai Mở ----- */
     hdk_hon_don: {
         title: 'Hỗn Độn', stage: 'chaos', seed: 11,
@@ -805,56 +923,17 @@ function mythicRoleById(id) {
     return r ? { id, ...r } : null;
 }
 
-function mythicActiveRole() {
-    if (typeof state === 'undefined' || !state || !Array.isArray(state.questActive)) return null;
-    for (let i = state.questActive.length - 1; i >= 0; i--) {
-        const qid = state.questActive[i].id;
-        const id = Object.keys(MYTHIC_ROLES).find(k => MYTHIC_ROLES[k].quests.includes(qid));
-        if (id) return mythicRoleById(id);
-    }
-    return null;
-}
+/* Đang mang vai nào: nhapvai.js quyết theo nơi đứng và việc đang theo dõi */
+function mythicActiveRole() { return typeof vaiNow === 'function' ? vaiNow() : null; }
 
 function mythicRoleLook(role) {
     const npc = NPCS[role.npc];
     return npc && npc.look ? JSON.parse(JSON.stringify(npc.look)) : null;
 }
 
-const MYTHIC_ROLE_DEFS = {};
-function mythicRoleSkills(role) {
-    if (!role || typeof ACTION_SKILL_MAP === 'undefined') return [];
-    if (MYTHIC_ROLE_DEFS[role.id]) return MYTHIC_ROLE_DEFS[role.id];
-    const defs = role.skills.map((s, i) => {
-        const t = ACTION_SKILL_MAP[s.template];
-        if (!t) return null;
-        const def = { ...t, params: { ...(t.params || {}), ...(s.params || {}) } };
-        Object.assign(def, { id: `rp:${role.id}:${i}`, name: s.name, icon: s.icon, fx: s.fx || t.fx, template: t.id, templateName: t.name, slotKind: 'active', grade: 0, level: 0, roleSkill: true });
-        if (s.power != null) def.power = s.power;
-        if (s.cooldown != null) def.cooldown = s.cooldown;
-        const base = (typeof ACTION_TYPE_QI !== 'undefined' && ACTION_TYPE_QI[t.type]) || 12;
-        def.qi = s.qi != null ? s.qi : Math.min(typeof ACTION_QI_CAP !== 'undefined' ? ACTION_QI_CAP : 60, Math.round((base + def.power * (typeof ACTION_QI_PER_POWER !== 'undefined' ? ACTION_QI_PER_POWER : 4)) * 1.15));
-        delete def.realm;
-        return def;
-    }).filter(Boolean);
-    MYTHIC_ROLE_DEFS[role.id] = defs;
-    return defs;
-}
+function mythicRoleSkills(role) { return role && typeof ACTION_SKILL_MAP !== 'undefined' ? vaiKit(role).skills : []; }
 
-function mythicSyncRole() {
-    if (typeof state === 'undefined' || !state) return null;
-    const role = mythicActiveRole();
-    const prev = state.rolePlay?.id || null;
-    if ((role?.id || null) !== prev) {
-        if (role) {
-            state.rolePlay = { id: role.id, since: Date.now() };
-            if (typeof log === 'function') log(`🎭 Nhập vai ${role.name}: dáng, tên và ${touchUI() ? 'năm nút chiêu' : 'phím 1-5'} tạm là của ${role.name} cho tới khi xong tuyến truyện.`);
-        } else {
-            delete state.rolePlay;
-            if (typeof log === 'function') log('🎭 Ngươi trở lại là chính mình.');
-        }
-    }
-    return role;
-}
+function mythicSyncRole() { return typeof vaiSync === 'function' && typeof document !== 'undefined' ? vaiSync() : null; }
 
 /* ---------- Bước cảnh diễn ---------- */
 function mythicSceneStep(rt) {
@@ -983,7 +1062,7 @@ function mythicSkillHooks() {
     S.info = id => {
         if (typeof id === 'string' && id.startsWith('rp:')) {
             const role = mythicActiveRole();
-            const d = role && mythicRoleSkills(role).find(x => x.id === id);
+            const kit = role && vaiKit(role), d = kit && [...kit.skills, ...kit.follow, ...kit.ults].find(x => x.id === id);
             return d ? orig.info(d.template) : null;
         }
         return orig.info(id);
@@ -1012,7 +1091,7 @@ function mythicSkillHooks() {
             const d = defs[h.slot];
             const k = typeof asCdKey === 'function' ? asCdKey(d.id) : d.id;
             return {
-                ...h, id: d.id, uid: null, icon: d.icon, name: d.name, qi: d.qi, element: d.element, grade: 0, level: 0, template: d.template, locked: false, role: role.id,
+                ...h, id: d.id, uid: null, icon: d.icon, name: d.name, qi: d.qi, element: d.element, grade: 0, level: 0, template: d.template, def: d, rarity: d.rarity, locked: false, role: role.id,
                 cdLeft: cds ? Math.max(0, (cds[k] || 0) - now) : 0, cdTotal: (cds && cds[k + ':total']) || d.cooldown
             };
         });
@@ -1045,14 +1124,13 @@ function installMythicHooks() {
     mythicWrap('actionPlayerCombatant', original => () => {
         const c = original();
         const role = mythicActiveRole();
-        if (role && c) c.name = role.name;
-        return c;
+        return role && c ? vaiCombatant(c, role) : c;
     });
     mythicWrap('hudStatusHTML', original => () => {
         const html = original();
         const role = mythicActiveRole();
         if (!role) return html;
-        return html.replace(/<div class="hs-name">([\s\S]*?)<\/div>/, (m, inner) => `<div class="hs-name">${role.name} <small style="opacity:.7">(nhập vai · ${inner})</small></div>`);
+        return html.replace(/(<span class="hs-name">)[\s\S]*?(<\/span>)/, `$1${role.name}$2`).replace(/(<div class="hs-rank">)[\s\S]*?(<\/div>)/, `$1<b>${role.ten[0]}</b><span>${role.ten[1]}</span>$2`);
     });
     mythicWrap('completeStep', original => rt => {
         original(rt);

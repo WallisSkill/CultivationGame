@@ -45,12 +45,22 @@ if (NPCS.di_lac.look) NPCS.di_lac.look.shape = 'beo';
 Object.assign(NPCS.sa_tang.look, { sprite: 'out_phat_m', shape: 'sa' });
 Object.assign(NPCS.kim_thien.look, { shape: 'duong' });
 
+/* Tứ Phương Thiên Đế: cùng là Tiên Đế như Hạo Thiên, mỗi vị giữ một phương trời. Hạo Thiên ở giữa và mạnh nhất nên làm chủ */
+Object.assign(NPCS, {
+    thanh_de: { name: 'Đông Phương Thanh Đế', title: 'Tứ Phương Thiên Đế, chủ mùa xuân và cỏ cây', look: NPC_LOOK('m', 5, '#1b1b22', '#2f8a5a', { crown: 'guan', crownColor: '#bff0c8', trim: '#e8f6d8', sash: '#8a5a2a', weapon: 'branch', weaponColor: '#7be4a8' }) },
+    viem_de: { name: 'Nam Phương Viêm Đế', title: 'Tứ Phương Thiên Đế, chủ mùa hạ và lửa', look: NPC_LOOK('m', 4, '#5a1a12', '#c2331f', { beard: true, crown: 'guan', crownColor: '#ffd479', trim: '#ffb050', sash: '#5a2a12', weapon: 'staff', weaponColor: '#ff9a3a' }) },
+    bach_de: { name: 'Tây Phương Bạch Đế', title: 'Tứ Phương Thiên Đế, chủ mùa thu và binh khí', look: NPC_LOOK('m', 2, '#f0f0f4', '#dfe3ea', { crown: 'guan', crownColor: '#e8b23c', trim: '#a8b0c0', sash: '#8a6a2a', weapon: 'halberd', weaponColor: '#f4f6fa' }) },
+    hac_de: { name: 'Bắc Phương Hắc Đế', title: 'Tứ Phương Thiên Đế, chủ mùa đông và nước sâu', look: NPC_LOOK('m', 0, '#1b1b22', '#1f2a44', { beard: true, crown: 'guan', crownColor: '#8accff', trim: '#4a7ab8', sash: '#0c1220', weapon: 'sword', weaponColor: '#8accff' }) }
+});
+
 /* Ai sống ở đâu, ngoài người giao việc: storyscenes.js đưa vào LOCATION_NPCS */
 const HH_HOMES = {
     tiet_giao: ['van_tieu', 'quynh_tieu', 'bich_tieu', 'kim_linh'],
     oa_giao: ['thai_van'],
-    nam_thien_mon: ['duong_tien'],
-    bac_thien_mon: ['na_tra', 'ly_tinh'],
+    nam_thien_mon: ['duong_tien', 'viem_de'],
+    bac_thien_mon: ['na_tra', 'ly_tinh', 'hac_de'],
+    tay_thien_mon: ['bach_de'],
+    dong_thien_mon: ['thanh_de'],
     thien_ha: ['bat_gioi'],
     hoa_qua: ['ngo_khong'],
     ngu_hanh: ['ngo_khong', 'quan_am'],
@@ -303,7 +313,7 @@ const HH_SIDE_QUESTS = [
         intro: [['ngo_khong', 'Muốn hiểu lão Tôn thì đừng nghe kể. Nhổ một sợi lông của ta, thổi một hơi, ngươi sẽ thành ta trong một đời.'], ['me', 'Một đời của ngươi?'], ['ngo_khong', 'Đi từ hòn đá tới Linh Sơn. Đi xong mới biết vì sao ta tên Ngộ Không.']],
         steps: [
             { hunt: { loc: 'hoa_qua', name: 'Hỗn Thế Ma Vương', n: 3 }, say: [['narr', 'Ngươi là Mỹ Hầu Vương. Con ma vương bắt lũ khỉ con, ngươi đuổi nó tới tận hang. Đó là trận đầu tiên của ngươi.']] },
-            { gather: { loc: 'hoa_qua', hours: 3, label: 'Vượt biển tìm thầy học đạo' }, say: [['narr', 'Ngươi kết bè vượt biển mười năm. Ở Linh Đài Phương Thốn Sơn có một lão sư phụ gõ đầu ngươi ba cái rồi chắp tay đi vào.'], ['narr', 'Nửa đêm canh ba ngươi tới cửa sau. Lão dạy ngươi bảy mươi hai phép biến hóa, rồi bắt thề không được nói tên thầy.']] }
+            { scene: 'wk_tam_su', loc: 'hoa_qua', say: [['narr', 'Ở Phương Thốn Sơn ngươi học được phép biến. Một hôm khoe với sư huynh, ngươi hóa thành cây tùng giữa sân.'], ['narr', 'Sư phụ đi ra, nhìn cây tùng, nhìn đám đệ tử đang vỗ tay. Ông không mắng. Ông bảo ngươi thu dọn đồ.'], ['me', 'Chỉ vì biến một cây tùng?'], ['narr', 'Ông bảo phép không có lỗi. Lỗi là đem ra cho người ta xem. Kẻ thích được xem thì sớm muộn cũng bị bắt.'], ['ngo_khong', 'Lời đó ta nhớ năm trăm năm sau, khi nằm dưới núi. Lúc đi thì ta chỉ thấy ông già khó tính.']] }
         ],
         reward: { hours: 4, goldRefs: 20 }
     },
@@ -312,7 +322,8 @@ const HH_SIDE_QUESTS = [
         intro: [['narr', 'Ngươi vẫn là Ngộ Không. Thiên Đình phong ngươi làm Bật Mã Ôn chăn ngựa. Ngươi đập ấn, tự xưng Tề Thiên Đại Thánh.'], ['duong_tien', 'Con khỉ kia, cậu ta sai ta tới bắt ngươi.']],
         steps: [
             { boss: 'hh_thien_binh', say: [['narr', 'Mười vạn thiên binh không giữ được ngươi. Ngươi ăn hết đào tiên, uống cạn rượu ngự, nuốt cả hồ lô kim đan của Thái Thượng.']] },
-            { boss: 'hh_duong_tien', say: [['duong_tien', 'Ngươi biến thành miếu thờ, đuôi dựng thành cột cờ sau miếu. Miếu nào lại có cột cờ phía sau?'], ['narr', 'Ngươi thua, không vì yếu hơn, mà vì không biết giấu cái đuôi. Lò Bát Quái nung ngươi bốn mươi chín ngày, lửa luyện ra đôi Hỏa Nhãn Kim Tinh.']] }
+            { boss: 'hh_duong_tien', say: [['duong_tien', 'Ngươi biến thành miếu thờ, đuôi dựng thành cột cờ sau miếu. Miếu nào lại có cột cờ phía sau?'], ['narr', 'Đánh thì ngươi không kém. Nhưng ngươi không biết giấu cái đuôi, và từ trên cao có người ném xuống một chiếc vòng.']] },
+            { scene: 'wk_lo_bat_quai', loc: 'nam_thien_mon' }
         ],
         reward: { hours: 5, goldRefs: 25 }
     },
@@ -320,7 +331,7 @@ const HH_SIDE_QUESTS = [
         id: 'hh_wk_3', loc: 'ngu_hanh', npc: 'ngo_khong', title: 'Đấu Chiến · Năm Trăm Năm Dưới Núi', needs: [14, 0], after: 'hh_wk_2',
         intro: [['narr', 'Ngươi nhảy một cái mười vạn tám ngàn dặm, tới năm cột trời, đề tên và đi tiểu. Hóa ra đó là năm ngón tay của Phật Tổ.']],
         steps: [
-            { gather: { loc: 'ngu_hanh', hours: 5, label: 'Nằm dưới Ngũ Hành Sơn năm trăm năm' }, say: [['narr', 'Đói thì ăn viên sắt, khát thì uống nước đồng. Mùa xuân có cỏ mọc qua kẽ tay. Năm thứ ba trăm, ngươi thôi chửi trời.'], ['narr', 'Có một tiều phu hay tới ngồi cạnh tảng đá ăn cơm nắm, kể chuyện làng dưới núi. Ngươi không trả lời, ông vẫn kể.']] },
+            { scene: 'wk_nam_tram_nam', loc: 'ngu_hanh', say: [['ngo_khong', '(Trong lông) Đứa cháu ông tiều phu hỏi ta có phải yêu quái không. Ta bảo phải. Nó gật gù: yêu quái gì mà nằm hiền thế.'], ['me', 'Còn hòa thượng kia, ngươi có biết ơn hắn không?'], ['ngo_khong', 'Lúc đó thì chưa. Ta chỉ thấy hắn leo núi giỏi hơn ta tưởng.']] },
             { go: 'ngu_hanh', say: [['quan_am', 'Vòng kim cô này không trói con. Nó chỉ nhắc con đừng quên con vừa ra từ đâu.'], ['ngo_khong', 'Lúc đó ta tưởng là xiềng. Tới hôm được tháo ra, ta còn đưa tay lên đầu tìm nó.']] }
         ],
         reward: { hours: 6, goldRefs: 30 }
@@ -339,7 +350,7 @@ const HH_SIDE_QUESTS = [
         id: 'hh_wk_5', loc: 'tay_giao', npc: 'kim_thien', title: 'Đấu Chiến Thắng Phật', needs: [16, 0], after: 'hh_wk_4',
         intro: [['kim_thien', 'Ngươi mượn đời của đại đồ đệ ta, đi tới cuối rồi. Ở Linh Sơn, Phật Tổ phong nó là Đấu Chiến Thắng Phật.'], ['me', 'Thắng ai?'], ['kim_thien', 'Thắng chính nó. Con khỉ không còn đánh ai nữa, mà vẫn là người đánh giỏi nhất.']],
         steps: [
-            { gather: { loc: 'tay_giao', hours: 3, label: 'Thả sợi lông khỉ, trở về là chính mình' }, say: [['narr', 'Sợi lông bay đi. Ngươi lại là ngươi, nhưng tay còn quen cầm một cây gậy không có thật.'], ['ngo_khong', 'Giờ ngươi biết rồi đó. Tên ta là Ngộ Không vì phải mất hết mới hiểu ra chữ không.']] }
+            { scene: 'wk_tha_long', loc: 'tay_giao', say: [['narr', 'Sợi lông bay đi. Ngươi lại là ngươi, nhưng tay còn quen cầm một cây gậy không có thật.'], ['ngo_khong', 'Giờ ngươi biết rồi đó. Tên ta là Ngộ Không vì phải mất hết mới hiểu ra chữ không.'], ['me', 'Ngươi mất những gì?'], ['ngo_khong', 'Mất Hoa Quả Sơn một thời, mất cái tên Tề Thiên, mất năm trăm năm. Còn lại cây gậy với một ông thầy hay khóc.'], ['me', 'Có hối hận không?'], ['ngo_khong', 'Không. Mất hết rồi mới thấy rõ chỗ mình đứng. Đứng trên chẳng có gì thì không ai lay được.'], ['kim_thien', 'Từ hôm thành Phật, nó dùng gậy Như Ý để chống đi hái đào. Một vạn ba ngàn năm trăm cân sắt mà làm gậy chống.'], ['ngo_khong', 'Thầy nói thế là chê hay khen?'], ['kim_thien', 'Khen. Thầy chưa từng thấy ai đánh khắp trời đất xong lại chịu cầm gậy cho đúng chỗ.']] }
         ],
         reward: { hours: 8, goldRefs: 45, statBless: 0.02 }
     },
@@ -689,6 +700,30 @@ const HH_VOICES = {
     nhien_dang: { up: ['{me}. Ngọn đèn của ta chưa soi tới ngươi.'], even: ['Ngang ta. Ta là Quá Khứ, ngươi có muốn làm quá khứ không?'], down: ['Ngươi vượt ta. Đèn này tặng ngươi soi đường.'], area: 'Linh Cữu Đăng cháy từ trước khi có Phật. Ta ngồi đây nhìn nó mỗi ngày.' },
     quan_am: { up: ['{me}, con vất vả rồi.'], even: ['Ngang ta. Vậy con độ được người rồi.'], down: ['Con đã vượt ta. Đi đâu cũng nhớ nhìn người bên đường.'], area: 'Ta không ở đây. Ta ở nơi có người cần, chỗ này hôm nay cần.' },
     tran_nguyen: { up: ['{me}. Đất dưới chân ngươi còn nặng hơn ngươi.'], even: ['Ngang ta. Ăn một quả Nhân Sâm không?'], down: ['Ngươi vượt ta. Địa Tiên Chi Tổ cũng chỉ là ông lão trồng cây.'], area: 'Ngũ Trang Quán. Cây Nhân Sâm đã từng bị một con khỉ quật đổ, ta trồng lại.' },
+    thanh_de: {
+        up: ['{me}? Mầm này mới nhú. Đừng ai giẫm vào là được, tự nó biết đường lên.', 'Lưng mỏi rồi thì ngồi xuống. Ở phương đông không ai bắt ngươi quỳ.'],
+        even: ['Ngang ta rồi. Bốn phương mỗi người một mùa, Hạo Thiên ngồi giữa giữ cả năm. Ngươi định là mùa nào?', 'Ta xin hắn thả người dưới mỏ chín lần. Hắn mạnh hơn cả bốn chúng ta, nên câu trả lời là của hắn.'],
+        down: ['Ngươi vượt ta. Lúc nào ngươi nói mà cả trời phải nghe, hãy nói giùm mấy ngọn cỏ dưới kia.'],
+        area: 'Đông Thiên Môn, mặt trời Tiên Giới mọc ở đây. Cây trên bậc đá là ta trồng, lính gác thề không biết gì.'
+    },
+    viem_de: {
+        up: ['{me} à? Người còn tanh mùi thuốc sống. Ăn bậy lá nào chưa? Ta từng ăn bậy bảy mươi lá một ngày.', 'Lửa để nấu cơm trước, để đánh nhau sau. Bọn trẻ bây giờ học ngược cả.'],
+        even: ['Ngang ta rồi. Lại đây, nồi canh này nấu cho năm người. Hạo Thiên lâu lắm không tới ăn phần của hắn.', 'So lửa thì ta chưa thua ai. So sức thì Hạo Thiên hơn, ta nhận.'],
+        down: ['Ngươi vượt ta rồi mà vẫn đói à? Tốt. Kẻ hết đói mới là kẻ đáng sợ.'],
+        area: 'Nam Thiên Môn có Lý Tịnh lo binh. Ta chỉ trông mấy chậu lửa, tắt một chậu là lính cóng cả đêm.'
+    },
+    bach_de: {
+        up: ['{me}. Tay cầm binh khí còn siết quá chặt. Người sợ mất kiếm mới siết như vậy.', 'Binh khí trong thiên hạ đều qua sổ ta. Cái nào giết đáng, cái nào giết oan, ta nhớ hết.'],
+        even: ['Ngang ta. Ta từng thử đánh với Hạo Thiên, ba ngày. Ta thua, rồi về đây giữ phương tây cho hắn.', 'Muốn so tay thì đợi hết ca gác. Ta không bỏ gác để đánh nhau.'],
+        down: ['Ngươi vượt ta. Vậy trông giùm con đường áp giải này một lúc. Mắt ta mỏi vì nó đã lâu.'],
+        area: 'Tây Thiên Môn. Tiên nô đi qua đây mỗi sáng. Ta chủ binh khí cả trời mà chưa chém đứt được một cái xích.'
+    },
+    hac_de: {
+        up: ['{me}. Nói khẽ thôi, dưới nước có thứ đang ngủ.', 'Ngày xưa phàm nhân leo núi cao là tới trời. Rồi con đường ấy đứt. Đừng hỏi ta ai chặt.'],
+        even: ['Ngang ta. Vậy ngươi nên biết: năm vị Tiên Đế, bốn vị giữ phương, một vị giữ bốn vị kia.', 'Hạo Thiên mạnh nhất, ta không cãi. Nhưng nước sâu thì không cần cãi với núi.'],
+        down: ['Ngươi vượt ta rồi. Đi tiếp đi. Nước ở đây sâu, mà vẫn chưa phải chỗ sâu nhất.'],
+        area: 'Bắc Thiên Môn là chỗ lạnh nhất trời. Mùa đông của cả Phàm Giới bắt đầu từ tay áo ta.'
+    },
     hau_tho: { up: ['Con ở {me}. Ta nhớ hồn con, nó từng qua đây khi con còn là phàm nhân.'], even: ['Ngang ta rồi. Luân Hồi không giữ được con nữa.'], down: ['Con vượt ta. Lúc nào mệt thì xuống đây ngồi, ta không đòi gì.'], area: 'Âm Giới, Lục Đạo Luân Hồi. Mọi linh hồn đều đi ngang qua ta, kể cả của Thánh.' },
     dia_tang: { up: ['{me}. Chưa tới lúc ngươi xuống đây.'], even: ['Ngang ta. Phụ ta dẫn hồn một ngày không?'], down: ['Ngươi vượt ta. Địa ngục vẫn chưa trống.'], area: 'Cầu Nại Hà, Vọng Hương Đài. Ai đi qua cũng ngoái lại một lần.' },
     hau_nghe: { up: ['{me}. Mũi tên của ta bắn rơi mặt trời, ngươi đứng xa ra.'], even: ['Ngang ta. Vu tộc không nói nhiều, đánh xong rồi uống.'], down: ['Ngươi vượt ta. Thay ta lên Quảng Hàn hỏi thăm nàng.'], area: 'Bàn Cổ Điện, chỗ Vu tộc cuối cùng còn thờ tổ.' },

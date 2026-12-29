@@ -1322,6 +1322,7 @@ function asPrepareCast(caster, def, ctx) {
 function asAfterCast(ctx, caster, def, item) {
     caster.asLast = { id: def.id, at: AS_RT.clock, def: { id: def.id, type: def.type, cat: def.cat, power: def.power, element: def.element, elements: asElements(def), params: def.params || {}, huVo: !!def.huVo, combo: def.combo || null } };
     AS_RT.lastCast = def;
+    if (caster === AS_RT.player && typeof sangNoi === 'function') { if (def.created) sangHetBien(); else if (def.slotKind === 'active') sangNoi(def); }
     asCastCallout(ctx, caster, def);
     if (item && caster === AS_RT.player && typeof lbGainMasteryItem === 'function' && asEnemiesOf(caster, ctx).length) lbGainMasteryItem(item, ACTION_MASTERY_PER_CAST);
 }
