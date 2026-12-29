@@ -9,7 +9,10 @@ const STORY_LORE_MORE = {
         ['mac', 'Thì lá vẫn rụng, ta vẫn quét. Có những thứ không cần người chờ mới xảy ra.'],
         ['me', 'Lão có đợi con không?'],
         ['mac', 'Ta đợi lâu rồi. Thêm một đời nữa cũng chẳng sao.'],
-        ['narr', 'Lão quay đi. Ngươi để ý chiếc chổi của lão không có cọng nào gãy, như chưa từng quét qua thứ gì nặng.']
+        ['narr', 'Lão quay đi. Ngươi để ý chiếc chổi của lão không có cọng nào gãy, như chưa từng quét qua thứ gì nặng.'],
+        ['mac', '(Không ngoái lại) Đi đi. Đường lên núi dài lắm. Lúc nào mệt thì nhớ ở dưới này vẫn có người quét sân.'],
+        ['me', 'Con sẽ về.'],
+        ['mac', 'Câu đó ai đi cũng nói. Nói rồi thì nhớ mà giữ.']
     ],
     '1-0': [
         ['me', 'Tỷ có tin linh khí chảy lên trời không?'],
@@ -86,7 +89,7 @@ const STORY_LORE_MORE = {
         ['narr', 'Gần xác hạc có một vệt máu đông màu đen, không phải máu chim, cũng không phải máu người.'],
         ['me', 'Hắn bị thương. Ma khí trong máu này... hắn đi quá xa rồi.'],
         ['narr', 'Ngươi gói nửa bức thư vào áo. Gió Băng Phong thổi qua làm tờ giấy sột soạt, như có người đang nói nhỏ.'],
-        ['narr', 'Ngươi đứng rất lâu trên tuyết rồi mới quay về, mang theo một bức thư không còn ai để gửi.']
+        ['narr', 'Ngươi đứng rất lâu trên tuyết rồi mới quay về, mang theo một bức thư chưa tới tay ai.']
     ],
     '4-2': [
         ['me', 'Sư phụ không tự đi hỏi?'],
@@ -149,7 +152,8 @@ const STORY_LORE_MORE = {
         ['dai_su', 'Thì đừng độ kiếp. Ở lại phàm giới, già đi, chết như mọi người. Có gì đáng xấu hổ đâu.'],
         ['me', 'Có ai ở lại mà sống tốt không?'],
         ['dai_su', 'Có một người. Lão quét lá suốt đời, chưa thấy già đi. Nhưng ta không chắc lão là người ở lại hay người đã về.'],
-        ['narr', 'Sấm non tan hết. Trên mặt đài để lại những vết cháy hình bàn cân.']
+        ['narr', 'Sấm non tan hết. Trên mặt đài để lại những vết cháy hình bàn cân.'],
+        ['me', 'Cân thì cân. Ta cũng muốn biết mình nặng bao nhiêu.']
     ],
     '7-2': [
         ['me', 'Biết vậy sao ngươi không nói với cả phàm giới?'],
@@ -170,7 +174,8 @@ const STORY_LORE_MORE = {
         ['thuong_hoi', 'Nhớ hết. Làm ăn thì phải nhớ tên khách, nhất là khách không về.'],
         ['thuong_hoi', 'Người thứ ba là một cô gái Băng Phong Cốc, trả tiền bằng tuyết luyện thành đá. Ta vẫn giữ một viên.'],
         ['me', 'Đệ tử của Hàn Băng Tiên Tử?'],
-        ['thuong_hoi', 'Có lẽ. Gặp nàng ấy trên trời thì nói tiền thừa vẫn còn ở đây.']
+        ['thuong_hoi', 'Có lẽ. Gặp nàng ấy trên trời thì nói tiền thừa vẫn còn ở đây.'],
+        ['me', 'Gặp thì ta sẽ bảo nàng tự về mà lấy.']
     ],
     '8-2': [
         ['me', 'Sư phụ, con đi đây.'],
@@ -240,7 +245,7 @@ const STORY_LORE_MORE = {
     '12-1': [
         ['me', 'Bà từng thấy tử khí?'],
         ['dao_tri_mau', 'Một lần, rất lâu rồi. Ngươi sống qua lần rút kiếm khí thì ta kể.'],
-        ['dao_tri_mau', 'Ngồi xuống. Kiếm khí này kén người, nó sẽ cắn ngươi trước khi chịu ra.'],
+        ['dao_tri_mau', 'Hôm nay chưa rút được. Phải đợi ao sen lặng nước. Kiếm khí này kén người, nó sẽ cắn ngươi trước khi chịu ra.'],
         ['me', 'Đau không?'],
         ['dao_tri_mau', 'Đau như bị nhắc lại mọi lần ngươi đã cúi đầu. Ai cúi đầu nhiều thì đau nhiều.']
     ],
@@ -277,7 +282,7 @@ const STORY_LORE_MORE = {
         ['tien_de', 'Có. Năm thứ ba lên ngai. Ta đâm vào chiếc ghế, kiếm đi qua không khí rồi gãy.'],
         ['tien_de', 'Đêm đó thuế tăng gấp đôi, mỏ Vô Quang sập một tầng. Ba ngàn tiên nô chết vì một nhát kiếm của ta.'],
         ['me', 'Nên bệ hạ không thử nữa.'],
-        ['tien_de', 'Nên ta thu thuế. Mỗi ngày một người chết vẫn ít hơn một đêm ba ngàn người. Ta tự nhủ thế suốt mấy vạn năm.']
+        ['tien_de', 'Nên ta thu thuế. Mỗi ngày một người chết vẫn ít hơn một đêm ba ngàn người. Ta tự nhủ thế suốt ba vạn năm.']
     ],
     '16-2': [
         ['me', 'Nếu xác Bàn Cổ không ở đây thì ở đâu?'],
@@ -291,7 +296,7 @@ const STORY_LORE_MORE = {
     '19-1': [
         ['me', 'Họ không biết. Sáu người ngồi trên mà không biết dưới nhà có hầm.'],
         ['van_nguyet', 'Ngươi có giận họ không?'],
-        ['me', 'Có. Nhưng giận không đóng được mỏ. Ta dọn hầm trước đã.'],
+        ['me', 'Có. Nhưng giận không chôn được ai. Ta dọn hầm trước đã.'],
         ['tien_lai', 'Thánh Nhân dọn hầm, lão kể ra chắc chẳng ai tin. Cầm chổi thì cầm cho đúng, tay phải ở trên.'],
         ['narr', 'Lão sửa lại tay cầm chổi cho ngươi. Ngươi chợt thấy tư thế ấy quen như đã làm cả đời.']
     ],
@@ -333,7 +338,7 @@ const STORY_LORE_MORE = {
     '21-2': [
         ['me', 'Kiếm của ngài khựng lại ở đâu?'],
         ['thong_thien', 'Ở một tấm màn đen ngay trên mí mắt chúng ta. Ta đã tưởng đó là bầu trời, cho tới hôm ngươi tới.'],
-        ['thong_thien', 'Ngươi lên tới Đại Thánh đi. Lúc đó ta không nhường ngươi nữa, và ta sẽ dùng thanh kiếm còn lại.'],
+        ['thong_thien', 'Ngươi viên mãn Đại Thánh đi. Lúc đó ta không nhường ngươi nữa, và ta sẽ dùng thanh kiếm còn lại.'],
         ['me', 'Ngài còn kiếm khác?'],
         ['thong_thien', 'Tru Tiên Kiếm. Ta giữ ba vạn năm chưa rút. Ngươi sẽ là lý do đầu tiên.']
     ],
@@ -513,10 +518,7 @@ const STORY_LORE_MORE = {
     /* ----- Nhiệm vụ chính ----- */
     m01: [
         ['me', 'Bà Thủy thì sao?'],
-        ['thuy_ba', 'Bà già rồi, ở lại trông mấy mái nhà còn lại. Con đi đi. Thanh Thủy không giữ được người có linh căn.'],
-        ['thuy_ba', 'Đây, cầm lấy. Nắm cơm cuối cùng trong bếp. Đói thì ăn, đừng để dành.'],
-        ['me', 'Con sẽ về.'],
-        ['mac', 'Câu đó ai đi cũng nói. Nói rồi thì nhớ mà giữ.']
+        ['thuy_ba', 'Bà già rồi, ở lại trông mấy mái nhà còn lại. Thanh Thủy không giữ được người có linh căn đâu con.']
     ],
     m02: [
         ['me', 'Thưa chưởng môn, Lão Mặc là ai?'],
@@ -539,26 +541,20 @@ const STORY_LORE_MORE = {
         ['to_dao', 'Đệ thấy chưởng môn mệt không? Mỗi lần người cười là một lần người giấu chuyện gì đó.'],
         ['me', 'Đệ thấy. Lần sau, đệ muốn người cười vì vui thật.']
     ],
-    m05: [
-        ['me', 'Lão dạy con luyện lửa được không?'],
-        ['mac', 'Ta chỉ dạy quét lá. Nhưng quét lá cũng như luyện lửa: biết cái gì nên giữ lại, cái gì nên đưa đi.'],
-        ['me', 'Lửa này nên giữ lại?'],
-        ['mac', 'Giữ đúng bằng con cần. Phần thừa trả cho núi. Núi cũng phải ăn.'],
-        ['narr', 'Lão quay đi. Ngọn lửa ba ngàn năm trong tay ngươi khẽ cúi xuống theo bước chân lão, như chào một người quen cũ.']
-    ],
     m06: [
         ['to_dao', 'Chiếc lá đó người giữ suốt đời. Ta từng thấy người lấy ra ngắm vào những đêm không ngủ được.'],
         ['me', 'Lão Mặc cũng có một chiếc như thế.'],
         ['to_dao', 'Vậy là sư phụ từng gặp lão. Có những chuyện người mang theo xuống mộ.'],
         ['me', 'Đệ sẽ tìm ra chiếc lá này mọc ở đâu.'],
-        ['to_dao', 'Tìm đi. Còn bây giờ thì giúp ta đưa người vào điện. Đệ tử đang nhìn, chúng ta không được khóc.']
+        ['to_dao', 'Tìm đi. Còn bây giờ thì giúp ta đưa người ra gốc tùng. Đệ tử đang nhìn, chúng ta không được khóc.']
     ],
     m07: [
         ['me', 'Bảy ngày trong băng, đêm nào con cũng thấy Lăng Phong.'],
         ['han_bang', 'Ngươi thấy hắn làm gì?'],
         ['me', 'Đứng ở miệng vực, quay đầu nhìn lên, như muốn nói gì đó.'],
         ['han_bang', 'Kẻ phản bội nào cũng nhìn lên một lần. Nếu sau này gặp hắn lần cuối, cứ để hắn nói.'],
-        ['han_bang', 'Đó là thứ duy nhất ta không cho được đệ tử của ta: một lần được nói hết trước khi đi.']
+        ['han_bang', 'Đó là thứ duy nhất ta không cho được đệ tử của ta: một lần được nói hết trước khi đi.'],
+        ['han_bang', 'Đi đi. Ma Uyên đang mở. Lần sau gặp lại, mong là ngươi vẫn còn lạnh.']
     ],
     m08: [
         ['to_dao', 'Hắn còn sống. Hắn trốn xuống dưới đáy rồi.'],
@@ -592,8 +588,7 @@ const STORY_LORE_MORE = {
         ['me', 'Một sợi kiếm khí lạc đường mà đã như thế. Thánh Nhân mạnh tới đâu?'],
         ['van_nguyet', 'Không ai ở Tiên Giới biết. Chưa ai từng thấy Thánh Nhân ra tay. Hôm nay ngươi là người đầu tiên.'],
         ['me', 'Người đó bảo ta lớn nhanh lên rồi tới tìm.'],
-        ['van_nguyet', 'Thánh Nhân để ý tới một con kiến. Hoặc là phúc lớn, hoặc là họa lớn. Ta không có thời gian đoán, ngươi đang chảy máu.'],
-        ['narr', 'Vết kiếm trên ngực ngươi sáng lên, mỗi nhịp tim lại đau thêm một chút.']
+        ['van_nguyet', 'Thánh Nhân để ý tới một con kiến. Hoặc là phúc lớn, hoặc là họa lớn. Ta không có thời gian đoán, vết kiếm đang ăn vào tim ngươi rồi.']
     ],
     m14: [
         ['me', 'Khế ước đó còn hiệu lực không?'],

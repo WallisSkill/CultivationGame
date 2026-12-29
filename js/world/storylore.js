@@ -78,7 +78,7 @@ const STORY_LORE = {
         ['chuong_mon', 'Lúc ta còn là đứa bé, ông lão ấy đã quét lá. Bây giờ ông ấy vẫn quét. Con nghĩ một người phàm sống được bao lâu?'],
         ['me', 'Lão là tu sĩ?'],
         ['chuong_mon', 'Ta chưa từng đo được tu vi của ông ấy, một lần cũng không. Ta chỉ biết ông ấy là người gửi con tới đây.'],
-        ['chuong_mon', 'Đốt thư đi. Nếu có ngày con đi đủ xa, hãy về hỏi ông ấy giúp ta: đường xuống nằm ở đâu.']
+        ['chuong_mon', 'Thư thì để tro, còn lời thì con nhớ. Nếu có ngày con đi đủ xa, hãy về hỏi ông ấy giúp ta: đường xuống nằm ở đâu.']
     ],
     '5-0': [
         ['to_dao', 'Từ ngày Lăng Phong bỏ đi, Ma Uyên mỗi đêm lại sáng thêm một chút. Đệ tử bắt đầu bàn chuyện xuống núi.'],
@@ -143,7 +143,7 @@ const STORY_LORE = {
     '8-2': [
         ['to_dao', 'Lên rồi, nhớ xem người phi thăng có phải làm việc không. Ai cũng tưởng trên đó chỉ có tiên nhạc.'],
         ['me', 'Nếu không phải thì sao?'],
-        ['to_dao', 'Thì đừng làm thay ai cả. Sư phụ từng nói trên đó chỉ có một thứ lớn hơn mọi tiên nhân, là cái ghế. Ai ngồi được thì ngồi rất lâu.'],
+        ['to_dao', 'Thì đừng làm thay ai cả. Sư phụ kể có lần hỏi lão quét lá trên đó cái gì lớn nhất. Lão bảo là cái ghế. Ai ngồi được thì ngồi rất lâu.'],
         ['narr', 'Từ dưới chân núi vọng lại tiếng chổi quét lá đều đều, như đang đếm bước chân ngươi.']
     ],
 
@@ -155,7 +155,7 @@ const STORY_LORE = {
         ['narr', 'Cạnh dấu nô lệ trên cổ tay ngươi có một chấm đen nhỏ, giống hệt dấu trên chiếc thẻ đệ tử năm nào.']
     ],
     '9-1': [
-        ['me', 'Linh tủy là gì?'],
+        ['me', 'Lão nói linh tủy làm Tiên Giới sáng. Vậy nó từ đâu ra?'],
         ['tien_lai', 'Là linh khí của phàm giới, trôi lên theo kẻ phi thăng rồi đọng dưới đáy Tiên Giới, như mỡ đọng đáy nồi.'],
         ['tien_lai', 'Ngươi mang lên bao nhiêu linh khí, mỏ được thêm bấy nhiêu. Người cũng là quặng, con ạ.']
     ],
@@ -166,7 +166,7 @@ const STORY_LORE = {
         ['tien_lai', 'Đốc công lục cả mỏ không tìm ra. Từ đó có những tiên nô đêm nào cũng nghe tiếng quét lá ở tầng dưới cùng.']
     ],
     '10-0': [
-        ['me', 'Đếm được bao nhiêu?'],
+        ['me', 'Tỷ giả làm ăn mày ba trăm năm để đếm. Đếm được bao nhiêu?'],
         ['van_nguyet', 'Bảy mươi vạn người trong ba mỏ lớn. Mỗi năm có chừng hai ngàn người phi thăng, và mỗi năm cũng chết chừng ấy.'],
         ['van_nguyet', 'Con số đều quá, như có ai đặt hạn mức.'],
         ['van_nguyet', 'Tán Tiên Minh là những kẻ trốn được trước khi bị đóng dấu, hoặc tự cắt dấu đi cùng với thịt. Đừng hỏi ta thuộc loại nào.']
@@ -288,7 +288,7 @@ const STORY_LORE = {
         ['dao_tri_mau', 'Ai cũng hứa vậy. Hắn cũng hứa với ta. Lời hứa không giữ được người, chỉ có người giữ được lời hứa.'],
         ['dao_tri_mau', 'Ngày ngươi lên Lăng Tiêu, nếu hắn hỏi ta có nói gì không, hãy nói ta vẫn pha trà mỗi sáng.'],
         ['me', 'Chỉ vậy thôi?'],
-        ['dao_tri_mau', 'Chỉ vậy. Hắn sẽ hiểu. Chúng ta từng sống ba ngàn năm bằng những câu ngắn như thế.']
+        ['dao_tri_mau', 'Chỉ vậy. Hắn sẽ hiểu. Chúng ta từng sống với nhau mấy vạn năm bằng những câu ngắn như thế.']
     ] },
     '16-0': { step: 0, lines: [
         ['thai_bach', 'Còn một chuyện. Chiếc ghế trống của sứ giả bên ngoài, sáng nay có người ngồi.'],
@@ -404,8 +404,8 @@ const STORY_LORE = {
         ['dong_tu', 'Vì người thấy những kẻ giơ tay đều không quay về. Sư phụ bảo trên Thánh còn tầng nữa, và tầng đó không cần thêm người.']
     ],
     '20-1': [
-        ['me', 'Tấm bồ đoàn đó của ai?'],
-        ['tien_de', 'Của Đạo Tổ. Người ngồi đó giảng đạo một lần, chia tử khí cho sáu vị, rồi đứng dậy đi lên phía trên. Từ đó Hồng Mông Tử Khí trong Thánh Giới không tăng thêm một sợi.'],
+        ['me', 'Tấm bồ đoàn trên bục là của ai?'],
+        ['tien_de', 'Của Đạo Tổ. Người ngồi đó giảng đạo ba lần, lần cuối chia tử khí cho sáu vị, rồi đứng dậy đi lên phía trên. Từ đó Hồng Mông Tử Khí trong Thánh Giới không tăng thêm một sợi.'],
         ['tien_de', 'Ta thiếu đúng một sợi. Ngươi biết đi đâu để lấy không?'],
         ['me', 'Đa Bảo nói tử khí mọc ở một đồng cỏ tím ngoài cùng.'],
         ['tien_de', 'Vậy ngươi đi trước đi. Ta già rồi, chỉ ngồi đợi được thôi.']
@@ -421,7 +421,7 @@ const STORY_LORE = {
         ['van_nguyet', 'Chỉ biết ai lên đó rồi thì không còn được gọi là Thánh. Và ở tầng ấy, Hồng Mông Tử Khí không phải để mua. Nó là không khí để thở.']
     ],
     '21-2': [
-        ['thong_thien', 'Ngươi sắp tới chỗ ta rồi. Kể ngươi nghe một chuyện: Đạo Tổ từng nói Hồng Mông Tử Khí không sinh ra ở thế giới này.'],
+        ['thong_thien', 'Ngươi vượt qua chỗ ta đứng rồi đấy, nhóc. Kể ngươi nghe một chuyện: Đạo Tổ từng nói Hồng Mông Tử Khí không sinh ra ở thế giới này.'],
         ['me', 'Vậy nó sinh ra ở đâu?'],
         ['thong_thien', 'Ở nơi mọi thế giới bắt đầu. Qua tầng trời cao nhất, qua cả chỗ ngươi tưởng là hết, sẽ tới một biển không màu. Sau mắt bão của biển ấy, tử khí mọc như cỏ.'],
         ['thong_thien', 'Ta chưa tới. Ta chỉ thấy bằng kiếm, lúc kiếm còn đi được.']
@@ -469,6 +469,8 @@ const STORY_LORE = {
     ],
     '24-1': [
         ['narr', 'Ngươi hỏi nó từ đâu tới. Tàn hồn không trả lời, chỉ tay lên trên. Ở đó có một ngọn đèn rất xa, ngọn đèn của Thần Đình.'],
+        ['me', 'Ngọn đèn đó soi cho ai?'],
+        ['ly_khach', 'Cho người ngồi đếm. Chưa ai thấy nó tắt bao giờ. Người ấy sợ tối, hoặc sợ mất chỗ đang đọc.'],
         ['ly_khach', 'Mỗi tàn hồn ở đây là người của một vũ trụ đã bị gặt. Chúng không đầu thai được, vì sổ của chúng đã đóng.']
     ],
     '24-2': [
@@ -523,6 +525,8 @@ const STORY_LORE = {
     ],
     '28-0': [
         ['narr', 'Dưới ngọn đèn là một chiếc bàn với chồng sổ cao không thấy đỉnh. Cuốn trên cùng mở sẵn ở trang có tên ngươi.'],
+        ['narr', 'Ngươi lật ngược lại mấy trang. Trang nào cũng có một góc gấp, đúng ở chỗ ngươi từng suýt bỏ cuộc.'],
+        ['me', 'Có người đọc ta lâu rồi.'],
         ['narr', 'Dòng cuối ghi: "Nguồn tử khí: ngoài biên. Lối ra: đóng." Chữ "đóng" đã bị ai đó gạch đi, nét gạch còn rất mới.']
     ],
     '28-1': [
@@ -553,7 +557,10 @@ const STORY_LORE = {
     ],
     m34: { step: 0, lines: [
         ['narr', 'Từng ngọn cỏ tím rung lên khi ngươi bước qua. Chiếc lá trong túi Lão Mặc, cánh sen của Dao Trì Thánh Mẫu, bụi tử khí trong đồ của Đa Bảo, tất cả đều từ đây mà ra.'],
-        ['narr', 'Ngươi hít một hơi. Hồng Mông Tử Khí tràn vào thân, nhiều tới mức cả Thánh Giới cũng không đong hết.']
+        ['narr', 'Ngươi hít một hơi. Hồng Mông Tử Khí tràn vào thân, nhiều tới mức cả Thánh Giới cũng không đong hết.'],
+        ['me', 'Có ai không?'],
+        ['narr', 'Cỏ rạp xuống theo tiếng gọi rồi lại đứng lên. Người ta giành nhau từng hạt bụi của nơi này, mà ở đây không có ai để giành.'],
+        ['narr', 'Ngươi ngắt một ngọn cỏ, cất cạnh cánh sen của Dao Trì. Màu của chúng giống hệt nhau.']
     ] },
     '30-2': [
         ['thich_thien', 'Tiếng chổi đó vang từ trên xuống, qua Hồng Mông, qua Hỗn Độn, tới tận nơi ngươi lớn lên. Nó quét đường cho ai đó.'],

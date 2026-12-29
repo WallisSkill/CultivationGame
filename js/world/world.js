@@ -445,9 +445,13 @@ function descentActive() {
     return (state.descentUntil || 0) > Date.now();
 }
 
-/* Chặng đang làm của nhiệm vụ chính và nhiệm vụ xuyên Giới đã nhận. Việc chưa nhận không mở lối xuống */
+/* Chặng đang làm của nhiệm vụ chính và nhiệm vụ xuyên Giới đã nhận. Việc chưa nhận không mở lối xuống,
+   trừ việc truyện chính đang chờ (mainQuestBlocker): người giao có thể đứng ở Giới dưới, không mở thì kẹt truyện */
 function descentSteps() {
-    return [mainQuestRuntime(), ...state.questActive.filter(rt => QUEST_INDEX[rt.id]?.crossWorld)].filter(Boolean).flatMap(rt => { const step = questStep(rt); return step ? stepLocations(step).filter(id => LOCATIONS[id]) : []; });
+    const main = mainQuestRuntime(), next = main ? null : nextMainQuest();
+    const waiting = next && needsMet(next) ? QUEST_INDEX[mainQuestBlocker(next)] : null;
+    const places = [main, ...state.questActive.filter(rt => QUEST_INDEX[rt.id]?.crossWorld)].filter(Boolean).flatMap(rt => { const step = questStep(rt); return step ? stepLocations(step).filter(id => LOCATIONS[id]) : []; });
+    return waiting?.crossWorld && questOpen(waiting) ? [...places, waiting.loc] : places;
 }
 
 /* Nhiệm vụ đang dẫn xuống Giới dưới thì được xuống đúng Giới đó */
