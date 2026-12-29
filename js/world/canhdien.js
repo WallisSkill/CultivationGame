@@ -96,12 +96,35 @@ const CanhDien = (() => {
     /* Vai của nhiệm vụ nhập vai: người chơi mang hình nhân vật ấy trong mọi cảnh, trừ lời giao việc */
     const roleOf = q => (typeof MYTHIC_ROLES === 'undefined' ? null : Object.values(MYTHIC_ROLES).find(r => r.quests?.includes(q)) || null);
 
+    /* Cảnh viết tay có 'doi': [[mẫu, cảnh khác], ...]: tới câu hợp mẫu thì cắt sang phông khác, phần còn lại diễn ở đó */
+    function cut(segs) {
+        for (let k = 0; k < segs.length; k++) {
+            const seg = segs[k], h = handOf(seg);
+            /* Đoạn sau có phông riêng thì thành cảnh nối tiếp, không trộn phông với đoạn trước */
+            if (k && h && (h.loc || h.dien || h.neo)) return [segs.slice(0, k), segs.slice(k).map(s => ({ ...s, foe: null, foeNpc: null }))];
+            if (!h?.doi) continue;
+            for (let j = 0; j < h.doi.length; j++) {
+                const i = seg.lines.findIndex(l => h.doi[j][0].test(l[1]));
+                if (i < 0) continue;
+                const head = { ...seg, lines: seg.lines.slice(0, i), hand: { ...h, doi: null, ket: null } }, tail = { ...seg, foe: null, foeNpc: null, lines: seg.lines.slice(i), hand: { ket: h.ket, ...h.doi[j][1], doi: h.doi.slice(j + 1) } };
+                return [[...segs.slice(0, k), ...(i || k === 0 && h.mo ? [head] : [])], [tail, ...segs.slice(k + 1)]];
+            }
+        }
+        return null;
+    }
+
     /* ---------- dựng một cảnh từ các đoạn lời ---------- */
     function build(segs, o = {}) {
-        const hands = segs.map(handOf).filter(Boolean), hand = Object.assign({}, ...hands), loc = o.loc && o.loc !== state.location ? o.loc : hand.loc && hand.loc !== state.location ? hand.loc : null;
+        const parts = cut(segs);
+        if (parts) {
+            const list = [parts[0].length ? build(parts[0], o) : null, build(parts[1], { ...o, card: parts[0].length ? null : o.card })].filter(Boolean).flatMap(s => s.phan || [s]);
+            list.slice(0, -1).forEach(s => { if (!s.het) { s.beats.push(['>0.2', 'fade', 1, 0.55]); s.het = true; } });
+            return list.length > 1 ? { title: o.title || '', phan: list } : list[0] || null;
+        }
+        const hands = segs.map(handOf).filter(Boolean), hand = Object.assign({}, ...hands), where = typeof hand.loc === 'function' ? hand.loc() : hand.loc, place = where || o.loc, loc = place && place !== state.location ? place : null;
         const cast = { me: { player: true, at: hand.cho?.me || (loc || hand.neo || hand.dien ? [-84, 14] : [0, 0]), facing: 'right' } }, beats = [];
         const role = roleOf(segs[0].q);
-        if (role && segs[0].part !== 'mo') { cast.me.look = NPCS[role.npc]?.look; cast.me.name = role.name; } else cast.me.self = true;
+        if (role && (segs[0].part !== 'mo' || hand.nhap)) { cast.me.look = NPCS[role.npc]?.look; cast.me.name = role.name; } else cast.me.self = true;
         const all = segs.flatMap(s => s.lines), ids = [], far = new Set();
         all.forEach(([who, text]) => { if (who === 'me' || who === 'narr' || !NPCS[who]) return; if (CANH_XA.test(text)) { if (!ids.includes(who)) far.add(who); } else { far.delete(who); if (!ids.includes(who)) ids.push(who); } });
         /* Người đang đứng sẵn quanh đó thì giữ chỗ của họ; người khác vào từ ngoài khung */
@@ -127,7 +150,18 @@ const CanhDien = (() => {
         const ctx = { x: id => (pos[id] ? pos[id][0] : 0), side: id => Math.sign((pos[id] || [1])[0] - mid[0]) || 1, dead: id => dead.has(id), shown: id => seen.has(id), text: '' };
         const cam = (x, y, zoom, dur, t = '>') => beats.push([t, 'cam', { x, y, zoom, dur }]);
         const focus = id => { const a = pos[id] || mid, b = id === 'me' ? pos[last.who] || mid : mid; return [a[0] * 0.62 + b[0] * 0.38, a[1] * 0.62 + b[1] * 0.38]; };
-        const run = list => (list || []).forEach(b => { beats.push(b.slice()); track(b); });
+        /* Cảnh viết tay dùng chung cho năm đường: ai không có mặt ở đường này thì bỏ nhịp của người ấy; kẻ thua biết nói thì chính là 'ke_dich' */
+        const foeAs = !cast.ke_dich && segs.find(s => s.foeNpc && cast[s.foeNpc])?.foeNpc, who = id => (id === 'ke_dich' && foeAs ? foeAs : id);
+        const here = id => typeof id !== 'string' || !!cast[id];
+        const fitBeat = b => {
+            const [t, op, a, v, o] = b;
+            if (['move', 'fly', 'pose', 'show', 'hide', 'scale', 'act', 'bubble'].includes(op)) return cast[who(a)] ? [t, op, who(a), v, o] : null;
+            if (op === 'face') return cast[who(a)] ? [t, op, who(a), who(v)] : null;
+            if (op === 'strike') return cast[who(a)] && cast[who(v)] ? [t, op, who(a), who(v), o] : null;
+            if (['fx', 'phen', 'wfx'].includes(op) && v) { const q = { ...v }; for (const k of ['at', 'from', 'to', 'of']) if (typeof q[k] === 'string') { q[k] = who(q[k]); if (!here(q[k])) return null; } if (q.targets) { q.targets = q.targets.map(who).filter(here); if (!q.targets.length) return null; } return [t, op, a, q, o]; }
+            return b.slice();
+        };
+        const run = list => (list || []).map(fitBeat).filter(Boolean).forEach(b => { beats.push(b); track(b); });
         const track = b => { const [, op, who, v] = b; if (op === 'show') seen.add(who); if (op === 'hide') seen.delete(who); if (op === 'act' && v === 'fall') dead.add(who); if (op === 'act' && v === 'stand') dead.delete(who); if ((op === 'move' || op === 'fly') && pos[who]) pos[who] = v.to ? v.to.slice() : [pos[who][0] + (v.by?.[0] || 0), pos[who][1] + (v.by?.[1] || 0)]; };
         const subject = text => {
             const low = text.toLowerCase(), first = Object.keys(cast).map(id => { const n = nameOf(cast[id].npc || id).toLowerCase(), short = n.split(' ').slice(-2).join(' '), at = id === 'me' ? low.search(/(^|[^\p{L}])ngươi([^\p{L}]|$)/u) : Math.min(...[n, short, ...(ALIAS[id] || [])].filter(q => q.length > 2).map(q => { const k = low.indexOf(q); return k < 0 ? 1e9 : k; }), 1e9); return [id, at < 0 ? 1e9 : at]; }).filter(q => q[1] < 1e9).sort((a, b) => a[1] - b[1]);
@@ -139,7 +173,7 @@ const CanhDien = (() => {
 
         /* Mở cảnh */
         const wide = [main ? (pos[main][0] + mid[0]) / 2 : mid[0], main ? (pos[main][1] + mid[1]) / 2 : mid[1]];
-        const script = { title: o.title || '', stage: 'map', seed: (hashText ? hashText(`${segs[0].q}${segs[0].part}`) : 7) % 9999, loc, dien: hand.dien, neo: hand.neo, lech: hand.lech, cast, beats, cam: { x: wide[0] - 26, y: wide[1] - 6, zoom: 1.12, ...hand.may } };
+        const script = { title: o.title || '', stage: 'map', seed: (typeof hashText === 'function' ? hashText(`${segs[0].q}${segs[0].part}`) : 7) % 9999, loc, dien: hand.dien, neo: hand.neo, lech: hand.lech, cast, beats, cam: { x: wide[0] - 26, y: wide[1] - 6, zoom: 1.12, ...hand.may } };
         if (hand.mau) script.tint = hand.mau;
         if (hand.thoi) [].concat(hand.thoi).forEach(k => beats.push([0, 'phen', k, { dur: 600, hold: true, n: k === 'petals' ? 34 : undefined }]));
         if (o.card) beats.push([0.5, 'title', o.card[0], o.card[1], 2.9]);
@@ -151,7 +185,7 @@ const CanhDien = (() => {
         if (kind && !hand.vai?.ke_dich) {
             const s = ctx.side('ke_dich'), flees = /(chạy|trốn|thoát|rút) (về|khỏi|xuống|mất|lui|đi)/i.test(segs[0].lines.map(l => l[1]).slice(0, 3).join(' '));
             beats.push([0.7, 'strike', 'me', 'ke_dich', { back: 34, pose: 'leap_strike', gap: 58 }]);
-            run(flees ? [['>', 'move', 'ke_dich', { by: [s * 260, -60], dur: 1.5, state: 'run' }], ['+0.9', 'hide', 'ke_dich', { dur: 0.6 }]] : [['>', 'act', 'ke_dich', 'fall'], ['>0.6', 'wfx', 'death', { at: 'ke_dich', up: 10 }], ['+0', 'hide', 'ke_dich', { dur: 0.9 }]]);
+            run(flees ? [['>', 'move', 'ke_dich', { by: [s * 260, -60], dur: 1.5, state: 'run' }], ['+0.9', 'hide', 'ke_dich', { dur: 0.6 }]] : hand.xac ? [['>', 'act', 'ke_dich', 'fall']] : [['>', 'act', 'ke_dich', 'fall'], ['>0.6', 'wfx', 'death', { at: 'ke_dich', up: 10 }], ['+0', 'hide', 'ke_dich', { dur: 0.9 }]]);
         } else if (beaten && cast[beaten] && !hand.mo) run([['>', 'strike', 'me', beaten, { back: 30 }], ['>', 'act', beaten, 'kneel']]);
 
         segs.forEach(seg => {
@@ -334,6 +368,6 @@ const CanhDien = (() => {
 
     install();
     if (typeof document !== 'undefined') { if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', mountUi); else mountUi(); }
-    return { build, keysOf, handOf, allowed, worth, on, setOn, replay, openLog, linesOf, RULES: KE };
+    return { build, keysOf, handOf, talker, allowed, worth, on, setOn, replay, openLog, linesOf, RULES: KE };
 })();
 if (typeof window !== 'undefined') window.CanhDien = CanhDien;
