@@ -23,6 +23,12 @@ const ChiDuong = {
     find(F, rt) {
         const step = questStep(rt), here = state.location;
         if (!step) return null;
+        /* Đang trong điện: người cần gặp ở đây thì chỉ tới người, việc ở ngoài thì chỉ ra cửa */
+        const room = sceneState.room;
+        if (room) {
+            const t = step.talk && step.loc === here ? F.npcTarget(step.talk) : null;
+            return t ? { x: t.x, y: t.y, label: NPCS[step.talk].name } : { x: room.cx, y: room.fy + room.R.h + 20, label: 'Ra ngoài' };
+        }
         const ev = fieldEventOf(step);
         if (ev) {
             if (ev.loc !== here) return this.place(ev.loc);
@@ -37,7 +43,7 @@ const ChiDuong = {
         if (step.talk) {
             if (step.loc !== here) return this.place(step.loc);
             const t = F.npcTarget(step.talk);
-            return t && { x: t.x, y: t.y, label: NPCS[step.talk].name };
+            return t && { x: t.x, y: t.y, label: t.phong ? t.label : NPCS[step.talk].name };
         }
         if (step.task === 'court' && step.loc === here) {
             const t = F.candidates().find(c => c.spot?.label === courtWord('hall'));
@@ -51,7 +57,7 @@ const ChiDuong = {
         if (F.now - this.at < 250 && F.now >= this.at) return this.seen;
         this.at = F.now;
         this.seen = null;
-        if (sceneState.room || OpenWorld.pocket || OpenWorld.mark || FieldEvents.active || trialActive?.() || state.activity?.type === 'travel') return null;
+        if ((sceneState.room && !sceneState.room.hall) || OpenWorld.pocket || OpenWorld.mark || FieldEvents.active || trialActive?.() || state.activity?.type === 'travel') return null;
         const rt = this.list()[0];
         try { this.seen = rt ? this.find(F, rt) : null; } catch (err) { console.warn(err); }
         return this.seen;

@@ -116,7 +116,7 @@ function sceneSpots(loc) {
     add('⚔️', window._findingMatch ? 'Dừng tìm đối thủ' : 'Đấu trường xếp hạng', () => window.findMatchPvP(), loc.type === 'town' || loc.type === 'sect');
     add('📊', 'Bảng PvP', () => openRankedBoard(), loc.type === 'sect' || (loc.type === 'town' && NO_MONSTER_WORLDS.includes(loc.world)));
     add('🐉', 'Boss Thế Giới', () => openWorldBoss(), (loc.type === 'town' || loc.type === 'sect') && !NO_MONSTER_WORLDS.includes(loc.world));
-    LOCATION_NPCS[loc.id].filter(key => !npcGone(key, loc.id)).forEach(key => spots.push({ npc: key, label: NPCS[key].name, action: () => openNpcTalk(key), mark: npcOffers(key).length + npcReports(key).length > 0 }));
+    LOCATION_NPCS[loc.id].filter(key => !npcGone(key, loc.id) && !PhongOc.trongDien(key, loc)).forEach(key => spots.push({ npc: key, label: NPCS[key].name, action: () => openNpcTalk(key), mark: npcOffers(key).length + npcReports(key).length > 0 }));
     add('❗', 'Nhiệm vụ', () => questAction(mainQuestRuntime()?.id), !!mainQuestRuntime());
     const trial = pendingTrial();
     add('⚡', `Độ kiếp: ${trial && REALMS[trial.realm]}`, () => startTrial(), !!trial && !trialActive());
@@ -187,6 +187,8 @@ function sceneScatterNpc(spot, loc, plaza) {
         if (!inPlaza) break;
     }
     spot.role = role;
+    /* Trong cung có chỗ đứng riêng; nơi có tường thì tránh dải tường và chính điện (thanhluy.js) */
+    if (thanhNguoi(spot, loc, plaza, Math.max(0, LOCATION_NPCS[loc.id].indexOf(spot.npc)))) { spot.role = 'wander'; return; }
     if (role === 'quest') {
         spot.situation = SCENE_NPC_SITUATIONS[h % SCENE_NPC_SITUATIONS.length];
         spot.label = `${spot.label} (${spot.situation})`;
@@ -288,13 +290,14 @@ function sceneDecor(locId, spots) {
     if (sceneIsField(loc) && loc.type !== 'dungeon' && typeof sceneryCompose === 'function') {
         const L = sceneryCompose(loc, plaza, spots, boss);
         const kept = out.filter(d => L.front.every(f => !sceneryInFront(f, d.x, d.y, d.r * 6)) && L.solids.every(h => Math.hypot(d.x - h.x, d.y - h.y) > d.r + h.r + 46)
+            && L.flats.every(f => f.t !== 'san' || d.x < f.x0 - 60 || d.x > f.x1 + 60 || d.y < f.y0 - 40 || d.y > f.y1 + 90)
             && L.flats.every(f => f.t === 'river' ? f.pts.every(p => Math.hypot(p[0] - d.x, p[1] - d.y) > f.w / 2 + d.r + 26) : !f.rx && !f.cols || Math.abs(d.x - f.x) > (f.rx || f.cols * f.w * 0.62) + d.r + 20 || Math.abs(d.y - f.y) > (f.ry || f.rows * f.h * 0.9) + d.r + 40)
             && L.roads.every(q => q.pts.every(p => Math.hypot(p[0] - d.x, p[1] - d.y) > q.w / 2 + d.r)));
         kept.push(...L.solids);
         kept.layout = L;
         return kept;
     }
-    if (loc.type === 'dungeon' && typeof sceneryIndoor === 'function') { out.forEach(d => { d.wild = true; }); out.layout = sceneryIndoor(loc); }
+    if (loc.type === 'dungeon' && typeof sceneryIndoor === 'function') { out.forEach(d => { d.wild = true; }); out.layout = sceneryIndoor(loc); congHam(loc, out); }
     return out;
 }
 
@@ -319,7 +322,7 @@ function sceneDecorIndex(decor) {
 
 function sceneDecorHit(x, y, pad) {
     if (sceneState.room) return PhuTrong.solid(x, y, pad);
-    if (OpenWorld.pocket || (OpenWorld.outside(x, y) && owOn())) return OpenWorld.hit(x, y, pad);
+    if (OpenWorld.pocket || (OpenWorld.outside(x, y) && owOn())) return OpenWorld.hit(x, y, pad) || luyNgoai(x, y, pad);
     if (typeof terrainSolid === 'function' && terrainSolid(x, y, pad)) return true;
     const grid = sceneState.decorGrid;
     if (!grid) return false;
