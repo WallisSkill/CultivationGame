@@ -296,8 +296,15 @@ const CombatHud = (() => {
             drawSlot(el, s, { qi, have: p.qi, charging: charging || p.channelSlot === i, charge: charging ? p.chargeK : 0 }, refresh);
         });
         const raw = A.relicData(), r = raw && !raw.empty ? raw : null;
-        drawSlot(E.relic, r ? { ...r, locked: false, rarity: 4 } : { locked: false }, { qi: 0, have: 1, badge: r && r.charges != null ? `${r.charges}/${r.maxCharges ?? r.charges}` : '' }, refresh);
-        put(E.relic, '.off', !(r && r.usable && (r.charges ?? 1) > 0));
+        /* Chưa đủ chiêu để tự sáng: ô R vẫn hiện, ghi mới có mấy chiêu trên số cần */
+        const lack = !r && raw?.lack && !raw.lack.ok ? raw.lack : null;
+        drawSlot(E.relic, r ? { ...r, locked: false, rarity: 4 } : { locked: false }, { qi: 0, have: 1, badge: lack ? `${lack.have}/${lack.need}` : r && r.charges != null ? `${r.charges}/${r.maxCharges ?? r.charges}` : '' }, refresh);
+        put(E.relic, '.off', !(r && r.usable));
+        put(E.relic, '.lack', !!lack);
+        if (refresh) {
+            const tip = lack ? lack.why : r ? `${r.name}${r.def?.desc ? `. ${r.def.desc}` : ''}` : 'Tuyệt kỹ';
+            if (E.relic.title !== tip) { E.relic.title = tip; E.relic.setAttribute('aria-label', tip); }
+        }
         const tt = typeof ThanThong !== 'undefined' ? ThanThong.hud(A) : null;
         put(E.tt, 'hidden', !tt);
         if (tt) {

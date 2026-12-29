@@ -1680,7 +1680,7 @@ function invLbField(item) {
     const catIdx = ACTION_CAT_INDEX[info.cat];
     const slotIdx = ult ? -1 : info.tam ? ACTION_ACTIVE_SLOTS + info.band : catIdx;
     const slot = info.flex ? '✦ mọi ô chiêu'
-        : ult ? `${ACTION_ULT_CAT.icon} Ô R · Tuyệt kỹ`
+        : ult ? `${ACTION_ULT_CAT.icon} Hạch tâm chiêu R`
         : info.tam ? `${ACTION_TAM_CAT.icon} Ô ◇${info.tamTier} · Tâm pháp ${info.tamTierName}`
         : `${ACTION_CATEGORIES[catIdx].icon} Ô ${catIdx + 1} · ${ACTION_CATEGORIES[catIdx].name}`;
     const check = ActionSkills.canEquip(slotIdx, item);
@@ -1688,13 +1688,13 @@ function invLbField(item) {
     const boardAt = Array.isArray(state.board) && item.uid ? state.board.indexOf(item.uid) : -1;
     const onUlt = !!item.uid && s.ult === `lb:${item.uid}`;
     let where = '';
-    if (onUlt) where = 'Ô R · Tuyệt kỹ';
+    if (onUlt) where = 'Hạch tâm chiêu R';
     else if (boardAt >= 0) where = boardAt < ACTION_ACTIVE_SLOTS ? `Ô ${boardAt + 1} · ${ACTION_CATEGORIES[boardAt].name}` : `Ô ◇${boardAt - ACTION_ACTIVE_SLOTS + 1}`;
     let use = '';
     if (def) {
         const name = `${def.templateName} (${ActionSkills.typeName(def.type || def.kind) || ''})`;
         if (kind === 'passive') use = `${def.templateName} · tự phát mỗi ${(def.interval || 0).toFixed(1)}s`;
-        else if (ult) use = `${name}${touchUI() ? '' : ' · phím R'} · hồi ${(def.cooldown || 0).toFixed(0)}s`;
+        else if (ult) use = `Đòn kết của chiêu R: ${name} · hồi ${(def.cooldown || 0).toFixed(0)}s`;
         else use = `${name} · hồi ${(def.cooldown || 0).toFixed(1)}s · ${def.qi || 0} linh lực`;
     }
     return { info, def, slot, use, where, onUlt, boardAt, ok: check.ok, msg: check.msg || '' };

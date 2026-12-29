@@ -2075,7 +2075,7 @@ function renderBoardArena() {
     if (typeof actionSkillBarHTML === 'function') {
         if (typeof actionUiRefresh === 'function') actionUiRefresh();
         const enemyHint = state.currentEnemy && !state.currentEnemy.isPvP ? `<div class="small" style="margin-bottom:6px">Kẻ địch chờ giao chiến: <b>${state.currentEnemy.name}</b>.</div>` : '';
-        el.innerHTML = `<div class="lb-editor-head">🎴 Trận Pháp Bảo · thanh kỹ năng <span class="small">(ô 1-5 theo loại chiêu, ô ◇ tâm pháp theo tier, R là Tuyệt kỹ)</span></div>
+        el.innerHTML = `<div class="lb-editor-head">🎴 Trận Pháp Bảo · thanh kỹ năng <span class="small">(ô 1-5 theo loại chiêu, ô ◇ tâm pháp theo tier, R là Tuyệt kỹ tự sáng từ các chiêu đang bày)</span></div>
             ${enemyHint}${actionSkillBarHTML(true)}
             <button class="mini-btn" onclick="openActionSkills()">📜 Mở bảng Kỹ năng để sắp trận</button>`;
         return;

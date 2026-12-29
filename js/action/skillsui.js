@@ -255,35 +255,90 @@ function actionUiLinksHTML() {
     return rows.join('') || '<div class="ask-empty">Chưa có liên kết. Gắn các chiêu cùng bộ, cùng hệ hoặc tương sinh để kích hoạt.</div>';
 }
 
+/* Một phần góp vào chiêu R: sức riêng của phần đó, viết bằng lời */
+function actionUiSangAdds(p, scale = 1) {
+    const out = [];
+    if (p.burn) out.push(`thiêu ${actionUiPct(p.burn * scale)}/giây`);
+    if (p.slow) out.push(`chậm ${actionUiPct(p.slow[0])}`);
+    if (p.root) out.push(`trói ${(+p.root).toFixed(1)}s`);
+    if (p.stun) out.push(`${p.stunChance != null && p.stunChance < 1 ? `${actionUiPct(p.stunChance)} ` : ''}choáng ${(+p.stun).toFixed(1)}s`);
+    if (p.pull) out.push('hút địch vào giữa');
+    if (p.lifesteal) out.push(`hút máu ${actionUiPct(p.lifesteal)}`);
+    if (p.shield) out.push(`hộ thuẫn ${actionUiPct(p.shield)} HP`);
+    if (p.heal) out.push(`hồi ${actionUiPct(p.heal)} HP`);
+    if (p.thorns) out.push(`phản ${actionUiPct(p.thorns)}`);
+    if (p.atkUp) out.push(`công +${actionUiPct(p.atkUp)}`);
+    if (p.haste) out.push(`tốc +${actionUiPct(p.haste)}`);
+    if (p.knock) out.push('đẩy lùi');
+    return out;
+}
+
+/* Thẻ chiêu tự sáng: tên, từng pháp bảo góp gì, ngọc tâm pháp, hạch tâm */
+function actionUiSangHTML(cur, hud) {
+    const locked = actionUiLocked() ? 'disabled' : '';
+    if (!cur) {
+        const st = SangChieu.stat(), have = SangChieu.sources();
+        return `<div class="ask-row sang-lack"><span class="ask-key r">R</span><span class="ask-ic">${st.have}/${st.need}</span>
+            <div class="ask-b"><div class="ask-n">Chưa đủ chiêu để tự sáng Tuyệt kỹ</div>
+            <div class="ask-m">Cần ${st.need} chiêu khác loại ở ô 1-5, hoặc một hạch tâm. ${have.length ? `Đã có: ${actionUiEsc(have.map(q => q.d.name).join(', '))}.` : 'Chưa có chiêu nào.'}</div></div></div>`;
+    }
+    let tone = 0;
+    const row = (q, i, all) => {
+        tone = i && all[i - 1].element === q.element ? 1 - tone : 0;
+        const c = SangFx.color(q.element, tone), form = SangChieu.forms[q.cat];
+        const says = [q.power > 0 ? `${actionUiPct(q.power * q.scale * cur.pve)} công` : '', ...actionUiSangAdds(q.params, q.scale)].filter(Boolean);
+        return `<div class="sang-part" style="--c:${c.body};--e:${c.edge}"><i class="sang-no">${i + 1}</i>${actionUiIcon(q)}
+            <div class="ask-b"><div class="ask-n">${actionUiEsc(q.name)}</div>
+            <div class="ask-m"><b>${form.name}</b>: ${form.desc}${says.length ? ` · ${actionUiEsc(says.join(', '))}` : ''}</div></div></div>`;
+    };
+    const core = cur.core, lead = cur.lead, an = cur.an, trait = SangChieu.traits[cur.trait];
+    const vote = (head, name, v, note = '') => `<div class="sang-vote"><span>${head}</span><b>${actionUiEsc(name)}</b><small>${v.by.length ? `${v.by.length}/${an.total}: ${actionUiEsc(v.by.join(', '))}` : 'không sở trường nào đủ hai chiêu'}${note}</small></div>`;
+    const end = SangFx.color(lead.element), gems = cur.gems.map(g => `<span class="sang-gem" style="--c:${SangFx.color(g.element).body}">${actionUiEsc(g.name)}${g.add ? ` <small>${actionUiEsc(actionUiSangAdds(g.add, cur.scale).join(', '))}</small>` : ''}</span>`).join('');
+    const kind = SangChieu.kinds[cur.form], finale = `${actionUiPct(cur.fin * cur.scale * cur.pve)} công trong vùng rộng${core && core.relic ? `. Trước Boss, còn lượt (${hud.charges}/${hud.maxCharges}) thì Thánh bảo thức tỉnh: ${actionUiEsc(core.desc)}` : ''}`;
+    return `<div class="sang" style="border-color:${cur.color}">
+        <div class="sang-top"><span class="ask-key r">R</span>${actionUiIcon(cur)}
+            <div class="ask-b"><input class="sang-name" maxlength="30" aria-label="Tên chiêu R" value="${actionUiEsc(cur.name)}" ${locked} onchange="actionUiSang({name:this.value})">
+            <div class="ask-m">Tuyệt kỹ tự sáng · ${actionUiRarity(cur)} ${actionUiElements(cur.elements)} · tổng ${actionUiPct(cur.power * cur.scale * cur.pve)} công (tỷ thí với người: ${actionUiPct(cur.power * cur.scale)}) · hồi ${cur.cooldown.toFixed(0)}s</div>
+            ${cur.name !== cur.autoName ? `<div class="ask-m"><button class="ask-btn" ${locked} onclick="actionUiSang({name:''})">Lấy tên ${actionUiEsc(cur.autoName)}</button></div>` : ''}</div></div>
+        <div class="sang-why"><div class="ask-m">Phân tích ${an.total} chiêu và tâm pháp đang trang bị để chốt tuyệt kỹ. Đổi hay nâng chiêu nào thì chốt lại.</div>
+            ${vote('Lối đánh', kind.short, an.form)}${vote('Binh khí', SangChieu.arms[an.arm.key], an.arm)}${vote('Hệ chủ', an.el.key, an.el)}${vote('Sở trường', trait.name, an.trait)}
+            <div class="sang-so"><b>${actionUiEsc(cur.autoName)}</b>: ${kind.desc}; sau cùng một ${SangChieu.arms[an.arm.key]} khổng lồ hệ ${an.el.key} giáng xuống, ${trait.desc}.</div></div>
+        ${cur.parts.map(row).join('')}
+        <div class="sang-part end" style="--c:${end.body};--e:${end.edge}"><i class="sang-no">${cur.parts.length + 1}</i>${actionUiIcon(lead)}
+            <div class="ask-b"><div class="ask-n">Đòn kết: ${actionUiEsc(cur.autoName)}</div>
+            <div class="ask-m">${finale}${core ? `, hạch tâm <b>${actionUiEsc(core.name)}</b>` : ''}${core && !core.relic ? actionUiSangAdds(cur.params, cur.scale).map(x => `, ${actionUiEsc(x)}`).join('') : ''}</div>
+            ${gems ? `<div class="sang-gems">${gems}</div>` : ''}</div>
+            ${core ? `<button class="ask-btn" ${locked} onclick="actionUiUlt('')">Gỡ</button>` : ''}</div>
+        ${actionUiCombos(cur)}</div>`;
+}
+
+function actionUiSang(change) {
+    SangChieu.set(change);
+    renderActionSkillsModal();
+}
+
 function actionUiUltHTML() {
     const s = ensureActionSkills();
     const relics = ActionSkills.relics();
     const ultItems = (state.inventory || []).filter(it => it && it.type === 'linhbao' && (ActionSkills.lbInfo(it).cat === 'U' || ActionSkills.isFlex(it)));
     const curRef = s ? s.ult : null;
     const cur = ActionSkills.ultSkill();
-    const hud = ActionSkills.relicHud();
-    const curItem = cur ? (cur.relic ? relics.find(r => `relic:${r.name}` === curRef) : ActionSkills.ultItem()) : null;
-    const head = `<div class="ask-row" style="border-left-color:${cur ? cur.color : ACTION_UI_INK.cinnabar};cursor:default">
-        <span class="ask-key r">R</span><span class="ask-ic">${cur ? actionUiIcon(cur) : '·'}</span>
-        <div class="ask-b">${cur
-            ? `<div class="ask-n" style="color:${cur.color}">${actionUiEsc(cur.name)} <span class="ask-m">· Tuyệt kỹ · ${actionUiRarity(cur)}${cur.relic ? ' · Thành thạo 100%' : ''}</span> ${actionUiElements(cur.elements)}</div>
-               ${cur.relic ? `<div class="ask-m"><b>${hud.charges}/${hud.maxCharges}</b> lần mỗi trận, hồi đủ mỗi trận · chỉ dùng khi đối đầu Boss${cur.saint ? ` · Thánh bảo của ${actionUiEsc(cur.saint)}` : ''}</div><div class="ask-m">${actionUiEsc(cur.desc)}</div>` : `<div class="ask-m">${actionUiItemMeta(curItem)}</div>`}
-               <div class="ask-m">${actionUiSkillLine(cur)}</div>${actionUiFalloff(cur)}${actionUiCombos(cur)}`
-            : '<div class="ask-n">Tuyệt kỹ</div><div class="ask-m">Trống. Pháp bảo tuyệt kỹ hồi lâu, không tốn linh lực; Thánh bảo của Thánh Nhân là tuyệt kỹ Thần thánh, chỉ dùng trước Boss, vài lần mỗi trận. Đặt tuyệt kỹ mới sẽ thay tuyệt kỹ cũ.</div>'}</div>
-        <div class="ask-acts">${cur ? '<button class="ask-btn" onclick="actionUiUlt(\'\')">Gỡ</button>' : ''}</div></div>`;
+    const spare = ultItems.some(it => `lb:${it.uid}` !== curRef) || relics.some(r => `relic:${r.name}` !== curRef);
+    const head = actionUiSangHTML(cur, ActionSkills.relicHud())
+        + (spare ? `<div class="ask-hint">Hạch tâm góp phiếu nặng nhất khi chốt tuyệt kỹ. Pháp bảo Tuyệt kỹ cho đòn kết mạnh hơn; Thánh bảo chỉ thức tỉnh trước Boss, vài lần mỗi trận, lúc khác chiêu R vẫn dùng được.</div>` : '');
     const rows = [
         ...ultItems.filter(it => `lb:${it.uid}` !== curRef).map(it => {
             const d = ActionSkills.lbSkill(it, 'ult');
             return `<div class="ask-row" style="border-left-color:${d ? d.color : ACTION_UI_INK.gold};cursor:default"><span class="ask-key r">·</span><span class="ask-ic">${d ? actionUiIcon(d) : '⚜️'}</span>
             <div class="ask-b"><div class="ask-n" style="color:${d ? d.color : ACTION_UI_INK.ink}">${actionUiEsc(it.name)}</div><div class="ask-m">${actionUiItemMeta(it)}</div><div class="ask-m">${actionUiSkillLine(d)}</div>${actionUiFalloff(d)}</div>
-            <div class="ask-acts"><button class="ask-btn main" onclick="actionUiUlt('lb:${it.uid}')">Đặt vào R</button></div></div>`;
+            <div class="ask-acts"><button class="ask-btn main" onclick="actionUiUlt('lb:${it.uid}')">Làm hạch tâm</button></div></div>`;
         }),
         ...relics.filter(r => `relic:${r.name}` !== curRef).map((r, i) => {
             const d = ActionSkills.relicSkill(r);
             return `<div class="ask-row" style="border-left-color:${d ? d.color : ACTION_UI_INK.cinnabar};cursor:default"><span class="ask-key r">·</span><span class="ask-ic">${d ? actionUiIcon(d) : '💠'}</span>
             <div class="ask-b"><div class="ask-n" style="color:${d ? d.color : ACTION_UI_INK.ink}">${actionUiEsc(r.name)} <span class="ask-m">· Tuyệt kỹ · Thần thánh · Thành thạo 100%</span></div>
             <div class="ask-m">${r.maxUses || r.uses || '?'} lần mỗi trận · chỉ dùng khi đối đầu Boss · ${actionUiEsc(d ? d.desc : r.effect || '')}</div></div>
-            <div class="ask-acts"><button class="ask-btn main" onclick="actionUiUlt('relic:' + ActionSkills.relics()[${relics.indexOf(r)}].name)">Đặt vào R</button></div></div>`;
+            <div class="ask-acts"><button class="ask-btn main" onclick="actionUiUlt('relic:' + ActionSkills.relics()[${relics.indexOf(r)}].name)">Làm hạch tâm</button></div></div>`;
         })
     ].join('');
     return head + rows;
@@ -306,13 +361,13 @@ function actionUiOwnedHTML(board) {
             const tam = info.cat === 'tam';
             const kind = tam ? 'passive' : info.cat === 'U' ? 'ult' : 'active';
             const def = ActionSkills.lbSkill(it, kind), pas = info.flex ? ActionSkills.lbSkill(it, 'passive') : null, ult = info.flex && info.cat !== 'U' ? ActionSkills.lbSkill(it, 'ult') : null;
-            const where = at >= 0 ? `<b>đang ở ${actionUiEsc(actionUiSlotLabel(at).name.toLowerCase())}</b>` : ActionSkills.ultItem() === it ? '<b>đang ở ô R</b>' : 'trong túi';
+            const where = at >= 0 ? `<b>đang ở ${actionUiEsc(actionUiSlotLabel(at).name.toLowerCase())}</b>` : ActionSkills.ultItem() === it ? '<b>đang là hạch tâm chiêu R</b>' : 'trong túi';
             const btns = [];
             if (pick != null && at !== pick) {
                 const check = ActionSkills.canEquip(pick, it);
                 btns.push(`<button class="ask-btn ${check.ok ? 'main' : ''}" ${check.ok ? '' : 'disabled'} title="${actionUiEsc(check.msg || '')}" onclick="actionUiEquip('${it.uid}')">Gắn vào ${actionUiEsc(actionUiSlotLabel(pick).name.toLowerCase())}</button>`);
             } else if (pick == null && at < 0) {
-                btns.push(`<button class="ask-btn main" onclick="actionUiAuto('${it.uid}')">${info.cat === 'U' ? 'Đặt vào R' : tam ? `Gắn ◇${info.tamTier}` : `Gắn ô ${(ActionSkills.categories.findIndex(c => c.id === info.cat) + 1)}`}</button>`);
+                btns.push(`<button class="ask-btn main" onclick="actionUiAuto('${it.uid}')">${info.cat === 'U' ? 'Làm hạch tâm R' : tam ? `Gắn ◇${info.tamTier}` : `Gắn ô ${(ActionSkills.categories.findIndex(c => c.id === info.cat) + 1)}`}</button>`);
             }
             if (!info.open) btns.push(`<span class="ask-m" style="color:${ACTION_UI_INK.cinnabar}">Chưa tới dải cảnh giới</span>`);
             if (idx >= 0 && typeof lbFuseReady === 'function' && typeof fuseLinhBao === 'function' && lbGradeOf(it) < LB_MAX_GRADE) {
@@ -324,8 +379,8 @@ function actionUiOwnedHTML(board) {
                 <span class="ask-key ${at >= ACTION_ACTIVE_SLOTS ? 'p' : ''}">${at >= 0 ? actionUiSlotLabel(at).key : '–'}</span><span class="ask-ic">${def ? actionUiIcon(def) : '⚜️'}</span>
                 <div class="ask-b"><div class="ask-n" style="color:${info.color}">${actionUiEsc(it.name)}</div>
                 <div class="ask-m">${actionUiItemMeta(it)} · ${where}</div>${actionUiAffixLine(it)}
-                <div class="ask-m">${tam ? `◇${info.tamTier} · ${actionUiEsc(info.tamTierName)} · tầng ${info.tamStage}${info.quest ? ' · từ nhiệm vụ' : ' · bẩm sinh, đổi theo hệ tu và linh căn'}` : info.cat === 'U' ? 'Tuyệt kỹ' : 'Chủ động'}${tam ? '' : `: ${actionUiSkillLine(def)}`}</div>${tam ? `<div class="ask-m">${actionUiSkillLine(def)}</div>` : ''}
-                ${info.flex ? `<div class="ask-m" style="color:${ACTION_UI_INK.gold}">Chung Nguyên Chí Lực: đặt được mọi ô — ô 1-5 ra chiêu, ô ◇ thành tâm pháp mạnh, ô R thành tuyệt kỹ.</div>` : ''}
+                <div class="ask-m">${tam ? `◇${info.tamTier} · ${actionUiEsc(info.tamTierName)} · tầng ${info.tamStage}${info.quest ? ' · từ nhiệm vụ' : ' · bẩm sinh, đổi theo hệ tu và linh căn'}` : info.cat === 'U' ? 'Hạch tâm chiêu R' : 'Chủ động'}${tam ? '' : `: ${actionUiSkillLine(def)}`}</div>${tam ? `<div class="ask-m">${actionUiSkillLine(def)}</div>` : ''}
+                ${info.flex ? `<div class="ask-m" style="color:${ACTION_UI_INK.gold}">Chung Nguyên Chí Lực: đặt được mọi ô — ô 1-5 ra chiêu, ô ◇ thành tâm pháp mạnh, ô R thành hạch tâm.</div>` : ''}
                 ${open && pas ? `<div class="ask-m">Ở ô ◇: ${actionUiSkillLine(pas)}</div>` : ''}${open && ult ? `<div class="ask-m">Ở ô R: ${actionUiSkillLine(ult)}</div>` : ''}${open && !tam ? actionUiCombos(def) : ''}${tam ? '' : actionUiFalloff(def)}</div>
                 <div class="ask-acts" onclick="event.stopPropagation()">${btns.join('')}</div></div>`;
         }).join('');
@@ -352,7 +407,7 @@ function actionSkillBarHTML(fromSide) {
     }
     const rh = ActionSkills.relicHud();
     const ult = ActionSkills.ultSkill();
-    cells.push(`<span class="ask-gap"></span><div class="ask-slotwrap"><div class="ask-cell" style="border-color:${ult ? ult.color : ACTION_UI_INK.cinnabar}" title="${actionUiEsc(rh.empty ? 'Tuyệt kỹ' : `${rh.name}${rh.relic ? `: ${rh.charges}/${rh.maxCharges} lần mỗi trận` : ''}`)}" onclick="openActionSkills()"><i>R</i>${ult ? actionUiIcon(ult) : ''}</div><div class="ask-cap">Tuyệt kỹ${ult ? ` · ${actionUiEsc(ult.rarityName)}` : ''}</div></div>`);
+    cells.push(`<span class="ask-gap"></span><div class="ask-slotwrap"><div class="ask-cell" style="border-color:${ult ? ult.color : ACTION_UI_INK.cinnabar}" title="${actionUiEsc(rh.empty ? rh.lack?.why || 'Tuyệt kỹ' : `${rh.name}${rh.relic ? `: Thánh bảo ${rh.charges}/${rh.maxCharges} lần mỗi trận` : ''}`)}" onclick="openActionSkills()"><i>R</i>${ult ? actionUiIcon(ult) : ''}</div><div class="ask-cap">Tuyệt kỹ${ult ? ` · ${actionUiEsc(ult.rarityName)}` : ''}</div></div>`);
     return `<div class="ask-bar">${cells.join('')}</div>`;
 }
 
@@ -367,13 +422,13 @@ function renderActionSkillsModal() {
     for (let i = 0; i < Math.max(size, ACTION_ACTIVE_SLOTS + ACTION_PASSIVE_SLOTS); i++) rows.push(actionUiSlotRow(board[i] || null, i, size));
     const body = `<div class="ask-root">
         <details class="ask-help" ${document.body.classList.contains('phone') ? '' : 'open'}><summary class="ask-h">Thanh kỹ năng<i role="button" aria-label="Cách dùng">?</i></summary>
-        <div class="ask-hint">Ô 1-5 là năm loại chiêu: Võ kỹ, Linh kỹ, Thân pháp, Pháp thuật, Thần thông; mỗi ô chỉ nhận chiêu đúng loại. Bốn ô ◇ là tâm pháp tự phát theo tier: ◇1 Căn cơ, ◇2 Hộ thể, ◇3 Sát phạt, ◇4 Áo nghĩa; mỗi ô chỉ nhận tâm pháp đúng tier. Mở ô ◇ là tự lĩnh ngộ tâm pháp theo hệ tu và linh căn, phẩm linh căn quyết định độ hiếm; đổi hệ tu, thêm hay tiến giai linh căn thì tâm pháp đổi theo; nhiệm vụ chính, phụ thưởng tâm pháp thay thế. Chung Nguyên Chí Lực đặt được mọi ô. R là Tuyệt kỹ. Chiêu hiếm hơn mạnh hơn; chiêu của dải cảnh giới thấp sẽ lỗi thời khi ngươi vượt dải, giảm sát thương. ${touchUI() ? 'Chạm giữ nút chiêu của một cặp hợp chiêu' : 'Giữ Alt rồi bấm phím của một cặp hợp chiêu'} để phát Song Kỹ.</div>
+        <div class="ask-hint">Ô 1-5 là năm loại chiêu: Võ kỹ, Linh kỹ, Thân pháp, Pháp thuật, Thần thông; mỗi ô chỉ nhận chiêu đúng loại. Bốn ô ◇ là tâm pháp tự phát theo tier: ◇1 Căn cơ, ◇2 Hộ thể, ◇3 Sát phạt, ◇4 Áo nghĩa; mỗi ô chỉ nhận tâm pháp đúng tier. Mở ô ◇ là tự lĩnh ngộ tâm pháp theo hệ tu và linh căn, phẩm linh căn quyết định độ hiếm; đổi hệ tu, thêm hay tiến giai linh căn thì tâm pháp đổi theo; nhiệm vụ chính, phụ thưởng tâm pháp thay thế. Chung Nguyên Chí Lực đặt được mọi ô. R là Tuyệt kỹ tự sáng, sinh ra từ mọi chiêu đang bày. Chiêu hiếm hơn mạnh hơn; chiêu của dải cảnh giới thấp sẽ lỗi thời khi ngươi vượt dải, giảm sát thương. ${touchUI() ? 'Chạm giữ nút chiêu của một cặp hợp chiêu' : 'Giữ Alt rồi bấm phím của một cặp hợp chiêu'} để phát Song Kỹ.</div>
         </details>
         ${actionUiRoleHint()}
         <div class="ask-tools tu-open"><button class="ask-btn main" onclick="openToiUuTran()">Tối ưu trận, bán món yếu</button></div>
         ${actionSkillBarHTML(false)}
         <div class="ask-rows">${rows.join('')}</div>
-        <div class="ask-h">Tuyệt kỹ${touchUI() ? '' : ' (phím R)'}</div>
+        <div class="ask-h">Tuyệt kỹ tự sáng${touchUI() ? '' : ' (phím R)'}</div>
         <div class="ask-rows">${actionUiUltHTML()}</div>
         <div class="ask-h">Đại Thần Thông${touchUI() ? '' : ' (phím V)'}</div>
         <div class="ask-hint">Mang theo một phép, đổi lúc không giao chiến. Tỷ thí với người thật thì cấm dùng.</div>
@@ -412,6 +467,26 @@ function actionUiCssExtra() {
 .ask-slotwrap { display:flex; flex-direction:column; align-items:center; width:64px; }
 .ask-cap { font-size:10px; line-height:1.15; text-align:center; color:${c.faded}; margin-top:2px; }
 .ask-cell.linked { box-shadow: 0 0 0 2px ${c.teal}; }
+.sang { border:1px solid; border-radius:8px; background:${c.paperDeep}; padding:8px; display:flex; flex-direction:column; gap:5px; }
+.sang-top { display:flex; align-items:center; gap:10px; }
+.sang-top > img { width:64px; height:64px; flex:none; }
+.sang-name { width:100%; max-width:340px; min-height:40px; font:700 17px/1.2 inherit; font-family:inherit; color:${c.cinnabar}; padding:4px 8px; border:1px solid ${c.charcoal}; border-radius:6px; }
+.sang-part { display:flex; align-items:center; gap:9px; min-height:48px; padding:4px 8px 4px 0; border:2px solid var(--e); border-radius:6px; background:linear-gradient(90deg, var(--c) 30px, #170e08 30px); }
+.sang-part > .ask-b { flex-basis:0 !important; }
+.sang-part > img { width:38px; height:38px; flex:none; }
+.sang-no { flex:0 0 30px; text-align:center; font:700 16px/1 inherit; font-style:normal; color:#fff; text-shadow:0 0 3px #000, 0 0 3px #000, 0 1px 2px #000; }
+.sang-part.end { border-width:3px; min-height:58px; }
+.sang-why { border:1px solid ${c.charcoal}; border-radius:6px; padding:8px 10px; background:#170e08; }
+.sang-vote { display:grid; grid-template-columns:78px 104px 1fr; gap:8px; align-items:baseline; padding:3px 0; font-size:14px; }
+.sang-vote > span { color:${c.faded}; } .sang-vote > b { color:${c.cinnabar}; } .sang-vote > small { font-size:13px; color:${c.faded}; overflow-wrap:anywhere; }
+.sang-so { margin-top:5px; padding-top:6px; border-top:1px solid ${c.charcoal}; font-size:14px; line-height:1.5; color:${c.ink}; }
+.sang-so b { color:${c.cinnabar}; }
+.sang-gems { display:flex; flex-wrap:wrap; gap:4px 10px; margin-top:3px; font-size:12px; }
+.sang-gem::before { content:''; display:inline-block; width:9px; height:9px; margin-right:6px; transform:rotate(45deg); background:var(--c); border:1px solid #000; }
+.sang-gem small { color:${c.faded}; font-size:12px; }
+.sang-lack { border-left-color:${c.faded}; cursor:default; }
+.sang-lack .ask-ic { font-size:17px; font-weight:700; color:${c.cinnabar}; }
+@media (max-width:560px) { .sang-part { display:grid; grid-template-columns:30px 38px 1fr; padding:6px 8px 6px 0; } .sang-part > .ask-btn { grid-column:3; justify-self:start; min-height:44px; line-height:36px; padding:3px 12px; } .sang-top { display:grid; grid-template-columns:34px 64px 1fr; } .sang-top > .ask-b { grid-column:1 / -1; } .sang-name { max-width:none; min-height:44px; } .sang-vote { grid-template-columns:78px 1fr; } .sang-vote > small { grid-column:1 / -1; } }
 .ask-pairmark { position:absolute; right:1px; bottom:-2px; font-size:11px; color:${c.teal}; }
 `;
     document.head.appendChild(st);
@@ -527,7 +602,7 @@ function actionSkillsButtonHTML() {
 if (typeof window !== 'undefined') {
     Object.assign(window, {
         showActionRewardChoice, openActionSkills, actionSkillsButtonHTML, renderActionSkillsModal, actionUiIsOpen, actionUiRefresh, actionSkillBarHTML,
-        actionUiPickSlot, actionUiEquip, actionUiAuto, actionUiUnequip, actionUiUlt, actionUiDetail, actionUiPairStart, actionUiPairWith, actionUiPairCancel, actionUiUnpair,
+        actionUiPickSlot, actionUiEquip, actionUiAuto, actionUiUnequip, actionUiUlt, actionUiSang, actionUiDetail, actionUiPairStart, actionUiPairWith, actionUiPairCancel, actionUiUnpair,
         actionUiFuse, actionUiDetach, actionUiOptimizeGems
     });
 }

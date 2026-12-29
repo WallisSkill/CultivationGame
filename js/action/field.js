@@ -1323,7 +1323,7 @@ const ActionField = Object.assign(Object.create(ActionArena), {
         const canvas = document.createElement('canvas');
         canvas.id = 'actionFieldCanvas';
         canvas.tabIndex = 0;
-        canvas.setAttribute('aria-label', 'Bản đồ: WASD di chuyển, chuột đánh, Shift né, F đỡ, 1-5 kỹ năng, R thánh bảo, E tương tác, Q ngự kiếm');
+        canvas.setAttribute('aria-label', 'Bản đồ: WASD di chuyển, chuột đánh, Shift né, F đỡ, 1-5 kỹ năng, R tuyệt kỹ, E tương tác, Q ngự kiếm');
         const host = document.getElementById('gameField');
         (host || document.body).appendChild(canvas);
         this.canvas = canvas;
@@ -2077,7 +2077,7 @@ const ActionField = Object.assign(Object.create(ActionArena), {
 
     hintText() {
         return this.input.touch ? 'Kéo bên trái để đi · Chạm quái để chọn'
-            : 'WASD di chuyển · Chuột đánh · Shift né · F đỡ · 1-5 kỹ năng · R thánh bảo · V thần thông · E tương tác · Q ngự kiếm';
+            : 'WASD di chuyển · Chuột đánh · Shift né · F đỡ · 1-5 kỹ năng · R tuyệt kỹ · V thần thông · E tương tác · Q ngự kiếm';
     },
 
     /* Thánh bảo nạp đầy mỗi trận boss mới: lúc boss vào trận hoặc thanh máu boss hiện lên */

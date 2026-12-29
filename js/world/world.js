@@ -1398,7 +1398,7 @@ function grantQuestReward(q) {
         const saint = SAINTS.find(s => s.drop?.name === r.relic);
         if (saint) {
             state.inventory.push({ ...saint.drop });
-            log(`🔱 ${saint.name} ban Thánh bảo ${saint.drop.name}: Tuyệt kỹ Thần thánh, gắn vào ô R trong bảng Kỹ năng; dùng khi đánh Boss, ${saint.drop.uses} lần mỗi trận, hồi đủ mỗi trận.`);
+            log(`🔱 ${saint.name} ban Thánh bảo ${saint.drop.name}: làm hạch tâm chiêu R trong bảng Kỹ năng; thức tỉnh khi đánh Boss, ${saint.drop.uses} lần mỗi trận, hồi đủ mỗi trận.`);
         }
     }
     if (r.boardSlot) {

@@ -98,7 +98,7 @@ function tuMakePlan() {
     return { items, fixedUlt, swaps, ...tuWeak(items), relic: fixedUlt ? s.ult.slice(6) : '' };
 }
 
-function tuSlotName(i) { return i === TU_ULT ? 'Ô R · Tuyệt kỹ' : `Ô ${i + 1} · ${ACTION_CATEGORIES[i].name}`; }
+function tuSlotName(i) { return i === TU_ULT ? 'Hạch tâm chiêu R' : `Ô ${i + 1} · ${ACTION_CATEGORIES[i].name}`; }
 
 function tuItemText(it) {
     return `<b style="color:${ACTION_RARITY[asLbRarity(it)].color}">${actionUiEsc(it.name)}</b> <span class="small">${ACTION_RARITY[asLbRarity(it)].name}, ${LB_GRADE_NAMES[lbGradeOf(it)]}, thành thạo ${lbMasteryPct(it)}%</span>`;
@@ -123,7 +123,7 @@ function tuRender() {
     const chips = P.weak.map(it => `<button class="look-chip ${TU.keep.has(it.uid) ? '' : 'active'}" aria-pressed="${!TU.keep.has(it.uid)}" onclick="tuToggle('${it.uid}')">${actionUiEsc(it.name)} · ${ACTION_RARITY[asLbRarity(it)].name}</button>`).join('');
     const kept = fuse.length && fuse.every(it => TU.keep.has(it.uid));
     openWorldModal('toiUuModal', 'Tối ưu trận', `<div class="tu">
-        <h4>Sắp lại trận</h4>${swaps}${P.fixedUlt ? `<p class="small">Ô R đang giữ Thánh bảo ${actionUiEsc(P.relic)}, để nguyên.</p>` : ''}
+        <h4>Sắp lại trận</h4>${swaps}${P.fixedUlt ? `<p class="small">Hạch tâm chiêu R đang là Thánh bảo ${actionUiEsc(P.relic)}, để nguyên.</p>` : ''}
         <h4>Bán món yếu${P.weak.length ? ` (${sell.length}/${P.weak.length})` : ''}</h4>
         ${P.weak.length ? `<p class="small">Món sáng là sẽ bán, chạm để giữ lại. Ngọc đang khảm được trả về túi.</p><div class="tu-chips">${chips}</div>
             ${fuse.length ? `<button class="mini-btn" onclick="tuKeepFuse()">${kept ? 'Bán cả' : 'Giữ lại'} ${fuse.length} món dùng nâng phẩm được</button>` : ''}
@@ -174,7 +174,7 @@ function tuApply(selling) {
         if (i < TU_ULT && plan.items.some(x => x && x.uid === state.board[i])) state.board[i] = null;
         if (i === TU_ULT && !plan.fixedUlt && plan.items.some(x => x && s.ult === `lb:${x.uid}`)) s.ult = null;
     });
-    if (plan.swaps.length) log(`⚜️ Tối ưu trận: ${plan.swaps.map(x => `${x.to.name} vào ô ${x.slot === TU_ULT ? 'R' : x.slot + 1}`).join(', ')}.`);
+    if (plan.swaps.length) log(`⚜️ Tối ưu trận: ${plan.swaps.map(x => `${x.to.name} ${x.slot === TU_ULT ? 'làm hạch tâm chiêu R' : `vào ô ${x.slot + 1}`}`).join(', ')}.`);
     const sold = selling ? tuSelling() : [];
     if (sold.length) {
         const gold = sold.reduce((a, it) => a + tuSellGold(it), 0), mats = sold.reduce((a, it) => a + tuSellMats(it), 0), world = worldTierOfRealm(state.realmIndex || 0).id;

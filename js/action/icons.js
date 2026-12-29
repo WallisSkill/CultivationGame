@@ -448,6 +448,7 @@ const ActionIcons = (() => {
     }
 
     function paint(def, size) {
+        if (def.created && typeof SangChieu !== 'undefined') return SangChieu.icon(def, size);
         const c = document.createElement('canvas');
         c.width = c.height = size;
         const g = c.getContext('2d');
@@ -541,7 +542,7 @@ const ActionIcons = (() => {
     }
 
     function keyOf(def, size) {
-        return [def.uid || def.id || def.name, def.name, def.fx, def.type, def.element, (Array.isArray(def.elements) ? def.elements.join('+') : ''), def.fused || def.fx2 ? 1 : 0, gradeOf(def), def.relic ? 1 : 0, def.roleSkill ? 1 : 0, size].join('|');
+        return [def.uid || def.id || def.name, def.name, def.fx, def.type, def.element, (Array.isArray(def.elements) ? def.elements.join('+') : ''), def.fused || def.fx2 ? 1 : 0, gradeOf(def), def.relic ? 1 : 0, def.roleSkill ? 1 : 0, def.sig || '', size].join('|');
     }
 
     /* Nhận một chiêu (def) hoặc một món linh bảo / Thánh bảo */

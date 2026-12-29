@@ -351,6 +351,8 @@ const ActionArena = {
             o = evt.ranged ? { shape: 'line', angle, length: 560, width: 12, radius: 10 }
                 : { shape: 'cone', angle, radius: e.r + ACTION_MELEE_REACH, arc: 1.7, follow: e };
         } else if (evt.kind === 'cast' || evt.kind === 'relic') {
+            /* Chiêu tự sáng: từng nhịp tự hiện vùng đánh của nó trước khi trúng */
+            if (evt.def?.created) return;
             const map = typeof ACTION_SKILL_MAP !== 'undefined' ? ACTION_SKILL_MAP : {};
             const t = map[evt.def?.template] || map[evt.template] || null;
             if (!t) return;
@@ -1264,6 +1266,7 @@ const ActionArena = {
 
     netDef(def) {
         if (!def) return null;
+        if (def.created && typeof SangChieu !== 'undefined') return SangChieu.pack(def);
         const plain = (v, depth) => {
             if (v == null || typeof v === 'number' || typeof v === 'string' || typeof v === 'boolean') return v;
             if (typeof v === 'function' || depth > 2) return undefined;
@@ -1626,6 +1629,7 @@ const ActionArena = {
         for (const a of this.areas) FX?.drawArea ? FX.drawArea(g, a, now) : this.drawAreaFallback(g, a);
         if (typeof ThanThong !== 'undefined') ThanThong.ground(this, g, now);
         VaDap.ground(this, g, now);
+        if (typeof SangFx !== 'undefined') SangFx.ground(g, now);
         const units = [...this.foes, ...this.allies, this.player].sort((a, b) => a.y - b.y);
         for (const e of units) {
             if (e.state === 'dead' && now - e.deadAt > 1500) continue;
@@ -1811,7 +1815,7 @@ const ActionArena = {
 
     hintText() {
         return this.input.touch ? 'Kéo bên trái để đi · Chạm địch để chọn'
-            : 'WASD di chuyển · Chuột phải đánh · Shift né · F đỡ · 1-5 kỹ năng · R thánh bảo · Esc rút lui';
+            : 'WASD di chuyển · Chuột phải đánh · Shift né · F đỡ · 1-5 kỹ năng · R tuyệt kỹ · Esc rút lui';
     },
 
     /* Thanh trượt dần tới giá trị mới; máu mất để lại vệt trắng một lúc rồi mới rút */

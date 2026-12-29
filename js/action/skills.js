@@ -1004,12 +1004,9 @@ function actionUltItem() {
     return s && s.ult && s.ult.startsWith('lb:') ? asUltRef(s.ult) : null;
 }
 
+/* Chiêu R là chiêu tự sáng, ghép từ mọi pháp bảo đang bày (sangchieu.js); s.ult chỉ còn là hạch tâm của nó */
 function actionUltSkill() {
-    const s = ensureActionSkills();
-    if (!s || !s.ult) return null;
-    const it = asUltRef(s.ult);
-    if (!it) return null;
-    return s.ult.startsWith('relic:') ? actionRelicSkill(it) : actionLbSkill(it, 'ult');
+    return ensureActionSkills() ? sangDef() : null;
 }
 
 function actionEquipUlt(ref) {
@@ -1027,7 +1024,7 @@ function actionEquipUlt(ref) {
     const before = s.ult ? asUltRef(s.ult) : null;
     s.ult = ref || null;
     s.relic = s.ult && s.ult.startsWith('relic:') ? s.ult.slice(6) : null;
-    if (it) log(`✦ ${it.name} vào ô Tuyệt kỹ${touchUI() ? '' : ' (phím R)'}${before && before !== it ? `, thay ${before.name}` : ''}${it.type === 'relic' ? ' — Thánh bảo chỉ thức tỉnh trước Boss' : ''}.`);
+    if (it) log(`✦ ${it.name} làm hạch tâm chiêu R${before && before !== it ? `, thay ${before.name}` : ''}${it.type === 'relic' ? ' — Thánh bảo chỉ thức tỉnh trước Boss' : ''}.`);
     if (typeof renderAll === 'function') renderAll();
     return true;
 }
@@ -1044,22 +1041,24 @@ function asSay(ctx, text) {
     else if (ctx && ctx.arena && typeof ctx.arena.say === 'function') ctx.arena.say(text);
 }
 
-/* R: Tuyệt kỹ. Thánh bảo chỉ dùng trước Boss và mất lượt; pháp bảo tuyệt kỹ hồi lâu, không tốn linh lực */
+/* R: chiêu tự sáng, hồi lâu. Hạch tâm là Thánh bảo thì trước Boss, còn lượt, đòn kết mới là Thánh bảo thức tỉnh và mất một lượt */
 function actionCastRelic(ctx, seed) {
     const s = ensureActionSkills();
-    if (!s || !s.ult || !ctx || !ctx.player) return false;
+    if (!s || !ctx || !ctx.player) return false;
     const item = asUltRef(s.ult);
-    if (!item) { s.ult = null; s.relic = null; return false; }
-    const relic = item.type === 'relic';
-    if (relic && !asRelicBossPresent(ctx)) { asSay(ctx, 'Thánh bảo chỉ thức tỉnh trước Boss'); return false; }
+    if (s.ult && !item) { s.ult = null; s.relic = null; }
+    const relic = !!item && item.type === 'relic' && asRelicBossPresent(ctx);
     if (relic) asRelicBossEngage(ctx);
-    if (relic && asRelicCharges(item) <= 0) { asSay(ctx, 'Thánh bảo đã hết lượt trong trận này'); return false; }
-    const base = relic ? actionRelicSkill(item) : actionLbSkill(item, 'ult');
-    if (!base) return false;
-    const def = asPrepareCast(ctx.player, base, ctx);
-    if (!asCastDef(ctx.player, def, ctx.aim, ctx, seed != null ? seed : ctx.seed)) return false;
-    asAfterCast(ctx, ctx.player, def, item);
-    if (!relic) return true;
+    const awake = relic && asRelicCharges(item) > 0;
+    const base = sangDef(awake);
+    if (!base) { asSay(ctx, sangWhy()); return false; }
+    const p = ctx.player;
+    if (((p.cooldowns && p.cooldowns[asCdKey(base.id)]) || 0) > AS_RT.clock || !asCanAct(p, ctx)) return false;
+    const def = asPrepareCast(p, base, ctx);
+    if (!asCastDef(p, def, ctx.aim, ctx, seed != null ? seed : ctx.seed)) return false;
+    asAfterCast(ctx, p, def, item && item.type === 'linhbao' ? item : null);
+    if (typeof lbGainMasteryItem === 'function' && asEnemiesOf(p, ctx).length) sangSources().forEach(q => lbGainMasteryItem(q.item, ACTION_MASTERY_PER_CAST));
+    if (!awake) return true;
     item.uses = Math.max(0, item.uses - 1);
     log(`💠 ${item.name} thức tỉnh — còn ${item.uses}/${asRelicMax(item)} lần trong trận này.`);
     return true;
@@ -1095,19 +1094,18 @@ function actionRelicSave(entity, ctx) {
 function actionRelicHud() {
     const s = ensureActionSkills();
     const item = s && s.ult ? asUltRef(s.ult) : null;
-    if (!item) return { icon: '', name: '', charges: 0, maxCharges: 0, cdLeft: 0, cdTotal: 0, usable: false, empty: true, key: 'R', label: ACTION_ULT_CAT.name };
-    const relic = item.type === 'relic';
-    const def = relic ? actionRelicSkill(item) : actionLbSkill(item, 'ult');
+    const def = s ? sangDef() : null;
+    if (!def) return { icon: '', name: '', charges: null, maxCharges: null, cdLeft: 0, cdTotal: 0, usable: false, empty: true, key: 'R', label: ACTION_ULT_CAT.name, lack: s ? { ...sangStat(), why: sangWhy() } : null };
+    const relic = !!item && item.type === 'relic';
     const p = AS_RT.player;
     const cds = p && p.cooldowns;
     const k = def ? asCdKey(def.id) : '';
     const cdLeft = cds ? Math.max(0, (cds[k] || 0) - AS_RT.clock) : 0;
     const charges = relic ? asRelicCharges(item) : null;
-    const ctx = AS_RT.ctx;
     return {
-        icon: def ? def.icon : ACTION_RELIC_ICON, name: item.name, charges, maxCharges: relic ? (item.maxUses || charges) : null, cdLeft, relic,
-        cdTotal: (cds && cds[k + ':total']) || (def ? def.cooldown : 0), usable: !!def && (!relic || (charges > 0 && !!ctx && asRelicBossPresent(ctx))) && cdLeft <= 0,
-        empty: false, key: 'R', label: ACTION_ULT_CAT.name, skill: def ? def.templateName : '', elements: def ? def.elements : [], color: def ? def.color : null
+        def, icon: def.icon, name: def.name, charges, maxCharges: relic ? (item.maxUses || charges) : null, cdLeft, relic, relicName: relic ? item.name : '',
+        cdTotal: (cds && cds[k + ':total']) || def.cooldown, usable: cdLeft <= 0,
+        empty: false, key: 'R', label: 'Tuyệt kỹ tự sáng', skill: def.templateName, elements: def.elements, color: def.color
     };
 }
 
@@ -2012,7 +2010,9 @@ function asCastDef(caster, def, aim, ctx, seed, free) {
     caster.castPose = def.pose || null;
     caster.facing = Math.atan2(point.y - caster.y, point.x - caster.x);
     const F = asFxApi(ctx);
-    if (F && typeof F.castCue === 'function') F.castCue(caster, def, point, p);
+    /* Chiêu tự sáng có phần mở màn riêng, không chồng thêm pháp trận chung */
+    if (F && typeof F.castCue === 'function' && !def.created) F.castCue(caster, def, point, p);
+    if (def.created) { sangPlay(caster, def, p, point, ctx); return true; }
     const handler = (def.relicFx && ACTION_RELIC_HANDLERS[def.relicFx]) || ACTION_TYPE_HANDLERS[def.type];
     const run = () => {
         if (!asAlive(caster)) return;
@@ -2218,6 +2218,7 @@ function asSafeElements(list, fallback) {
 
 function asSanitizeDef(raw) {
     if (!raw || typeof raw !== 'object') return null;
+    if (raw.created) return sangUnpack(raw);
     const t = ACTION_SKILL_MAP[raw.template] || ACTION_SKILL_MAP[raw.id];
     if (!t) return null;
     const src = raw.params && typeof raw.params === 'object' ? raw.params : {};

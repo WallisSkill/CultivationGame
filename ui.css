@@ -880,6 +880,10 @@ body:not(.phone):has(#combatHud .ch-event:not([hidden])) #toastLayer { top: calc
 .phone .hud-top-left .hud-line:nth-last-child(n+3) { display: none; }
 .touch .ch-slot.empty { display: none; }
 .ch-slot.empty { opacity: 0.55; }
+.touch .ch-slot.empty.lack { display: grid; }
+.ch-slot.empty.lack { opacity: 0.85; }
+.ch-slot.empty.lack::before { display: none; }
+.ch-slot.lack .ch-n { place-items: center; padding: 0; font-size: 18px; color: var(--g200); }
 .ch-slot.empty::before { content: ""; position: absolute; inset: 34%; background: linear-gradient(var(--g500) 0 0) center / 100% 2px no-repeat, linear-gradient(var(--g500) 0 0) center / 2px 100% no-repeat; opacity: 0.7; }
 
 @media (hover: hover) {
