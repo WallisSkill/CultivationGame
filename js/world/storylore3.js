@@ -67,8 +67,8 @@ const STORY_LORE_MORE = {
         ['me', 'Ma Uyên cần âm hồn làm gì?'],
         ['to_dao', 'Sách nói âm hồn là linh khí đã thành hình. Người chết đi, linh khí còn lại trong hồn.'],
         ['to_dao', 'Hồn không qua sông được thì linh khí không về đất. Nó chỉ trôi, ai nhặt được thì ăn được.'],
-        ['me', 'Vậy cầu gãy là có kẻ cố ý.'],
-        ['to_dao', 'Hoặc có kẻ cần cầu gãy. Ta không biết cái nào đáng sợ hơn.']
+        ['me', 'Vậy cầu nghẽn là có kẻ cố ý.'],
+        ['to_dao', 'Hoặc có kẻ cần cầu nghẽn. Ta không biết cái nào đáng sợ hơn.']
     ],
     '3-2': [
         ['me', 'Ngươi giữ được tờ ký nhận không?'],

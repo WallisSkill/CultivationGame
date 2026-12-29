@@ -136,7 +136,7 @@ const DAO_SITES = {
 
 /* ---- Vùng đất thêm của từng Giới, nối vào đồ thị như đạo tràng ---- */
 const REGION_SITES = {
-    co_lac: { world: 'pham', name: 'Cổ Lạc Trấn', icon: '🏮', x: 430, y: 450, type: 'wild', qi: 1.0, minR: 1, maxR: 4, links: ['thanh_van', 'van_long'], desc: 'Trấn cổ bỏ hoang, ban đêm vẫn có đèn.', enemies: [E('Âm Hồn Trấn Cổ', 'spirit'), E('Đạo Phỉ Cổ Lạc', 'human')] },
+    co_lac: { world: 'pham', name: 'Cổ Lạc Trấn', icon: '🏮', x: 430, y: 450, type: 'wild', qi: 1.0, minR: 1, maxR: 4, links: ['thanh_van', 'van_long'], desc: 'Trấn cổ bỏ hoang mất nửa, ban đêm vẫn có đèn.', enemies: [E('Âm Hồn Trấn Cổ', 'spirit'), E('Đạo Phỉ Cổ Lạc', 'human')] },
     tu_vong_coc: { world: 'pham', name: 'Tử Vong Cốc', icon: '💀', x: 450, y: 90, type: 'wild', qi: 1.1, minR: 2, maxR: 5, links: ['vu_moc_lam', 'xich_diem'], desc: 'Khe núi không chim nào bay qua.', enemies: [E('Độc Hạt Vương', 'beast'), E('Thi Khôi', 'golem')] },
     long_cung: { world: 'pham', name: 'Đông Hải Long Cung', icon: '🐉', x: 925, y: 470, type: 'dungeon', qi: 1.25, minR: 5, maxR: 8, links: ['bang_phong', 'phi_thang'], desc: 'Cung điện chìm dưới biển đông.', enemies: [E('Dạ Xoa Tuần Hải', 'human'), E('Giao Long', 'dragon')] },
 

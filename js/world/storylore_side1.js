@@ -501,7 +501,7 @@ const SIDE_LORE_A = {
     gate_9_0: {
         'hunt:long_cung': [
             ['me', 'Long Cung để người lạ xuống lấy vảy giao sao?'],
-            ['dan_long_cung', 'Long Cung không còn ai để cấm. Long Vương lên trời từ lâu, cung chỉ còn giao long hoang và mấy kẻ đắm thuyền như ta.'],
+            ['dan_long_cung', 'Long Cung giờ không cấm nổi ai. Long Vương đóng cửa ngồi đếm tiền, ngoài này chỉ còn giao long hoang và mấy kẻ đắm thuyền như ta.'],
             ['me', 'Ngươi đắm thuyền ở đây?'],
             ['dan_long_cung', 'Ba mươi năm trước. Sóng đánh vỡ thuyền, ta chìm, tỉnh dậy đã thở được dưới nước. Không biết là phúc hay là phạt.'],
             ['narr', 'Diệp Tán Nhân khâu vảy giao bằng gân cá voi, đường kim đều như dệt lưới. Bàn tay lão nhăn nheo vì ngâm nước.'],
@@ -729,9 +729,9 @@ const SIDE_LORE_A = {
     lo_phong_do: {
         'hunt:phong_do': [
             ['me', 'Ác quỷ ở đây sao đông như chợ?'],
-            ['ren_phong_do', 'Vì cầu gãy. Hồn qua không được thì ở lại Phong Đô, ở lâu thì đói, đói lâu thì thành quỷ.'],
+            ['ren_phong_do', 'Vì cầu nghẽn. Hồn qua không kịp thì ở lại Phong Đô, ở lâu thì đói, đói lâu thì thành quỷ.'],
             ['me', 'Cầu nào?'],
-            ['ren_phong_do', 'Cầu Nại Hà. Gãy từ đời nào không ai nhớ. Mạnh Bà vẫn đứng đầu cầu nấu canh, chỉ là không còn ai qua để uống.'],
+            ['ren_phong_do', 'Cầu Nại Hà. Quỷ sai ăn tiền cho hồn giàu đi trước, hồn nghèo dồn lại không biết bao nhiêu đời. Mạnh Bà nấu canh không ngơi tay mà hàng vẫn dài thêm.'],
             ['narr', 'Cuối phố quỷ, một bóng người ôm quyển sổ nợ đứng chắn trước cửa lò. Trên trán hắn khắc một chữ thề đã mờ.']
         ],
         'boss:lo_phong_do': [
@@ -744,7 +744,7 @@ const SIDE_LORE_A = {
             ['narr', 'Lửa nghiệp trong lò Phong Đô cháy màu xanh lục. Ân Lão Đầu thả quyển sổ nợ vào, lửa bùng lên rồi dịu xuống như vừa được trả một món nợ cũ.'],
             ['ren_phong_do', 'Mẻ này rèn bằng nợ được tha. Nhẹ hơn mọi thứ ta từng rèn.'],
             ['me', 'Lão có định qua cầu không?'],
-            ['ren_phong_do', 'Khi nào cầu được nối lại. Ta muốn uống bát canh của Mạnh Bà một lần, quên cái nghề này đi.']
+            ['ren_phong_do', 'Khi nào hàng ngắn bớt. Ta muốn uống bát canh của Mạnh Bà một lần, quên cái nghề này đi.']
         ]
     },
     lo_kim_bang: {

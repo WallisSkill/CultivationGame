@@ -53,10 +53,10 @@ const STORY_LORE = {
         ['chuong_mon', 'Đừng kể chuyện sợi chỉ với trưởng lão nào. Người kể trước con giờ không còn ở đây.']
     ],
     '3-1': [
-        ['narr', 'Một âm hồn chưa tan hết thì thầm: "Cầu gãy rồi... không ai múc canh... bọn ta không qua sông được..."'],
+        ['narr', 'Một âm hồn chưa tan hết thì thầm: "Cầu nghẽn rồi... hàng dài lắm... bọn ta không tới lượt qua sông..."'],
         ['me', 'Cầu nào?'],
         ['to_dao', 'Sách cổ chép có một con sông của người chết, nằm sâu dưới chân Tiên Giới. Người chết phải qua cầu, uống canh, quên hết rồi mới được đầu thai.'],
-        ['to_dao', 'Nếu cầu gãy thật thì âm hồn sẽ dồn lại ở phàm giới. Và có kẻ đang nhặt chúng về Ma Uyên.']
+        ['to_dao', 'Nếu cầu nghẽn thật thì âm hồn sẽ dồn lại ở phàm giới. Và có kẻ đang nhặt chúng về Ma Uyên.']
     ],
     '3-2': [
         ['me', 'Lưu huỳnh dùng để làm gì?'],

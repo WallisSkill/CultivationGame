@@ -15,7 +15,7 @@ Object.assign(NPCS, {
     co_hoang: { name: 'Cơ Hoang', title: 'Tàn hồn Hoang Cổ Thánh thể cuối cùng', look: NPC_LOOK('m', 5, '#c9b27a', '#6b5a2a', { beard: true, aura: '#ffcf5a' }) },
     da_minh: { name: 'Dạ Minh', title: 'Cửu U Ma thể, kẻ bị cả trời lẫn ma săn', look: NPC_LOOK('m', 6, '#1b1b22', '#2b1b35', { weapon: 'sword', weaponColor: '#8f5aff', eyes: '#a83a3a', aura: '#5a2a8f' }) },
     tram_thanh_pho: { name: 'Phó Sứ Trảm Thánh Ty', title: 'Quan Thiên Đình giữ Trảm Thánh Lệnh', look: NPC_LOOK('m', 0, '#1b1b22', '#dbe8f7', { crown: 'guan', weapon: 'sword', weaponColor: '#ffd479' }) },
-    dao_gia_vo_danh: { name: 'Đạo Giả Vô Danh', title: 'Người canh am bên bờ Hỗn Độn', look: NPC_LOOK('m', 0, '#e8e8f0', '#4a4a5a', { beard: true, weapon: 'staff', weaponColor: '#d88cff' }) },
+    dao_gia_vo_danh: { name: 'Đạo Giả Canh Am', title: 'Người coi am cỏ bên bờ Hỗn Độn', look: NPC_LOOK('m', 0, '#e8e8f0', '#4a4a5a', { beard: true, weapon: 'staff', weaponColor: '#d88cff' }) },
     khuong_vo_tuong: { name: 'Khương Vô Tướng', title: 'Vạn Thể Ma Tôn, chủ Đoạt Thể Minh', look: NPC_LOOK('m', 5, '#2b2b35', '#3a1a2a', { crown: 'guan', weapon: 'sword', weaponColor: '#d88cff', eyes: '#d88cff', aura: '#a85aff' }) }
 });
 
@@ -46,7 +46,7 @@ Object.assign(NPC_VOICES, {
     },
     co_hoang: {
         up: ['Thân ngươi còn non. Thời của ta, trẻ con ba tuổi đã nhấc được đá ngàn cân.'],
-        even: ['Ngang tầm một Thánh thể thời ta rồi. Trăm vạn năm, cuối cùng cũng có người.'],
+        even: ['Ngang tầm một Thánh thể thời ta rồi. Năm vạn năm, cuối cùng cũng có người.'],
         down: ['{me}... Nếu ta còn thân xác, ta muốn được đấu với ngươi một lần.'],
         area: 'Mỗi khúc xương ở thung lũng này từng là một trận chiến. Khúc lớn nhất là của ta.'
     },

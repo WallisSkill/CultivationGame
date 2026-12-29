@@ -466,7 +466,7 @@ function syncAmGioi() {
 const AM_GIOI_QUESTS = [
     {
         id: 'am_manh_ba', loc: 'manh_ba', npc: 'manh_ba', title: 'Chén Canh Thứ Một Vạn', needs: [12, 0],
-        intro: [['manh_ba', 'Hôm nay ta nấu chén thứ một vạn ức. Ngạ Quỷ ngoài kia cướp canh, uống vào quên luôn cả cơn đói.'], ['me', 'Thế không tốt sao?'], ['manh_ba', 'Quên đói thì không đi đầu thai. Chúng sẽ ở lại đây mãi.']],
+        intro: [['manh_ba', 'Hôm nay ta nấu nồi thứ một vạn. Ngạ Quỷ ngoài kia cướp canh, uống vào quên luôn cả cơn đói.'], ['me', 'Thế không tốt sao?'], ['manh_ba', 'Quên đói thì không đi đầu thai. Chúng sẽ ở lại đây mãi.']],
         steps: [
             { hunt: { loc: 'manh_ba', name: 'Ngạ Quỷ', n: 5 }, say: [['manh_ba', 'Đuổi được rồi. Đứa nào còn nhớ mình đói thì còn cứu được.']] },
             { gather: { loc: 'vong_xuyen', hours: 2, label: 'Vớt hồn rơi xuống Vong Xuyên Hà' }, say: [['narr', 'Ngươi kéo lên một hồn già. Ông chỉ nhớ một câu hát ru, hát mãi không dứt.'], ['manh_ba', 'Để ta nấu chén khác cho ông ấy. Chén này không quên câu hát.']] }
