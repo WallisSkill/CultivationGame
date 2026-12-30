@@ -582,12 +582,12 @@ function gearPrice(realm, quality) {
     return goldRef(realm) * GEAR_QUALITIES[quality].price;
 }
 
-/* --------- lò rèn theo nơi: lò và quầy hàng chỉ phục vụ tới cảnh giới cao nhất của nơi đó, Thần lò rèn được hết Giới của nó, lò càng lớn càng dễ ra đồ tốt.
+/* --------- lò rèn theo nơi: lò và quầy hàng chỉ phục vụ tới cảnh giới cao nhất của nơi đó, Thần lò rèn được hết Giới của nó, lò càng lớn càng dễ ra đồ tốt. godChance: ra phẩm Thần, godWorlds: chỉ ở các Giới này (không ghi: ở đâu cũng được).
    Đồ vượt cấp mang chỉ số cảnh giới cao hơn, tối đa cảnh giới đầu của Giới kế tiếp, nhưng dùng được ngay ở cảnh giới lúc rèn --------- */
 const FORGE_GRADES = [
     { name: 'Lò rèn', topChance: 0.15, overChance: 0, overRealms: 0 },
     { name: 'Danh lò', topChance: 0.30, overChance: 0.10, overRealms: 1 },
-    { name: 'Thần lò', topChance: 0.50, overChance: 0.20, overRealms: 2, wholeWorld: true },
+    { name: 'Thần lò', topChance: 0.50, overChance: 0.20, overRealms: 2, wholeWorld: true, godChance: 0.08 },
     { name: 'Tự rèn', topChance: 0.50, overChance: 0, overRealms: 0, wholeWorld: true, godWorlds: ['chungnguyen', 'huvo'], godChance: 0.25 }
 ];
 
@@ -621,7 +621,7 @@ function serviceRealmAt(loc, realm) {
 }
 
 function forgeGodChance(grade, worldId) {
-    return (grade.godWorlds || []).includes(worldId) ? grade.godChance : 0;
+    return !grade.godWorlds || grade.godWorlds.includes(worldId) ? grade.godChance || 0 : 0;
 }
 
 function makeForgedGear(realm, slot, gradeIndex = 0, chosenSubs = null) {
