@@ -182,11 +182,21 @@ const ThanThong = (() => {
         if (made === false) return false;
         p.qi -= cost;
         spend(t);
+        HopThong.used(A, 'V', t.id);
         if (made) rt.act.push({ id: t.id, at: A.now, until: A.now + t.dur * 1000, ...made });
         if (t.id !== 'suc_dia') A.setAction(p, 'cast', 420, 'buff');
         show('name', p.x, p.y, 1500, { text: t.name, color: t.color });
         A.ctx.fx.shake?.(5);
         return true;
+    }
+
+    /* Cưỡng ép (kinhmach.js): bỏ hồi chiêu, không ra được thì trả lại như cũ */
+    function force(A) {
+        const id = current()?.id, cd = store().cd, was = cd[id];
+        cd[id] = 0;
+        if (cast(A)) return true;
+        cd[id] = was;
+        return false;
     }
 
     /* Đang mang Lục Đạo mà ngã xuống: luân hồi trở lại */
@@ -642,10 +652,15 @@ const ThanThong = (() => {
             const ok = open(t.id), rule = t.id === 'dao_vuc' && DAO_VUC_RULE[state.daoPath];
             return `<div class="tt-row${ok ? '' : ' locked'}${on === t.id ? ' on' : ''}"><span class="tt-seal" style="--tt:${t.color}">${t.glyph}</span>
                 <div><b>${t.name}</b><p>${t.desc}${rule ? ` Của ngươi là ${rule.name}: ${rule.text}.` : ''}</p>
+                ${ok ? HopThong.rowHTML(t.id) : ''}
                 <small>${ok ? `Hồi ${waitOf(t)} giây · tốn ${Math.round(t.qi * 100)}% linh lực` : `Lĩnh ngộ ở ${REALMS[t.realm]}`}</small></div>
                 ${ok ? `<button class="ask-btn" ${on === t.id ? 'disabled' : `onclick="ThanThong.equip('${t.id}');renderActionSkillsModal()"`}>${on === t.id ? 'Đang dùng' : 'Chọn'}</button>` : ''}</div>`;
         }).join('') + (more ? '<p class="small">Còn những phép mà phàm giới chưa ai từng thấy. Thành tiên rồi mới biết.</p>' : '');
     }
 
-    return { list: THAN_THONG, cast, step, save, ground, air, self, foe, hud, equip, rowsHTML, clear, busy: () => rt.act.map(a => a.id) };
+    /* Chiêu hợp với tuyệt kỹ (hopthong.js) vẽ cùng lớp với thần thông */
+    const groundAll = (A, g, now) => { ground(A, g, now); HopThong.draw(A, g, now, true); };
+    const airAll = (A, g, now) => { air(A, g, now); HopThong.draw(A, g, now, false); };
+
+    return { list: THAN_THONG, cast, force, cost: () => current()?.qi || 0, step, save, ground: groundAll, air: airAll, bong: drawGhost, xung: (text, color) => { const p = rt.A?.player; if (!p) return; rt.fx = rt.fx.filter(f => f.kind !== 'name'); show('name', p.x, p.y, 1700, { text, color }); }, self, foe, hud, equip, rowsHTML, clear, busy: () => rt.act.map(a => a.id) };
 })();

@@ -697,7 +697,7 @@ const ActionArena = {
         }
         if (typeof ActionFx !== 'undefined' && typeof ActionFx.update === 'function') ActionFx.update(dt, now);
         this.regenResources(now, dt);
-        if (typeof ThanThong !== 'undefined') ThanThong.step(this, now, dt);
+        if (typeof ThanThong !== 'undefined') { ThanThong.step(this, now, dt); HopThong.step(this, now, dt); KinhMach.step(this); }
         if (this === ActionArena) VaDap.settle(this);
         if (typeof thienPhuTick === 'function') thienPhuTick(this, this.player, now, dt);
         if (this === ActionArena && typeof danTick === 'function') danTick(this.player, dt);
@@ -1327,6 +1327,7 @@ const ActionArena = {
         let ok = false;
         try { ok = ActionSkills.castRelic(this.ctx, seed); } catch (err) { console.warn(err); }
         if (!ok) return false;
+        HopThong.used(this, 'R');
         if (p.lockState !== 'cast' || this.now >= p.lockUntil) this.setAction(p, 'cast', 320, def?.type || null);
         const sent = this.castedDef('def') || def;
         this.emitLocal({ kind: 'relic', template: sent?.template || null, def: this.netDef(sent), aim: { x: this.input.aim.x, y: this.input.aim.y }, power: sent?.power || 0, seed });
@@ -1343,8 +1344,8 @@ const ActionArena = {
         const s = ACTION_FALLBACK_SKILL;
         if (i !== 0) return;
         if (this.now < (p.cooldowns[s.id] || 0)) return;
-        if (p.qi < s.qi) return this.say('Không đủ linh lực');
-        p.qi -= s.qi;
+        if (p.qi < actionQiNeed(p, s.qi)) return this.say('Không đủ linh lực');
+        p.qi -= actionQiNeed(p, s.qi);
         p.cooldowns[s.id] = this.now + s.cooldown * 1000 / p.speed.rate;
         this.setAction(p, 'cast', 320);
         for (let k = -1; k <= 1; k++) {

@@ -3420,6 +3420,7 @@ const ActionFx = (() => {
     const airKind = e => (AIR[e.state] ? e.state : e.flying ? e.flyState || 'fly_sword' : null);
     const liftOf = e => (e ? e.dp ? e.dp.lift || 0 : entMemo.get(e)?.lift || 0 : 0);
     const STEP_MS = 760;
+    const GLIDE = { idle: 1, walk: 1, run: 1, fly: 1, fly_sword: 1, fly_step: 1 };
     function airLift(e, now, seed, kind) {
         const t = now + seed * 1000;
         if (kind === 'fly_sword') return AIR.fly_sword + Math.sin(t / 420) * 2.6 - (e.wobble || 0) * 12 * Math.abs(Math.sin(t / 130));
@@ -3428,7 +3429,7 @@ const ActionFx = (() => {
         return AIR.fly_step + 15 * Math.pow(Math.sin(Math.PI * p), 0.75);
     }
 
-    function drawUnderFoot(g, e, now, seed, lift, col, kind) {
+    function drawUnderFoot(g, e, now, seed, lift, col, kind, bay = 0) {
         const Sp = SP(), t = now + seed * 1000, dir = Math.cos(Sp.facingAngle(e.facing)) < -0.05 ? -1 : 1;
         g.save();
         if (kind === 'fly_sword') {
@@ -3462,7 +3463,7 @@ const ActionFx = (() => {
             g.globalCompositeOperation = 'lighter';
             for (let i = 0; i < 4; i++) {
                 const p = (t / 900 + i / 4) % 1;
-                glow(g, e.x - dir * (6 + p * 34) + Math.sin(t / 300 + i * 2) * 4, e.y - lift + 2 + i * 1.5, 11 * (1 - p) + 3, col, 0.34 * (1 - p));
+                glow(g, e.x - dir * (6 + 34 * bay + p * (34 + 40 * bay)) + Math.sin(t / 300 + i * 2) * 4, e.y - lift + 2 - 20 * bay + i * 1.5, 11 * (1 - p) + 3, col, 0.34 * (1 - p));
             }
         }
         g.restore();
@@ -3473,7 +3474,7 @@ const ActionFx = (() => {
         if (e.dp) {
             /* Đấu Pháp đã nâng cả hình lên rồi: ở đây chỉ thêm vật dưới chân */
             if (!kind || (e.dp.lift || 0) < 8) return drawBody(g, e, now);
-            drawUnderFoot(g, e, now, m.seed, 0, dress, kind);
+            drawUnderFoot(g, e, now, m.seed, 0, dress, kind, m.bay);
             return drawBody(g, e, now, true);
         }
         /* Cất cánh và đáp xuống lướt êm, không nhảy phắt */
@@ -3485,7 +3486,7 @@ const ActionFx = (() => {
         if (lift < 1) { m.lift = kind ? lift : 0; return drawBody(g, e, now); }
         const scale = clamp((e.r || 16) / 16, 0.75, 2.4), near = 1 - lift / 190;
         SP().shadow(g, e.x, e.y, 16 * scale * near, 5.5 * scale * near, 0.26);
-        drawUnderFoot(g, e, now, m.seed, lift, dress, m.airKind);
+        drawUnderFoot(g, e, now, m.seed, lift, dress, m.airKind, m.bay);
         g.save();
         g.translate(0, -lift);
         drawBody(g, e, now, true);
@@ -3527,11 +3528,18 @@ const ActionFx = (() => {
         const foe = e.side === 'foe';
         const ht = (now - m.hitAt) / 1000;
         const pz = poseOf(e, m, now, st, moving, ht, dead);
-        const rec = Sp.frameFor(fig, {
+        /* Đang bay: càng nhanh càng ngả người. Ra đòn, trúng đòn thì giữ nguyên tư thế của đòn */
+        const glide = airborne && fig.type === 'char' && typeof DangBay !== 'undefined' && GLIDE[pz.pose] ? DangBay.kieu(m.airKind || airKind(e)) : null;
+        const want = glide ? (now - m.moveAt < 160 ? 1 : 0.18) : 0;
+        m.bay = (m.bay || 0) + (want - (m.bay || 0)) * (1 - Math.exp(-Math.max(0, now - (m.bayAt || now)) / 190));
+        m.bayAt = now;
+        if (glide && pz.pose !== 'fly_step') pz.pose = glide === 'luot' ? 'fly' : 'fly_sword';
+        let rec = Sp.frameFor(fig, {
             state: pz.pose, t: pz.t, castType: e.castType || e.anim?.type || e.anim?.castType || null,
             castSkill: e.castSkill || e.anim?.skill || null, castPose: e.castPose || e.anim?.pose || null, castHold: e.castHold || null, chargeK: e.chargeK,
-            facing: viewFacing(m, ang, dir, fig.type === 'char'), rim: foe ? '#f0c9b4' : '#e6f1f4'
+            facing: glide && m.bay > 0.3 && Math.abs(Math.sin(ang)) < 0.93 ? `side-${dir < 0 ? 'left' : 'right'}` : viewFacing(m, ang, dir, fig.type === 'char'), rim: foe ? '#f0c9b4' : '#e6f1f4'
         });
+        if (glide && rec) rec = DangBay.uon(rec, glide, m.airKind === 'fly_step' ? m.bay * 0.5 : m.bay);
         const w = ACTION_SPRITE_W * scale;
         const h = (rec ? rec.height : ACTION_SPRITE_H) * scale;
         /* Đỉnh đầu cho nhãn tên: vươn cao thì theo ngay, thấp xuống thì hạ từ từ để nhãn không giật theo từng khung */

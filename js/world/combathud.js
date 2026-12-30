@@ -293,7 +293,7 @@ const CombatHud = (() => {
             const s = hud.active[i];
             const qi = s?.qi ?? (typeof ActionSkills !== 'undefined' && typeof ActionSkills.qiCost === 'function' ? ActionSkills.qiCost(i) : 0) ?? 0;
             const charging = !!(p.charge && p.charge.slot === i);
-            drawSlot(el, s, { qi, have: p.qi, charging: charging || p.channelSlot === i, charge: charging ? p.chargeK : 0 }, refresh);
+            drawSlot(el, s, { qi: actionQiNeed(p, qi), have: p.qi, charging: charging || p.channelSlot === i, charge: charging ? p.chargeK : 0 }, refresh);
         });
         const raw = A.relicData(), r = raw && !raw.empty ? raw : null;
         /* Chưa đủ chiêu để tự sáng: ô R vẫn hiện, ghi mới có mấy chiêu trên số cần */
@@ -305,7 +305,9 @@ const CombatHud = (() => {
             const tip = lack ? lack.why : r ? `${r.name}${r.def?.desc ? `. ${r.def.desc}` : ''}` : 'Tuyệt kỹ';
             if (E.relic.title !== tip) { E.relic.title = tip; E.relic.setAttribute('aria-label', tip); }
         }
-        const tt = typeof ThanThong !== 'undefined' ? ThanThong.hud(A) : null;
+        const tt = typeof ThanThong !== 'undefined' ? ThanThong.hud(A) : null, noi = HopThong.waiting();
+        put(E.relic, '.hop', noi.R);
+        put(E.tt, '.hop', noi.V);
         put(E.tt, 'hidden', !tt);
         if (tt) {
             put(E.tt.firstElementChild, 'html', `<span class="tt-seal" style="--tt:${tt.color}">${tt.glyph}</span>`);

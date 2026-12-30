@@ -146,7 +146,7 @@ function actionUiSkillLine(def) {
     const dt = actionUiDmgType(def);
     if (dt) parts.push(actionUiEsc(dt));
     if (def.slotKind === 'passive') parts.push(`tự phát mỗi ${def.interval.toFixed(1)}s`);
-    else parts.push(`hồi ${def.cooldown.toFixed(1)}s${def.qi ? ` · ${def.qi} linh lực` : ''}`);
+    else parts.push(`hồi ${def.cooldown.toFixed(1)}s${def.qi ? ` · ${actionUiQi(def.qi)}` : ''}`);
     return parts.join(' · ');
 }
 
@@ -212,6 +212,12 @@ function actionUiSlotRow(item, i, size) {
         <span class="ask-key ${lab.cls}">${lab.key}</span><span class="ask-ic">${icon}</span>
         <div class="ask-b">${body}</div>
         <div class="ask-acts">${acts.join('')}</div></div>`;
+}
+
+/* Giá linh lực theo bình đang có: số thật kèm phần trăm */
+function actionUiQi(qi) {
+    const pool = actionResourceFor(state.realmIndex || 0, state.realmStage || 0).qiMax, need = actionQiNeed({ qiMax: pool }, qi);
+    return `${formatNumber(need)} linh lực (${Math.round(need / pool * 100)}%)`;
 }
 
 /* Hợp chiêu: cặp ô, chiêu hợp nhất, giá linh lực */

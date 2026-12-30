@@ -456,7 +456,7 @@ const DauPhap = (() => {
     function ready(F, def) {
         const p = F.player;
         if (!def || cdLeft(p, def) > 0 || !asCanAct(p, F.ctx)) return false;
-        if (p.qi < def.qi && !sectOf(p).blood?.(F, p, p.dp, false)) { F.say('Không đủ linh lực'); return false; }
+        if (p.qi < actionQiNeed(p, def.qi) && !sectOf(p).blood?.(F, p, p.dp, false)) { F.say('Không đủ linh lực'); return false; }
         return true;
     }
 
@@ -472,10 +472,11 @@ const DauPhap = (() => {
         const p = F.player, target = acquire(F);
         if (target) snapAim(F);
         if (!asCanAct(p, F.ctx) || cdLeft(p, base) > 0) return false;
-        while (tier > 1 && p.qi < base.qi + p.qiMax * C.chant.qi[tier - 1]) tier--;
+        const cost = actionQiNeed(p, base.qi);
+        while (tier > 1 && p.qi < cost + p.qiMax * C.chant.qi[tier - 1]) tier--;
         /* Ma tu hết linh lực thì trả bằng máu */
-        const S = sectOf(p), blood = p.qi < base.qi && !!S.blood?.(F, p, p.dp, false);
-        if (p.qi < base.qi && !blood) { F.say('Không đủ linh lực'); return false; }
+        const S = sectOf(p), blood = p.qi < cost && !!S.blood?.(F, p, p.dp, false);
+        if (p.qi < cost && !blood) { F.say('Không đủ linh lực'); return false; }
         const def = { ...tierDef(base, tier) };
         if (blood) def.power *= S.bloodPower;
         /* Mục tiêu đã nằm trong thần thức thì chiêu phải tới nơi */
@@ -486,7 +487,7 @@ const DauPhap = (() => {
         noteCast(F, def);
         if (blood) S.blood(F, p, p.dp, true);
         S.cast?.(F, p, p.dp, def, target);
-        p.qi = Math.max(0, p.qi - base.qi - p.qiMax * (C.chant.qi[tier - 1] + share));
+        p.qi = Math.max(0, p.qi - cost - p.qiMax * (C.chant.qi[tier - 1] + share));
         asGuard(F.ctx, p, def);
         if (item && !trial && typeof lbGainMasteryItem === 'function' && F.livingFoes().length) lbGainMasteryItem(item, ACTION_MASTERY_PER_CAST);
         if (p.lockState !== 'cast' || F.now >= p.lockUntil) F.setAction(p, 'cast', 320, def.type || null);

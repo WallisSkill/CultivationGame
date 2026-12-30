@@ -1194,3 +1194,13 @@ body:not(.phone):has(#combatHud .ch-event:not([hidden])) #toastLayer { top: calc
 .sang-noi > div { display: flex; flex-wrap: wrap; gap: 8px 18px; margin-top: 8px; }
 .sang-noi span { display: inline-flex; align-items: center; gap: 7px; }
 .sang-noi img { width: 32px; height: 32px; border-radius: 5px; }
+
+/* ---------- cưỡng ép thi triển, kinh mạch, hợp thông ---------- */
+.hs-dan.mach { background: linear-gradient(100deg, #5a1230, #8c1f3a); border-color: #ff8fa6; }
+.ch-slot.ep::after { content: ""; position: absolute; inset: -6px; border-radius: 13px; padding: 6px; background: conic-gradient(#ff4d5e var(--ep, 0%), rgba(90, 14, 34, 0.75) 0); -webkit-mask: linear-gradient(#000 0 0) content-box exclude, linear-gradient(#000 0 0); mask: linear-gradient(#000 0 0) content-box exclude, linear-gradient(#000 0 0); }
+.ch-slot.ep .ch-art { filter: saturate(1.5) hue-rotate(-18deg) brightness(1.1); }
+.ch-slot.hop::before { content: ""; position: absolute; inset: -6px; border: 3px solid #d9a8ff; border-radius: 14px; box-shadow: 0 0 16px 4px rgba(190, 110, 255, 0.9), inset 0 0 10px rgba(255, 226, 140, 0.8); animation: hop-glow 0.7s ease-in-out infinite alternate; pointer-events: none; }
+@keyframes hop-glow { from { opacity: 0.55; } to { opacity: 1; } }
+@media (prefers-reduced-motion: reduce) { .ch-slot.hop::before { animation: none; } }
+.tt-hop { display: block; margin: 2px 0; line-height: 1.45; }
+.tt-hop b { color: #e2c4ff; }

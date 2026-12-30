@@ -60,6 +60,14 @@ const ACTION_PATH_CD = { phap: 0.9, cam: 0.8, ho: 0.85 };
 const ACTION_QI_TIER_STEP = 0.15;
 const ACTION_QI_PER_POWER = 4;
 const ACTION_QI_CAP = 60;
+/* Giá linh lực ghi trên chiêu tính cho bình 100 của Luyện Khí. Bình lớn dần theo cảnh giới thì giá lớn theo:
+   mỗi điểm giá ít nhất bằng ngần này phần của bình, nên chiêu thường tốn chừng 4-8% bình ở mọi cảnh giới cao.
+   Bình tính theo tu vi (qiBase), đan nới bình thì được lợi thật */
+const ACTION_QI_SHARE = 0.002;
+function actionQiNeed(p, qi) {
+    const pool = p && (p.qiBase || p.qiMax) || 0;
+    return qi > 0 ? Math.round(qi * Math.max(1, pool * ACTION_QI_SHARE)) : 0;
+}
 const ACTION_DOT_TICK = 0.5;
 const ACTION_ARC_LIFE = 0.2;
 const ACTION_SKILL_EDGE = 24;
@@ -1473,7 +1481,8 @@ function actionCastLinked(slot, ctx, seed) {
     const p = ctx.player;
     p.cooldowns = p.cooldowns || {};
     if ([da, db].some(d => (p.cooldowns[asCdKey(d.id)] || 0) > AS_RT.clock)) { asSay(ctx, 'Hai chiêu chưa hồi xong'); return false; }
-    if (typeof p.qi === 'number' && p.qi < fused.qi) { asSay(ctx, `Cần ${fused.qi} linh lực để hợp chiêu`); return false; }
+    const cost = actionQiNeed(p, fused.qi);
+    if (typeof p.qi === 'number' && p.qi < cost) { asSay(ctx, 'Không đủ linh lực để hợp chiêu'); return false; }
     const def = asPrepareCast(p, fused, ctx);
     if (!asCastDef(p, def, ctx.aim, ctx, seed != null ? seed : ctx.seed)) return false;
     [da, db].forEach(d => {
@@ -1481,7 +1490,7 @@ function actionCastLinked(slot, ctx, seed) {
         p.cooldowns[asCdKey(d.id)] = AS_RT.clock + cd;
         p.cooldowns[asCdKey(d.id) + ':total'] = cd;
     });
-    if (typeof p.qi === 'number') p.qi = Math.max(0, p.qi - fused.qi);
+    if (typeof p.qi === 'number') p.qi = Math.max(0, p.qi - cost);
     p.castPose = ACTION_FUSE_POSE;
     asGuard(ctx, p, def);
     asComboPopup(ctx, p, `Song Kỹ: ${fused.name}`, fused);
@@ -2197,10 +2206,11 @@ function actionCast(slot, ctx, seed) {
     p.cooldowns = p.cooldowns || {};
     if ((p.cooldowns[asCdKey(base.id)] || 0) > AS_RT.clock) return false;
     const free = p.qiFree > 0 && Math.random() < p.qiFree;
-    if (!free && typeof p.qi === 'number' && p.qi < base.qi) { asSay(ctx, 'Không đủ linh lực'); return false; }
+    const cost = actionQiNeed(p, base.qi);
+    if (!free && typeof p.qi === 'number' && p.qi < cost) { asSay(ctx, 'Không đủ linh lực'); return false; }
     const def = asPrepareCast(p, base, ctx);
     if (!asCastDef(p, def, ctx.aim, ctx, seed != null ? seed : ctx.seed)) return false;
-    if (!free && typeof p.qi === 'number') p.qi = Math.max(0, p.qi - base.qi);
+    if (!free && typeof p.qi === 'number') p.qi = Math.max(0, p.qi - cost);
     asGuard(ctx, p, def);
     asAfterCast(ctx, p, def, asItemOfDef(base));
     return true;
@@ -2282,7 +2292,7 @@ function actionHoldReady(slot, ctx) {
     const p = ctx && ctx.player;
     if (!def || !p || !asCanAct(p, ctx)) return false;
     if (((p.cooldowns && p.cooldowns[asCdKey(def.id)]) || 0) > AS_RT.clock) return false;
-    const need = def.hold === 'channel' ? def.qi * ACTION_CHANNEL_START_QI : def.qi;
+    const need = actionQiNeed(p, def.hold === 'channel' ? def.qi * ACTION_CHANNEL_START_QI : def.qi);
     if (typeof p.qi === 'number' && p.qi < need) { asSay(ctx, 'Không đủ linh lực'); return false; }
     return true;
 }
@@ -2293,11 +2303,12 @@ function actionCastCharged(slot, ctx, k, seed) {
     if (!base) return false;
     const p = ctx.player;
     const free = p.qiFree > 0 && Math.random() < p.qiFree;
-    if (!free && typeof p.qi === 'number' && p.qi < base.qi) { asSay(ctx, 'Không đủ linh lực'); return false; }
+    const cost = actionQiNeed(p, base.qi);
+    if (!free && typeof p.qi === 'number' && p.qi < cost) { asSay(ctx, 'Không đủ linh lực'); return false; }
     const def = asPrepareCast(p, base, ctx);
     const charged = asChargedDef(def, k);
     if (!asCastDef(p, charged, ctx.aim, ctx, seed != null ? seed : ctx.seed)) return false;
-    if (!free && typeof p.qi === 'number') p.qi = Math.max(0, p.qi - base.qi);
+    if (!free && typeof p.qi === 'number') p.qi = Math.max(0, p.qi - cost);
     asGuard(ctx, p, def);
     asAfterCast(ctx, p, charged, asItemOfDef(base));
     return true;
@@ -2346,7 +2357,7 @@ function asChannelStart(caster, def, ctx, opts = {}) {
         caster, def, p, pt, aimFn: opts.aimFn || null, aim: null, free: !!opts.free, track: opts.track || 0,
         until: opts.maxSec ? AS_RT.clock + opts.maxSec : Infinity, next: AS_RT.clock + ACTION_CHANNEL_TICK,
         tickMult: asCastValue(def) / Math.max(0.5, def.cooldown || 3) * ACTION_CHANNEL_DPS * ACTION_CHANNEL_TICK,
-        qiRate: opts.free || !caster.isPlayer || typeof caster.qi !== 'number' ? 0 : Math.max(ACTION_CHANNEL_QI_MIN, (def.qi || 0) * ACTION_CHANNEL_QI_RATE)
+        qiRate: opts.free || !caster.isPlayer || typeof caster.qi !== 'number' ? 0 : actionQiNeed(caster, Math.max(ACTION_CHANNEL_QI_MIN, (def.qi || 0) * ACTION_CHANNEL_QI_RATE))
     };
     caster.anim = { name: 'cast', t: 0, skill: def.id, type: def.type };
     ch.area = asChannelArea(ctx, ch);

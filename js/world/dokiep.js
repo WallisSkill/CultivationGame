@@ -97,9 +97,9 @@ const DoKiep = {
         const s = doKiepSupport(def), key = asCdKey(def.id);
         if (!s) { F.say('Đang độ kiếp: chỉ chiêu hồi máu, trị thương, tạo khiên, hộ thân dùng được'); return false; }
         if ((p.cooldowns[key] || 0) > AS_RT.clock) return false;
-        if (p.qi < def.qi) { F.say('Không đủ linh lực'); return false; }
+        if (p.qi < actionQiNeed(p, def.qi)) { F.say('Không đủ linh lực'); return false; }
         const cd = asCooldownOf(p, def);
-        p.qi = Math.max(0, p.qi - def.qi);
+        p.qi = Math.max(0, p.qi - actionQiNeed(p, def.qi));
         p.cooldowns[key] = AS_RT.clock + cd;
         p.cooldowns[key + ':total'] = cd;
         if (s.heal) this.mend(F, a, s.heal);

@@ -160,7 +160,8 @@ const NhipSong = (() => {
         const dir = Math.cos(a.face) < -0.05 ? -1 : 1, sn = Math.sin(a.face), seat = !a.moving && (a.pose === 'sit' || a.pose === 'lie') ? a.step?.rest || 0 : 0, z = (a.lift || 0) + seat, tend = a.pose === 'tend' && !a.moving ? Math.max(0, Math.sin((now / 1000 + a.seed) * 6.283 / a.per)) : 0, x = a.x + dir * tend * 1.6, y = a.y - z - tend * 2.2, k = a.scale;
         const lie = a.pose === 'lie' && !a.moving, p = lie ? { pose: 'idle', t: 0 } : poseAt(a, now);
         const band = p.pose === 'meditate' || lie ? 'front' : sn < -0.72 ? 'back' : sn > 0.6 ? 'front' : 'side';
-        const rec = S.frameFor(fig, { state: p.pose, t: p.t, facing: `${band}-${dir < 0 ? 'left' : 'right'}` }); if (!rec) return;
+        let rec = S.frameFor(fig, { state: a.pose === 'fly' && a.moving ? 'fly_sword' : p.pose, t: p.t, facing: `${a.pose === 'fly' && a.moving && Math.abs(sn) < 0.93 ? 'side' : band}-${dir < 0 ? 'left' : 'right'}` }); if (!rec) return;
+        if (a.pose === 'fly') rec = DangBay.uon(rec, 'kiem', a.moving ? 1 : 0.2);
         if (!seat) S.shadow(g, a.x, a.y, (lie ? 34 : 17) * k * (1 - Math.min(0.5, z / 500)), 6 * k, z ? 0.22 : 0.32);
         if (lie) { g.save(); g.translate(x - 32, y - 5); g.rotate(-Math.PI / 2); g.scale(-1, 1); S.drawFrame(g, rec, 0, 0, { scale: k }); g.restore(); if (a.step?.chan) quilt(g, x, y, k, a.step.chan, now / 1000 + a.seed); if (now % 5200 < 2600) F().label(g, 'z z', x - 34, y - 26 - (now % 2600) / 260, '#cfe0f0', 11); return; }
         if (a.pose === 'fly') { const c = '#dff2ff', w = 34; SCENERY_PEN.glow(g, x, y + 3, 54, '170,220,255', 0.6); sceneryPoly(g, [[x - w * dir, y - 1], [x + (w - 10) * dir, y - 4], [x + (w + 8) * dir, y + 1], [x + (w - 10) * dir, y + 5], [x - w * dir, y + 3]], c, 1.6); }

@@ -65,6 +65,7 @@ function danTick(p, dt) {
 function danApply(e) {
     const qi = danActive('qi');
     if (!qi) return e;
+    e.qiBase = e.qiMax;
     e.qiMax = Math.round(e.qiMax * (1 + qi.pct));
     e.qi = e.qiMax;
     e.qiRegenScale = (e.qiRegenScale || 1) * (1 + qi.regen);
@@ -77,5 +78,5 @@ function danHudHTML() {
         if (!d) return '';
         const s = Math.ceil((d.until - Date.now()) / 1000);
         return `<span class="hs-dan ${kind}" title="${DAN_LABEL[kind]} tối đa +${Math.round(d.pct * 100)}%">${DAN_LABEL[kind]} +${Math.round(d.pct * 100)}% ${Math.floor(s / 60)}:${String(s % 60).padStart(2, '0')}</span>`;
-    }).join('');
+    }).join('') + KinhMach.hudHTML();
 }
