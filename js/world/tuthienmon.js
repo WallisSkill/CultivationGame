@@ -71,6 +71,11 @@ function raoDung(L) {
 }
 const raoGan = (L, x, y, r) => L.rao.some(s => raoXa(s.q, x, y) < r);
 const raoCham = (L, x, y, pad) => L.rao.some(s => raoXa(s.q, x, y) < pad + 2);
+/* Tường trời chặn cả người đang bay; x, y theo tọa độ khung của nơi đang đứng */
+function raoChanBay(x, y, r) {
+    if (OpenWorld.pocket || state.location !== 'lang_tieu' && !TTM[state.location] && !OpenWorld.outside(x, y)) return false;
+    return OpenWorld.outside(x, y) ? raoCham(OpenWorld.land(), ...OpenWorld.world(x, y), r) : raoTrong(currentLocation(), x, y, r);
+}
 
 /* Dựng phần tường trời trong khung thành: không chừa chỗ hở nào, nối liền với tường ngoài cõi */
 function raoTrongThanh(loc, A, T) {

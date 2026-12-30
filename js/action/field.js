@@ -1305,13 +1305,15 @@ const ActionField = Object.assign(Object.create(ActionArena), {
         this.airborne = this.walker = false;
     },
 
-    /* Thứ mà bay cũng không qua được: mép thế giới, kết giới, cửa giam; air: thêm biển và tường thành sự kiện */
+    /* Thứ mà bay cũng không qua được: mép thế giới, kết giới, cửa giam; air: thêm biển, tường trời quanh Lăng Tiêu và tường thành sự kiện */
     hardWall(x, y, r, air = false) {
         if (x < this.minX + r || y < this.minY + r || x > this.maxX - r || y > this.maxY - r) return true;
         if (owOn() && OpenWorld.outside(x, y)) {
             if (OpenWorld.barrier(x, y, r) || tienNoWall(x, y)) return true;
             if (air && OpenWorld.land().rim(...OpenWorld.world(x, y)) < 30) return true;
         }
+        /* Tường trời quanh Lăng Tiêu có cấm chế: bay cũng phải qua một trong bốn cửa */
+        if (air && owOn() && raoChanBay(x, y, r)) return true;
         return air && typeof FieldEvents !== 'undefined' && FieldEvents.wallHit(x, y, r);
     },
 

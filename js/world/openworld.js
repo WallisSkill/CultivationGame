@@ -474,7 +474,9 @@ const OpenWorld = {
         if (F.stepCount % 10 === 0) {
             const b = this.barrier(p.x, p.y, 70);
             if (b && this.toldBarrier !== b.id) { this.toldBarrier = b.id; F.say(`Kết giới ${b.loc.name}: ${this.lockReason(b.loc)}`); }
-            if (!b) this.toldBarrier = null;
+            const rao = !b && p.flying && raoChanBay(p.x, p.y, p.r + 26);
+            if (rao && this.toldBarrier !== 'rao') { this.toldBarrier = 'rao'; F.say('Tường trời có cấm chế, phi kiếm không vượt qua được. Đi qua một trong bốn Thiên Môn'); }
+            if (!b && !rao) this.toldBarrier = null;
         }
     },
 
