@@ -16,16 +16,18 @@ const VAI_STAT = [1, 1.35];
 const VAI_CARD_MS = 6500;
 const VAI_CAT = { dash: 'than', beam: 'linh', bolt: 'linh', chain: 'linh', fan: 'linh', shield: 'thong', heal: 'thong', buff: 'thong', summon: 'thong', orbit: 'thong', blast: 'vo', wave: 'vo', nova: 'phap', rain: 'phap', vortex: 'phap', trap: 'phap' };
 
-/* thoi: theo từng nhiệm vụ. realm/stage là sức thật; ten là cảnh giới hiện trên khung, đúng lời truyện */
+/* thoi: theo từng nhiệm vụ. realm/stage là sức thật; ten là cảnh giới hiện trên khung, đúng lời truyện.
+   vong: vòng sau lưng, không ghi thì suy từ ten. nien: thời của những người quanh đó (bảng NIEN, mythic.js).
+   chi: chỉ nhập vai ở mấy bước này, còn lại là chính mình */
 const VAI = {
     ngo_khong: {
         path: 'the', arm: 'bong', el: 'Kim', mau: '#ffcf5a', than: ['phap_thien', 'Pháp Thiên Tượng Địa'],
         thoi: {
-            hh_wk_1: { realm: 11, stage: 2, ten: ['Thiên Tiên', 'Hậu Kỳ'], hieu: 'Mỹ Hầu Vương', canh: 'Vua của một bầy khỉ, chưa ai trên trời biết tên.', than: ['dinh_than', 'Định Thân Pháp'] },
-            hh_wk_2: { realm: 14, stage: 1, ten: ['Kim Tiên', 'Trung Kỳ'], hieu: 'Tề Thiên Đại Thánh', canh: 'Đập ấn Bật Mã Ôn, một gậy đứng trước mười vạn thiên binh.' },
-            hh_wk_3: { realm: 14, stage: 3, ten: ['Kim Tiên', 'Bị phong ấn'], hieu: 'Kẻ nằm dưới núi', canh: 'Lá bùa trên đỉnh Ngũ Hành Sơn, năm trăm năm chưa ai gỡ.' },
-            hh_wk_4: { realm: 15, stage: 1, ten: ['Kim Tiên', 'Đại Viên Mãn'], hieu: 'Tôn Hành Giả', canh: 'Đi trước dò đường, sau lưng là một ông thầy hay khóc.' },
-            hh_wk_5: { realm: 17, stage: 1, ten: ['Đại La Kim Tiên', 'Trung Kỳ'], hieu: 'Đấu Chiến Thắng Phật', canh: 'Không còn ai để đánh nữa.', than: ['dinh_than', 'Định Thân Pháp'] }
+            hh_wk_1: { nien: 'tay_du', realm: 11, stage: 2, ten: ['Thiên Tiên', 'Hậu Kỳ'], hieu: 'Mỹ Hầu Vương', canh: 'Vua của một bầy khỉ, chưa ai trên trời biết tên.', than: ['dinh_than', 'Định Thân Pháp'] },
+            hh_wk_2: { nien: 'tay_du', realm: 14, stage: 1, ten: ['Kim Tiên', 'Trung Kỳ'], hieu: 'Tề Thiên Đại Thánh', canh: 'Đập ấn Bật Mã Ôn, một gậy đứng trước mười vạn thiên binh.' },
+            hh_wk_3: { nien: 'tay_du', realm: 14, stage: 3, ten: ['Kim Tiên', 'Bị phong ấn'], vong: [14, 3], hieu: 'Kẻ nằm dưới núi', canh: 'Lá bùa trên đỉnh Ngũ Hành Sơn, năm trăm năm chưa ai gỡ.' },
+            hh_wk_4: { nien: 'tay_du', realm: 15, stage: 1, ten: ['Kim Tiên', 'Đại Viên Mãn'], hieu: 'Tôn Hành Giả', canh: 'Đi trước dò đường, sau lưng là một ông thầy hay khóc.' },
+            hh_wk_5: { nien: 'tay_du', realm: 17, stage: 1, ten: ['Đại La Kim Tiên', 'Trung Kỳ'], hieu: 'Đấu Chiến Thắng Phật', canh: 'Không còn ai để đánh nữa.', than: ['dinh_than', 'Định Thân Pháp'] }
         },
         r: [{ name: 'Đại Náo Thiên Cung', form: 'giang', trait: 'bao' }, { name: 'Định Hải Thần Châm', form: 'xoay', trait: 'cam', el: 'Thủy' }, { name: 'Tề Thiên Pháp Tướng', form: 'tuong', trait: 'cuong', el: 'Hỏa' }],
         noi: [
@@ -35,7 +37,7 @@ const VAI = {
     },
     ban_co: {
         path: 'the', arm: 'riu', el: 'Thổ', mau: '#d9b27a', than: ['phap_thien', 'Một Ngày Cao Một Trượng'],
-        thoi: { hdk_2: { realm: 13, stage: 3, ten: ['Tiên Thiên', 'chưa ai đo được'], hieu: 'Người cầm rìu đầu tiên', canh: 'Trước ngươi chưa có trời, cũng chưa có ai đặt tên cho cảnh giới.' } },
+        thoi: { hdk_2: { realm: 13, stage: 3, ten: ['Tiên Thiên', 'chưa ai đo được'], vong: null, nien: 'khai_thien', hieu: 'Người cầm rìu đầu tiên', canh: 'Trước ngươi chưa có trời, cũng chưa có ai đặt tên cho cảnh giới.' } },
         r: [{ name: 'Khai Thiên Tích Địa', form: 'tram', trait: 'bao' }, { name: 'Thanh Trọc Phân Khai', form: 'xoay', trait: 'cam', el: 'Kim' }, { name: 'Thân Hóa Vạn Vật', form: 'tuong', trait: 'ho', el: 'Mộc' }],
         noi: [
             { seq: [1, 0], name: 'Chống Trời Bổ Đất', template: 'liet_diem_phan_thien', fx: 'earth_spike', element: 'Thổ', power: 1.2, params: { radius: 210, rings: 2, burn: 0, stun: 0.5, knock: 60 }, r: 1 },
@@ -44,7 +46,11 @@ const VAI = {
     },
     hong_van: {
         path: 'phap', arm: 'ho_lo', el: 'Hỏa', mau: '#ff8a7a', than: ['tu_ly', 'Tay Áo Mây Đỏ'],
-        thoi: { ttc_2: { realm: 20, stage: 1, ten: ['Chuẩn Thánh', 'Đại Viên Mãn'], hieu: 'Mây đỏ ở Tử Tiêu', canh: 'Trong tay áo có một tia tử khí. Ai cũng biết, trừ ngươi.' } },
+        thoi: {
+            ttc_2: { nien: 'giang_1', realm: 20, stage: 1, ten: ['Đại La Kim Tiên', 'Đại Viên Mãn'], hieu: 'Khách áo đỏ ở ghế thứ năm', canh: 'Lần giảng thứ nhất. Trên Đại La còn gì, ba ngàn khách chưa ai biết.' },
+            ttc_2b: { nien: 'giang_2', chi: [0, 1], realm: 20, stage: 1, ten: ['Đại La Kim Tiên', 'Đại Viên Mãn'], hieu: 'Khách ngồi dưới đất', canh: 'Lần giảng thứ hai. Hết ghế, ngươi trải áo ngồi cạnh bạn, bổ một quả dưa.' },
+            ttc_3: { nien: 'giang_3', chi: [3, 4, 5], realm: 20, stage: 2, ten: ['Chuẩn Thánh', 'Trung Kỳ'], hieu: 'Người giữ sợi thứ bảy', canh: 'Lần giảng thứ ba vừa tan. Trong tay áo có một sợi tử khí, ngoài núi có hai chén trà.' }
+        },
         r: [{ name: 'Cửu Cửu Tán Phách', form: 'xoay', trait: 'hut' }, { name: 'Hồng Vân Phủ Thiên', form: 'mua', trait: 'thieu' }, { name: 'Một Điểm Tử Khí', form: 'tuong', trait: 'ho', el: 'Mộc' }],
         noi: [
             { seq: [2, 0], name: 'Vân Khởi Chưởng', template: 'thuong_lang', fx: 'phoenix_wing', element: 'Hỏa', power: 1.5, params: { segments: 5, radius: 80, burn: 0.2, burnDur: 3 }, r: 1 },
@@ -53,7 +59,7 @@ const VAI = {
     },
     hong_quan: {
         path: 'phap', arm: 'phat_tran', el: 'Kim', mau: '#c9b0ff', than: ['dinh_than', 'Nhất Niệm Đình Trụ'],
-        thoi: { tmd_3: { realm: 18, stage: 2, ten: ['Chuẩn Thánh', 'Đại Viên Mãn'], hieu: 'Đạo nhân áo xám', canh: 'Chưa ai gọi ngươi là Đạo Tổ. Dưới chân núi còn một xóm chưa chạy kịp.' } },
+        thoi: { tmd_3: { nien: 'tien_ma', realm: 18, stage: 2, ten: ['Đại La Kim Tiên', 'Đại Viên Mãn'], hieu: 'Đạo nhân áo xám', canh: 'Trên Đại La chưa ai biết còn gì. Dưới chân núi còn một xóm chưa chạy kịp.' } },
         r: [{ name: 'Tu Di Sơn Băng', form: 'giang', trait: 'bao', el: 'Thổ' }, { name: 'Thiên Đạo Lôi Hải', form: 'mua', trait: 'cam' }, { name: 'Nhất Khí Hóa Tam Thanh', form: 'tuong', trait: 'cuong', el: 'Mộc' }],
         noi: [
             { seq: [0, 2], name: 'Tử Khí Dẫn Lôi', template: 'loi_quang', fx: 'lightning', power: 2, params: { jumps: 7, jumpRange: 260, stunChance: 0.6 }, r: 1 },
@@ -63,8 +69,8 @@ const VAI = {
     khuong_tu_nha: {
         path: 'phap', arm: 'roi', el: 'Mộc', mau: '#a8d08a', than: ['dinh_than', 'Phong Thần Định Vị'],
         thoi: {
-            ptn_1: { realm: 14, stage: 3, ten: ['Kim Tiên', 'Sơ Kỳ'], hieu: 'Ông lão câu cá bên sông Vị', canh: 'Đạo hạnh bốn mươi năm, nhưng trong tay áo có roi đánh được thần.' },
-            ptn_6: { realm: 17, stage: 1, ten: ['Kim Tiên', 'Cầm Phong Thần Bảng'], hieu: 'Thừa tướng Tây Kỳ', canh: 'Ba trăm sáu mươi lăm cái tên, và một ô trống.' }
+            ptn_1: { nien: 'phong_than', realm: 14, stage: 3, ten: ['Kim Tiên', 'Sơ Kỳ'], hieu: 'Ông lão câu cá bên sông Vị', canh: 'Đạo hạnh bốn mươi năm, nhưng trong tay áo có roi đánh được thần.' },
+            ptn_6: { nien: 'phong_than', realm: 17, stage: 1, ten: ['Kim Tiên', 'Cầm Phong Thần Bảng'], vong: [14, 0], hieu: 'Thừa tướng Tây Kỳ', canh: 'Ba trăm sáu mươi lăm cái tên, và một ô trống.' }
         },
         r: [{ name: 'Phong Thần Bảng Khai', form: 'giang', trait: 'cam' }, { name: 'Đả Thần Tam Trăm Roi', form: 'mua', trait: 'bao', el: 'Kim' }, { name: 'Chư Thần Quy Vị', form: 'tuong', trait: 'ho', el: 'Thổ' }],
         noi: [
@@ -74,7 +80,7 @@ const VAI = {
     },
     na_tra: {
         path: 'kiem', arm: 'thuong', el: 'Hỏa', mau: '#ff9a5a', than: ['suc_dia', 'Phong Hỏa Luân Độn'],
-        thoi: { ptn_2: { realm: 14, stage: 2, ten: ['Kim Tiên', 'Hậu Kỳ'], hieu: 'Tam thái tử thân sen', canh: 'Tám tuổi, một cây thương, giữ một cái cổng.' } },
+        thoi: { ptn_2: { nien: 'phong_than', realm: 14, stage: 2, ten: ['Kim Tiên', 'Hậu Kỳ'], hieu: 'Tam thái tử thân sen', canh: 'Tám tuổi, một cây thương, giữ một cái cổng.' } },
         r: [{ name: 'Tam Muội Chân Hỏa', form: 'xoay', trait: 'thieu' }, { name: 'Náo Hải Rút Gân', form: 'tram', trait: 'bao', el: 'Thủy' }, { name: 'Ba Đầu Sáu Tay', form: 'tuong', trait: 'thieu', el: 'Kim' }],
         noi: [
             { seq: [1, 0], name: 'Quyển Thương Liên Kích', template: 'phuong_duc', fx: 'fireball', power: 0.9, params: { count: 7, spread: 0.6, radius: 20 }, r: 1 },
@@ -83,7 +89,7 @@ const VAI = {
     },
     duong_tien: {
         path: 'kiem', arm: 'dao3', el: 'Kim', mau: '#bcd8ff', than: ['phap_thien', 'Pháp Thiên Tượng Địa'],
-        thoi: { ptn_3: { realm: 15, stage: 2, ten: ['Kim Tiên', 'Đại Viên Mãn'], hieu: 'Nhị Lang Quán Giang Khẩu', canh: 'Nghe điều không nghe tuyên. Bảy con yêu Mai Sơn đang chờ.' } },
+        thoi: { ptn_3: { nien: 'phong_than', realm: 15, stage: 2, ten: ['Kim Tiên', 'Đại Viên Mãn'], hieu: 'Nhị Lang Quán Giang Khẩu', canh: 'Nghe điều không nghe tuyên. Bảy con yêu Mai Sơn đang chờ.' } },
         r: [{ name: 'Đào Sơn Phân Đôi', form: 'tram', trait: 'bao' }, { name: 'Thiên Nhãn Thần Phạt', form: 'giang', trait: 'cam' }, { name: 'Bát Cửu Pháp Tướng', form: 'tuong', trait: 'cuong', el: 'Thổ' }],
         noi: [
             { seq: [1, 0], name: 'Thiên Nhãn Khóa Đao', template: 'khai_thien_phu', fx: 'sword_qi', power: 3.4, params: { width: 60, stun: 0.5 }, r: 1 },
@@ -96,7 +102,7 @@ const VAI_BY_QUEST = {};
 Object.entries(MYTHIC_ROLES).forEach(([id, r]) => r.quests.forEach(q => { if (VAI[id]) VAI_BY_QUEST[q] = id; }));
 
 /* Trận trùm của vai diễn ra ở đúng nơi trong truyện, không phải bất cứ chỗ nào đang đứng */
-const VAI_BOSS_LOC = { hh_sa_tang: 'luu_sa', hh_tam_ma_81: 'luu_sa', ttc_truy_sat: 'tu_tieu' };
+const VAI_BOSS_LOC = { hh_sa_tang: 'luu_sa', hh_tam_ma_81: 'luu_sa' };
 Object.keys(VAI_BY_QUEST).forEach(id => (QUEST_INDEX[id]?.steps || []).forEach(s => { if (s.boss && !s.loc) s.loc = VAI_BOSS_LOC[s.boss] || QUEST_INDEX[id].loc; }));
 
 /* Sức của trùm khi người chơi mang vai: [cảnh giới, tiểu kỳ]. Không ghi thì giữ sức gốc */
@@ -112,12 +118,25 @@ function vaiPlace(rt) {
     return ev?.loc || step.loc || step.go || step.hunt?.loc || step.gather?.loc || QUEST_INDEX[rt.id].loc;
 }
 
+/* Vai của một bước, null nếu bước ấy người chơi là chính mình */
+function vaiAt(quest, step) {
+    const id = VAI_BY_QUEST[quest], era = id && VAI[id].thoi[quest];
+    return era && (!era.chi || era.chi.includes(step)) ? vaiRole(id, quest) : null;
+}
+
+/* Vòng sau lưng theo đúng tên cảnh giới của thời đó */
+function vaiVong(era) {
+    if (era.vong !== undefined || typeof REALM_TRUE_NAMES === 'undefined') return era.vong;
+    const realm = REALM_TRUE_NAMES.indexOf(era.ten[0]);
+    return realm < 0 ? null : [realm, Math.max(0, STAGES.indexOf(era.ten[1]))];
+}
+
 function vaiRole(id, quest) {
     const key = `${id}|${quest}`;
     let r = VAI_RT.memo.get(key);
     if (!r) {
         const era = VAI[id].thoi[quest];
-        VAI_RT.memo.set(key, r = { id, quest, key, ...MYTHIC_ROLES[id], ...VAI[id], ...era, title: era.hieu });
+        VAI_RT.memo.set(key, r = { id, quest, key, ...MYTHIC_ROLES[id], ...VAI[id], ...era, vong: vaiVong(era), title: era.hieu });
     }
     return r;
 }
@@ -134,11 +153,11 @@ function vaiNow() {
     if (typeof state === 'undefined' || !state || !Array.isArray(state.questActive)) return null;
     const list = state.questActive;
     for (let i = list.length - 1; i >= 0; i--) {
-        const rt = list[i], id = VAI_BY_QUEST[rt.id];
-        if (!id) continue;
+        const rt = list[i], role = vaiAt(rt.id, rt.step);
+        if (!role) continue;
         if (state.questFocus && state.questFocus !== rt.id && list.some(q => q.id === state.questFocus)) continue;
         if (vaiPlace(rt) !== state.location || vaiBlocked()) continue;
-        return vaiRole(id, rt.id);
+        return role;
     }
     return null;
 }
@@ -175,7 +194,7 @@ function vaiStatHook(original) {
 }
 
 function vaiCombatant(c, role) {
-    Object.assign(c, { name: role.name, path: role.path, dmgType: DAO_PATHS[role.path].dmg, realmIndex: role.realm, realmStage: role.stage, elements: [role.el] });
+    Object.assign(c, { name: role.name, path: role.path, dmgType: DAO_PATHS[role.path].dmg, realmIndex: role.realm, realmStage: role.stage, shownRealm: role.vong?.[0], elements: [role.el] });
     return c;
 }
 
@@ -361,12 +380,12 @@ function installVai() {
         return r;
     });
     wrap('questAction', original => id => {
-        const rt = VAI_BY_QUEST[id] && state.questActive.find(q => q.id === id), at = rt && vaiPlace(rt);
+        const found = VAI_BY_QUEST[id] && state.questActive.find(q => q.id === id), rt = found && vaiAt(id, found.step) ? found : null, at = rt && vaiPlace(rt);
         const r = rt && questStep(rt)?.boss && at !== state.location ? (state.questFocus = id, travelTo(at)) : original(id);
         setTimeout(vaiSync, 0);
         return r;
     });
-    wrap('questActionLabel', original => rt => (VAI_BY_QUEST[rt.id] && questStep(rt)?.boss && vaiPlace(rt) !== state.location ? 'Đi ngay' : original(rt)));
+    wrap('questActionLabel', original => rt => (vaiAt(rt.id, rt.step) && questStep(rt)?.boss && vaiPlace(rt) !== state.location ? 'Đi ngay' : original(rt)));
     wrap('speakerOf', original => who => {
         const out = original(who), r = who === 'me' && vaiNow();
         return r ? { ...out, title: `trong vai ${r.name}` } : out;
@@ -375,7 +394,7 @@ function installVai() {
 }
 
 if (typeof window !== 'undefined' && typeof document !== 'undefined') {
-    Object.assign(window, { VAI, VAI_BOSS, vaiNow, vaiSync, vaiKit, vaiPower });
+    Object.assign(window, { VAI, VAI_BOSS, vaiNow, vaiAt, vaiSync, vaiKit, vaiPower });
     if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', installVai);
     else installVai();
 }

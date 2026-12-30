@@ -27,6 +27,7 @@ const out = vm.runInContext(`(() => {
             questStepsFor(Q, b).forEach((s, i) => {
                 const tk = s.boss ? CanhDien.talker(s) : null, seg = { q: Q.id, part: 'b' + i, lines: s.say || [], b, foe: s.boss && !tk ? s.boss : null, foeNpc: tk };
                 if (seg.lines.length) lamCanh([seg], tag + '.b' + i);
+                (s.choice?.options || []).forEach((v, k) => v.say?.length && lamCanh([{ q: Q.id, part: 'chon' + i, lines: v.say, b }], tag + '.chon' + i + '/' + k));
                 (s.sayIf || []).forEach(v => lamCanh([{ ...seg, lines: v.say }], tag + '.b' + i + '?'));
                 const t = { q: Q.id, part: 't' + i, b, lines: [] };
                 if (i && CanhDien.keysOf(Q.id, 't' + i, b).some(k => CANH_TAY[k])) { t.lines = CanhDien.handOf(t).loi || []; if (!t.lines.length) loi.add(tag + '.t' + i + ': cảnh trước trận không có lời'); lamCanh([t], tag + '.t' + i); }

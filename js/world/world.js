@@ -1692,13 +1692,14 @@ function spawnBoss(id, quest) {
         enemy.huVoFoe = foe.id;
     }
     if (b.adds) {
-        enemy.escorts = Array.from({ length: b.adds.n }, () => {
-            const add = buildEnemy({ name: b.adds.name, kind: b.adds.kind, realmIndex: realm, realmStage: stage, boardSize: 1 });
+        /* Mỗi nhóm đi kèm là quái (kind) hoặc người có tên (npc) */
+        enemy.escorts = [].concat(b.adds).flatMap(a => Array.from({ length: a.n || 1 }, () => {
+            const add = buildEnemy({ name: a.name || a.npc?.name, kind: a.kind, look: a.npc?.look || null, realmIndex: realm, realmStage: stage, boardSize: 1 });
             add.shownRealm = b.shownRealm;
-            add.str = Math.floor(add.str * 0.5);
-            add.hp = add.maxHp = Math.floor(add.maxHp * 0.3);
+            add.str = Math.floor(add.str * (a.str || 0.5));
+            add.hp = add.maxHp = Math.floor(add.maxHp * (a.hp || 0.3));
             return add;
-        });
+        }));
     }
     enemy.scriptedLoss = !!b.scriptedLoss;
     if (npc?.name && typeof physiqueRecognize === 'function') physiqueRecognize(npc.name);
@@ -1766,7 +1767,7 @@ function onEnemyDefeated(enemy) {
 
 function onScriptedLoss(enemy) {
     state.hp = state.totalMaxHp;
-    log(`💫 ${enemy.name} không hạ sát thủ. Ngươi sống sót.`);
+    log(BOSSES[enemy.bossId]?.thua || `💫 ${enemy.name} không hạ sát thủ. Ngươi sống sót.`);
     onLuanDaoLost(enemy);
     clearBossStep(enemy.bossId);
 }

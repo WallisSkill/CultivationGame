@@ -376,7 +376,7 @@ const HH_SIDE_QUESTS = [
         id: 'hh_tam_the', loc: 'tay_giao', npc: 'di_lac', title: 'Tam Thế Phật', needs: [17, 0],
         intro: [['di_lac', 'Nhiên Đăng là Quá Khứ, Như Lai là Hiện Tại, ta là Vị Lai. Ba người ba chiếc ghế, chưa ai chịu đứng dậy.'], ['me', 'Vị Lai Phật cười gì?'], ['di_lac', 'Cười vì tới lượt ta thì có khi chẳng còn ai để độ.']],
         steps: [
-            { go: 'tay_giao', say: [['nhien_dang', 'Trước khi có Phật, ta ngồi ở Tử Tiêu Cung, sau lưng là sáu bồ đoàn. Ta không giành được ghế nào, nên phải tự làm một con đường.']] },
+            { go: 'tay_giao', say: [['nhien_dang', 'Trước khi có Phật, ta ngồi ở Tử Tiêu Cung, trước mặt là sáu tấm lưng trên sáu bồ đoàn. Ta không giành được ghế nào, nên phải tự làm một con đường.']] },
             { gather: { loc: 'tay_giao', hours: 3, label: 'Ngồi giữa Quá Khứ và Vị Lai' }, say: [['di_lac', 'Ngồi giữa hai ta mà không ngả về bên nào. Khi nào ngươi lên tới Linh Sơn thì ghé gặp Hiện Tại, người ấy có chuyện muốn kể.']] }
         ],
         reward: { hours: 6, goldRefs: 30 }
@@ -672,7 +672,7 @@ Object.assign(NPC_STORIES, {
         { from: 14, lines: ['Ta lấy thân hóa Lục Đạo Luân Hồi, Thiên Đạo trả bằng công đức thành Thánh. Ta là Thánh duy nhất không ngồi ở Tử Tiêu.', ['me', 'Người không lên đó sao?'], 'Ta đứng dậy thì Luân Hồi dừng lại. Thánh của Âm Giới thì ở lại Âm Giới.'] }
     ],
     ngo_khong: [{ from: 11, lines: ['Ngươi biết vì sao ta không nói tên sư phụ không?', ['me', 'Vì đã thề.'], 'Vì ta đoán ra lão là ai. Một vị Thánh ở phương tây, dạy một con khỉ đi phá Thiên Đình, rồi cử đồ đệ mình đi bắt nó. Cờ của Thánh, khỉ là quân.'] }],
-    tran_nguyen: [{ from: 12, lines: ['Hồng Vân là bạn ta. Ở Tử Tiêu Cung hắn nhường ghế cho Tiếp Dẫn, Chuẩn Đề.', ['me', 'Rồi sao?'], 'Rồi hắn bị đuổi giết vì luồng tử khí đã nhường đi mà vẫn bị đòi. Ta trồng cây này ở chỗ hắn ngã.'] }],
+    tran_nguyen: [{ from: 12, lines: ['Hồng Vân là bạn ta. Ở Tử Tiêu Cung hắn nhường ghế cho Tiếp Dẫn, Chuẩn Đề.', ['me', 'Rồi sao?'], 'Rồi hắn bị chặn trên đường tới đây uống trà, vì một sợi tử khí. Hắn ngã cách gốc cây này ba bước.'] }],
     duong_tien: [{ from: 14, lines: ['Mẹ ta là em gái Hạo Thiên, bị đè dưới núi Đào Sơn vì lấy chồng phàm.', ['me', 'Ngài cứu bà?'], 'Ta bổ núi. Rồi cậu ta phong ta làm thần, ta nhận, nhưng chưa bao giờ vào chầu.'] }],
     van_tieu: [{ from: 15, lines: ['Triệu Công Minh là anh ruột của ba chúng ta. Anh ấy chết vì bị bùa đóng đinh, ta mới bày Hoàng Hà Trận.', ['me', 'Giờ anh ấy sống rồi.'], 'Ừ. Sống lại rồi mới thấy năm đó giận quá.'] }],
     de_tuan: [{ from: 16, lines: ['Ta với Thái Nhất đều là Kim Ô, sinh trên mặt trời. Lập Yêu Đình để yêu tộc có trời của mình.', ['me', 'Sao lại sụp?'], 'Vì trời chỉ có một. Thánh Nhân không muốn trời thuộc về yêu, cũng không muốn thuộc về Vu.'] }],
