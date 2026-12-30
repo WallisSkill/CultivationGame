@@ -290,7 +290,7 @@ const OpenWild = {
         if (!m.king) return;
         const text = fieldGrantLoot({ kind: 'chest' }, wildBase(z?.base) || currentLocation()); this.gain('mid', `hạ ${m.name}`);
         F.ctx.fx.number?.(m.x, m.y - 60, text, 'heal'); F.say(`Hạ được ${m.name}`);
-        if (Math.random() < 0.5) grantLinhBaoDrop({ source: m.name });
+        if (luckHit(0.5)) grantLinhBaoDrop({ source: m.name });
     },
     gain(size, why) { const got = gainCultivationSeconds(OW_GAIN[size]); log(`✨ ${why.charAt(0).toUpperCase()}${why.slice(1)}: tu vi +${formatNumber(got)}.`); return got; },
 
@@ -502,7 +502,7 @@ const OpenWild = {
     openPocketChest(F) {
         const K = OpenWorld.pocket, left = zoneState.monsters.filter(m => m.zone.startsWith('owp')).length; if (left) { F.say(`Còn ${left} kẻ giữ nơi này`); return; }
         K.opened = true; const loc = wildBase(K.spot.base) || currentLocation(), text = fieldGrantLoot({ kind: 'chest' }, loc), rich = K.spot.kind === 'grotto';
-        this.gain(rich ? 'big' : 'mid', `linh khí ${K.name}`); if (rich || Math.random() < 0.35) grantLinhBaoDrop({ source: K.name }); F.ctx.fx.number?.(K.chest.x, K.chest.y - 50, text, 'heal'); this.done(K.spot);
+        this.gain(rich ? 'big' : 'mid', `linh khí ${K.name}`); if (rich || luckHit(0.35)) grantLinhBaoDrop({ source: K.name }); F.ctx.fx.number?.(K.chest.x, K.chest.y - 50, text, 'heal'); this.done(K.spot);
     },
 
     /* ---------- vẽ ---------- */

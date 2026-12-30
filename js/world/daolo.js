@@ -436,7 +436,7 @@ function wayRumorBuy() {
     if (!pool.length) { showToast('Hôm nay chợ không có tin nào.', 'warn'); return; }
     state.gold -= cost;
     const loc = pool[Math.floor(Math.random() * pool.length)];
-    d.rumor = { loc: loc.id, trap: Math.random() < 0.4, i: Math.floor(Math.random() * WAY_RUMORS.length) };
+    d.rumor = { loc: loc.id, trap: Math.random() < luckDown(0.4), i: Math.floor(Math.random() * WAY_RUMORS.length) };
     log(`Tin mua được: ${WAY_RUMORS[d.rumor.i].text.replace('{loc}', loc.name)}`);
     wayDone('way_rumor');
     openWay();

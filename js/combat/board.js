@@ -811,7 +811,7 @@ function grantLinhBaoDrop(opts = {}) {
     if (typeof LINH_BAO === 'undefined' || typeof addItemToInventory !== 'function') return null;
     const realm = state.realmIndex || 0;
     let grade = lbClamp(Math.floor(realm / 5) + (opts.gradeBonus || 0), 0, LB_MAX_GRADE);
-    if (Math.random() < 0.2) grade = Math.min(LB_MAX_GRADE, grade + 1); // lucky bump
+    if (luckHit(0.2)) grade = Math.min(LB_MAX_GRADE, grade + 1); // lucky bump
     let level = 1;
     if (grade >= LB_MAX_GRADE) level = lbClamp(1 + Math.floor(Math.random() * Math.max(1, (realm - 24) * 4)), 1, LB_MAX_LEVEL);
     const pickId = opts.id || (typeof actionPickLinhBao === 'function' ? actionPickLinhBao({ realm, path: opts.path, cat: opts.cat, ult: opts.ult }) : LINH_BAO[Math.floor(Math.random() * LINH_BAO.length)].id);
@@ -834,8 +834,8 @@ window.addEventListener('load', () => {
         window.callSaintOnTalk = function (saint, opts) {
             const r = orig.apply(this, arguments);
             try {
-                if (r !== false && Math.random() < 0.5) grantLinhBaoDrop({ source: `Thánh Nhân ${saint?.name || ''}`.trim(), gradeBonus: 2 });
-                if (r !== false && Math.random() < 0.4) grantGemDrop({ source: 'Thánh Nhân', tierBonus: 1 });
+                if (r !== false && luckHit(0.5)) grantLinhBaoDrop({ source: `Thánh Nhân ${saint?.name || ''}`.trim(), gradeBonus: 2 });
+                if (r !== false && luckHit(0.4)) grantGemDrop({ source: 'Thánh Nhân', tierBonus: 1 });
             } catch { }
             return r;
         };
@@ -845,7 +845,7 @@ window.addEventListener('load', () => {
 function grantGemDrop(opts = {}) {
     if (typeof makeGem !== 'function' || typeof addItemToInventory !== 'function') return null;
     const realm = state.realmIndex || 0;
-    const tier = lbClamp(Math.floor(realm / 7) + (opts.tierBonus || 0) + (Math.random() < 0.2 ? 1 : 0), 0, 3);
+    const tier = lbClamp(Math.floor(realm / 7) + (opts.tierBonus || 0) + (luckHit(0.2) ? 1 : 0), 0, 3);
     const kinds = Object.keys(LB_GEM_KINDS);
     const kind = opts.kind || kinds[Math.floor(Math.random() * kinds.length)];
     const gem = makeGem(kind, tier);
@@ -1192,16 +1192,16 @@ function _lbRewardPool() {
     const shuffled = kinds.slice().sort(() => Math.random() - 0.5);
     for (let i = 0; i < 2; i++) {
         const kind = shuffled[i % shuffled.length];
-        const t = lbClamp(tier + (Math.random() < 0.3 ? 1 : 0), 0, 3);
+        const t = lbClamp(tier + (luckHit(0.3) ? 1 : 0), 0, 3);
         opts.push({ kind: 'gem', gemKind: kind, tier: t });
     }
-    if (Math.random() < 0.5) {
+    if (luckHit(0.5)) {
         const id = typeof actionPickLinhBao === 'function' ? actionPickLinhBao({ realm }) : LINH_BAO[Math.floor(Math.random() * LINH_BAO.length)].id;
         opts.push({ kind: 'linhbao', id, grade: lbClamp(Math.floor(realm / 5), 0, LB_MAX_GRADE), rarity: typeof actionRollRarity === 'function' ? actionRollRarity() : 1 });
     } else {
         // Instead of linhbao, give another gem of different kind
         const kind = shuffled[2 % shuffled.length];
-        const t = lbClamp(tier + (Math.random() < 0.3 ? 1 : 0), 0, 3);
+        const t = lbClamp(tier + (luckHit(0.3) ? 1 : 0), 0, 3);
         opts.push({ kind: 'gem', gemKind: kind, tier: t });
     }
     return opts;

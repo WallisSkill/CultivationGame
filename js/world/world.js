@@ -942,8 +942,8 @@ function openForge() {
         </div>`;
     }).join('');
     const capNote = realm < state.realmIndex ? ` Lò này chỉ rèn tới ${REALMS[forgeCapAt(loc)]}.` : '';
-    const overNote = grade.overChance ? ` ${Math.round(grade.overChance * 100)}% rèn vượt tới ${grade.overRealms} cảnh giới, dùng được ngay.` : '';
-    openWorldModal('forgeModal', `🔨 ${grade.name} ${loc.name}`, `<div class="small">Mỗi món: ${freeGoods() ? 'không tốn gì, xong ngay' : `${matCost} ${MATERIAL_NAMES[worldId]} (có ${have})${price ? ` + ${formatNumber(price)} linh thạch` : ''}, ${formatRealDuration(forgeSeconds())}, ${selfForging() ? 'tự rèn' : 'thợ rèn'} làm nền, rèn được nhiều món cùng lúc`}. ${Math.round(grade.topChance * (1 - forgeGodChance(grade, worldId)) * 100)}% ra phẩm Tiên.${forgeGodChance(grade, worldId) ? ` ${Math.round(forgeGodChance(grade, worldId) * 100)}% ra phẩm Thần.` : ''}${overNote}${capNote}</div>${forgeQueueHTML()}${forgeSubPicker(loc, realm)}${rows}<div class="small" style="margin-top:10px"><b>Nâng cấp đồ đang mặc</b> (tức thì)</div>${gearUpgradeRows()}`);
+    const overNote = grade.overChance ? ` ${Math.round(luckUp(grade.overChance) * 100)}% rèn vượt tới ${grade.overRealms} cảnh giới, dùng được ngay.` : '';
+    openWorldModal('forgeModal', `🔨 ${grade.name} ${loc.name}`, `<div class="small">Mỗi món: ${freeGoods() ? 'không tốn gì, xong ngay' : `${matCost} ${MATERIAL_NAMES[worldId]} (có ${have})${price ? ` + ${formatNumber(price)} linh thạch` : ''}, ${formatRealDuration(forgeSeconds())}, ${selfForging() ? 'tự rèn' : 'thợ rèn'} làm nền, rèn được nhiều món cùng lúc`}. ${Math.round(luckUp(grade.topChance) * (1 - luckUp(forgeGodChance(grade, worldId))) * 100)}% ra phẩm Tiên.${forgeGodChance(grade, worldId) ? ` ${luckPct(luckUp(forgeGodChance(grade, worldId)))} ra phẩm Thần.` : ''}${overNote}${capNote}</div>${forgeQueueHTML()}${forgeSubPicker(loc, realm)}${rows}<div class="small" style="margin-top:10px"><b>Nâng cấp đồ đang mặc</b> (tức thì)</div>${gearUpgradeRows()}`);
 }
 
 let forgeChosenSubs = [];
@@ -1771,7 +1771,7 @@ function grantPvpWinReward() {
     const xp = gainCultivationSeconds(battleXpSeconds(tier.xpMinutes));
     log(`🏆 Thưởng PvP: +${formatNumber(gold)} linh thạch, +${formatNumber(xp)} tu vi.`);
     grantMaterial(worldTierOfRealm(realm).id, materialYield(realm, 1));
-    if (Math.random() < tier.gearChance) {
+    if (luckHit(tier.gearChance)) {
         const slot = GEAR_SLOT_IDS[Math.floor(Math.random() * GEAR_SLOT_IDS.length)];
         addItemToInventory(makeGearItem(realm, slot, 1));
     }

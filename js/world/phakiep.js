@@ -222,7 +222,7 @@ const PhaKiep = {
         if (F !== ActionField || source.side === 'foe' || (source !== me && target.idleWander) || this.queue.length >= PHA_KIEP.queue) return 0;
         const flat = opts.flat ? power : source.atk * (opts.basic ? power * (source === me ? actionGradeScale(me.realmIndex || 0) : 1) : Math.min(power, ACTION_BALANCE.skillPowerCap));
         const mult = flat / Math.max(1, me.atk) * (1 + actionStatusValue(source, 'buffAtk', F.now)) * (opts.aoe ? source.aoeBonus || 1 : source.singleBonus || 1) * (source.dmgScale || 1);
-        const crit = !!opts.forceCrit || (!opts.noCrit && Math.random() < edgeCrit(source, target));
+        const crit = !!opts.forceCrit || (!opts.noCrit && Math.random() < luckUp(edgeCrit(source, target), 0.4));
         if (source === me) { this.wanted = target.kiep; this.wantedAt = F.now; }
         this.queue.push({ to: target.kiep, hit: [Math.round(mult * 1e4) / 1e4, crit ? 1 : 0, DMG_TYPES[opts.dmgType] ? opts.dmgType : source.dmgType, opts.element || source.elements?.[0] || ''] });
         F.ctx.fx.spawn?.('hit', target.x, target.y - target.r * 0.6, { element: opts.element || source.elements?.[0], crit, power: 1 });

@@ -1233,6 +1233,10 @@ function showStatDetails() {
                     ${subRow('💨 Né tránh', subs.dodge, GEAR_SUBS.dodge.cap)}
                     ${subRow('🩸 Hút máu từ đồ', subs.lifesteal, GEAR_SUBS.lifesteal.cap)}
                     <div>🍀 May mắn: <span style="color:#fff">${pct(totalLuck())}</span> <span style="color:#888">(đồ ${pct(subs.luck)})</span></div>
+                    <details style="margin:2px 0 6px"><summary style="cursor:pointer;color:#e6c97a">May mắn đang giúp gì</summary>
+                        <div style="color:#aaa;margin:4px 0">Mọi xác suất có lợi đều tăng, xác suất xấu giảm. Vài ví dụ, gốc → hiện tại:</div>
+                        ${LUCK_SHOWN.map(([ten, goc]) => `<div>${ten}: ${luckPct(goc())} → <span style="color:#8fe0b0">${luckPct(luckUp(goc()))}</span></div>`).join('')}
+                        <div style="color:#aaa;margin-top:4px">Ngoài ra: độ hiếm công pháp, giá trị chỉ số phụ của đồ, phẩm đồ rơi, linh ngọc, kỳ ngộ, tin đồn ở chợ, đột phá; trong trận là chí mạng, né tránh, choáng. Tỷ thí với người thì không tính.</div></details>
                     <div>🥾 Tốc hành: <span style="color:#fff">+${Math.round(bootSpeed * 100)}%</span></div>
                     ${subRow('🗡️ Tốc độ ra đòn', subs.atkSpeed, GEAR_SUBS.atkSpeed.cap)}
                     ${subRow('👣 Tốc độ di chuyển', subs.moveSpeed, GEAR_SUBS.moveSpeed.cap)}
@@ -2012,6 +2016,9 @@ function gearSubTotals() {
     });
     return totals;
 }
+
+/* 0,8% cho số nhỏ, 26% cho số lớn */
+function luckPct(p) { const v = p * 100; return `${v < 10 ? +v.toFixed(1) : Math.round(v)}%`.replace('.', ','); }
 
 function totalLuck() {
     return (state.luckBonus || 0) + gearSubTotals().luck;

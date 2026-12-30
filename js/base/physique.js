@@ -215,7 +215,7 @@ function awakenPhysique(reason = 'story') {
 /* Gọi sau mỗi lần đột phá đại cảnh giới: thể chất ẩn có 30% thức tỉnh, chắc chắn từ cảnh giới thứ 5 */
 function physiqueOnMajorBreakthrough(prevRealm, newRealm) {
     if (!state.physique?.hidden) return false;
-    if (newRealm >= 5 || Math.random() < 0.3) return awakenPhysique('breakthrough');
+    if (newRealm >= 5 || luckHit(0.3)) return awakenPhysique('breakthrough');
     return false;
 }
 
@@ -397,8 +397,7 @@ const PHYSIQUE_DROP = { Boss: [0.03, 0.004], 'Thống lĩnh': [0.006, 0.0008], '
 function physiqueRollDrop(enemy) {
     const [stone, pill] = PHYSIQUE_DROP[enemy?.tier] || [0.0008, 0];
     if (enemy?.bossId === 'phys_trial' || typeof addItemToInventory !== 'function') return;
-    const r = Math.random();
-    const type = r < pill ? 'phys_pill' : r < pill + stone ? 'phys_stone' : null;
+    const type = luckHit(pill) ? 'phys_pill' : luckHit(stone) ? 'phys_stone' : null;
     if (!type) return;
     addItemToInventory(physiqueItem(type));
     log(`✨ Kỳ ngộ hiếm: nhặt được ${PHYSIQUE_ITEMS[type].name}!`);

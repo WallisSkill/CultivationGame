@@ -281,7 +281,7 @@ function rollGearSubs(realm, quality, chosen = null) {
     if (realm < GEAR_SUB_REALM) return [];
     const kinds = chosen || Object.keys(GEAR_SUBS).sort(() => Math.random() - 0.5).slice(0, 1 + Math.floor(quality / 2));
     return kinds.map(kind => {
-        const roll = GEAR_SUB_ROLL[0] + Math.random() * (GEAR_SUB_ROLL[1] - GEAR_SUB_ROLL[0]);
+        const roll = GEAR_SUB_ROLL[0] + luckRoll() * (GEAR_SUB_ROLL[1] - GEAR_SUB_ROLL[0]);
         return { kind, value: +(gearSubFloor(kind, realm, quality) * roll).toFixed(4) };
     });
 }
@@ -619,15 +619,41 @@ function serviceRealmAt(loc, realm) {
     return Math.min(realm, loc.maxR);
 }
 
+/* --------- may mắn: một công thức cho mọi xác suất ---------
+   Sức may tăng chậm dần: 10% → 0,10 · 30% → 0,26 · 100% → 0,67, không bao giờ tới 2, nên không ai gom tới mức trúng chắc.
+   luckUp: xác suất có lợi, tung thêm "nửa lần nữa" theo sức may · luckDown: xác suất xấu thì giảm · luckRoll: số ngẫu nhiên lệch về phía cao */
+let luckMemo = { at: -1e9, v: 0 };
+function luckPower() {
+    /* Trong trận gọi mỗi cú đánh: nhớ lại một phần tư giây */
+    const now = typeof performance !== 'undefined' ? performance.now() : Date.now();
+    if (now - luckMemo.at < 250) return luckMemo.v;
+    const luck = typeof totalLuck === 'function' && typeof state !== 'undefined' && state ? Math.max(0, totalLuck()) : 0;
+    luckMemo = { at: now, v: luck / (1 + luck / 2) };
+    return luckMemo.v;
+}
+function luckUp(p, k = 1) { return p <= 0 ? 0 : p >= 1 ? 1 : 1 - Math.pow(1 - p, 1 + luckPower() * k); }
+function luckDown(p, k = 1) { return p / (1 + luckPower() * k); }
+function luckHit(p, k = 1) { return Math.random() < luckUp(p, k); }
+function luckRoll(k = 1) { return Math.pow(Math.random(), 1 / (1 + luckPower() * k)); }
+/* Đồ rơi: có may thì đôi khi nhảy thêm một phẩm, không tới Thần cấp */
+function luckQuality(quality) { return quality < 3 && Math.random() < Math.min(0.5, luckPower() * 0.25) ? quality + 1 : quality; }
+
+/* Bảng cho người chơi xem: gốc bao nhiêu, may mắn đang nâng lên bao nhiêu */
+const LUCK_SHOWN = [
+    ['Thần lò ra phẩm Thần', () => FORGE_GRADES[2].godChance], ['Thần lò ra phẩm Tiên', () => FORGE_GRADES[2].topChance], ['Thần lò rèn vượt cấp', () => FORGE_GRADES[2].overChance],
+    ['Quái thường rơi trang bị', () => ENEMY_TIERS['Thường'].gearChance], ['Thống lĩnh rơi trang bị', () => ENEMY_TIERS['Thống lĩnh'].gearChance], ['Bảo rương có công pháp', () => 0.6], ['Bảo rương có đồ động phủ hiếm', () => 0.18],
+    ['Trùm rơi Đá Thử Thể', () => 0.03], ['Mảnh linh căn sau trận', () => 0.02], ['Thể chất ẩn thức tỉnh khi đột phá', () => 0.3]
+];
+
 function forgeGodChance(grade, worldId) {
     return !grade.godWorlds || grade.godWorlds.includes(worldId) ? grade.godChance || 0 : 0;
 }
 
 function makeForgedGear(realm, slot, gradeIndex = 0, chosenSubs = null) {
     const grade = FORGE_GRADES[gradeIndex];
-    const god = Math.random() < forgeGodChance(grade, worldTierOfRealm(realm).id);
-    const quality = god ? 4 : Math.random() < grade.topChance ? 3 : 2;
-    const over = Math.random() < grade.overChance ? 1 + Math.floor(Math.random() * grade.overRealms) : 0;
+    const god = luckHit(forgeGodChance(grade, worldTierOfRealm(realm).id));
+    const quality = god ? 4 : luckHit(grade.topChance) ? 3 : 2;
+    const over = luckHit(grade.overChance) ? 1 + Math.floor(Math.random() * grade.overRealms) : 0;
     const gearRealm = Math.min(REALM_COUNT - 1, worldTierOfRealm(realm).to + 1, realm + over);
     if (gearRealm === realm) return makeGearItem(realm, slot, quality, chosenSubs);
     return {

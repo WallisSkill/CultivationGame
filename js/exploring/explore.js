@@ -37,7 +37,8 @@ function permanentStatRoll(stat) {
 }
 
 function mysteryGood() {
-	const r = Math.random();
+	/* Càng may càng dễ rơi vào các kỳ ngộ hiếm ở đầu bảng */
+	const r = 1 - luckRoll();
 
 	// 🌟 Special treasure vault event (rare)
 	if (r < 0.03) {
@@ -61,14 +62,14 @@ function mysteryGood() {
 	}
 	// 🌟 Linh Bao drop (increased chance)
 	if (r < 0.35 && typeof grantLinhBaoDrop === 'function') {
-		const gradeBonus = Math.random() < 0.25 ? 1 : 0;
+		const gradeBonus = luckHit(0.25) ? 1 : 0;
 		grantLinhBaoDrop({ source: 'Kỳ ngộ', gradeBonus });
 		renderInventory();
 		return;
 	}
 	// 🌟 Gem drop
 	if (r < 0.42 && typeof grantGemDrop === 'function') {
-		grantGemDrop({ source: 'Kỳ ngộ', tierBonus: Math.random() < 0.3 ? 1 : 0 });
+		grantGemDrop({ source: 'Kỳ ngộ', tierBonus: luckHit(0.3) ? 1 : 0 });
 		renderInventory();
 		return;
 	}
@@ -96,7 +97,7 @@ function mysteryGood() {
 	}
 
 	// small chance Hỗn Nguyên top
-	if (Math.random() < 0.025) {
+	if (luckHit(0.025)) {
 		const elems = randomHybridElements(state.realmIndex, true);
 		const rank = Math.min(6, 3 + Math.floor(state.realmIndex / 5));
 		addItemToInventory({
@@ -167,12 +168,12 @@ function mysteryDilemma() {
 			name: '🔥 Chấp nhận rủi ro',
 			desc: 'Có cơ hội nhận gấp 3 phần thưởng, nhưng cũng có thể mất nhiều hơn',
 			apply: () => {
-				if (Math.random() < 0.6) {
+				if (luckHit(0.6)) {
 					const gold = goldRef(state.realmIndex) * 8;
 					const xp = gainCultivationHours(3);
 					state.gold += gold;
 					log(`✅ May mắn! Nhận được ${formatNumber(xp)} tu vi và ${formatNumber(gold)} Linh Thạch!`);
-					if (Math.random() < 0.3 && typeof grantLinhBaoDrop === 'function') {
+					if (luckHit(0.3) && typeof grantLinhBaoDrop === 'function') {
 						grantLinhBaoDrop({ source: 'Thử thách', gradeBonus: 1 });
 					}
 				} else {
@@ -271,7 +272,7 @@ function mysteryBlessing() {
 	blessing.apply();
 
 	// Extra chance for double blessing
-	if (Math.random() < 0.25) {
+	if (luckHit(0.25)) {
 		const blessing2 = blessings[Math.floor(Math.random() * blessings.length)];
 		blessing2.apply();
 		log('🌟 Kỳ ngộ kép — Nhận thêm 1 phước lành!');
@@ -283,7 +284,7 @@ function mysteryBlessing() {
 // 🌟 Equipment drop (weapon or armor)
 function mysteryEquipment() {
 	const slot = GEAR_SLOT_IDS[Math.floor(Math.random() * GEAR_SLOT_IDS.length)];
-	const gear = makeGearItem(state.realmIndex, slot, Math.random() < 0.2 ? 2 : 1);
+	const gear = makeGearItem(state.realmIndex, slot, luckHit(0.2) ? 2 : 1);
 	addItemToInventory(gear);
 	log(`⚔️ Kỳ ngộ nhận được ${gear.name}!`);
 	renderInventory();
@@ -335,7 +336,7 @@ async function mysteryNpc(m) {
 		}
 
 		if (choice === 1) {
-			if (Math.random() < 0.7) {
+			if (luckHit(0.7)) {
 				gainCultivationHours(0.5);
 				log('NPC chỉ điểm: tu vi tăng!');
 			} else {

@@ -461,13 +461,13 @@ const ActionArena = {
             if (opts.melee && source.state !== 'dead') this.stagger(source, ACTION_STAGGER_MS);
             return 0;
         }
-        if (!opts.noDodge && typeof edgeDodge === 'function' && Math.random() < edgeDodge(target, source)) {
+        if (!opts.noDodge && typeof edgeDodge === 'function' && Math.random() < this.fate(edgeDodge(target, source), target, source)) {
             fx.number?.(target.x, target.y - target.r - 10, 'Né', 'miss');
             return 0;
         }
         const capped = opts.basic || opts.flat ? power : Math.min(power, ACTION_BALANCE.skillPowerCap);
         const dmgType = typeof DMG_TYPES !== 'undefined' && DMG_TYPES[opts.dmgType] ? opts.dmgType : (source.dmgType || 'phys');
-        const crit = !!opts.forceCrit || (!opts.noCrit && Math.random() < (typeof edgeCrit === 'function' ? edgeCrit(source, target) : source.crit || 0));
+        const crit = !!opts.forceCrit || (!opts.noCrit && Math.random() < this.fate(typeof edgeCrit === 'function' ? edgeCrit(source, target) : source.crit || 0, source, target));
         const critMult = typeof edgeCritMult === 'function' ? edgeCritMult(source, target) : source.critMult || 1.5;
         const counter = source.path && target.path && typeof pathDamageMult === 'function' && typeof DAO_PATHS !== 'undefined'
             && DAO_PATHS[source.path] && DAO_PATHS[target.path] ? pathDamageMult(source.path, target.path) : 1;
@@ -488,7 +488,7 @@ const ActionArena = {
         if (pure > 0) dmg = dmg * (1 - pure) + mitigated(0) * pure;
         dmg *= 1 + actionStatusValue(target, 'vulnerable', now);
         dmg *= 1 - Math.min(0.9, (target.dmgReduce || 0) + (target.ttGuard || 0));
-        if (target.guardProc > 0 && Math.random() < target.guardProc) {
+        if (target.guardProc > 0 && Math.random() < this.fate(target.guardProc, target, source)) {
             dmg *= 0.5;
             fx.number?.(target.x, target.y - target.r - 24, 'Kim Cương', 'parry');
         }
@@ -523,7 +523,7 @@ const ActionArena = {
         }
         if (opts.status && target.state !== 'dead') actionAddStatus(target, opts.status, now);
         if (target.state === 'dead' && source.killRefund > 0) this.refundCooldowns(source, source.killRefund);
-        if (dealt > 0 && source.chainHit > 0 && !opts.chained && Math.random() < source.chainHit) this.chainHit(source, target, power, opts);
+        if (dealt > 0 && source.chainHit > 0 && !opts.chained && Math.random() < this.fate(source.chainHit, source, target)) this.chainHit(source, target, power, opts);
         return dealt;
     },
 
@@ -1334,6 +1334,12 @@ const ActionArena = {
         return true;
     },
 
+    /* May mắn trong trận: xác suất của mình tăng, của địch lên mình giảm. Đấu với người thật thì không tính */
+    fate(p, who, other) {
+        if (who.remote || other.remote) return p;
+        return who === this.player ? luckUp(p, 0.4) : other === this.player ? luckDown(p, 0.4) : p;
+    },
+
     relicData() {
         if (typeof ActionSkills === 'undefined' || typeof ActionSkills.relicHud !== 'function') return null;
         try { return ActionSkills.relicHud(this.ctx) || null; } catch (err) { console.warn(err); return null; }
@@ -1962,8 +1968,8 @@ function actionFinishBattle(enemy, result, summary) {
         state.currentEnemy = null;
         if (typeof log === 'function') log('🔥 Khí huyết sôi trào — HP hồi phục toàn phần sau chiến thắng!');
         const elite = enemy && enemy.tier && enemy.tier !== 'Thường';
-        if (Math.random() < (elite ? 0.6 : 0.1) && typeof showActionRewardChoice === 'function') showActionRewardChoice('Chiến thắng');
-        else if (Math.random() < 0.15 && typeof grantGemDrop === 'function') grantGemDrop({ source: 'Chiến thắng' });
+        if (luckHit(elite ? 0.6 : 0.1) && typeof showActionRewardChoice === 'function') showActionRewardChoice('Chiến thắng');
+        else if (luckHit(0.15) && typeof grantGemDrop === 'function') grantGemDrop({ source: 'Chiến thắng' });
     } else {
         if (enemy) window.__lastDeathInfo = { enemyName: enemy.name || 'Kẻ thù không rõ', killMethod: 'Giao chiến' };
         state.currentEnemy = null;

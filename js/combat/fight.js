@@ -194,7 +194,7 @@ function runFromBattle() {
 /* Mỗi con trong bầy tự gieo và rơi theo cấp, cảnh giới của chính nó */
 function grantEnemyMaterial(unit) {
     const tier = ENEMY_TIERS[unit.tier] || ENEMY_TIERS['Thường'];
-    if (Math.random() >= tier.matChance) return;
+    if (!luckHit(tier.matChance)) return;
     grantMaterial(worldTierOfRealm(unit.realmIndex).id, Math.round(materialYield(unit.realmIndex, unit.tier === 'Thường' ? 1 : 3) * (unit.lootMult || 1)), unit.name);
 }
 
@@ -208,14 +208,14 @@ function grantBattleRewards(enemy) {
 
     enemyPackMembers(enemy).forEach(grantEnemyMaterial);
     lbGainMastery(enemyPackMembers(enemy).length);
-    if (Math.random() < tier.gearChance * (enemy.lootMult || 1)) {
+    if (luckHit(tier.gearChance * (enemy.lootMult || 1))) {
         const slot = GEAR_SLOT_IDS[Math.floor(Math.random() * GEAR_SLOT_IDS.length)];
         const quality = enemy.tier === 'Boss' ? 3 : (enemy.tier === 'Thống lĩnh' ? 2 : 1);
-        const gear = makeGearItem(enemy.realmIndex, slot, quality);
+        const gear = makeGearItem(enemy.realmIndex, slot, luckQuality(quality));
         addItemToInventory(gear);
         log(`🎁 Rơi trang bị: ${gear.name}!`);
     }
-    if (Math.random() < 0.02) {
+    if (luckHit(0.02)) {
         const rank = state.root?.rank || 0;
         const el = ELEMENTS[Math.floor(Math.random() * ELEMENTS.length)];
         addItemToInventory({ name: `Mảnh ${el} ${ROOT_RANKS[rank]}`, type: 'root_frag', value: { elements: [el], rank }, desc: 'Dùng 3 mảnh hợp thành linh căn' });

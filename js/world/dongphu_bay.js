@@ -377,7 +377,7 @@ const PhuBay = {
 /* Đồ hiếm rơi trong bảo rương và từ yêu vương: vào thẳng kho động phủ */
 const PHU_DROP = { chest: 0.18, boss: 0.25 };
 function phuDrop(from) {
-    if (Math.random() >= PHU_DROP[from]) return;
+    if (!luckHit(PHU_DROP[from])) return;
     const pool = Object.keys(PHU_DO).filter(k => PHU_DO[k].drop), k = pool[Math.floor(Math.random() * pool.length)];
     phuKho()[k] = (phuKho()[k] || 0) + 1;
     log(`🏺 Nhặt được ${PHU_DO[k].name}, cất vào kho động phủ.`);

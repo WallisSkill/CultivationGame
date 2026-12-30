@@ -188,8 +188,8 @@ function fieldGrantLoot(item, loc) {
         const gold = fieldGrantGold(realm, 2 + Math.random());
         const got = fieldGrantMaterial(loc, realm, 3);
         say(`🎁 Mở bảo rương: +${fieldFmt(gold)} linh thạch, ${got}.`);
-        if (Math.random() < 0.6 && typeof grantLinhBaoDrop === 'function') grantLinhBaoDrop({ source: 'Bảo rương' });
-        if (Math.random() < 0.5 && typeof grantGemDrop === 'function') grantGemDrop({ source: 'Bảo rương' });
+        if (luckHit(0.6) && typeof grantLinhBaoDrop === 'function') grantLinhBaoDrop({ source: 'Bảo rương' });
+        if (luckHit(0.5) && typeof grantGemDrop === 'function') grantGemDrop({ source: 'Bảo rương' });
         phuDrop('chest');
         return '🎁';
     }
@@ -977,10 +977,10 @@ const ActionField = Object.assign(Object.create(ActionArena), {
         const elite = enemy.tier && enemy.tier !== 'Thường';
         const D = FIELD_DROP;
         if (boss) {
-            if (Math.random() < D.bossChoice) this.pendingRewards = Math.min(FIELD_REWARD_MAX, this.pendingRewards + 1);
-            else if (Math.random() < D.bossGem && typeof grantGemDrop === 'function') grantGemDrop({ source: 'Chiến thắng' });
-        } else if (Math.random() < (elite ? D.lbElite : D.lb) && typeof grantLinhBaoDrop === 'function') grantLinhBaoDrop({ source: 'Chiến thắng' });
-        else if (Math.random() < (elite ? D.gemElite : D.gem) && typeof grantGemDrop === 'function') grantGemDrop({ source: 'Chiến thắng' });
+            if (luckHit(D.bossChoice)) this.pendingRewards = Math.min(FIELD_REWARD_MAX, this.pendingRewards + 1);
+            else if (luckHit(D.bossGem) && typeof grantGemDrop === 'function') grantGemDrop({ source: 'Chiến thắng' });
+        } else if (luckHit(elite ? D.lbElite : D.lb) && typeof grantLinhBaoDrop === 'function') grantLinhBaoDrop({ source: 'Chiến thắng' });
+        else if (luckHit(elite ? D.gemElite : D.gem) && typeof grantGemDrop === 'function') grantGemDrop({ source: 'Chiến thắng' });
         this.queueRender();
     },
 

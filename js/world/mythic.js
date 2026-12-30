@@ -1661,7 +1661,7 @@ function mythicSkillHooks() {
         if (!def || typeof asCastDef !== 'function') return orig.cast(slot, ctx, seed);
         if (!ctx || !ctx.player) return false;
         const p = ctx.player;
-        const free = p.qiFree > 0 && Math.random() < p.qiFree;
+        const free = p.qiFree > 0 && luckHit(p.qiFree, 0.4);
         if (!free && typeof p.qi === 'number' && p.qi < actionQiNeed(p, def.qi)) { if (typeof asSay === 'function') asSay(ctx, 'Không đủ linh lực'); return false; }
         if (!asCastDef(p, def, ctx.aim, ctx, seed != null ? seed : ctx.seed)) return false;
         if (!free && typeof p.qi === 'number') p.qi = Math.max(0, p.qi - actionQiNeed(p, def.qi));

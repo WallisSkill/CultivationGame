@@ -1694,7 +1694,7 @@ function asOnHit(caster, target, def, p, ctx, dealt) {
     const control = asIsBoss(target) ? ACTION_BOSS_CONTROL : 1;
     if (p.slow) asAddStatus(ctx, target, 'slow', p.slow[1] * control, p.slow[0], caster);
     if (p.root) asAddStatus(ctx, target, 'root', p.root * control, 1, caster);
-    const stun = p.stun && (p.stunChance == null || asRand(p)() < p.stunChance) ? p.stun : 0;
+    const stun = p.stun && (p.stunChance == null || asRand(p)() < (caster.isPlayer && !caster.remote && !target.remote ? luckUp(p.stunChance, 0.4) : p.stunChance)) ? p.stun : 0;
     if (stun) asAddStatus(ctx, target, 'stun', stun * control, 1, caster);
     if (p.burn) {
         const dps = asBaseAtk(caster, def, ctx) * p.burn;
@@ -2205,7 +2205,7 @@ function actionCast(slot, ctx, seed) {
     const p = ctx.player;
     p.cooldowns = p.cooldowns || {};
     if ((p.cooldowns[asCdKey(base.id)] || 0) > AS_RT.clock) return false;
-    const free = p.qiFree > 0 && Math.random() < p.qiFree;
+    const free = p.qiFree > 0 && luckHit(p.qiFree, 0.4);
     const cost = actionQiNeed(p, base.qi);
     if (!free && typeof p.qi === 'number' && p.qi < cost) { asSay(ctx, 'Không đủ linh lực'); return false; }
     const def = asPrepareCast(p, base, ctx);
@@ -2302,7 +2302,7 @@ function actionCastCharged(slot, ctx, k, seed) {
     const base = actionSlotSkill(slot);
     if (!base) return false;
     const p = ctx.player;
-    const free = p.qiFree > 0 && Math.random() < p.qiFree;
+    const free = p.qiFree > 0 && luckHit(p.qiFree, 0.4);
     const cost = actionQiNeed(p, base.qi);
     if (!free && typeof p.qi === 'number' && p.qi < cost) { asSay(ctx, 'Không đủ linh lực'); return false; }
     const def = asPrepareCast(p, base, ctx);
