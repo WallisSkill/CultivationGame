@@ -253,7 +253,7 @@ const CanhDien = (() => {
                     const nho = id && text.length > 40 && !hush ? nhacToi(text, daNhac) : null;
                     if (nho && bongSo < 4) {
                         const b = `bong${bongSo++}`, s = ctx.side(id) || 1, big = !!(nho.foe || nho.creature);
-                        cast[b] = { name: '', plain: true, ...nho, mo: 0.5, at: [at[0] + s * (big ? 120 : 96), at[1] - 62], scale: big ? 1.1 : 1.25, facing: id, hidden: true, z: 3 };
+                        cast[b] = { name: '', plain: true, ...nho, mo: 0.5, at: [at[0] + s * (big ? 120 : 96), at[1] - 62], scale: 1, facing: id, hidden: true, z: 3 };
                         if (nho.npc || nho.foe) daNhac.add(nho.npc || nho.foe);
                         daNhac.add(nho.ten);
                         const cho = Math.min(1.6, text.indexOf(nho.ten) * 0.028);

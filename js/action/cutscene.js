@@ -98,7 +98,14 @@ const ActionCutscene = (() => {
     }
 
     /* Cảnh nhiều phông: script.phan là danh sách kịch bản nối nhau, mỗi phần một nơi */
-    const partsOf = script => (script?.phan ? script.phan.map(p => ({ title: script.title, seed: script.seed, ...p })) : script ? [script] : []);
+    /* Mỗi cảnh giữ đúng một độ phóng từ đầu tới cuối, mọi phần như nhau: máy quay chỉ lia theo người nói, không phóng ra thu vào,
+       nên người trên sân không lúc to lúc nhỏ. Độ phóng là trung bình các độ phóng kịch bản xin, trong khoảng vừa mắt */
+    const ZOOM_MAP = [1.3, 1.6], ZOOM_STAGE = [0.95, 1.3];
+    function steadyZoom(parts) {
+        const map = parts.some(p => p.stage === 'map'), z = parts.flatMap(p => [p.cam?.zoom, ...(p.beats || []).map(b => (b[1] === 'cam' ? b[2]?.zoom : null))]).filter(v => v > 0), mean = z.length ? z.reduce((a, b) => a + b, 0) / z.length : 1;
+        return Math.min(Math.max(mean, (map ? ZOOM_MAP : ZOOM_STAGE)[0]), (map ? ZOOM_MAP : ZOOM_STAGE)[1]);
+    }
+    const partsOf = script => { if (!script?.phan) return script ? [script] : []; const giuZoom = steadyZoom(script.phan); return script.phan.map(p => ({ title: script.title, seed: script.seed, giuZoom, ...p })); };
 
     /* ---------- dựng kế hoạch từ kịch bản ---------- */
     function beatDur(b) {
@@ -159,7 +166,8 @@ const ActionCutscene = (() => {
             };
             plan.order.push(id);
         });
-        let cam = { x: script.cam?.x || 0, y: script.cam?.y || 0, zoom: script.cam?.zoom || 1 };
+        const giuZoom = script.giuZoom || steadyZoom([script]);
+        let cam = { x: script.cam?.x || 0, y: script.cam?.y || 0, zoom: giuZoom };
         plan.cam0 = { ...cam };
         let tint = { color: script.tint?.[0] || '#000000', a: script.tint?.[1] || 0 };
         plan.tint0 = { ...tint };
@@ -174,7 +182,7 @@ const ActionCutscene = (() => {
             switch (op) {
                 case 'cam': {
                     const o = b[2] || {};
-                    const to = { x: o.x ?? cam.x, y: o.y ?? cam.y, zoom: o.zoom ?? cam.zoom };
+                    const to = { x: o.x ?? cam.x, y: o.y ?? cam.y, zoom: giuZoom };
                     plan.cams.push({ t0: t, t1: t + d, from: { ...cam }, to, ease: o.ease || 'inOut' });
                     cam = to;
                     break;

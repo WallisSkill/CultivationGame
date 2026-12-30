@@ -117,6 +117,13 @@ const SanKhau = (() => {
         return best;
     }
 
+    /* Hình người vẽ theo bội số nguyên của pixel: chọn độ phóng gần nhất cho hình khớp đúng bội số, người và cảnh giữ đúng tỉ lệ */
+    function steady(f, scale, e) {
+        const rec = e && ActionSprites.frameFor(ActionSprites.figureOf(e, f.now), { state: 'idle', t: 0, facing: 'front' }); if (!rec || rec.pixel !== 2 || !rec.canvas) return scale;
+        const u = rec.fh / rec.canvas.height * (f.canvas ? f.canvas.width / Math.max(1, f.cssW) : 1), s = Math.max(1, Math.round(scale * u)) / u;
+        return s / scale > 0.78 && s / scale < 1.3 ? s : scale;
+    }
+
     function spotOf(key) { return sceneState.spots.find(s => s.npc === key && !s.hidden); }
 
     function anchor(script, set) {
@@ -222,7 +229,7 @@ const SanKhau = (() => {
             case 'fall': { const q = 1 - (1 - k) * (1 - k); g.rot = -1.42 * q; g.y = -4 * q + Math.abs(Math.sin(k * Math.PI)) * -14 * (1 - q * 0.5); g.state = 'stagger'; break; }
             case 'float': g.lift = 26 * k + Math.sin(now / 620) * 4; break;
         }
-        if (speaking && !a && !st.moving) { g.y = -1.1 * Math.abs(Math.sin(now / 210)); g.rot = 0.018 * Math.sin(now / 330); }
+        if (speaking && !a && !st.moving) g.y = -1.6 * Math.abs(Math.sin(now / 210));
         return g;
     }
 
@@ -271,7 +278,7 @@ const SanKhau = (() => {
         /* Ngồi trên ngai, quỳ, khóc, cầm đồ: bộ hình của người có việc (nhipsong.js) có sẵn các dáng ấy */
         const calm = st.state === 'idle' || st.state === 'walk', art = st.state === 'sit' ? 'sit' : st.act?.name === 'kneel' ? 'bow' : calm && (st.act?.name === 'cry' || A.d.carry) ? (st.moving ? 'walk' : 'idle') : null;
         if (art && !(act.rot && art === 'sit') && !A.d.creature && !A.d.foe && NhipSong.units?.art) {
-            const L = e.look || {}, u = m => Object.assign(m, { key: A.id, memo: m.memo || {}, seed: 2.4, scale: 1.06 * scale, moving: false, unit: { look: e.look, name: e.name, side: 'player', realmIndex: L.ringRealm ?? null, ref: { look: e.look, name: e.name } } });
+            const L = e.look || {}, u = m => Object.assign(m, { key: A.id, memo: m.memo || {}, seed: 2.4, scale, moving: false, unit: { look: e.look, name: e.name, side: 'player', realmIndex: L.ringRealm ?? null, ref: { look: e.look, name: e.name } } });
             NhipSong.units.art.draw(g, Object.assign(map.sits[A.id] = u(map.sits[A.id] || {}), { x: wx, y: wy, face: art === 'sit' ? Math.PI / 2 : e.facing, pose: art, moving: art === 'walk', step: { rest: art === 'sit' ? A.d.seat ?? 8 : 0 }, carry: art === 'bow' ? null : A.d.carry || null, fx: st.act?.name === 'cry' ? 'khoc' : null, per: 1.2, ring: L.ringRealm ?? null }), now);
             g.restore();
             order.push({ id: A.id, x: wx, y: wy, h: (art === 'sit' ? 66 : art === 'bow' ? 44 : 78) * scale, air: art === 'sit' ? A.d.seat || 0 : 0, scale });
@@ -321,7 +328,7 @@ const SanKhau = (() => {
             f.now = Math.max(f.now, now);
             f.player = lead; f.loot = []; f.foes = []; f.areas = []; f.projectiles = [];
             zoneState.zones = []; zoneState.bosses = []; sceneState.spots = []; sceneState.bubble = null; state.activity = null;
-            f.fit = function () { const ok = own.fit.call(this); if (!ok) return ok; this.scale *= cam.zoom * SAN_KHAU.zoom * (this.cssH < 480 ? 0.86 : 1); this.viewWorldW = this.cssW / this.scale; this.viewWorldH = this.cssH / this.scale; return ok; };
+            f.fit = function () { const ok = own.fit.call(this); if (!ok) return ok; const want = this.scale * cam.zoom * SAN_KHAU.zoom * (this.cssH < 480 ? 0.86 : 1); if (m.giu?.want !== want) m.giu = { want, scale: steady(this, want, me || lead) }; this.scale = m.giu.scale; this.viewWorldW = this.cssW / this.scale; this.viewWorldH = this.cssH / this.scale; return ok; };
             f.updateCamera = function () {
                 const vw = this.viewWorldW, vh = this.viewWorldH, x = m.x + cam.x * m.k - vw / 2, y = m.y + cam.y * m.k - (m.k === 1 ? 34 : -46) - vh * (this.cssH < 480 ? 0.29 : SAN_KHAU.focusY);
                 this.cam = m.view = { x: clamp(x, this.minX, Math.max(this.minX, this.maxX - vw)), y: clamp(y, this.minY, Math.max(this.minY, this.maxY + 160 - vh)) };
