@@ -103,7 +103,7 @@ Object.assign(BOSSES, {
     ptn_vien_hong: { kind: 'beast', name: 'Viên Hồng Bạch Viên', realm: 15, stage: 2, board: 5, scale: 1.15, adds: { name: 'Mai Sơn Yêu Quái', kind: 'beast', n: 3 } },
     ttc_truy_sat: { kind: 'spirit', name: 'Kẻ Đòi Tử Khí', realm: 20, stage: 1, board: 6, adds: { name: 'Bóng Tham Lam', kind: 'spirit', n: 2 } },
     ttc_con_bang_ghe: { get npc() { return nienNguoi('con_bang', 'giang_1'); }, realm: 17, stage: 2, board: 6, path: 'cam', elements: ['Thủy'] },
-    ttc_thi: { get npc() { return { name: 'Kẻ Ở Nhờ', look: typeof playerLook === 'function' ? playerLook() : NPC_LOOK('m', 0, '#1b1b22', '#55524a') }; }, realm: 17, stage: 2, board: 5, scale: 0.85 },
+    ttc_thi: { get npc() { return { name: 'Kẻ Ở Nhờ', look: typeof playerLook === 'function' ? playerLook() : NPC_LOOK('m', 0, '#1b1b22', '#55524a') }; }, realm: 17, stage: 1, board: 4, scale: 0.55 },
     ttc_yeu_binh: { kind: 'beast', name: 'Yêu Binh Yêu Đình', realm: 18, stage: 0 },
     ttc_yeu_dinh: { get npc() { return nienNguoi('thai_nhat', 'tra_nguoi'); }, realm: 18, stage: 3, board: 6, elements: ['Hỏa'], get adds() { return [{ npc: nienNguoi('de_tuan', 'tra_nguoi'), n: 1, str: 0.6, hp: 0.45 }, { name: 'Yêu Binh Yêu Đình', kind: 'beast', n: 2, hp: 0.2 }]; } },
     ttc_con_bang: { get npc() { return nienNguoi('con_bang', 'tra_nguoi'); }, realm: 18, stage: 3, scale: 1.25, board: 6, path: 'cam', elements: ['Thủy'], scriptedLoss: true, thua: '💫 Ngươi khuỵu một gối trong mây đỏ. Côn Bằng cũng rũ một cánh.', adds: { name: 'Yêu Binh Yêu Đình', kind: 'beast', n: 2, hp: 0.2 } },
@@ -1603,6 +1603,15 @@ function mythicValidate() {
         if (s.alt && s.alt.hunt && !LOCATIONS[s.alt.hunt.loc]?.enemies.some(e => e.name === s.alt.hunt.name)) out.push(`${tag}: dự phòng ${s.alt.hunt.name}`);
         if (s.alt && s.alt.boss && !BOSSES[s.alt.boss]) out.push(`${tag}: dự phòng boss ${s.alt.boss}`);
     }));
+    /* Hai cửa Chuẩn Thánh, Thánh Nhân đòi nghe giảng: cả chuỗi phải làm được ngay ở bậc trước cửa, không thì kẹt vòng */
+    [['m17b', 'ttc_2b'], ['m17c', 'ttc_3']].forEach(([main, last]) => {
+        const cap = QUEST_INDEX[main].needs[0];
+        if (!(QUEST_INDEX[main].needsSide || []).includes(last)) out.push(`${main}: không đòi ${last}`);
+        for (let q = QUEST_INDEX[last]; q && q.id[0] !== 'm'; q = QUEST_INDEX[q.after]) {
+            if (q.needs[0] > cap) out.push(`${q.id}: mở ở bậc ${q.needs[0]}, sau cửa ${main}`);
+            q.steps.forEach((s, i) => { const at = LOCATIONS[s.loc || s.go || s.gather?.loc || q.loc]; if (at && at.minR > cap) out.push(`${q.id} bước ${i}: ${at.name} chỉ vào được từ bậc ${at.minR}`); });
+        }
+    });
     Object.entries(MYTHIC_ROLES).forEach(([id, r]) => {
         if (!NPCS[r.npc]) out.push(`vai ${id}: thiếu NPC ${r.npc}`);
         r.quests.forEach(q => { if (!QUEST_INDEX[q]) out.push(`vai ${id}: thiếu nhiệm vụ ${q}`); });

@@ -154,8 +154,9 @@ function migrateTuTieu() {
     const old = ['ttc_1', 'ttc_2', 'ttc_3'], realm = state.realmIndex || 0, seen = old.some(id => state.questDone.includes(id) || state.questActive.some(rt => rt.id === id));
     if (realm < CHUAN_THANH && !seen && (state.activity?.type !== 'trial' || state.activity.realm < CHUAN_THANH) && (state.trialDone || 0) < CHUAN_THANH) return;
     state.flags.ttc_da_biet = true;
-    /* Người đã nghe hết tuyến cũ thì phần thêm vào chỉ để ở chỗ người giao, không tự nhảy vào sổ */
-    if (state.questDone.includes('ttc_3')) state.chainSeen = [...new Set([...(state.chainSeen || []), 'ttc_0', 'ttc_2b'])];
+    /* Phần thêm vào trước chỗ người chơi đã nghe thì chỉ để ở người giao, không tự nhảy vào sổ */
+    const skip = [...(seen ? ['ttc_0'] : []), ...(state.questDone.includes('ttc_3') ? ['ttc_2b'] : [])];
+    if (skip.length) state.chainSeen = [...new Set([...(state.chainSeen || []), ...skip])];
 }
 
 function migrateHuVoUnearned() {
@@ -1177,7 +1178,7 @@ function tuTieuGate(realm) {
     const [last, why] = TU_TIEU_GATE[realm] || [];
     if (!last || state.questDone.includes(last) || state.flags?.ttc_da_biet) return null;
     const id = mainQuestBlocker({ needsSide: [last] }), q = QUEST_INDEX[id];
-    return { id: `tu_tieu_${id}`, quest: id, title: `${why}: "${q.title}", ${questGiverText(q)}` };
+    return { id: `tu_tieu_${id}`, quest: id, short: `Chưa nghe giảng: ${q.title.replace('Tử Tiêu · ', '')}`, title: `${why}: "${q.title}", ${questGiverText(q)}` };
 }
 
 /* Nhiệm vụ mà bình cảnh đang đòi, và đi thẳng tới chỗ làm nó */

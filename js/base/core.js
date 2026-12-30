@@ -829,9 +829,9 @@ function updateTrainingUI() {
         if (typeof rootStuck === 'function' && rootStuck()) {
             writeHtml(predEl, `<span class="xp-gate">Chờ cảm ngộ: ${rootWaiting().join(', ')}</span><span class="xp-gate-full">Chờ cảm ngộ: ${rootWaiting().join(', ')}</span>`);
         } else if (state.realmStage === 3 && state.xp >= need && typeof getBreakthroughGate === 'function' && getBreakthroughGate(state.realmIndex + 1)) {
-            const gateTitle = getBreakthroughGate(state.realmIndex + 1).title;
+            const gate = getBreakthroughGate(state.realmIndex + 1), gateTitle = gate.title;
             const gateGo = typeof gateQuestId === 'function' && gateQuestId() ? ' onclick="goGateQuest()" role="button"' : '';
-            writeHtml(predEl, `<span class="xp-gate"${gateGo}>🚧 Bình cảnh: ${gateTitle}${gateGo ? ' <u>Đi ngay</u>' : ''}</span><span class="xp-gate-full">🚧 Bình cảnh: ${gateTitle}</span>`);
+            writeHtml(predEl, `<span class="xp-gate"${gateGo}>🚧 ${gateGo ? '<u>Đi ngay</u> · ' : 'Bình cảnh: '}${gate.short || gateTitle}</span><span class="xp-gate-full">🚧 Bình cảnh: ${gateTitle}</span>`);
         } else if (typeof pendingTrial === 'function' && pendingTrial()) {
             const trialLine = trialText(pendingTrial());
             writeHtml(predEl, `<span class="xp-gate">⚡ Có thể độ kiếp</span><span class="xp-gate-full">⚡ ${trialLine}</span>`);
