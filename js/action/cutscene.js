@@ -30,7 +30,7 @@ const ActionCutscene = (() => {
     const TAU = Math.PI * 2;
     const OPS = ['cam', 'move', 'fly', 'pose', 'face', 'show', 'hide', 'scale', 'say', 'bubble', 'narr', 'title', 'fx', 'phen', 'shake', 'flash', 'fade', 'tint', 'act', 'wfx', 'strike', 'canh'];
     const FX = ['beam', 'swords', 'palm', 'orb', 'lightning', 'ring', 'slash', 'whip', 'burst', 'wheel', 'clones', 'dash', 'sash', 'arrow', 'chain', 'ledger'];
-    const PHEN = ['chaos_vortex', 'egg', 'sky_split', 'axe_arc', 'qi_split', 'stars_fall', 'sun_moon', 'rivers', 'mountains_rise', 'purple_qi', 'sword_array', 'golden_scroll', 'fire_sea', 'blood_rain', 'lotus', 'formation', 'pillar', 'cloud_sea', 'giant_palm', 'souls', 'dark_tide', 'rain', 'snow', 'petals', 'embers', 'light', 'godray', 'item'];
+    const PHEN = ['chaos_vortex', 'egg', 'sky_split', 'axe_arc', 'qi_split', 'stars_fall', 'sun_moon', 'rivers', 'mountains_rise', 'purple_qi', 'sword_array', 'golden_scroll', 'fire_sea', 'blood_rain', 'lotus', 'formation', 'pillar', 'cloud_sea', 'giant_palm', 'souls', 'dark_tide', 'rain', 'snow', 'petals', 'embers', 'light', 'godray', 'item', 'guests', 'bell', 'red_cloud'];
     const STAGES = ['map', 'chaos', 'void', 'sky', 'palace', 'battle', 'sea', 'mountain', 'river', 'island', 'dock', 'mine', 'field'];
     const AMBIENT = { pose: 1, phen: 1, tint: 1, wfx: 1 };
     /* Cử chỉ: thời lượng mặc định; 'fall', 'kneel' giữ nguyên tới khi có lệnh khác */
@@ -112,7 +112,7 @@ const ActionCutscene = (() => {
     /* Người của thời xưa: tên, danh, bậc lấy theo bảng của thời đó, trừ chỗ kịch bản đã ghi riêng */
     function dated(d, nien) {
         const r = d.npc && typeof NIEN !== 'undefined' ? NIEN[nien]?.[d.npc] : null;
-        return r ? { ...(r[0] ? { name: r[0] } : {}), danh: r[1], canh: r[2], ...d } : d;
+        return r ? { ...(r[0] ? { name: r[0] } : {}), danh: r[1], canh: r[2], ...(r[3] ? { look: nienLook(d.npc, nien) } : {}), ...d } : d;
     }
 
     /* ---------- dựng kế hoạch từ kịch bản ---------- */
@@ -762,7 +762,8 @@ const ActionCutscene = (() => {
         const o = e.o, s = S.s, W = S.W, H = S.H;
         const col = o.color || '#ffe9a0';
         const R = rng(e.seed);
-        const inA = Math.min(1, p / 0.15), outA = o.hold ? 1 : Math.min(1, (1 - p) / 0.2);
+        /* Hiện và tắt tối đa một giây rưỡi, dù hiện tượng kéo dài cả cảnh */
+        const all = Math.max(1e-6, e.t1 - e.t0), inA = Math.min(1, (t - e.t0) / Math.min(1.5, all * 0.15)), outA = o.hold ? 1 : clamp((e.t1 - t) / Math.min(2, all * 0.2), 0, 1);
         const a = inA * outA;
         const at = o.at != null ? pointOf(S, o.at, o.part || 'chest') : [W / 2, H / 2];
         g.save();
@@ -1054,7 +1055,7 @@ const ActionCutscene = (() => {
             }
             case 'item': {
                 /* Vật đưa tay: bay từ người này sang người kia, lơ lửng một lúc rồi tan vào tay người nhận */
-                const A0 = o.from ? pointOf(S, o.from) : at, B0 = o.to ? pointOf(S, o.to) : at, k = ease('inOut', clamp((p - 0.15) / 0.55, 0, 1)), z = Math.min(1, p / 0.12, (1 - p) / 0.12);
+                const A0 = o.from ? pointOf(S, o.from) : at, B0 = o.to ? pointOf(S, o.to) : at, k = ease('inOut', clamp((p - 0.15) / 0.55, 0, 1)), z = clamp(Math.min(1, (t - e.t0) / Math.min(0.6, all * 0.12), (e.t1 - t) / Math.min(0.6, all * 0.12)), 0, 1);
                 const x = lerp(A0[0], B0[0], k), y = lerp(A0[1], B0[1], k) - Math.sin(k * Math.PI) * 26 * s, u = 9 * s * z;
                 g.save(); g.globalCompositeOperation = 'lighter'; glow(g, x, y, u * 3.2, col, 0.55); g.restore();
                 g.save(); g.translate(x, y); g.lineJoin = 'round'; g.lineWidth = Math.max(1, 1.6 * s); g.strokeStyle = '#2a1a10';
@@ -1111,6 +1112,58 @@ const ActionCutscene = (() => {
                 gr.addColorStop(0, rgba(col, 0)); gr.addColorStop(0.5, rgba(col, 0.7 * a)); gr.addColorStop(1, rgba(col, 0));
                 g.fillStyle = gr; g.fillRect(at[0] - w, 0, w * 2, at[1]);
                 glow(g, at[0], at[1], w * 2.4, col, 0.5 * a);
+                break;
+            }
+            case 'guests': {
+                /* Khách ngồi thành hàng trên mây, xa dần vào tối. Vẽ một lần ra tấm riêng; hình người tải muộn thì vẽ lại vài lần đầu */
+                const rows = o.rows || 5, span = o.w || 1500, gap = o.gap || 62, dy = 66, w = Math.round(span * s), h = Math.round((rows * dy + 110) * s), SP = typeof ActionSprites !== 'undefined' ? ActionSprites : null, looks = o.looks || [];
+                if (!SP || !looks.length || w < 10) break;
+                if (!e.bake || e.bake.width !== w || (e.bakes < 5 && nowMs() - e.bakeAt > 700)) {
+                    const c = e.bake || document.createElement('canvas'), q = c.getContext('2d');
+                    c.width = w; c.height = h; e.bake = c; e.bakes = (e.bakes || 0) + 1; e.bakeAt = nowMs();
+                    q.imageSmoothingEnabled = false;
+                    for (let r = 0; r < rows; r++) {
+                        const y = (78 + r * dy) * s, n = Math.floor(span / gap), fog = 1 - r / (rows + 1.2);
+                        for (let i = 0; i < n; i++) {
+                            const x = (i + 0.5 + (r % 2 ? 0.5 : 0)) * gap - span / 2, jx = (R() - 0.5) * 16, jy = (R() - 0.5) * 12, pick = Math.floor(R() * looks.length);
+                            if (Math.abs(x) < (o.aisle ?? 90)) continue;
+                            q.save();
+                            q.globalAlpha = 0.24 * fog; q.fillStyle = '#e6dcff'; q.beginPath(); q.ellipse(w / 2 + (x + jx) * s, y + (jy + 3) * s, 38 * s, 11 * s, 0, 0, TAU); q.fill();
+                            q.globalAlpha = 0.3 + 0.7 * fog;
+                            try { SP.drawCharacter(q, looks[pick], w / 2 + (x + jx) * s, y + jy * s, { state: 'meditate', t: R() * 3, now: 0, facing: 'down', scale: 1.42 * s, alpha: 1, aura: false }); } catch (err) { }
+                            q.restore();
+                        }
+                    }
+                    q.globalCompositeOperation = 'source-atop';
+                    const shade = q.createLinearGradient(0, 0, 0, h); shade.addColorStop(0, 'rgba(24,14,60,.12)'); shade.addColorStop(1, 'rgba(24,14,60,.82)');
+                    q.fillStyle = shade; q.fillRect(0, 0, w, h); q.globalCompositeOperation = 'source-over';
+                }
+                g.globalAlpha = a; g.drawImage(e.bake, at[0] - w / 2, at[1]);
+                break;
+            }
+            case 'bell': {
+                /* Hỗn Độn Chung úp xuống: vành chuông hạ từ trên trời, thân trong mờ để vẫn thấy người bên dưới */
+                const k = ease('in', Math.min(1, p / 0.45)), r = (o.r || 330) * s, top = lerp(-H * 0.9, 0, k), x = at[0], y = at[1] + top, bh = r * 1.3, gold = g.createLinearGradient(x - r, 0, x + r, 0);
+                [[0, 0.62], [0.2, 0.2], [0.5, 0.1], [0.8, 0.2], [1, 0.62]].forEach(([q, v]) => gold.addColorStop(q, rgba('#d8902a', v * a)));
+                const body = () => { g.beginPath(); g.moveTo(x - r, y); g.bezierCurveTo(x - r * 0.86, y - bh * 0.5, x - r * 0.74, y - bh * 0.95, x - r * 0.3, y - bh); g.lineTo(x + r * 0.3, y - bh); g.bezierCurveTo(x + r * 0.74, y - bh * 0.95, x + r * 0.86, y - bh * 0.5, x + r, y); g.ellipse(x, y, r, r * 0.34, 0, 0, Math.PI); g.closePath(); };
+                body(); g.fillStyle = gold; g.fill();
+                g.strokeStyle = rgba('#ffcf6a', 0.9 * a); g.lineWidth = 4 * s; body(); g.stroke();
+                [0.12, 0.34, 0.62].forEach((q, i) => { const w2 = r * (1 - q * 0.22); g.strokeStyle = rgba('#ffe6a8', (0.55 - i * 0.12) * a); g.lineWidth = (5 - i) * s; g.beginPath(); g.ellipse(x, y - bh * q, w2, w2 * 0.32, 0, 0, Math.PI); g.stroke(); });
+                for (let i = 0; i < 9; i++) { const u = (i + 0.5) / 9 * Math.PI, bx = x + Math.cos(u) * r * 0.95, by = y - bh * 0.23 + Math.sin(u) * r * 0.31; g.fillStyle = rgba('#ffe9b0', 0.75 * a); g.beginPath(); g.arc(bx, by, 4.5 * s, 0, TAU); g.fill(); }
+                if (k >= 1) { const ringK = ((p - 0.45) / 0.55 * 2.4) % 1; g.strokeStyle = rgba('#ffd98a', (1 - ringK) * 0.6 * a); g.lineWidth = 5 * s; g.beginPath(); g.ellipse(x, y, r * (1 + ringK * 0.6), r * (1 + ringK * 0.6) * 0.34, 0, 0, TAU); g.stroke(); }
+                break;
+            }
+            case 'red_cloud': {
+                /* Mây đỏ nở: lõi trắng nóng, cụm mây lăn ra bốn phía rồi loang lên trời */
+                const r = (o.r || 420) * s, grow = ease('out', Math.min(1, p / 0.5));
+                const wash = g.createRadialGradient(at[0], at[1], 0, at[0], at[1], r * 1.5 * grow + 1); wash.addColorStop(0, rgba('#ffb49a', 0.75 * a)); wash.addColorStop(0.45, rgba('#e0402c', 0.42 * a)); wash.addColorStop(1, 'rgba(120,10,10,0)');
+                g.fillStyle = wash; g.fillRect(0, 0, W, H);
+                for (let i = 0; i < 64; i++) {
+                    const ang = R() * TAU, far = Math.sqrt(R()), z = (0.35 + R() * 0.65), px = at[0] + Math.cos(ang) * r * far * grow, py = at[1] + Math.sin(ang) * r * 0.62 * far * grow - p * 90 * s * z, rr = (26 + R() * 56) * s * (0.4 + grow * 0.8), hue = R();
+                    glow(g, px, py, rr * 1.5, hue < 0.4 ? '#c8281e' : hue < 0.75 ? '#e8583a' : '#ff9a74', 0.62 * a * (1 - far * 0.4));
+                    glow(g, px - rr * 0.3, py - rr * 0.35, rr * 0.8, '#ffd8c0', 0.34 * a);
+                }
+                if (p < 0.34) { const q = p / 0.34; g.globalCompositeOperation = 'lighter'; glow(g, at[0], at[1], r * (0.3 + q * 0.7), '#ffe8d8', 0.9 * (1 - q)); g.strokeStyle = rgba('#fff0e0', 1 - q); g.lineWidth = 9 * s * (1 - q) + 1; g.beginPath(); g.ellipse(at[0], at[1], r * 1.5 * q, r * 0.8 * q, 0, 0, TAU); g.stroke(); }
                 break;
             }
             case 'cloud_sea': {
@@ -1441,6 +1494,7 @@ const ActionCutscene = (() => {
             if (!stand) { if (item.box) item.box(); else if (typeof playDialogue === 'function') { const say = lines(script); if (say.length) playDialogue(say); } end(true); return; }
         }
         /* Chân dung vẽ riêng của người sắp nói: gọi tải trước cho khỏi trống khung ở câu đầu */
+        if (typeof ActionPainter !== 'undefined') plan.order.forEach(id => { const d = plan.actors[id].d, look = !d.prop && !d.creature && !d.foe && actorLook(plan.actors[id]); if (look?.sprite) ActionPainter.frame(look, { state: d.state === 'meditate' ? 'meditate' : 'idle' }); });
         plan.order.forEach(id => { const face = actorLook(plan.actors[id])?.portrait; if (face && plan.lines.some(l => l.who === id)) new Image().src = `assets/chars/bust/${face}.webp?v=${document.body.dataset.gameVersion || ''}`; });
         const ui = mount(map);
         ui.tools.querySelector('.cine-title').textContent = textOf(script.title || '');

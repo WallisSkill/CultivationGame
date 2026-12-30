@@ -49,7 +49,7 @@ const VAI = {
         thoi: {
             ttc_2: { nien: 'giang_1', chi: [0, 1, 2, 3], realm: 17, stage: 3, ten: ['Đại La Kim Tiên', 'Đại Viên Mãn'], hieu: 'Khách áo đỏ ở ghế thứ năm', canh: 'Lần giảng thứ nhất. Trên Đại La còn gì, ba ngàn khách chưa ai biết.' },
             ttc_2b: { nien: 'giang_2', chi: [0], realm: 17, stage: 3, ten: ['Đại La Kim Tiên', 'Đại Viên Mãn'], hieu: 'Khách ngồi dưới đất', canh: 'Lần giảng thứ hai. Hết ghế, ngươi trải áo ngồi cạnh bạn, bổ một quả dưa.' },
-            ttc_4: { nien: 'giang_3', chi: [1, 2, 3], realm: 18, stage: 1, ten: ['Chuẩn Thánh', 'Trung Kỳ'], hieu: 'Người giữ sợi thứ bảy', canh: 'Lần giảng thứ ba vừa tan. Trong tay áo có một sợi tử khí, ngoài núi có hai chén trà.' }
+            ttc_4: { nien: 'tra_nguoi', chi: [1, 2, 3], realm: 18, stage: 1, ten: ['Chuẩn Thánh', 'Trung Kỳ'], hieu: 'Người giữ sợi thứ bảy', canh: 'Lần giảng thứ ba vừa tan. Trong tay áo có một sợi tử khí, ngoài núi có hai chén trà.' }
         },
         r: [{ name: 'Cửu Cửu Tán Phách', form: 'xoay', trait: 'hut' }, { name: 'Hồng Vân Phủ Thiên', form: 'mua', trait: 'thieu' }, { name: 'Một Điểm Tử Khí', form: 'tuong', trait: 'ho', el: 'Mộc' }],
         noi: [

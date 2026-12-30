@@ -5,11 +5,23 @@
    - Nhập vai: nhiệm vụ của một tuyến đang mở thì người chơi mang dáng, tên và chiêu của nhân vật đó.
    - Nạp sau sieges.js, trước storyscenes.js. Móc vào world.js, skills.js, field.js lúc DOMContentLoaded.
 =========================================================== */
+/* Hình của người thời nghe giảng, khi chưa ai thành Thánh. Màu là màu đã vẽ trong tranh assets/chars/npc_<tên>_xua.
+   Sinh từ bộ vẽ D:\\AI\\out\\charkit_v7 (xua.py): sửa ở đó rồi xuất lại */
+const NIEN_ART = {
+    tiep_dan_xua: { sprite: 'npc_tiep_dan_xua', body: 'm', hairStyle: 0, hair: '#4a4038', robe: '#c49a56', trim: '#6a3a20', sash: '#7a2a1c', skin: '#d8b080', eyes: '#4a3426', beard: 1, outfit: 'dao', weapon: 'rootstaff', weaponColor: '#a8743a', cut: 'rag', head: 'coil', back: 'bundle' },
+    chuan_de_xua: { sprite: 'npc_chuan_de_xua', body: 'm', hairStyle: 4, hair: '#26222c', robe: '#5f8a6a', trim: '#2f4a3a', sash: '#c8862a', skin: '#f0c496', eyes: '#4a3426', beard: 1, outfit: 'dao', weapon: 'bowl', weaponColor: '#e8dcc0', cut: 'rag', head: 'straw', back: 'bundle' },
+    con_bang_xua: { sprite: 'npc_con_bang_xua', body: 'm', hairStyle: 0, hair: '#1c2436', robe: '#1f4f8a', trim: '#7ad0f0', sash: '#0f2038', skin: '#dfe6ee', eyes: '#2f9ad8', outfit: 'hac', weapon: null, cut: 'mantle', head: 'hornsone+coil', back: 'crane' },
+    tran_nguyen_xua: { sprite: 'npc_tran_nguyen_xua', body: 'm', hairStyle: 4, hair: '#26222c', robe: '#4f8a3e', trim: '#e8c25a', sash: '#7a4a22', skin: '#f0c496', eyes: '#4a3426', beard: 1, outfit: 'scholar', weapon: 'hoe', weaponColor: '#aab4c2', cut: 'long', head: 'leafhat' },
+    nhien_dang_xua: { sprite: 'npc_nhien_dang_xua', body: 'm', hairStyle: 4, hair: '#26222c', robe: '#3a3450', trim: '#e8a03a', sash: '#1c1828', skin: '#f0c496', eyes: '#4a3426', outfit: 'dao', weapon: 'lampstaff', weaponColor: '#ffb83a', cut: 'dao', head: 'gao' },
+    hong_van_xua: { sprite: 'npc_hong_van_xua', body: 'm', hairStyle: 0, hair: '#e4603a', robe: '#e0382e', trim: '#ffc06a', sash: '#7a1420', skin: '#fac498', eyes: '#4a3426', beard: 1, outfit: 'court', weapon: 'whisk', weaponColor: '#fbfaf6', cut: 'court', head: 'coil' },
+    khach_da: { sprite: 'npc_khach_da', body: 'm', hairStyle: 0, hair: '#a8acb0', robe: '#8f9298', trim: '#5a5e66', sash: '#4a4e56', skin: '#b4b6b4', eyes: '#4a3426', beard: 2, outfit: 'dao', weapon: null, cut: 'rag', head: 'grass+coil' },
+};
+
 Object.assign(NPCS, {
     khuong_tu_nha: { name: 'Khương Tử Nha', title: 'Đệ tử Ngọc Hư, người cầm Phong Thần Bảng', look: NPC_LOOK('m', 0, '#f0ece0', '#55606a', { beard: true, special: 'elder', weapon: 'rod', weaponColor: '#c9c9d6', props: ['whip'], sash: '#3a2a1e', trim: '#c9a35a' }) },
     than_cong_bao: { name: 'Thân Công Báo', title: 'Kẻ hay nói "đạo hữu xin dừng bước"', look: NPC_LOOK('m', 2, '#1b1b22', '#3a2a4a', { beard: 1, weapon: 'sword', weaponColor: '#8a6aa8', aura: '#6a4a8a' }) },
     hong_van: { name: 'Hồng Vân Đạo Nhân', title: 'Người nhường ghế ở Tử Tiêu', look: NPC_LOOK('m', 0, '#1b1b22', '#c23a3a', { beard: 1, weapon: 'whisk', weaponColor: '#ffe0e0', aura: '#ff8a8a', trim: '#ffd0c0' }) },
-    khach_da: { name: 'Lão Đá', title: 'Khách ngủ gật ở Tử Tiêu Cung', look: NPC_LOOK('m', 0, '#9a9aa2', '#7a7a80', { beard: true, special: 'elder', skin: '#b8b4ac' }) },
+    khach_da: { name: 'Lão Đá', title: 'Khách ngủ gật ở Tử Tiêu Cung', look: { ...NPC_LOOK('m', 0, '#a8acb0', '#8f9298'), ...NIEN_ART.khach_da } },
     van_vuong: { name: 'Cơ Xương', title: 'Tây Bá Hầu', look: NPC_LOOK('m', 0, '#c9c9d6', '#6b3a2a', { beard: true, crown: 'guan', crownColor: '#ffd479' }) }
 });
 
@@ -35,41 +47,51 @@ HH_HOMES.nam_thien_mon = [...(HH_HOMES.nam_thien_mon || []), 'khach_da'];
 HH_RANKS.khach_da = [17, 0];
 
 /* ---------- Niên biểu: ai là ai ở từng thời ----------
-   [tên lúc đó, danh dưới tên, [cảnh giới, tiểu kỳ] hay null là chưa có vòng]. Cảnh diễn ghi nien: '<thời>' là cả sân mang đúng danh và vòng của thời ấy.
+   [tên lúc đó, danh dưới tên, [cảnh giới, tiểu kỳ] hay null là chưa có vòng, hình riêng trong NIEN_ART nếu có]. Cảnh diễn ghi nien: '<thời>' là cả sân mang đúng danh và vòng của thời ấy.
    Trước lần giảng thứ hai chưa ai biết có bậc Chuẩn Thánh; rời lần giảng thứ ba, sáu vị ngồi ghế vẫn chưa ai thành Thánh. */
 const NIEN = {
     khai_thien: { ban_co: ['Bàn Cổ', 'Người chưa ai kịp gọi tên', null] },
     tien_ma: {
         dao_to: ['Hồng Quân', 'Đạo nhân áo xám', [17, 3]], la_hau: ['La Hầu', 'Ma Tổ', [17, 3]],
-        tran_nguyen: ['Trấn Nguyên Tử', 'Người giữ đất Vạn Thọ Sơn', [17, 1]], nhien_dang: ['Nhiên Đăng', 'Đạo nhân thắp đèn', [17, 1]]
+        tran_nguyen: ['Trấn Nguyên Tử', 'Người giữ đất Vạn Thọ Sơn', [17, 1], 'tran_nguyen_xua'], nhien_dang: ['Nhiên Đăng', 'Đạo nhân thắp đèn', [17, 1], 'nhien_dang_xua']
     },
     giang_1: {
         dao_to: ['Hồng Quân', 'Vị Thánh đầu tiên', [19, 0]],
         thai_thanh: ['Thái Thanh', 'Anh cả Tam Thanh', [17, 3]], nguyen_thuy: ['Nguyên Thủy', 'Anh hai Tam Thanh', [17, 3]], thong_thien: ['Thông Thiên', 'Em út Tam Thanh', [17, 3]],
-        nu_oa: ['Nữ Oa', 'Khách từ bờ sông', [17, 3]], hong_van: ['Hồng Vân', 'Khách áo đỏ', [17, 3]], con_bang: ['Côn Bằng', 'Khách từ Bắc Minh', [17, 2]],
-        tiep_dan: ['Tiếp Dẫn', 'Khách tới muộn từ Tây Phương', [17, 3]], chuan_de: ['Chuẩn Đề', 'Khách tới muộn từ Tây Phương', [17, 2]],
-        tran_nguyen: ['Trấn Nguyên Tử', 'Chủ Ngũ Trang Quán', [17, 3]], nhien_dang: ['Nhiên Đăng', 'Khách ngồi sau sáu ghế', [17, 2]]
+        nu_oa: ['Nữ Oa', 'Khách từ bờ sông', [17, 3]], hong_van: ['Hồng Vân', 'Khách áo đỏ', [17, 3], 'hong_van_xua'], con_bang: ['Côn Bằng', 'Khách từ Bắc Minh', [17, 2], 'con_bang_xua'],
+        tiep_dan: ['Tiếp Dẫn', 'Khách tới muộn từ Tây Phương', [17, 3], 'tiep_dan_xua'], chuan_de: ['Chuẩn Đề', 'Khách tới muộn từ Tây Phương', [17, 2], 'chuan_de_xua'],
+        tran_nguyen: ['Trấn Nguyên Tử', 'Chủ Ngũ Trang Quán', [17, 3], 'tran_nguyen_xua'], nhien_dang: ['Nhiên Đăng', 'Khách ngồi sau sáu ghế', [17, 2], 'nhien_dang_xua']
     },
     giang_3: {
         dao_to: ['Hồng Quân', 'Đạo Tổ', [19, 3]],
         thai_thanh: ['Thái Thanh', 'Đệ tử chân truyền thứ nhất', [18, 3]], nguyen_thuy: ['Nguyên Thủy', 'Đệ tử chân truyền thứ hai', [18, 3]], thong_thien: ['Thông Thiên', 'Đệ tử chân truyền thứ ba', [18, 3]],
-        nu_oa: ['Nữ Oa', 'Nữ đệ tử của Đạo Tổ', [18, 3]], tiep_dan: ['Tiếp Dẫn', 'Đệ tử ký danh', [18, 3]], chuan_de: ['Chuẩn Đề', 'Đệ tử ký danh', [18, 3]],
-        hong_van: ['Hồng Vân', 'Khách ngồi dưới đất', [18, 1]], tran_nguyen: ['Trấn Nguyên Tử', 'Chủ Ngũ Trang Quán', [18, 1]], nhien_dang: ['Nhiên Đăng', 'Khách ngồi sau sáu ghế', [18, 0]],
-        con_bang: ['Côn Bằng', 'Kẻ mất ghế', [18, 2]], de_tuan: ['Đế Tuấn', 'Yêu Đế', [18, 2]], thai_nhat: ['Thái Nhất', 'Yêu Hoàng, chủ Hỗn Độn Chung', [18, 3]]
+        nu_oa: ['Nữ Oa', 'Nữ đệ tử của Đạo Tổ', [18, 3]], tiep_dan: ['Tiếp Dẫn', 'Đệ tử ký danh', [18, 3], 'tiep_dan_xua'], chuan_de: ['Chuẩn Đề', 'Đệ tử ký danh', [18, 3], 'chuan_de_xua'],
+        hong_van: ['Hồng Vân', 'Khách ngồi dưới đất', [18, 1], 'hong_van_xua'], tran_nguyen: ['Trấn Nguyên Tử', 'Chủ Ngũ Trang Quán', [18, 1], 'tran_nguyen_xua'], nhien_dang: ['Nhiên Đăng', 'Khách ngồi sau sáu ghế', [18, 0], 'nhien_dang_xua'],
+        con_bang: ['Côn Bằng', 'Kẻ mất ghế', [18, 2], 'con_bang_xua'], de_tuan: ['Đế Tuấn', 'Yêu Đế', [18, 2]], thai_nhat: ['Thái Nhất', 'Yêu Hoàng, chủ Hỗn Độn Chung', [18, 3]]
     },
     phong_than: {
-        dao_to: ['Hồng Quân', 'Đạo Tổ', [19, 3]], nhien_dang: ['Nhiên Đăng', 'Phó giáo chủ Xiển Giáo', [18, 1]],
+        dao_to: ['Hồng Quân', 'Đạo Tổ', [19, 3]], nhien_dang: ['Nhiên Đăng', 'Phó giáo chủ Xiển Giáo', [18, 1], 'nhien_dang_xua'],
         khuong_tu_nha: ['Khương Tử Nha', 'Đệ tử Ngọc Hư xuống núi', [14, 0]], ly_tinh: ['Lý Tịnh', 'Tổng binh Trần Đường Quan', null]
     },
     tay_du: { kim_thien: ['Kim Thiền Tử', 'Hòa thượng đi lấy kinh', null], bat_gioi: ['Trư Bát Giới', 'Thiên Bồng bị đày', [14, 0]], sa_tang: ['Sa Ngộ Tĩnh', 'Quyển Liêm bị đày', [13, 3]], duong_tien: ['Dương Tiễn', 'Nhị Lang Quán Giang Khẩu', [14, 3]] }
 };
 /* Vào lần giảng thứ hai mọi người vẫn là Đại La: lên bậc ngay giữa cảnh */
-NIEN.giang_2 = { ...NIEN.giang_1, dao_to: ['Hồng Quân', 'Vị Thánh đầu tiên', [19, 1]], con_bang: ['Côn Bằng', 'Kẻ mất ghế', [17, 3]], hong_van: ['Hồng Vân', 'Khách ngồi dưới đất', [17, 3]] };
+NIEN.giang_2 = { ...NIEN.giang_1, dao_to: ['Hồng Quân', 'Vị Thánh đầu tiên', [19, 1]], con_bang: ['Côn Bằng', 'Kẻ mất ghế', [17, 3], 'con_bang_xua'], hong_van: ['Hồng Vân', 'Khách ngồi dưới đất', [17, 3], 'hong_van_xua'] };
+/* Sau Phân Bảo Nham: Hồng Vân đeo quả bầu khô vừa nhặt được */
+NIEN.tra_nguoi = { ...NIEN.giang_3, hong_van: ['Hồng Vân', 'Khách hẹn hai chén trà', [18, 1]] };
 
 /* Người của một thời, dùng làm trùm: cùng hình, khác danh và bậc */
 const nienBo = new Map();
+/* Áo thời xưa mặc lên bộ hình của người đó; cùng một người thì luôn trả về cùng một bộ */
+function nienLook(key, nien) {
+    const base = NPCS[key]?.look, art = NIEN_ART[NIEN[nien]?.[key]?.[3]], id = `look|${key}|${nien}`;
+    if (!base || !art) return base || null;
+    let c = nienBo.get(id);
+    if (!c || c.sprite !== base.sprite) nienBo.set(id, c = { sprite: base.sprite, look: { ...base, special: undefined, props: undefined, crown: undefined, portrait: undefined, back: undefined, beard: undefined, ...art } });
+    return c.look;
+}
 function nienNguoi(key, nien, rest = {}) {
-    const id = `${key}|${nien}|${rest.name || ''}`, base = NPCS[key].look, [name, title, vong] = NIEN[nien][key];
+    const id = `${key}|${nien}|${rest.name || ''}`, base = nienLook(key, nien), [name, title, vong] = NIEN[nien][key];
     let c = nienBo.get(id);
     if (!c || c.sprite !== base.sprite) nienBo.set(id, c = { sprite: base.sprite, npc: { goc: key, name, title, look: { ...base, ringRealm: vong ? vong[0] : null, ringStage: vong ? vong[1] : null }, ...rest } });
     return c.npc;
@@ -83,8 +105,8 @@ Object.assign(BOSSES, {
     ttc_con_bang_ghe: { get npc() { return nienNguoi('con_bang', 'giang_1'); }, realm: 17, stage: 2, board: 6, path: 'cam', elements: ['Thủy'] },
     ttc_thi: { get npc() { return { name: 'Kẻ Ở Nhờ', look: typeof playerLook === 'function' ? playerLook() : NPC_LOOK('m', 0, '#1b1b22', '#55524a') }; }, realm: 17, stage: 2, board: 5, scale: 0.85 },
     ttc_yeu_binh: { kind: 'beast', name: 'Yêu Binh Yêu Đình', realm: 18, stage: 0 },
-    ttc_yeu_dinh: { get npc() { return nienNguoi('thai_nhat', 'giang_3'); }, realm: 18, stage: 3, board: 6, elements: ['Hỏa'], get adds() { return [{ npc: nienNguoi('de_tuan', 'giang_3'), n: 1, str: 0.6, hp: 0.45 }, { name: 'Yêu Binh Yêu Đình', kind: 'beast', n: 2, hp: 0.2 }]; } },
-    ttc_con_bang: { get npc() { return nienNguoi('con_bang', 'giang_3'); }, realm: 18, stage: 3, scale: 1.25, board: 6, path: 'cam', elements: ['Thủy'], scriptedLoss: true, thua: '💫 Ngươi khuỵu một gối trong mây đỏ. Côn Bằng cũng rũ một cánh.', adds: { name: 'Yêu Binh Yêu Đình', kind: 'beast', n: 2, hp: 0.2 } },
+    ttc_yeu_dinh: { get npc() { return nienNguoi('thai_nhat', 'tra_nguoi'); }, realm: 18, stage: 3, board: 6, elements: ['Hỏa'], get adds() { return [{ npc: nienNguoi('de_tuan', 'tra_nguoi'), n: 1, str: 0.6, hp: 0.45 }, { name: 'Yêu Binh Yêu Đình', kind: 'beast', n: 2, hp: 0.2 }]; } },
+    ttc_con_bang: { get npc() { return nienNguoi('con_bang', 'tra_nguoi'); }, realm: 18, stage: 3, scale: 1.25, board: 6, path: 'cam', elements: ['Thủy'], scriptedLoss: true, thua: '💫 Ngươi khuỵu một gối trong mây đỏ. Côn Bằng cũng rũ một cánh.', adds: { name: 'Yêu Binh Yêu Đình', kind: 'beast', n: 2, hp: 0.2 } },
     tmd_ma_to: { kind: 'demon', name: 'Ma Tổ Hư Ảnh', realm: 17, stage: 2, board: 5, scale: 1.3, adds: { name: 'Ma Binh Viễn Cổ', kind: 'demon', n: 3 } }
 });
 
@@ -173,6 +195,14 @@ const TTC_DIEN = { stage: 'map', loc: 'tu_tieu', dien: 'dai_dien', neo: [0, 578]
 const TTC_GHE = [-300, -180, -60, 60, 180, 300];
 const ttcGhe = () => ({ ...Object.fromEntries(TTC_GHE.map((x, i) => [`ghe${i}`, { prop: 'phu_bodoan', w: 62, at: [x, 158], flat: true, z: -0.05 }])), buc: { prop: 'phu_bodoan', w: 104, at: [0, -28], flat: true, z: -0.05 } });
 const ttcKhach = (spots, rest = {}) => Object.fromEntries(spots.map((at, i) => [`k${i}`, { look: MYTHIC_CROWD[i % MYTHIC_CROWD.length], plain: true, name: 'Khách', at, state: 'meditate', facing: 'up', ...rest }]));
+/* Trang trí của cung mỗi buổi giảng: đèn dọc lối đi, khách ngồi trên mây ngoài thềm, trời một màu riêng */
+const TTC_DEN = [[-420, -30], [420, -30], [-392, 66], [392, 66]];
+const ttcDen = () => Object.fromEntries(TTC_DEN.map((at, i) => [`den${i}`, { prop: 'phu_den', w: 46, at }]));
+const ttcKhung = (den, tren, n = 6) => [
+    [0, 'phen', 'guests', { at: [0, 336], aisle: 130, rows: n, w: 1900, looks: MYTHIC_CROWD, dur: 600, hold: true }],
+    ...TTC_DEN.map((at, i) => [0, 'phen', 'light', { at: [at[0], at[1] - 26], color: den, r: 90, dur: 600, hold: true }]),
+    [0, 'phen', 'godray', { at: [0, -30], color: tren, w: 130, dur: 600, hold: true }]
+];
 const TTC_HAI_BEN = [[-470, 196], [-390, 236], [-230, 246], [-90, 250], [90, 252], [250, 246], [400, 240], [480, 196]];
 const TTC_DONG_TU = { npc: 'dong_tu', canh: null, name: 'Đứa nhỏ giữ cửa', danh: 'Quét thềm Tử Tiêu', scale: 0.78 };
 const noi = (who, text, x, y = 80) => [['>', 'cam', { x, y, dur: 0.7 }], ['+0.2', 'say', who, text]];
@@ -567,14 +597,14 @@ const MYTHIC_SCENES = {
             {
                 ...TTC_DIEN, tint: ['#7a3ad0', 0.12], cam: { x: 0, y: 60, zoom: 1.3 },
                 cast: {
-                    ...ttcGhe(), ...ttcKhach(TTC_HAI_BEN),
+                    ...ttcGhe(), ...ttcDen(), ...ttcKhach(TTC_HAI_BEN),
                     hq: { npc: 'dao_to', at: [0, -40], scale: 1.9, facing: 'down', state: 'meditate', hidden: true },
                     tt: { npc: 'thai_thanh', at: [-420, 262], facing: 'up' }, nt: { npc: 'nguyen_thuy', at: [-350, 270], facing: 'up' }, th: { npc: 'thong_thien', at: [-290, 262], facing: 'up' },
                     no: { npc: 'nu_oa', at: [220, 262], facing: 'up' }, hv: { npc: 'hong_van', at: [40, 280], facing: 'up' }, cb: { npc: 'con_bang', at: [450, 262], facing: 'up' },
                     tn: { npc: 'tran_nguyen', at: [100, 296], facing: 'up' }, nd: { npc: 'nhien_dang', at: [-160, 206], facing: 'up', state: 'meditate' }
                 },
                 beats: [
-                    [0.3, 'narr', 'Trước bục giảng đặt sẵn sáu chiếc bồ đoàn. Không ai nói để làm gì, nhưng ba ngàn người đều đếm được là chỉ có sáu.'],
+                    ...ttcKhung('#ffd98a', '#fff0d0'), [0.3, 'narr', 'Trước bục giảng đặt sẵn sáu chiếc bồ đoàn. Không ai nói để làm gì, nhưng ba ngàn người đều đếm được là chỉ có sáu.'],
                     ['+0.8', 'fly', 'tt', { to: [-300, 152], dur: 1.8, lift: 40 }], ['+0.25', 'fly', 'nt', { to: [-180, 152], dur: 1.8, lift: 40 }], ['+0.25', 'fly', 'th', { to: [-60, 152], dur: 1.8, lift: 40 }], ['+0.25', 'fly', 'no', { to: [60, 152], dur: 1.8, lift: 30 }],
                     ['+0.3', 'fly', 'cb', { to: [300, 152], dur: 1.2, lift: 50, ease: 'in' }],
                     ...noi('th', 'Đại sư huynh, chiếc đầu là của huynh.', -180, 110), ['+0', 'face', 'th', 'left'],
@@ -597,19 +627,19 @@ const MYTHIC_SCENES = {
     ttc_bo_doan: {
         title: 'Sáu Bồ Đoàn', seed: 22, nien: 'giang_1', ...TTC_DIEN, tint: ['#7a3ad0', 0.12], cam: { x: 60, y: 70, zoom: 1.3 },
         cast: {
-            ...ttcGhe(), ...ttcKhach(TTC_HAI_BEN),
+            ...ttcGhe(), ...ttcDen(), ...ttcKhach(TTC_HAI_BEN),
             hq: { npc: 'dao_to', at: [0, -40], scale: 1.9, facing: 'down', state: 'meditate' },
             tt: { npc: 'thai_thanh', at: [-300, 152], state: 'meditate', facing: 'up' }, nt: { npc: 'nguyen_thuy', at: [-180, 152], state: 'meditate', facing: 'up' }, th: { npc: 'thong_thien', at: [-60, 152], state: 'meditate', facing: 'up' },
             no: { npc: 'nu_oa', at: [60, 152], state: 'meditate', facing: 'up' }, me: { player: true, at: [180, 152], state: 'meditate', facing: 'up' }, cb: { npc: 'con_bang', at: [300, 152], state: 'meditate', facing: 'up' },
             td: { npc: 'tiep_dan', at: [20, 300], facing: 'up', hidden: true }, cd: { npc: 'chuan_de', at: [80, 306], facing: 'up', hidden: true }
         },
         beats: [
-            [0.3, 'title', 'Sáu Bồ Đoàn', 'Lần giảng đạo thứ nhất', 3.4],
+            ...ttcKhung('#ffd98a', '#fff0d0'), [0.3, 'title', 'Sáu Bồ Đoàn', 'Lần giảng đạo thứ nhất', 3.4],
             ...ke('Sáu bồ đoàn đều có chủ. Hai chiếc cuối là một người áo đỏ hay cười và một kẻ áo xanh thẫm bay từ Bắc Minh.', 160, 90),
             ['>', 'show', 'td', { dur: 0.6 }], ['+0', 'show', 'cd', { dur: 0.6 }], ['+0', 'move', 'td', { to: [400, 170], dur: 2.8 }], ['+0.2', 'move', 'cd', { to: [462, 178], dur: 2.8 }], ['+0', 'cam', { x: 340, y: 90, dur: 2.4 }],
             ...noi('td', 'Tây Phương đất cằn, người đói. Bần đạo đi bộ ba vạn năm mới tới, vẫn muộn.', 340, 90),
             ...ke('Tiếp Dẫn khóc không thành tiếng. Nước mắt rơi trên sàn tím, mọc lên hai búp sen nhỏ.', 340, 100),
-            ['+0.3', 'act', 'td', 'cry'], ['+0.6', 'phen', 'lotus', { at: [400, 176], r: 40, color: '#ffd479', dur: 6 }],
+            ['+0.3', 'act', 'td', 'cry'], ['+0.6', 'phen', 'lotus', { at: [372, 196], r: 42, color: '#ffd479', dur: 16 }], ['+0.7', 'phen', 'lotus', { at: [430, 204], r: 34, color: '#ffb0c8', dur: 15 }], ['+0.7', 'phen', 'lotus', { at: [330, 214], r: 26, color: '#ffd479', dur: 14 }], ['+0', 'phen', 'petals', { dur: 12, n: 24, color: '#ffd0dc' }],
             ...noi('cd', 'Sư huynh ta khóc thay cho cả Tây Phương. Chư vị đạo hữu, có ai thương xót?', 360, 90),
             ...ke('Cả cung lặng đi. Ai cũng nghe, không ai đứng dậy.', 0, 100),
             ['>', 'cam', { x: 280, y: 90, dur: 0.8 }], ['+0.3', 'bubble', 'cb', 'Khò...', 1.8],
@@ -621,14 +651,14 @@ const MYTHIC_SCENES = {
     ttc_giang_mot: {
         title: 'Lần Giảng Thứ Nhất', seed: 24, nien: 'giang_1', ...TTC_DIEN, tint: ['#7a3ad0', 0.12], cam: { x: 240, y: 80, zoom: 1.3 },
         cast: {
-            ...ttcGhe(), ...ttcKhach(TTC_HAI_BEN),
+            ...ttcGhe(), ...ttcDen(), ...ttcKhach(TTC_HAI_BEN),
             hq: { npc: 'dao_to', at: [0, -40], scale: 1.9, facing: 'down', state: 'meditate' },
             tt: { npc: 'thai_thanh', at: [-300, 152], state: 'meditate', facing: 'up' }, nt: { npc: 'nguyen_thuy', at: [-180, 152], state: 'meditate', facing: 'up' }, th: { npc: 'thong_thien', at: [-60, 152], state: 'meditate', facing: 'up' },
             no: { npc: 'nu_oa', at: [60, 152], state: 'meditate', facing: 'up' }, td: { npc: 'tiep_dan', at: [180, 152], state: 'meditate', facing: 'up' }, cb: { npc: 'con_bang', at: [300, 152], state: 'meditate', facing: 'up' },
             cd: { npc: 'chuan_de', at: [396, 176], facing: 'left' }, me: { player: true, at: [130, 216], facing: 'up' }, tn: { npc: 'tran_nguyen', at: [200, 226], facing: 'left' }
         },
         beats: [
-            [0.4, 'narr', 'Tiếp Dẫn có chỗ rồi. Chuẩn Đề vẫn đứng, mắt còn ướt, nhìn sang chiếc ghế bên cạnh.'],
+            ...ttcKhung('#ffd98a', '#fff0d0'), [0.4, 'narr', 'Tiếp Dẫn có chỗ rồi. Chuẩn Đề vẫn đứng, mắt còn ướt, nhìn sang chiếc ghế bên cạnh.'],
             ...noi('cd', 'Vị này cũng đi đường xa tới. Ngủ ngon quá, bần đạo không nỡ gọi.', 340, 90),
             ...noi('nt', 'Khoác lông đội vảy mà đòi ngồi ngang Tam Thanh, lại còn ngáy. Đứng lên đi cho gọn.', -140, 90),
             ...ke('Chuẩn Đề ghé xuống một góc ghế. Rồi hai góc. Côn Bằng mở mắt ra thì thấy mình đang ngồi dưới sàn, trước mặt ba ngàn người.', 300, 100),
@@ -657,7 +687,7 @@ const MYTHIC_SCENES = {
             {
                 ...TTC_DIEN, tint: ['#1c0c48', 0.34], cam: { x: 120, y: 90, zoom: 1.3 },
                 cast: {
-                    ...ttcGhe(), ...ttcKhach([[-470, 196], [-400, 240], [-250, 250], [-110, 252], [420, 246], [490, 200]]),
+                    ...ttcGhe(), ...ttcDen(), ...ttcKhach([[-470, 196], [-400, 240], [-250, 250], [-110, 252], [420, 246], [490, 200]]),
                     hq: { npc: 'dao_to', at: [0, -40], scale: 1.9, facing: 'down', state: 'meditate' },
                     tt: { npc: 'thai_thanh', at: [-300, 152], state: 'meditate', facing: 'up' }, nt: { npc: 'nguyen_thuy', at: [-180, 152], state: 'meditate', facing: 'up' }, th: { npc: 'thong_thien', at: [-60, 152], state: 'meditate', facing: 'up' },
                     no: { npc: 'nu_oa', at: [60, 152], state: 'meditate', facing: 'up' }, td: { npc: 'tiep_dan', at: [180, 152], state: 'meditate', facing: 'up' }, cd: { npc: 'chuan_de', at: [300, 152], state: 'meditate', facing: 'up' },
@@ -666,7 +696,7 @@ const MYTHIC_SCENES = {
                 },
                 beats: [
                     [0, 'phen', 'petals', { dur: 90, hold: true, n: 24, color: '#b48ae0' }],
-                    [0.3, 'title', 'Chém Tam Thi', 'Lần giảng đạo thứ hai', 3.4],
+                    ...ttcKhung('#b89aff', '#c8b0ff'), [0.3, 'title', 'Chém Tam Thi', 'Lần giảng đạo thứ hai', 3.4],
                     ...ke('Một vạn năm sau, cung mở lần nữa. Lần này không ai khóc. Sáu chiếc ghế có người ngồi từ lúc trời chưa sáng.', 0, 100),
                     ...ke('Ngươi tới đúng giờ nên hết chỗ. Ngươi trải vạt áo xuống sàn, ngồi cạnh Trấn Nguyên Tử, bổ một quả dưa.', 190, 130),
                     ['+1.4', 'phen', 'item', { from: 'me', to: 'tn', shape: 'bowl', color: '#e0584a', dur: 2.6 }],
@@ -696,13 +726,13 @@ const MYTHIC_SCENES = {
             {
                 ...TTC_DIEN, tint: ['#1c0c48', 0.4], cam: { x: 20, y: 110, zoom: 1.3 },
                 cast: {
-                    ...ttcGhe(), td: { npc: 'tiep_dan', at: [180, 152], state: 'meditate', facing: 'up', canh: [18, 0] },
+                    ...ttcGhe(), ...ttcDen(), td: { npc: 'tiep_dan', at: [180, 152], state: 'meditate', facing: 'up', canh: [18, 0] },
                     me: { player: true, name: 'Hồng Vân Đạo Nhân', at: [-60, 222], facing: 'right', canh: [17, 3] }, bong: { npc: 'hong_van', name: 'Cái bóng áo đỏ', danh: 'Kẻ thích làm ơn', at: [90, 216], facing: 'me', plain: true },
                     tn: { npc: 'tran_nguyen', at: [-210, 230], facing: 'right', canh: [18, 0] }
                 },
                 beats: [
                     [0, 'phen', 'petals', { dur: 90, hold: true, n: 24, color: '#ff8a7a' }],
-                    [0.3, 'narr', 'Cái bóng áo đỏ nhìn lên hàng ghế trên. Trên chiếc thứ năm, có người khác đang ngồi.'], ['+0.6', 'face', 'bong', 'up'], ['+0', 'cam', { x: 120, y: 110, dur: 1.4 }],
+                    ...ttcKhung('#b89aff', '#c8b0ff', 3), [0.3, 'narr', 'Cái bóng áo đỏ nhìn lên hàng ghế trên. Trên chiếc thứ năm, có người khác đang ngồi.'], ['+0.6', 'face', 'bong', 'up'], ['+0', 'cam', { x: 120, y: 110, dur: 1.4 }],
                     ['>', 'face', 'bong', 'me'], ...noi('bong', 'Nhường rồi, đã có ai cảm ơn ngươi cho tử tế chưa?', 40, 120),
                     ...noi('me', 'Có. Ông ấy khóc.', 0, 120),
                     ...noi('bong', 'Khóc đâu phải cảm ơn. Ngươi vẫn đang đợi. Ta chính là cái phần đợi ấy.', 50, 120),
@@ -728,7 +758,7 @@ const MYTHIC_SCENES = {
             {
                 ...TTC_DIEN, tint: ['#c06020', 0.16], cam: { x: 0, y: 70, zoom: 1.3 },
                 cast: {
-                    ...ttcGhe(), ...ttcKhach([[-320, 250], [-220, 254], [-110, 256], [90, 256], [470, 200], [400, 250]]),
+                    ...ttcGhe(), ...ttcDen(), ...ttcKhach([[-320, 250], [-220, 254], [-110, 256], [90, 256], [470, 200], [400, 250]]),
                     hq: { npc: 'dao_to', at: [0, -40], scale: 1.9, facing: 'down', state: 'meditate' },
                     tt: { npc: 'thai_thanh', at: [-300, 152], state: 'meditate', facing: 'up' }, nt: { npc: 'nguyen_thuy', at: [-180, 152], state: 'meditate', facing: 'up' }, th: { npc: 'thong_thien', at: [-60, 152], state: 'meditate', facing: 'up' },
                     no: { npc: 'nu_oa', at: [60, 152], state: 'meditate', facing: 'up' }, td: { npc: 'tiep_dan', at: [180, 152], state: 'meditate', facing: 'up' }, cd: { npc: 'chuan_de', at: [300, 152], state: 'meditate', facing: 'up' },
@@ -737,7 +767,7 @@ const MYTHIC_SCENES = {
                     cb: { npc: 'con_bang', at: [-420, 196], facing: 'right' }, dq: { npc: 'de_tuan', at: [-590, 176], facing: 'right' }, tq: { npc: 'thai_nhat', at: [-540, 226], facing: 'right' }
                 },
                 beats: [
-                    [0.3, 'title', 'Hồng Mông Tử Khí', 'Lần giảng đạo thứ ba', 3.6],
+                    ...ttcKhung('#ff9a4a', '#ffb878'), [0.3, 'title', 'Hồng Mông Tử Khí', 'Lần giảng đạo thứ ba', 3.6],
                     ...noi('hq', 'Hai lần trước ta dạy các ngươi leo. Lần này nói chỗ leo tới: Thánh.', 0, 40),
                     ...noi('hq', 'Thái Thanh, Nguyên Thủy, Thông Thiên, làm đệ tử chân truyền của ta. Nữ Oa cũng vậy. Tiếp Dẫn, Chuẩn Đề, ký danh.', 0, 40),
                     ['+1', 'act', 'tt', 'bow'], ['+0.3', 'act', 'nt', 'bow'], ['+0.3', 'act', 'th', 'bow'], ['+0.4', 'act', 'no', 'bow'],
@@ -746,7 +776,7 @@ const MYTHIC_SCENES = {
                     ['+0.2', 'pose', 'hq', 'cast', { cast: 'raise', dur: 12 }], ['+0', 'phen', 'light', { at: 'hq', part: 'top', color: '#c58bff', r: 110, dur: 10 }],
                     ...noi('hq', 'Thứ này không làm các ngươi mạnh hơn. Nó chỉ cho các ngươi một chỗ ngồi trên trời mà không ai đuổi được.', 0, 40),
                     ['>', 'cam', { x: 0, y: 90, dur: 0.6 }], ['+0', 'phen', 'purple_qi', { at: 'hq', targets: ['tt', 'nt', 'th', 'no', 'td', 'cd'], dur: 6, stagger: 0.07 }],
-                    ['+0.3', 'narr', 'Ông đếm thành tiếng: một, hai, ba, bốn, năm, sáu. Mỗi luồng tự tìm đúng một người.'],
+                    ['+0.3', 'narr', 'Ông đếm thành tiếng: một, hai, ba, bốn, năm, sáu. Mỗi luồng tự tìm đúng một người.'], ...['tt', 'nt', 'th', 'no', 'td', 'cd'].map((id, i) => [i ? '+0.42' : '+1.4', 'phen', 'light', { at: id, color: '#c58bff', r: 74, dur: 5 }]),
                     ...ke('Rồi ông ngừng, nhìn xuống cuối hàng một lúc lâu. Trong lòng bàn tay vẫn còn một sợi.', 0, 40),
                     ['+1.2', 'phen', 'light', { at: 'hq', color: '#c58bff', r: 60, dur: 4 }],
                     ...noi('hq', 'Hồng Vân.', 0, 40), ['+0.5', 'act', 'hv', 'start'],
@@ -764,12 +794,12 @@ const MYTHIC_SCENES = {
             {
                 stage: 'map', loc: 'tu_tieu', neo: 'boss', cam: { x: 0, y: -40, zoom: 1.3 },
                 cast: {
-                    vach: { prop: 'crag', w: 250, at: [0, -66] }, vach2: { prop: 'crag', v: 1, w: 180, at: [-150, -56], flip: true }, vach3: { prop: 'crag', v: 2, w: 170, at: [150, -58] },
+                    vach: { prop: 'crag', w: 400, at: [0, -70] }, vach2: { prop: 'crag', v: 1, w: 250, at: [-190, -60], flip: true }, vach3: { prop: 'crag', v: 2, w: 240, at: [196, -62] },
                     tt: { npc: 'thai_thanh', at: [-230, 10], facing: 'right' }, nt: { npc: 'nguyen_thuy', at: [-170, 34], facing: 'up' }, th: { npc: 'thong_thien', at: [-90, 14], facing: 'up' }, no: { npc: 'nu_oa', at: [70, 26], facing: 'up' },
                     td: { npc: 'tiep_dan', at: [220, 30], facing: 'left' }, cd: { npc: 'chuan_de', at: [150, 14], facing: 'up' }, hv: { npc: 'hong_van', at: [-320, 90], facing: 'right', hidden: true }, tn: { npc: 'tran_nguyen', at: [-380, 96], facing: 'right', hidden: true }
                 },
                 beats: [
-                    [0, 'phen', 'light', { at: [-60, -150], color: '#ffd479', r: 70, dur: 90, hold: true }], [0, 'phen', 'light', { at: [70, -170], color: '#8fe6d0', r: 70, dur: 90, hold: true }], [0, 'phen', 'light', { at: [150, -120], color: '#ff8a7a', r: 60, dur: 90, hold: true }],
+                    [0, 'phen', 'cloud_sea', { dur: 120, hold: true }], ...[['orb', '#ffd479', -196, -92], ['book', '#ffe9b0', -120, -176], ['sword', '#ffe0c8', -52, -196], ['orb', '#ff8a7a', 24, -206], ['scroll', '#f4f0e6', 92, -186], ['orb', '#7be4a3', 158, -150], ['sword', '#d8ecff', 196, -104], ['bundle', '#ffb0c8', -160, -132], ['orb', '#8ac8ff', 58, -146], ['book', '#c8b0ff', -14, -146]].map(([shape, color, x, y], i) => [0, 'phen', 'item', { at: [x, y], shape, color, dur: 200 + i * 3 }]), [0, 'phen', 'light', { at: [-60, -150], color: '#ffd479', r: 70, dur: 90, hold: true }], [0, 'phen', 'light', { at: [70, -170], color: '#8fe6d0', r: 70, dur: 90, hold: true }], [0, 'phen', 'light', { at: [150, -120], color: '#ff8a7a', r: 60, dur: 90, hold: true }],
                     [0.4, 'narr', 'Ngoài cung có một vách đá treo đầy bảo vật. Đạo Tổ bảo: "Hợp tay ai thì người nấy lấy."'],
                     ...ke('Thái Thanh lấy Thái Cực Đồ, bảo để lót ấm trà. Thông Thiên ôm về bốn thanh kiếm của kẻ đã thua ở Tu Di.', -120, -30),
                     ['+0.8', 'phen', 'item', { from: [-150, -140], to: 'tt', shape: 'scroll', color: '#f4f0e6', dur: 2.6 }], ['+1.6', 'phen', 'item', { from: [-40, -150], to: 'th', shape: 'sword', color: '#ff8a7a', dur: 2.6 }], ['+0', 'pose', 'th', 'gesture', { cast: 'sky_point', dur: 1.4 }],
@@ -787,14 +817,14 @@ const MYTHIC_SCENES = {
             {
                 ...TTC_DIEN, tint: ['#200c40', 0.36], cam: { x: 0, y: 60, zoom: 1.3 },
                 cast: {
-                    ...ttcGhe(),
+                    ...ttcGhe(), ...ttcDen(),
                     hq: { npc: 'dao_to', at: [0, -40], scale: 1.9, facing: 'down' },
                     tt: { npc: 'thai_thanh', at: [-300, 152], facing: 'up' }, nt: { npc: 'nguyen_thuy', at: [-180, 152], facing: 'up' }, th: { npc: 'thong_thien', at: [-60, 152], facing: 'up' },
                     no: { npc: 'nu_oa', at: [60, 152], facing: 'up' }, td: { npc: 'tiep_dan', at: [180, 152], facing: 'up' }, cd: { npc: 'chuan_de', at: [300, 152], facing: 'up' }, nd: { npc: 'nhien_dang', at: [-120, 214], facing: 'up' },
                     dt: { ...TTC_DONG_TU, scale: 1.17, at: [-170, -10], facing: 'right', carry: 'den' }
                 },
                 beats: [
-                    [0.4, 'say', 'hq', 'Ta giảng xong rồi. Trên kia có cuốn sổ không ai giữ, lần này ta phải về hẳn.'],
+                    ...ttcKhung('#8a7ac0', '#d8c8ff', 2), [0.4, 'say', 'hq', 'Ta giảng xong rồi. Trên kia có cuốn sổ không ai giữ, lần này ta phải về hẳn.'],
                     ...noi('th', 'Sư tôn bao giờ quay lại?', -60, 90),
                     ...noi('hq', 'Ngẩng đầu lên là thấy ta. Đừng gọi, ta không trả lời được nữa đâu.', 0, 40),
                     ['>', 'phen', 'pillar', { at: 'hq', part: 'feet', color: '#e8d8ff', dur: 6, w: 90 }], ['+0.2', 'act', 'hq', 'float'],
@@ -812,7 +842,7 @@ const MYTHIC_SCENES = {
 
     /* ----- Đường về: Hồng Vân ngã ----- */
     ttc_hong_van_nga: {
-        title: 'Trà Nguội', seed: 26, nien: 'giang_3',
+        title: 'Trà Nguội', seed: 26, nien: 'tra_nguoi',
         phan: [
             {
                 stage: 'map', loc: 'ngu_trang', neo: [2880, 4080], tint: ['#2a0a14', 0.34], cam: { x: 0, y: -32, zoom: 1.3 },
@@ -824,14 +854,14 @@ const MYTHIC_SCENES = {
                 beats: [
                     [0, 'phen', 'embers', { dur: 90, hold: true, n: 40 }],
                     ...ke('Ngươi còn đứng được. Nhưng trên trời có một vạn yêu binh, còn cái chuông thì đang úp xuống lần nữa.', 0, -52),
-                    ['+0.4', 'act', 'me', 'sigh'], ['+0.6', 'shake', 6, 0.8],
+                    ['+0.4', 'act', 'me', 'sigh'], ['+0.4', 'phen', 'bell', { at: [0, 66], r: 250, dur: 7 }], ['+3', 'shake', 13, 0.9],
                     ...noi('dq', 'Hồng Vân, đưa đây thì ngươi còn về kịp chén trà.', -90, -32),
                     ...noi('me', 'Ta đưa rồi đấy chứ. Nó không chịu đi, trách ai được.', -10, -22),
                     ...ke('Ngươi nhìn về phía quán. Trong sân có ánh đèn. Ngươi sửa lại tay áo cho ngay ngắn.', -20, -22), ['+0.8', 'face', 'me', 'left'],
                     ...noi('me', 'Các vị đứng lùi ra một chút. Ta sợ làm bẩn áo người khác.', -10, -22),
                     ...ke('Không ai lùi.', 0, -32),
                     ['>', 'act', 'me', 'float'], ['+0', 'phen', 'light', { at: 'me', color: '#ff5a4a', r: 170, dur: 5 }], ['+0', 'phen', 'petals', { dur: 12, n: 60, color: '#ff6a5a' }], ['+0.3', 'shake', 9, 1.6], ['+0.6', 'act', 'cb', 'start'],
-                    ['+0.7', 'flash', '#ffd8d0', 1.1], ['+0', 'shake', 20, 1.6], ['+0', 'wfx', 'explosion', { at: 'me', radius: 190, color: '#ff5a4a' }], ['+0.05', 'hide', 'me', { dur: 0.25 }], ['+0', 'tint', '#c02818', 0.42, 0.7],
+                    ['+0.7', 'flash', '#ffd8d0', 1.1], ['+0', 'phen', 'red_cloud', { at: [-20, 0], r: 460, dur: 12 }], ['+0', 'shake', 20, 1.6], ['+0', 'wfx', 'explosion', { at: 'me', radius: 190, color: '#ff5a4a' }], ['+0.05', 'hide', 'me', { dur: 0.25 }], ['+0', 'tint', '#c02818', 0.42, 0.7],
                     ['+0.05', 'wfx', 'explosion', { at: 'cb', radius: 110 }], ['+0', 'move', 'cb', { by: [80, -16], dur: 0.7, ease: 'out', state: 'stagger' }], ['+0', 'move', 'dq', { by: [-90, 0], dur: 0.6, ease: 'out', state: 'stagger' }], ['+0', 'move', 'tq', { by: [80, -20], dur: 0.6, ease: 'out', state: 'stagger' }],
                     ...[0, 1, 2, 3].flatMap(i => [['+0.06', 'wfx', 'death', { at: `y${i}` }], ['+0', 'hide', `y${i}`, { dur: 0.5 }]]),
                     ...ke('Mây đỏ nở ra trên Vạn Thọ Sơn, như một buổi hoàng hôn tới sớm. Một vạn yêu binh tan trong đám mây ấy.', 0, -62),
@@ -847,7 +877,7 @@ const MYTHIC_SCENES = {
                 cast: {
                     cay: { prop: 'spirittree', w: 190, at: [90, -46] }, ban: { prop: 'nsban', w: 84, at: [-110, 20] },
                     tn: { npc: 'tran_nguyen', at: [-150, 12], facing: 'right' },
-                    hv: { npc: 'hong_van', danh: 'Khách hẹn hai chén trà', mo: 0.62, at: [190, -250], facing: 'left', hidden: true, loose: true },
+                    hv: { npc: 'hong_van', mo: 0.62, at: [190, -250], facing: 'left', hidden: true, loose: true },
                 },
                 beats: [
                     [0, 'phen', 'petals', { dur: 90, hold: true, n: 34, color: '#ff7a6a' }], [0, 'phen', 'item', { at: [-124, 8], shape: 'bowl', color: '#d8f0d0', dur: 60 }], [0, 'phen', 'item', { at: [-94, 8], shape: 'bowl', color: '#d8f0d0', dur: 60 }],
@@ -876,7 +906,7 @@ const MYTHIC_SCENES = {
         title: 'Chén Trà Thứ Hai', seed: 27, stage: 'map', loc: 'ngu_trang', neo: 'plaza', tint: ['#ffb060', 0.12], cam: { x: 0, y: 10, zoom: 1.3 },
         cast: {
             ban: { prop: 'nsban', w: 110, at: [-20, 34] },
-            tn: { npc: 'tran_nguyen', at: [-120, 14], facing: 'right' }, me: { player: true, self: true, at: [70, 58], facing: 'left' },
+            tn: { npc: 'tran_nguyen', at: [-120, 14], facing: 'right' }, me: { player: true, self: true, at: [10, 84], facing: 'up' },
             tt: { npc: 'thong_thien', at: [40, -260], facing: 'down', hidden: true }, no: { npc: 'nu_oa', at: [-260, 60], facing: 'right', hidden: true }, nt: { npc: 'nguyen_thuy', at: [260, 90], facing: 'left', hidden: true }, td: { npc: 'tiep_dan', at: [280, 20], facing: 'left', hidden: true }
         },
         beats: [
@@ -894,7 +924,7 @@ const MYTHIC_SCENES = {
             ['>', 'narr', 'Tiếp Dẫn đứng ở mép sân mà khóc. Chỗ nước mắt rơi xuống mọc lên một búp sen, rồi một búp nữa.'],
             ['>', 'show', 'nt', { dur: 0.5 }], ['+0', 'move', 'nt', { to: [190, 74], dur: 1.6 }], ['+0', 'cam', { x: 130, y: 30, dur: 1.2 }],
             ...noi('nt', 'Ta chỉ đi ngang qua.', 130, 30),
-            ...noi('tn', 'Vạn Thọ Sơn có một con đường, mà là đường cụt. Ngồi đi.', 40, 20), ['+0.8', 'move', 'nt', { to: [118, 60], dur: 1.2 }],
+            ...noi('tn', 'Vạn Thọ Sơn có một con đường, mà là đường cụt. Ngồi đi.', 40, 20), ['+0.8', 'move', 'nt', { to: [126, 66], dur: 1.2 }],
             ...ke('Không ai nói câu xin lỗi nào. Họ ngồi uống trà nguội, ăn cơm nguội, cho tới khi trời đỏ lên phía sau núi.', 0, 10), ['+0.6', 'tint', '#e0482a', 0.26, 3], ['+0.4', 'phen', 'light', { at: [-4, 20], color: '#ff8a7a', r: 90, dur: 8 }],
             ...ke('Chén thứ hai còn đầy. Mặt trà lăn tăn một vòng nhỏ, như vừa có người thổi cho bớt nguội.', -10, 20),
             ['>', 'fade', 1, 1.4]
@@ -1475,7 +1505,7 @@ function mythicActiveRole() { return typeof vaiNow === 'function' ? vaiNow() : n
 
 function mythicRoleLook(role) {
     const npc = NPCS[role.npc];
-    const look = npc && npc.look ? JSON.parse(JSON.stringify(npc.look)) : null;
+    const own = npc && (role.nien ? nienLook(role.npc, role.nien) : npc.look), look = own ? JSON.parse(JSON.stringify(own)) : null;
     /* Vòng sau lưng theo bậc của vai ở đoạn truyện đó, không theo bậc hiện nay của nhân vật */
     if (look && role.vong !== undefined) Object.assign(look, { ringRealm: role.vong ? role.vong[0] : null, ringStage: role.vong ? role.vong[1] : null });
     return look;
@@ -1733,4 +1763,4 @@ if (typeof document !== 'undefined' && typeof window !== 'undefined') {
     else installMythicHooks();
 }
 
-if (typeof window !== 'undefined') Object.assign(window, { NIEN, nienNguoi, MYTHIC_ROLES, MYTHIC_SCENES, MYTHIC_ARCS, mythicActiveRole, mythicRoleSkills, mythicValidate, mythicPlayScene });
+if (typeof window !== 'undefined') Object.assign(window, { NIEN, NIEN_ART, nienNguoi, nienLook, MYTHIC_ROLES, MYTHIC_SCENES, MYTHIC_ARCS, mythicActiveRole, mythicRoleSkills, mythicValidate, mythicPlayScene });
