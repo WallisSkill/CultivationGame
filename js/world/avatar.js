@@ -648,8 +648,8 @@ function npcDressRule(npc) {
     return null;
 }
 
-/* Năm hình thần thoại cổ: assets/chars/npc_<id>. Những người có tên khác mặc theo npcart.js */
-const NPC_OWN_ART = ['ngo_khong', 'bat_gioi', 'na_tra', 'nu_oa', 'ban_co'];
+/* Hai hình thần thoại cổ: assets/chars/npc_<id>. Những người có tên khác mặc theo npcart.js */
+const NPC_OWN_ART = ['nu_oa', 'ban_co'];
 
 function dressNpcs() {
     if (typeof NPCS !== 'object') return;

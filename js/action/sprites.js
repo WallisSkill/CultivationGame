@@ -404,6 +404,7 @@ const ActionSprites = (() => {
         const src = sourceOf(unit);
         const name = unit.name || src.name || '';
         let look = unit.look || src.look;
+        if (!look?.sprite && typeof foeOwnLook === 'function') look = foeOwnLook(name) || look;
         let kind = unit.kind || src.kind;
         const realm = src.realmIndex ?? unit.realmIndex ?? unit.realm ?? 0;
         const tier = unit.tier || src.tier || null;

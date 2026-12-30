@@ -187,6 +187,20 @@ const UiFigure = (() => {
         return false;
     }
 
+    /* Chân dung vẽ riêng cho hội thoại (assets/chars/bust). null: đang tải; false: người này không có hoặc tải hỏng */
+    const portraits = {};
+    function portraitOf(look) {
+        const id = look.portrait;
+        if (!id) return false;
+        if (!portraits[id]) {
+            const img = portraits[id] = new Image();
+            img.onerror = () => { img.failed = true; };
+            img.src = `assets/chars/bust/${id}.webp?v=${document.body.dataset.gameVersion || ''}`;
+        }
+        const img = portraits[id];
+        return img.failed ? false : img.complete && img.naturalWidth ? img : null;
+    }
+
     function paint(c, rec) {
         if (typeof ActionPainter === 'undefined') return;
         const g = c.getContext('2d'), k = rec.bust ? 5 : 4, pose = { state: 'idle', facing: rec.facing, t: 0, scale: k, force: true, rim: '' };
@@ -196,6 +210,14 @@ const UiFigure = (() => {
         /* Chừa chỗ cho mũ cao; trẻ con và người còng đầu thấp hơn thì nhấc lên cho mặt vào giữa khung */
         const low = Math.max(0, (fig.headY ?? -67.5) + 67.5), foot = rec.bust ? 46 + H * k - low * 3 : c.height - 28;
         if (typeof LinhQuang !== 'undefined') LinhQuang.behind(g, rec.look, fig, c.width / 2, foot, k, 0);
+        const face = rec.bust && portraitOf(rec.look);
+        if (face === null) { c.__fig = ++rec.tries; if (rec.tries <= TRIES) return; }
+        if (face) {
+            g.drawImage(face, (c.width - face.width * 2) / 2, c.height - face.height * 2, face.width * 2, face.height * 2);
+            rec.done = typeof LinhQuang === 'undefined' || LinhQuang.ready(rec.look) || ++rec.tries > TRIES;
+            c.__fig = rec.tries;
+            return;
+        }
         const f = ActionPainter.draw(g, rec.look, c.width / 2, foot, pose);
         /* Tranh hay vòng còn đang tải thì đây mới là hình tạm (có khi là dáng quay lưng): lát nữa vẽ lại */
         const ready = !f?.pending && (typeof LinhQuang === 'undefined' || LinhQuang.ready(rec.look));
