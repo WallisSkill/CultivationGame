@@ -136,7 +136,7 @@
     const DAN = ['#a88a72', '#8f9a72', '#7f8fa8', '#b07a5a', '#9a8262', '#8a7a9a', '#b8986a', '#6f8a80'], TIEN = ['#8fa8c8', '#b8a0d0', '#9ac0a8', '#d8c8a0', '#c08a8a', '#7a9ac0', '#e0dcd0'];
     const TOC = ['#1b1b22', '#2a211e', '#33291f', '#4a3a2c'];
     const dan = (N, b, c) => N.look('out_peasant', b || (N.rand() < 0.5 ? 'm' : 'f'), c || N.pick(DAN), N.pick(TOC));
-    const tien = (N, b) => { b = b || (N.rand() < 0.5 ? 'm' : 'f'); return N.look(N.pick(b === 'm' ? ['out_dao', 'out_scholar', 'out_martial', 'out_dao'] : ['out_dao', 'out_scholar', 'out_dancer', 'out_martial']), b, N.pick(TIEN), N.pick(TOC)); };
+    const tien = (N, b) => { b = b || (N.rand() < 0.5 ? 'm' : 'f'); return NhipSong.khach(N.look(N.pick(b === 'm' ? ['out_dao', 'out_scholar', 'out_martial', 'out_dao'] : ['out_dao', 'out_scholar', 'out_dancer', 'out_martial']), b, N.pick(TIEN), N.pick(TOC))); };
     const yeu = (N, i = Math.floor(N.rand() * 4)) => N.look(['yeu', 'long', 'cam', 'ho'][i % 4], N.rand() < 0.5 ? 'm' : 'f', '#8a5a3a');
     const hon = (N, b) => N.look('out_wraith', b || (N.rand() < 0.5 ? 'm' : 'f'), N.pick(['#c8d6e0', '#b8c8c8', '#d0ccd8', '#a8bcc8']));
     let vongSo = 0;
