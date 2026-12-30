@@ -1236,7 +1236,8 @@ function showStatDetails() {
                     <details style="margin:2px 0 6px"><summary style="cursor:pointer;color:#e6c97a">May mắn đang giúp gì</summary>
                         <div style="color:#aaa;margin:4px 0">Mọi xác suất có lợi đều tăng, xác suất xấu giảm. Vài ví dụ, gốc → hiện tại:</div>
                         ${LUCK_SHOWN.map(([ten, goc]) => `<div>${ten}: ${luckPct(goc())} → <span style="color:#8fe0b0">${luckPct(luckUp(goc()))}</span></div>`).join('')}
-                        <div style="color:#aaa;margin-top:4px">Ngoài ra: độ hiếm công pháp, giá trị chỉ số phụ của đồ, phẩm đồ rơi, linh ngọc, kỳ ngộ, tin đồn ở chợ, đột phá; trong trận là chí mạng, né tránh, choáng. Tỷ thí với người thì không tính.</div></details>
+                        <div style="color:#aaa;margin-top:4px">Ngoài ra: độ hiếm công pháp, giá trị chỉ số phụ của đồ, phẩm đồ rơi, linh ngọc, kỳ ngộ, tin đồn ở chợ, đột phá.</div>
+                        <div style="color:#aaa;margin-top:4px">Trong trận, kể cả tỷ thí: hai bên so vận khí. Ai may mắn hơn thì chí mạng, né tránh, choáng của mình tăng, của địch bị ép xuống. Gặp địch không có may mắn, 20% của ngươi thành <span style="color:#8fe0b0">${luckPct(luckFate(0.2, { may: luckPower() }, null))}</span>, 20% của địch còn <span style="color:#8fe0b0">${luckPct(luckFate(0.2, null, { may: luckPower() }))}</span>.</div></details>
                     <div>🥾 Tốc hành: <span style="color:#fff">+${Math.round(bootSpeed * 100)}%</span></div>
                     ${subRow('🗡️ Tốc độ ra đòn', subs.atkSpeed, GEAR_SUBS.atkSpeed.cap)}
                     ${subRow('👣 Tốc độ di chuyển', subs.moveSpeed, GEAR_SUBS.moveSpeed.cap)}

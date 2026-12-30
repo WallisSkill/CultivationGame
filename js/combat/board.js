@@ -1382,7 +1382,7 @@ function lbBuildPlayerCombatant() {
 }
 
 const LB_KIT_STATS = ['atkSpeed', 'moveSpeed', 'staminaRegen', 'qiRegen', 'cdr', 'physPen', 'magPen', 'physDmg', 'magDmg'];
-const LB_KIT_NUMBERS = ['physDef', 'magDef', 'physPen', 'magPen', 'physDmg', 'magDmg', 'crit', 'critMult', 'dodge', 'lifesteal', 'atkSpeed', 'moveSpeed', 'staminaRegen', 'qiRegen', 'cdr', 'trueDmg', 'chainHit', 'killRefund', 'qiFree', 'dmgReduce'];
+const LB_KIT_NUMBERS = ['physDef', 'magDef', 'physPen', 'magPen', 'physDmg', 'magDmg', 'crit', 'critMult', 'dodge', 'lifesteal', 'atkSpeed', 'moveSpeed', 'staminaRegen', 'qiRegen', 'cdr', 'trueDmg', 'chainHit', 'killRefund', 'qiFree', 'dmgReduce', 'may'];
 
 /* Chỉ số chiến đấu của người chơi: đồ + dòng phụ linh bảo + dòng Hư Vô, phòng ngự tách vật lý / phép */
 function lbPlayerDefSplit(totalDef) {
@@ -1397,6 +1397,7 @@ function lbApplyCombatKit(c) {
     c.crit = subs.crit;
     c.critMult = CRIT_BASE_MULT + subs.critDmg;
     c.dodge = subs.dodge;
+    c.may = luckPower();
     c.lifesteal = (c.lifesteal || 0) + subs.lifesteal;
     LB_KIT_STATS.forEach(k => { c[k] = subs[k] || 0; });
     Object.assign(c, lbSpecialTotals(), lbPlayerDefSplit(c.def));
@@ -1420,6 +1421,7 @@ function lbCleanKitStats(raw, def) {
         if (!Number.isFinite(v) || v < 0) return;
         if (k === 'physDef' || k === 'magDef') out[k] = Math.min(v, Math.max(0, def || 0) * 2);
         else if (k === 'critMult') out[k] = Math.min(v, CRIT_BASE_MULT + GEAR_SUBS.critDmg.cap);
+        else if (k === 'may') out[k] = Math.min(v, LUCK_POWER_MAX);
         else out[k] = Math.min(v, capOf(k) ?? 1);
     });
     out.dmgType = DMG_TYPES[raw.dmgType] ? raw.dmgType : 'phys';

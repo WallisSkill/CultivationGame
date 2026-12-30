@@ -13,7 +13,7 @@ const ACTION_RATE_MAX = 2.2;
 const ACTION_FREEZE_SLOW = 0.5;
 const ACTION_STUN_IMMUNE_MS = 2000;
 const ACTION_RANGED_PATHS = typeof rangedPaths === 'function' ? rangedPaths() : ['phap', 'dan', 'tran', 'cam', 'doc', 'ho'];
-const ACTION_STAT_KEYS = ['physDef', 'magDef', 'physPen', 'magPen', 'physDmg', 'magDmg', 'atkSpeed', 'moveSpeed', 'staminaRegen', 'qiRegen', 'cdr', 'trueDmg', 'chainHit', 'killRefund', 'qiFree', 'dmgReduce', 'dmgType'];
+const ACTION_STAT_KEYS = ['physDef', 'magDef', 'physPen', 'magPen', 'physDmg', 'magDmg', 'atkSpeed', 'moveSpeed', 'staminaRegen', 'qiRegen', 'cdr', 'trueDmg', 'chainHit', 'killRefund', 'qiFree', 'dmgReduce', 'dmgType', 'may'];
 const ACTION_KIND_DMG = { spirit: 'magic', chaos: 'magic', demon: 'magic', beast: 'phys', dragon: 'phys', golem: 'phys', human: 'phys' };
 const ACTION_ALLY_STAT = { atk: 0.35, hp: 0.4, def: 0.6 };
 const ACTION_STAMINA_MAX = 100;
@@ -102,7 +102,7 @@ function actionMakeEntity(o) {
         crit: 0, critMult: typeof CRIT_BASE_MULT !== 'undefined' ? CRIT_BASE_MULT : 1.5, dodge: 0, lifesteal: 0, regen: 0,
         dmgScale: 1, aoeBonus: 1, singleBonus: 1, speedBonus: 0,
         physPen: 0, magPen: 0, physDmg: 0, magDmg: 0, atkSpeed: 0, moveSpeed: 0, staminaRegen: 0, qiRegen: 0, cdr: 0,
-        trueDmg: 0, chainHit: 0, killRefund: 0, qiFree: 0, dmgReduce: 0, dmgType: null,
+        trueDmg: 0, chainHit: 0, killRefund: 0, qiFree: 0, dmgReduce: 0, dmgType: null, may: 0,
         ai: null, brain: null, boss: false, ranged: false, svg: null, look: null, kind: null, tier: null, ref: null, skills: []
     }, o);
     e.hp = Math.max(1, Math.min(e.hp, e.maxHp));
@@ -151,7 +151,7 @@ function actionPlayerCombatant() {
         elements: state.root?.elements || [], rootRank: state.root?.rank || 0,
         realmIndex: state.realmIndex || 0, realmStage: state.realmStage || 0,
         crit: subs.crit || 0, critMult: (typeof CRIT_BASE_MULT !== 'undefined' ? CRIT_BASE_MULT : 1.5) + (subs.critDmg || 0),
-        dodge: subs.dodge || 0, lifesteal: subs.lifesteal || 0,
+        dodge: subs.dodge || 0, lifesteal: subs.lifesteal || 0, may: luckPower(),
         ...Object.fromEntries(['atkSpeed', 'moveSpeed', 'staminaRegen', 'qiRegen', 'cdr', 'physPen', 'magPen', 'physDmg', 'magDmg'].map(k => [k, subs[k] || 0])),
         avatar: typeof playerAvatarSvg === 'function' ? playerAvatarSvg() : null,
         viewLook: typeof playerLook === 'function' ? playerLook() : null

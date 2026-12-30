@@ -582,7 +582,7 @@ const ActionField = Object.assign(Object.create(ActionArena), {
     /* ---------- người chơi ---------- */
     statSig() {
         return [danSig(), state.totalPower, state.totalDef, state.totalMaxHp, state.realmIndex, state.realmStage, state.daoPath, state.root?.rank,
-            (state.board || []).join(','), state.race, JSON.stringify(typeof playerLook === 'function' ? playerLook() : null)].join('|');
+            (state.board || []).join(','), totalLuck().toFixed(2), state.race, JSON.stringify(typeof playerLook === 'function' ? playerLook() : null)].join('|');
     },
 
     buildPlayer() {

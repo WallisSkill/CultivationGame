@@ -461,13 +461,13 @@ const ActionArena = {
             if (opts.melee && source.state !== 'dead') this.stagger(source, ACTION_STAGGER_MS);
             return 0;
         }
-        if (!opts.noDodge && typeof edgeDodge === 'function' && Math.random() < this.fate(edgeDodge(target, source), target, source)) {
+        if (!opts.noDodge && typeof edgeDodge === 'function' && Math.random() < luckFate(edgeDodge(target, source), target, source)) {
             fx.number?.(target.x, target.y - target.r - 10, 'Né', 'miss');
             return 0;
         }
         const capped = opts.basic || opts.flat ? power : Math.min(power, ACTION_BALANCE.skillPowerCap);
         const dmgType = typeof DMG_TYPES !== 'undefined' && DMG_TYPES[opts.dmgType] ? opts.dmgType : (source.dmgType || 'phys');
-        const crit = !!opts.forceCrit || (!opts.noCrit && Math.random() < this.fate(typeof edgeCrit === 'function' ? edgeCrit(source, target) : source.crit || 0, source, target));
+        const crit = !!opts.forceCrit || (!opts.noCrit && Math.random() < luckFate(typeof edgeCrit === 'function' ? edgeCrit(source, target) : source.crit || 0, source, target));
         const critMult = typeof edgeCritMult === 'function' ? edgeCritMult(source, target) : source.critMult || 1.5;
         const counter = source.path && target.path && typeof pathDamageMult === 'function' && typeof DAO_PATHS !== 'undefined'
             && DAO_PATHS[source.path] && DAO_PATHS[target.path] ? pathDamageMult(source.path, target.path) : 1;
@@ -488,7 +488,7 @@ const ActionArena = {
         if (pure > 0) dmg = dmg * (1 - pure) + mitigated(0) * pure;
         dmg *= 1 + actionStatusValue(target, 'vulnerable', now);
         dmg *= 1 - Math.min(0.9, (target.dmgReduce || 0) + (target.ttGuard || 0));
-        if (target.guardProc > 0 && Math.random() < this.fate(target.guardProc, target, source)) {
+        if (target.guardProc > 0 && Math.random() < luckFate(target.guardProc, target, source)) {
             dmg *= 0.5;
             fx.number?.(target.x, target.y - target.r - 24, 'Kim Cương', 'parry');
         }
@@ -523,7 +523,7 @@ const ActionArena = {
         }
         if (opts.status && target.state !== 'dead') actionAddStatus(target, opts.status, now);
         if (target.state === 'dead' && source.killRefund > 0) this.refundCooldowns(source, source.killRefund);
-        if (dealt > 0 && source.chainHit > 0 && !opts.chained && Math.random() < this.fate(source.chainHit, source, target)) this.chainHit(source, target, power, opts);
+        if (dealt > 0 && source.chainHit > 0 && !opts.chained && Math.random() < luckFate(source.chainHit, source, target)) this.chainHit(source, target, power, opts);
         return dealt;
     },
 
@@ -1332,12 +1332,6 @@ const ActionArena = {
         const sent = this.castedDef('def') || def;
         this.emitLocal({ kind: 'relic', template: sent?.template || null, def: this.netDef(sent), aim: { x: this.input.aim.x, y: this.input.aim.y }, power: sent?.power || 0, seed });
         return true;
-    },
-
-    /* May mắn trong trận: xác suất của mình tăng, của địch lên mình giảm. Đấu với người thật thì không tính */
-    fate(p, who, other) {
-        if (who.remote || other.remote) return p;
-        return who === this.player ? luckUp(p, 0.4) : other === this.player ? luckDown(p, 0.4) : p;
     },
 
     relicData() {

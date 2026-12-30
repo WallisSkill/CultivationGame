@@ -81,7 +81,7 @@ const PhaKiep = {
         const src = actionMakeEntity({
             side: 'foe', remote: true, name: cleanName(m.name), x: who.x ?? p.x + 40, y: who.y ?? p.y, atk: num(m.atk, 1, refStats(realm, 3).atk * P.atkMax),
             realmIndex: realm, realmStage: num(m.realmStage, 0, 3), rootRank: num(m.rootRank, 0, ROOT_RANKS.length - 1), elements: (m.elements || []).filter(e => ELEMENTS.includes(e)),
-            path: DAO_PATHS[m.path] ? m.path : null, critMult: num(s.critMult, 1, P.critMax), trueDmg: num(s.trueDmg, 0, 0.5),
+            path: DAO_PATHS[m.path] ? m.path : null, critMult: num(s.critMult, 1, P.critMax), trueDmg: num(s.trueDmg, 0, 0.5), may: num(s.may, 0, LUCK_POWER_MAX),
             ...Object.fromEntries(['physPen', 'magPen', 'physDmg', 'magDmg'].map(k => [k, num(s[k], 0, P.statMax)]))
         });
         const powerMax = ACTION_BALANCE.skillPowerCap * actionGradeScale(realm) * 3, landed = [];
@@ -94,6 +94,8 @@ const PhaKiep = {
             return before - p.hp;
         } } });
         m.hits.slice(0, P.batch).forEach(([power, crit, type, el]) => {
+            /* Người gửi tung chí mạng mà chưa biết vận khí của mình: mình may hơn thì ép bớt */
+            if (crit && luckGap(p, src) > 0 && Math.random() > 1 / (1 + luckGap(p, src) * LUCK_FIGHT)) crit = 0;
             guard.dealDamage(src, p, src.atk * num(power, 0, powerMax), { flat: true, parryable: true, source: 'skill', dmgType: type, element: ELEMENTS.includes(el) ? el : undefined, forceCrit: !!crit, noCrit: !crit });
         });
         this.setHp(p.hp);
@@ -222,7 +224,7 @@ const PhaKiep = {
         if (F !== ActionField || source.side === 'foe' || (source !== me && target.idleWander) || this.queue.length >= PHA_KIEP.queue) return 0;
         const flat = opts.flat ? power : source.atk * (opts.basic ? power * (source === me ? actionGradeScale(me.realmIndex || 0) : 1) : Math.min(power, ACTION_BALANCE.skillPowerCap));
         const mult = flat / Math.max(1, me.atk) * (1 + actionStatusValue(source, 'buffAtk', F.now)) * (opts.aoe ? source.aoeBonus || 1 : source.singleBonus || 1) * (source.dmgScale || 1);
-        const crit = !!opts.forceCrit || (!opts.noCrit && Math.random() < luckUp(edgeCrit(source, target), 0.4));
+        const crit = !!opts.forceCrit || (!opts.noCrit && Math.random() < luckFate(edgeCrit(source, target), source, target));
         if (source === me) { this.wanted = target.kiep; this.wantedAt = F.now; }
         this.queue.push({ to: target.kiep, hit: [Math.round(mult * 1e4) / 1e4, crit ? 1 : 0, DMG_TYPES[opts.dmgType] ? opts.dmgType : source.dmgType, opts.element || source.elements?.[0] || ''] });
         F.ctx.fx.spawn?.('hit', target.x, target.y - target.r * 0.6, { element: opts.element || source.elements?.[0], crit, power: 1 });
@@ -237,7 +239,7 @@ const PhaKiep = {
         const to = this.queue[0].to, mine = this.queue.filter(q => q.to === to).slice(0, PHA_KIEP.batch), p = F.player;
         this.queue = this.queue.filter(q => !mine.includes(q));
         this.struck.set(to, now);
-        const stats = Object.fromEntries(['physPen', 'magPen', 'physDmg', 'magDmg', 'trueDmg', 'critMult'].map(k => [k, p[k] || 0]));
+        const stats = Object.fromEntries(['physPen', 'magPen', 'physDmg', 'magDmg', 'trueDmg', 'critMult', 'may'].map(k => [k, p[k] || 0]));
         wsSend({ type: 'trial_hit', to, atk: p.atk, path: p.path, stats, hits: mine.map(q => q.hit) });
     },
 

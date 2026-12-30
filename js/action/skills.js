@@ -1694,7 +1694,7 @@ function asOnHit(caster, target, def, p, ctx, dealt) {
     const control = asIsBoss(target) ? ACTION_BOSS_CONTROL : 1;
     if (p.slow) asAddStatus(ctx, target, 'slow', p.slow[1] * control, p.slow[0], caster);
     if (p.root) asAddStatus(ctx, target, 'root', p.root * control, 1, caster);
-    const stun = p.stun && (p.stunChance == null || asRand(p)() < (caster.isPlayer && !caster.remote && !target.remote ? luckUp(p.stunChance, 0.4) : p.stunChance)) ? p.stun : 0;
+    const stun = p.stun && (p.stunChance == null || asRand(p)() < luckFate(p.stunChance, caster, target)) ? p.stun : 0;
     if (stun) asAddStatus(ctx, target, 'stun', stun * control, 1, caster);
     if (p.burn) {
         const dps = asBaseAtk(caster, def, ctx) * p.burn;

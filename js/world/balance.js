@@ -635,6 +635,15 @@ function luckUp(p, k = 1) { return p <= 0 ? 0 : p >= 1 ? 1 : 1 - Math.pow(1 - p,
 function luckDown(p, k = 1) { return p / (1 + luckPower() * k); }
 function luckHit(p, k = 1) { return Math.random() < luckUp(p, k); }
 function luckRoll(k = 1) { return Math.pow(Math.random(), 1 / (1 + luckPower() * k)); }
+/* Trong trận hai bên so vận khí: ai may hơn thì xác suất của mình tăng và ép xác suất của địch xuống, chênh càng nhiều ép càng mạnh.
+   who là người được lợi nếu trúng xác suất này; may là sức may (luckPower) đi kèm chỉ số của từng người, quái thường không có */
+const LUCK_FIGHT = 0.6, LUCK_POWER_MAX = 2;
+function luckGap(who, other) { return (who?.may || 0) - (other?.may || 0); }
+function luckFate(p, who, other) {
+    const gap = luckGap(who, other) * LUCK_FIGHT;
+    if (p <= 0 || !gap) return Math.max(0, p);
+    return gap > 0 ? (p >= 1 ? 1 : 1 - Math.pow(1 - p, 1 + gap)) : p / (1 - gap);
+}
 /* Đồ rơi: có may thì đôi khi nhảy thêm một phẩm, không tới Thần cấp */
 function luckQuality(quality) { return quality < 3 && Math.random() < Math.min(0.5, luckPower() * 0.25) ? quality + 1 : quality; }
 

@@ -120,6 +120,8 @@ function pvpNetStart(enemy, kit) {
     PvpNet.timer = setInterval(pvpNetTick, PVP_NET_SNAP_MS);
     pvpNetSendState();
     if (typeof log === 'function') log(`⚔️ Giao đấu trực tiếp với ${enemy.name}!`);
+    const gap = luckGap(ActionArena.player, foe);
+    if (Math.abs(gap) > 0.03) ActionArena.say?.(gap > 0 ? 'Vận khí của ngươi áp chế đối thủ' : 'Vận khí đối thủ đang áp chế ngươi');
     return true;
 }
 
