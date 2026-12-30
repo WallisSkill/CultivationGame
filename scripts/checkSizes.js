@@ -68,7 +68,7 @@ async function trongTrang() {
         return goc.call(this, im, ...a);
     };
     const g = board.getContext('2d');
-    const ve = (s, may, fn) => { TamVoc.nhin(s, may); g.setTransform(s, 0, 0, s, 0, 0); ghi = []; fn(); const r = ghi; ghi = null; dem.ve++; return r; };
+    const ve = (s, may, fn) => { TamVoc.nhin(s, may, may * THIEN_KIEP.zoom); g.setTransform(s, 0, 0, s, 0, 0); ghi = []; fn(); const r = ghi; ghi = null; dem.ve++; return r; };
     const cho = async look => { for (let i = 0; i < 60; i++) { const f = ActionPainter.frame(look, { state: 'idle', force: true }); if (!f.pending) return; await new Promise(r => setTimeout(r, 40)); } };
     const L = (sprite, x = {}) => ({ sprite, body: /_f$/.test(sprite) ? 'f' : 'm', hair: '#1b1b22', robe: '#6d7f9a', trim: '#c9b98f', sash: '#5a4a3a', ...x });
     const nguoi = [
@@ -85,9 +85,9 @@ async function trongTrang() {
     /* Cỡ màn thật: máy tính 720p tới 4K, điện thoại dọc và ngang, ba mức đồ họa, lúc độ kiếp máy quay lùi ra */
     const MAN = [0.45, 0.667, 0.8, 1, 1.1, 1.25, 1.33, 1.45, 1.54, 1.67, 1.8, 2, 2.3, 2.7, 3.2, 4];
     const lech = new Map(), them = (ai, tt) => lech.set(ai, (lech.get(ai) || new Set()).add(tt));
-    for (const s of MAN) for (const lui of [1, 0.7]) {
-        const chuan = (TamVoc.nhin(s * lui, s), TamVoc.px);
-        if (s >= 0.7 && lui === 1 && !Number.isInteger(chuan)) loi.push(`màn ${s}: cỡ ${chuan} không phải số nguyên`);
+    for (const s of MAN) for (const lui of [1, 0.85, THIEN_KIEP.zoom]) {
+        const chuan = (TamVoc.nhin(s * lui, s, s * THIEN_KIEP.zoom), TamVoc.px);
+        if (s >= 1 && lui !== 0.85 && !Number.isInteger(chuan)) loi.push(`màn ${s}: cỡ ${chuan} không phải số nguyên`);
         for (const [ten, goc0] of nguoi) for (const tt of TT) {
             const e = { x: 80 / s + 40, y: 120, state: tt, facing: 0, statuses: [], noBar: true, hp: 1, maxHp: 1, anim: { name: tt, t: 0 }, elements: [], name: '', flying: tt.startsWith('fly'), flyState: tt, ...goc0 };
             const k = ve(s * lui, s, () => { try { ActionFx.drawEntity(g, e, performance.now()); } catch (err) { loi.push(`${ten} ${tt}: ${err.message}`); } });

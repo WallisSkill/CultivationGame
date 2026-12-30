@@ -1400,7 +1400,7 @@ const ActionField = Object.assign(Object.create(ActionArena), {
         this.artScale = scale;
         if (typeof ThienKiep !== 'undefined') scale *= ThienKiep.zoom;
         this.scale = scale;
-        TamVoc.nhin(dpr * scale, dpr * this.artScale);
+        TamVoc.nhin(dpr * scale, dpr * this.artScale, dpr * this.artScale * (typeof THIEN_KIEP !== 'undefined' ? THIEN_KIEP.zoom : 1));
         this.viewWorldW = cw / scale;
         this.viewWorldH = ch / scale;
         this.hudScale = Math.max(FIELD_HUD_SCALE[0], Math.min(FIELD_HUD_SCALE[1], ch / FIELD_HUD_H));

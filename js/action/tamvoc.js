@@ -31,12 +31,14 @@ const TamVoc = (() => {
     /* Số nguyên gần nhất theo tỉ lệ (1,45 thì gần 2 hơn gần 1), để người lệch khỏi NGUOI ít nhất có thể */
     const nguyen = v => { const n = Math.max(1, Math.floor(v)); return v >= Math.sqrt(n * (n + 1)) ? n + 1 : n; };
     let s = 1, px = 1, k = GOC;
-    /* now: điểm ảnh màn cho một đơn vị thế giới lúc này; may: lúc máy quay đứng yên (độ kiếp lùi máy ra thì người vẫn giữ nét, không co giật) */
-    function nhin(now, may = now) {
+    const bac = v => (v * GOC < NHO ? v * GOC : nguyen(v * GOC));
+    /* now: điểm ảnh màn cho một đơn vị thế giới lúc này. Máy quay đang lùi từ may tới xa (độ kiếp): hai đầu đều là số nguyên cho nét,
+       ở giữa thì người thu nhỏ dần theo máy quay, không nhảy bậc */
+    function nhin(now, may = now, xa = may) {
         if (!(now > 0)) return;
-        const want = may * GOC;
+        const a = bac(may), b = bac(xa), t = may === xa ? 0 : Math.max(0, Math.min(1, (may - now) / (may - xa)));
         s = now;
-        px = want < NHO ? want * now / may : nguyen(want);
+        px = a + (b - a) * t;
         k = px / now;
     }
     /* Độ cao trên gót cho tên, bong bóng lời: màn làm tròn người cao hơn chuẩn thì nhấc lên theo */
@@ -70,7 +72,7 @@ const TamVoc = (() => {
     /* Thú, quái: want là cỡ mong muốn so với cỡ của loài. Cùng độ thô điểm ảnh với người, trừ con nhỏ hơn hẳn thì thu mượt */
     function thu(rec, want = 1) {
         if (!rec || rec.pixel !== 2 || !rec.canvas) return want * k / GOC;
-        const n = px * want * rec.fh / rec.canvas.height / GOC, m = n < NHO * px || n < NHO ? n : Math.max(1, Math.round(n));
+        const n = px * want * rec.fh / rec.canvas.height / GOC, m = n < NHO * px || px % 1 ? n : Math.max(1, Math.round(n));
         rec.tv = 1;
         return m / s * rec.canvas.height / rec.fh;
     }
