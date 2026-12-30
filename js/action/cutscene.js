@@ -1510,6 +1510,8 @@ const ActionCutscene = (() => {
         const item = queue[0];
         if (blocked() && nowMs() - item.queued < CUTSCENE_MAX_WAIT_MS) { document.body?.classList.remove('cine'); pollTimer = setTimeout(pump, CUTSCENE_POLL_MS); return; }
         queue.shift();
+        /* Cửa sổ nói chuyện nằm trên lớp cảnh: còn mở thì che tối cả cảnh */
+        if (typeof closeNpcTalk === 'function') closeNpcTalk();
         if (item.fn) { document.body?.classList.remove('cine'); try { item.fn(); } catch (err) { console.warn(err); } setTimeout(pump, 0); return; }
         start(item);
     }

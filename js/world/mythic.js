@@ -196,7 +196,7 @@ const TTC_GHE = [-300, -180, -60, 60, 180, 300];
 const ttcGhe = () => ({ ...Object.fromEntries(TTC_GHE.map((x, i) => [`ghe${i}`, { prop: 'phu_bodoan', w: 62, at: [x, 158], flat: true, z: -0.05 }])), buc: { prop: 'phu_bodoan', w: 104, at: [0, -28], flat: true, z: -0.05 } });
 const ttcKhach = (spots, rest = {}) => Object.fromEntries(spots.map((at, i) => [`k${i}`, { look: MYTHIC_CROWD[i % MYTHIC_CROWD.length], plain: true, name: 'Khách', at, state: 'meditate', facing: 'up', ...rest }]));
 /* Trang trí của cung mỗi buổi giảng: đèn dọc lối đi, khách ngồi trên mây ngoài thềm, trời một màu riêng */
-const TTC_DEN = [[-420, -30], [420, -30], [-392, 66], [392, 66]];
+const TTC_DEN = [[-420, -30], [420, -30], [-520, 40], [520, 40]];
 const ttcDen = () => Object.fromEntries(TTC_DEN.map((at, i) => [`den${i}`, { prop: 'phu_den', w: 46, at }]));
 const ttcKhung = (den, tren, n = 6) => [
     [0, 'phen', 'guests', { at: [0, 336], aisle: 130, rows: n, w: 1900, looks: MYTHIC_CROWD, dur: 600, hold: true }],
@@ -792,7 +792,7 @@ const MYTHIC_SCENES = {
                 ]
             },
             {
-                stage: 'map', loc: 'tu_tieu', neo: 'boss', cam: { x: 0, y: -40, zoom: 1.3 },
+                stage: 'map', loc: 'tu_tieu', neo: 'boss', cam: { x: 0, y: -84, zoom: 1.3 },
                 cast: {
                     vach: { prop: 'crag', w: 400, at: [0, -70] }, vach2: { prop: 'crag', v: 1, w: 250, at: [-190, -60], flip: true }, vach3: { prop: 'crag', v: 2, w: 240, at: [196, -62] },
                     tt: { npc: 'thai_thanh', at: [-230, 10], facing: 'right' }, nt: { npc: 'nguyen_thuy', at: [-170, 34], facing: 'up' }, th: { npc: 'thong_thien', at: [-90, 14], facing: 'up' }, no: { npc: 'nu_oa', at: [70, 26], facing: 'up' },
