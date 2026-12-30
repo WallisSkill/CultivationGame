@@ -425,7 +425,7 @@ const ActionSprites = (() => {
             return ActionBestiary.frame(fig.kind, { state: o.state, t: o.t, facing: o.facing, rim: o.rim, boss: fig.boss, tier: fig.tier, realm: fig.realm, name: fig.name, palette: fig.palette });
         }
         if (!hasPainter()) return null;
-        return ActionPainter.frame(fig.look, { state: o.state, castType: o.castType, castSkill: o.castSkill, castPose: o.castPose, castHold: o.castHold, chargeK: o.chargeK, t: o.t, facing: o.facing, rim: o.rim });
+        return TamVoc.that(ActionPainter.frame(fig.look, { state: o.state, castType: o.castType, castSkill: o.castSkill, castPose: o.castPose, castHold: o.castHold, chargeK: o.chargeK, t: o.t, facing: o.facing, rim: o.rim }));
     }
 
     function drawFrame(g, rec, x, y, o = {}) {
@@ -494,7 +494,7 @@ const ActionSprites = (() => {
         const now = o.now ?? performance.now();
         const L = ActionPainter.resolve(look == null || look === 'player' ? playerFigure(now).look : look);
         const s = o.scale || 1;
-        const rec = ActionPainter.frame(L, { state: o.state, castType: o.castType, castSkill: o.castSkill, castPose: o.castPose, castHold: o.castHold, chargeK: o.chargeK, facing: o.facing, t: timeIn(o, now), rim: o.rim, force: o.force });
+        const rec = TamVoc.that(ActionPainter.frame(L, { state: o.state, castType: o.castType, castSkill: o.castSkill, castPose: o.castPose, castHold: o.castHold, chargeK: o.chargeK, facing: o.facing, t: timeIn(o, now), rim: o.rim, force: o.force }));
         if (o.aura !== false && L.aura) {
             const prev = g.globalCompositeOperation;
             g.globalCompositeOperation = 'lighter';
@@ -511,8 +511,8 @@ const ActionSprites = (() => {
         if (!hasCreature(kind) && hasCreature('beast')) kind = 'beast';
         if (!hasCreature(kind)) return null;
         const now = o.now ?? performance.now();
-        const s = o.scale || 1;
         const rec = ActionBestiary.frame(kind, { state: o.state, t: timeIn(o, now), facing: o.facing, rim: o.rim, boss: o.boss, tier: o.tier, realm: o.realm, force: o.force, name: o.name, palette: o.palette });
+        const s = TamVoc.thu(rec, o.scale || 1);
         if (o.boss && o.aura !== false) {
             const prev = g.globalCompositeOperation;
             g.globalCompositeOperation = 'lighter';
@@ -598,7 +598,7 @@ const ActionSprites = (() => {
         const moving = enemy.moving || now - m.moveAt < 160;
         const fig = figureOf(enemy, now);
         const boss = fig.boss;
-        const scale = boss ? 1.35 : enemy.tier === 'Thống lĩnh' ? 1.2 : enemy.tier === 'Tinh anh' ? 1.08 : 1;
+        const scale = fig.type === 'char' ? TamVoc.nguoi(fig.look) : boss ? 1.35 : enemy.tier === 'Thống lĩnh' ? 1.2 : enemy.tier === 'Tinh anh' ? 1.08 : 1;
         const dir = enemy.facing != null ? facingDir(enemy.facing) : m.dir;
         const facing = dir < 0 ? 'left' : 'right';
         const busy = enemy.state && enemy.state !== 'idle' && enemy.state !== 'move';

@@ -1919,9 +1919,9 @@ const FieldEvents = {
                 if (a.state === 'dead') return;
                 if (a.structure) { feBar(g, a.x, a.y - 150, 90, a.hp / a.maxHp, '#7fd0b0'); F.label(g, a.name, a.x, a.y - 158, '#a8d8c0', 13, true); return; }
                 const color = a.evRole === 'escort' ? '#f2e2b0' : a.evRole === 'officer' ? '#f2d070' : '#a8d8c0';
-                F.label(g, a.name, a.x, a.y - 84, color, a.evRole === 'soldier' ? 10 : 12, a.evRole !== 'soldier');
-                if (a.evRole !== 'soldier') feBar(g, a.x, a.y - 78, 44, a.hp / a.maxHp, '#7fd0b0');
-                if (now < a.bubbleUntil) F.bubble(g, a.x, a.y - 100, a.bubble);
+                F.label(g, a.name, a.x, a.y - TamVoc.dau(84), color, a.evRole === 'soldier' ? 10 : 12, a.evRole !== 'soldier');
+                if (a.evRole !== 'soldier') feBar(g, a.x, a.y - TamVoc.dau(78), 44, a.hp / a.maxHp, '#7fd0b0');
+                if (now < a.bubbleUntil) F.bubble(g, a.x, a.y - TamVoc.dau(100), a.bubble);
             });
         });
         F.foes.forEach(e => {
@@ -1945,8 +1945,8 @@ const FieldEvents = {
                 const e = fieldPseudo(this.npcPseudo, n.key, { x: n.x, y: n.y, look: n.look, name: n.name, isNpc: true, state: n.moving ? 'walk' : 'idle', facing: near && !n.patrol ? Math.atan2(p.y - n.y, p.x - n.x) : n.facing });
                 push(n.y, n.x, g => {
                     F.drawEnt(g, e, now);
-                    if ((near && (!F.nameOnly || F.nameOnly === n)) || Date.now() < n.bubbleUntil) F.label(g, n.name, n.x, n.y - 84, '#cfc6b0', 11);
-                    if (Date.now() < n.bubbleUntil) F.bubble(g, n.x, n.y - 92, n.bubble);
+                    if ((near && (!F.nameOnly || F.nameOnly === n)) || Date.now() < n.bubbleUntil) F.label(g, n.name, n.x, n.y - TamVoc.dau(84), '#cfc6b0', 11);
+                    if (Date.now() < n.bubbleUntil) F.bubble(g, n.x, n.y - TamVoc.dau(92), n.bubble);
                     if (n.role === 'merchant') { g.fillStyle = 'rgba(140,106,58,.8)'; g.fillRect(n.x + 22, n.y - 30, 46, 30); g.fillStyle = 'rgba(168,50,42,.85)'; g.fillRect(n.x + 18, n.y - 40, 54, 10); }
                 });
             });

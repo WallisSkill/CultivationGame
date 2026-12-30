@@ -1400,6 +1400,7 @@ const ActionField = Object.assign(Object.create(ActionArena), {
         this.artScale = scale;
         if (typeof ThienKiep !== 'undefined') scale *= ThienKiep.zoom;
         this.scale = scale;
+        TamVoc.nhin(dpr * scale, dpr * this.artScale, dpr * this.artScale * (typeof THIEN_KIEP !== 'undefined' ? THIEN_KIEP.zoom : 1));
         this.viewWorldW = cw / scale;
         this.viewWorldH = ch / scale;
         this.hudScale = Math.max(FIELD_HUD_SCALE[0], Math.min(FIELD_HUD_SCALE[1], ch / FIELD_HUD_H));
@@ -1882,8 +1883,8 @@ const ActionField = Object.assign(Object.create(ActionArena), {
             ink(e, g => {
                 if (this.near?.spot === spot) { g.strokeStyle = '#f2e2b0'; g.lineWidth = 2; g.beginPath(); g.ellipse(spot.x, y, 28, 10, 0, 0, Math.PI * 2); g.stroke(); }
                 if (small && !spot.mark && spot !== closest) return;
-                this.label(g, spot.situation ? `${npc.name} (${spot.situation})` : npc.name, spot.x, y - 84, spot.mark ? '#f2d070' : '#e8dcc4', 13, true);
-                if (spot.mark) this.label(g, '!', spot.x, y - 102, '#ffd040', 26, true);
+                this.label(g, spot.situation ? `${npc.name} (${spot.situation})` : npc.name, spot.x, y - TamVoc.dau(84), spot.mark ? '#f2d070' : '#e8dcc4', 13, true);
+                if (spot.mark) this.label(g, '!', spot.x, y - TamVoc.dau(102), '#ffd040', 26, true);
             }, ve);
         });
         const walking = new Set();
@@ -1898,14 +1899,14 @@ const ActionField = Object.assign(Object.create(ActionArena), {
             const seat = sceneState.spots.find(spot => spot.seatOf === pl.id && Math.hypot(spot.x - pl.x, spot.y + 46 - pl.y) < SEAT_NEAR);
             const e = fieldPseudo(this.peerEnts, pl.id, { x: seat ? seat.x : pl.x, y: seat ? seat.y + 46 : pl.y, look: peerLook(pl) || (typeof defaultLook === 'function' ? defaultLook() : null), name: pl.name, state: seat || trial || pl.sit && !moving ? 'cast' : moving ? 'run' : 'idle', castType: seat || trial ? 'meditate' : null, facing });
             ink(e, g => {
-                this.label(g, pl.name, e.x, e.y - 84, '#a8d8c0', 13, true);
-                if (pl.bubble && Date.now() < pl.bubbleUntil) this.bubble(g, e.x, e.y - 92, pl.bubble);
+                this.label(g, pl.name, e.x, e.y - TamVoc.dau(84), '#a8d8c0', 13, true);
+                if (pl.bubble && Date.now() < pl.bubbleUntil) this.bubble(g, e.x, e.y - TamVoc.dau(92), pl.bubble);
             });
         });
         sceneState.spots.forEach(spot => {
             if (!spot.seatOf || spot.seatOf === state.profileId || walking.has(spot.seatOf) || !this.inView(spot.x, spot.y)) return;
             const e = fieldPseudo(this.peerEnts, `seat:${spot.seatOf}`, { x: spot.x, y: spot.y + 46, look: spot.look || (typeof defaultLook === 'function' ? defaultLook() : null), name: spot.seatName, state: 'cast', castType: 'meditate' });
-            ink(e, g => this.label(g, spot.seatName || '', e.x, e.y - 84, '#d9c2ff', 13, true));
+            ink(e, g => this.label(g, spot.seatName || '', e.x, e.y - TamVoc.dau(84), '#d9c2ff', 13, true));
         });
         PhaKiep.units(this, units, now);
         DoKiep.units(this, units, now);
@@ -1973,7 +1974,7 @@ const ActionField = Object.assign(Object.create(ActionArena), {
             fieldBlot(g, p.x, p.y - 40, 50 + breath, 50 + breath, '179,136,255', 0.22);
         }
         this.drawEnt(g, p, now);
-        if (sceneState.bubble && Date.now() < sceneState.bubble.until) this.bubble(g, p.x, p.y - 92, sceneState.bubble.text);
+        if (sceneState.bubble && Date.now() < sceneState.bubble.until) this.bubble(g, p.x, p.y - TamVoc.dau(92), sceneState.bubble.text);
     },
 
     seal(g, x, y, ch) {

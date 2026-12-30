@@ -349,7 +349,7 @@ const DoKiep = {
         m.flee = true;
     },
     units(F, units, now) {
-        this.men.forEach(m => units.push({ y: m.e.y, draw: g => { F.drawEnt(g, m.e, now); F.label(g, m.e.name, m.e.x, m.e.y - 84, '#ffb09a', 12, true); } }));
+        this.men.forEach(m => units.push({ y: m.e.y, draw: g => { F.drawEnt(g, m.e, now); F.label(g, m.e.name, m.e.x, m.e.y - TamVoc.dau(84), '#ffb09a', 12, true); } }));
         this.shots.forEach(q => units.push({
             y: 1e5, draw: g => {
                 const p = F.player, u = doKiepClamp((now - q.at) / q.ms), x = q.x + (p.x - q.x) * u, y = q.y + (p.y - 44 - q.y) * u, a = Math.atan2(p.y - 44 - q.y, p.x - q.x);

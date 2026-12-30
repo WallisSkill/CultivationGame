@@ -75,6 +75,8 @@ const NIEN = {
     },
     tay_du: { kim_thien: ['Kim Thiền Tử', 'Hòa thượng đi lấy kinh', null], bat_gioi: ['Trư Bát Giới', 'Thiên Bồng bị đày', [14, 0]], sa_tang: ['Sa Ngộ Tĩnh', 'Quyển Liêm bị đày', [13, 3]], duong_tien: ['Dương Tiễn', 'Nhị Lang Quán Giang Khẩu', [14, 3]] }
 };
+/* Bầy khỉ Hoa Quả Sơn lúc Ngộ Không chưa đi học đạo: lông trần, chưa ai có giáp */
+NIEN.bay_khi = { ...NIEN.tay_du, ngo_khong: ['Khỉ', 'Bầy khỉ Hoa Quả Sơn', null, 'ngo_khong_hau'] };
 /* Vào lần giảng thứ hai mọi người vẫn là Đại La: lên bậc ngay giữa cảnh */
 NIEN.giang_2 = { ...NIEN.giang_1, dao_to: ['Hồng Quân', 'Vị Thánh đầu tiên', [19, 1]], con_bang: ['Côn Bằng', 'Kẻ mất ghế', [17, 3], 'con_bang_xua'], hong_van: ['Hồng Vân', 'Khách ngồi dưới đất', [17, 3], 'hong_van_xua'] };
 /* Sau Phân Bảo Nham: Hồng Vân đeo quả bầu khô vừa nhặt được */
@@ -204,7 +206,7 @@ const ttcKhung = (den, tren, n = 6) => [
     [0, 'phen', 'godray', { at: [0, -30], color: tren, w: 130, dur: 600, hold: true }]
 ];
 const TTC_HAI_BEN = [[-470, 196], [-390, 236], [-230, 246], [-90, 250], [90, 252], [250, 246], [400, 240], [480, 196]];
-const TTC_DONG_TU = { npc: 'dong_tu', canh: null, name: 'Đứa nhỏ giữ cửa', danh: 'Quét thềm Tử Tiêu', scale: 0.78 };
+const TTC_DONG_TU = { npc: 'dong_tu', canh: null, name: 'Đứa nhỏ giữ cửa', danh: 'Quét thềm Tử Tiêu' };
 const noi = (who, text, x, y = 80) => [['>', 'cam', { x, y, dur: 0.7 }], ['+0.2', 'say', who, text]];
 const ke = (text, x = 0, y = 80) => [['>', 'cam', { x, y, dur: 0.9 }], ['+0.1', 'narr', text]];
 /* Chém thi: một cái bóng của chính mình đứng lên, bị chém, vòng sau lưng lên một bậc */
@@ -216,15 +218,15 @@ const chemThi = (id, color, t = '>') => [
 const MYTHIC_SCENES = {
     /* ----- Đời của Ngộ Không ----- */
     wk_tam_su: {
-        title: 'Tầm Sư', seed: 51, nien: 'tay_du',
+        title: 'Tầm Sư', seed: 51, nien: 'bay_khi',
         phan: [
             {
                 stage: 'map', loc: 'hoa_qua', neo: 'plaza', cam: { x: 20, y: -10, zoom: 1.15 },
                 cast: {
                     me: { player: true, at: [-30, 6], facing: 'gia' },
-                    gia: { npc: 'ngo_khong', name: 'Khỉ già', plain: true, at: [56, 0], scale: 0.86, facing: 'me' },
-                    k1: { npc: 'ngo_khong', name: 'Khỉ con', plain: true, at: [-120, -30], scale: 0.62, facing: 'gia' }, k2: { npc: 'ngo_khong', name: 'Khỉ con', plain: true, at: [140, -40], scale: 0.6, facing: 'gia' },
-                    k3: { npc: 'ngo_khong', name: 'Khỉ con', plain: true, at: [-96, 48], scale: 0.58, facing: 'gia' }, k4: { npc: 'ngo_khong', name: 'Khỉ con', plain: true, at: [168, 36], scale: 0.64, facing: 'gia' }
+                    gia: { npc: 'ngo_khong', name: 'Khỉ già', plain: true, at: [56, 0], facing: 'me' },
+                    k1: { npc: 'ngo_khong', name: 'Khỉ con', plain: true, at: [-120, -30], tre: 2, facing: 'gia' }, k2: { npc: 'ngo_khong', name: 'Khỉ con', plain: true, at: [140, -40], tre: 2, facing: 'gia' },
+                    k3: { npc: 'ngo_khong', name: 'Khỉ con', plain: true, at: [-96, 48], tre: 2, facing: 'gia' }, k4: { npc: 'ngo_khong', name: 'Khỉ con', plain: true, at: [168, 36], tre: 2, facing: 'gia' }
                 },
                 beats: [
                     [0, 'phen', 'petals', { dur: 60, hold: true, n: 40, color: '#f2a8bc' }],
@@ -360,7 +362,7 @@ const MYTHIC_SCENES = {
                 stage: 'map', loc: 'khai_thien', neo: 'plaza', tint: ['#ffe0a0', 0.1], cam: { x: 40, y: -30, zoom: 1.05 },
                 cast: {
                     me: { player: true, at: [-120, 26], facing: 'right' },
-                    nl: { npc: 'nhu_lai', name: 'Như Lai', at: [140, -6], scale: 2.7, facing: 'left' },
+                    nl: { npc: 'nhu_lai', name: 'Như Lai', at: [140, -6], phapThan: 3, facing: 'left' },
                     cot: { prop: 'fingers', w: 270, at: [560, -120], hidden: true }
                 },
                 beats: [
@@ -389,7 +391,7 @@ const MYTHIC_SCENES = {
                     nui: { prop: 'fingers', w: 300, at: [128, 24] },
                     ong: { look: NPC_LOOK('m', 1, '#c9c9d6', '#7a6a4a', { hat: 'straw', beard: true }), name: 'Tiều phu', plain: true, at: [-310, 44], facing: 'right', hidden: true, carry: 'cui' },
                     con: { look: NPC_LOOK('m', 1, '#3a2a1e', '#6a7a4a', { hat: 'straw' }), name: 'Con ông tiều phu', plain: true, at: [-310, 44], facing: 'right', hidden: true, carry: 'cui' },
-                    chau: { look: NPC_LOOK('m', 2, '#1b1b22', '#8a5a3a'), name: 'Cháu ông tiều phu', plain: true, at: [-310, 44], scale: 0.7, facing: 'right', hidden: true, carry: 'bat' },
+                    chau: { look: NPC_LOOK('m', 2, '#1b1b22', '#8a5a3a'), name: 'Cháu ông tiều phu', plain: true, at: [-310, 44], tre: 1, facing: 'right', hidden: true, carry: 'bat' },
                     tr: { npc: 'kim_thien', name: 'Hòa thượng gầy', at: [-320, 40], facing: 'right', z: 0.1, hidden: true }
                 },
                 beats: [
@@ -448,8 +450,8 @@ const MYTHIC_SCENES = {
     hdk_hon_don: {
         title: 'Hỗn Độn', stage: 'chaos', seed: 11,
         cast: {
-            bc: { npc: 'ban_co', name: 'Người trong trứng', at: [0, 70], scale: 2.4, facing: 'down', state: 'meditate', hidden: true },
-            me: { player: true, at: [-340, 130], scale: 1.3, hidden: true, facing: 'right' }
+            bc: { npc: 'ban_co', name: 'Người trong trứng', at: [0, 70], facing: 'down', state: 'meditate', hidden: true },
+            me: { player: true, at: [-340, 130], hidden: true, facing: 'right' }
         },
         beats: [
             [0, 'phen', 'chaos_vortex', { at: [0, -10], r: 400, dur: 34, spin: 0.3 }],
@@ -471,7 +473,7 @@ const MYTHIC_SCENES = {
     hdk_tinh_giac: {
         title: 'Tỉnh Giấc', stage: 'chaos', seed: 12,
         cast: {
-            bc: { npc: 'ban_co', name: 'Bàn Cổ', at: [0, 120], scale: 2.2, facing: 'down', state: 'meditate' },
+            bc: { npc: 'ban_co', name: 'Bàn Cổ', at: [0, 120], facing: 'down', state: 'meditate' },
             m1: { creature: 'chaos', name: 'Hình thù không tên', at: [-430, 70], scale: 1.5, hidden: true, facing: 'right' },
             m2: { creature: 'demon', name: 'Bóng đặc quánh', at: [430, 60], scale: 1.5, hidden: true, facing: 'left' }
         },
@@ -502,7 +504,7 @@ const MYTHIC_SCENES = {
     },
     hdk_khai_thien: {
         title: 'Khai Thiên', stage: 'chaos', seed: 13,
-        cast: { bc: { npc: 'ban_co', name: 'Bàn Cổ', at: [0, 130], scale: 2.4, facing: 'down', state: 'idle' } },
+        cast: { bc: { npc: 'ban_co', name: 'Bàn Cổ', at: [0, 130], phapThan: 2, facing: 'down', state: 'idle' } },
         beats: [
             [0, 'phen', 'chaos_vortex', { at: [0, -30], r: 460, dur: 9, spin: 1.1 }],
             [0.3, 'title', 'Khai Thiên', 'Một nhát rìu', 3.6],
@@ -519,7 +521,7 @@ const MYTHIC_SCENES = {
             ['+0.6', 'narr', 'Cái nhẹ và trong bốc lên thành trời. Cái nặng và đục lắng xuống thành đất.'],
             ['>', 'say', 'bc', 'Đừng khép lại.'],
             ['>', 'pose', 'bc', 'cast', { cast: 'raise', dur: 9 }],
-            ['+0', 'scale', 'bc', 3.3, 8],
+            ['+0', 'scale', 'bc', 4.5, 8],
             ['+0', 'cam', { zoom: 0.75, y: -80, dur: 8 }],
             ['+0.3', 'narr', 'Trời muốn sập về chỗ cũ, hắn lấy đầu đội lên. Mỗi ngày trời cao thêm một trượng, đất dày thêm một trượng, thân hắn dài thêm một trượng.'],
             ['>', 'narr', 'Cứ thế thêm mười tám ngàn năm, tới khi trời và đất quen với khoảng cách của nhau.'],
@@ -530,8 +532,8 @@ const MYTHIC_SCENES = {
     hdk_hoa_than: {
         title: 'Thân Hóa Vạn Vật', stage: 'sky', seed: 14,
         cast: {
-            bc: { npc: 'ban_co', name: 'Bàn Cổ', at: [0, 150], scale: 3, facing: 'down', state: 'idle' },
-            me: { player: true, at: [-380, 150], scale: 1.2, facing: 'right' }
+            bc: { npc: 'ban_co', name: 'Bàn Cổ', at: [0, 150], phapThan: 2, facing: 'down', state: 'idle' },
+            me: { player: true, at: [-380, 150], facing: 'right' }
         },
         beats: [
             [0.3, 'title', 'Thân Hóa Vạn Vật', 'Người khai thiên nằm xuống', 3.6],
@@ -598,7 +600,7 @@ const MYTHIC_SCENES = {
                 ...TTC_DIEN, tint: ['#7a3ad0', 0.12], cam: { x: 0, y: 60, zoom: 1.3 },
                 cast: {
                     ...ttcGhe(), ...ttcDen(), ...ttcKhach(TTC_HAI_BEN),
-                    hq: { npc: 'dao_to', at: [0, -40], scale: 1.9, facing: 'down', state: 'meditate', hidden: true },
+                    hq: { npc: 'dao_to', at: [0, -40], facing: 'down', state: 'meditate', hidden: true },
                     tt: { npc: 'thai_thanh', at: [-420, 262], facing: 'up' }, nt: { npc: 'nguyen_thuy', at: [-350, 270], facing: 'up' }, th: { npc: 'thong_thien', at: [-290, 262], facing: 'up' },
                     no: { npc: 'nu_oa', at: [220, 262], facing: 'up' }, hv: { npc: 'hong_van', at: [40, 280], facing: 'up' }, cb: { npc: 'con_bang', at: [450, 262], facing: 'up' },
                     tn: { npc: 'tran_nguyen', at: [100, 296], facing: 'up' }, nd: { npc: 'nhien_dang', at: [-160, 206], facing: 'up', state: 'meditate' }
@@ -628,7 +630,7 @@ const MYTHIC_SCENES = {
         title: 'Sáu Bồ Đoàn', seed: 22, nien: 'giang_1', ...TTC_DIEN, tint: ['#7a3ad0', 0.12], cam: { x: 60, y: 70, zoom: 1.3 },
         cast: {
             ...ttcGhe(), ...ttcDen(), ...ttcKhach(TTC_HAI_BEN),
-            hq: { npc: 'dao_to', at: [0, -40], scale: 1.9, facing: 'down', state: 'meditate' },
+            hq: { npc: 'dao_to', at: [0, -40], facing: 'down', state: 'meditate' },
             tt: { npc: 'thai_thanh', at: [-300, 152], state: 'meditate', facing: 'up' }, nt: { npc: 'nguyen_thuy', at: [-180, 152], state: 'meditate', facing: 'up' }, th: { npc: 'thong_thien', at: [-60, 152], state: 'meditate', facing: 'up' },
             no: { npc: 'nu_oa', at: [60, 152], state: 'meditate', facing: 'up' }, me: { player: true, at: [180, 152], state: 'meditate', facing: 'up' }, cb: { npc: 'con_bang', at: [300, 152], state: 'meditate', facing: 'up' },
             td: { npc: 'tiep_dan', at: [20, 300], facing: 'up', hidden: true }, cd: { npc: 'chuan_de', at: [80, 306], facing: 'up', hidden: true }
@@ -652,7 +654,7 @@ const MYTHIC_SCENES = {
         title: 'Lần Giảng Thứ Nhất', seed: 24, nien: 'giang_1', ...TTC_DIEN, tint: ['#7a3ad0', 0.12], cam: { x: 240, y: 80, zoom: 1.3 },
         cast: {
             ...ttcGhe(), ...ttcDen(), ...ttcKhach(TTC_HAI_BEN),
-            hq: { npc: 'dao_to', at: [0, -40], scale: 1.9, facing: 'down', state: 'meditate' },
+            hq: { npc: 'dao_to', at: [0, -40], facing: 'down', state: 'meditate' },
             tt: { npc: 'thai_thanh', at: [-300, 152], state: 'meditate', facing: 'up' }, nt: { npc: 'nguyen_thuy', at: [-180, 152], state: 'meditate', facing: 'up' }, th: { npc: 'thong_thien', at: [-60, 152], state: 'meditate', facing: 'up' },
             no: { npc: 'nu_oa', at: [60, 152], state: 'meditate', facing: 'up' }, td: { npc: 'tiep_dan', at: [180, 152], state: 'meditate', facing: 'up' }, cb: { npc: 'con_bang', at: [300, 152], state: 'meditate', facing: 'up' },
             cd: { npc: 'chuan_de', at: [396, 176], facing: 'left' }, me: { player: true, at: [130, 216], facing: 'up' }, tn: { npc: 'tran_nguyen', at: [200, 226], facing: 'left' }
@@ -688,7 +690,7 @@ const MYTHIC_SCENES = {
                 ...TTC_DIEN, tint: ['#1c0c48', 0.34], cam: { x: 120, y: 90, zoom: 1.3 },
                 cast: {
                     ...ttcGhe(), ...ttcDen(), ...ttcKhach([[-470, 196], [-400, 240], [-250, 250], [-110, 252], [420, 246], [490, 200]]),
-                    hq: { npc: 'dao_to', at: [0, -40], scale: 1.9, facing: 'down', state: 'meditate' },
+                    hq: { npc: 'dao_to', at: [0, -40], facing: 'down', state: 'meditate' },
                     tt: { npc: 'thai_thanh', at: [-300, 152], state: 'meditate', facing: 'up' }, nt: { npc: 'nguyen_thuy', at: [-180, 152], state: 'meditate', facing: 'up' }, th: { npc: 'thong_thien', at: [-60, 152], state: 'meditate', facing: 'up' },
                     no: { npc: 'nu_oa', at: [60, 152], state: 'meditate', facing: 'up' }, td: { npc: 'tiep_dan', at: [180, 152], state: 'meditate', facing: 'up' }, cd: { npc: 'chuan_de', at: [300, 152], state: 'meditate', facing: 'up' },
                     me: { player: true, at: [150, 232], state: 'meditate', facing: 'right' }, tn: { npc: 'tran_nguyen', at: [226, 236], state: 'meditate', facing: 'left' }, cb: { npc: 'con_bang', at: [-490, 130], facing: 'right', state: 'meditate' },
@@ -759,7 +761,7 @@ const MYTHIC_SCENES = {
                 ...TTC_DIEN, tint: ['#c06020', 0.16], cam: { x: 0, y: 70, zoom: 1.3 },
                 cast: {
                     ...ttcGhe(), ...ttcDen(), ...ttcKhach([[-320, 250], [-220, 254], [-110, 256], [90, 256], [470, 200], [400, 250]]),
-                    hq: { npc: 'dao_to', at: [0, -40], scale: 1.9, facing: 'down', state: 'meditate' },
+                    hq: { npc: 'dao_to', at: [0, -40], facing: 'down', state: 'meditate' },
                     tt: { npc: 'thai_thanh', at: [-300, 152], state: 'meditate', facing: 'up' }, nt: { npc: 'nguyen_thuy', at: [-180, 152], state: 'meditate', facing: 'up' }, th: { npc: 'thong_thien', at: [-60, 152], state: 'meditate', facing: 'up' },
                     no: { npc: 'nu_oa', at: [60, 152], state: 'meditate', facing: 'up' }, td: { npc: 'tiep_dan', at: [180, 152], state: 'meditate', facing: 'up' }, cd: { npc: 'chuan_de', at: [300, 152], state: 'meditate', facing: 'up' },
                     hv: { npc: 'hong_van', at: [180, 236], state: 'meditate', facing: 'up' }, tn: { npc: 'tran_nguyen', at: [256, 238], state: 'meditate', facing: 'up' },
@@ -818,10 +820,10 @@ const MYTHIC_SCENES = {
                 ...TTC_DIEN, tint: ['#200c40', 0.36], cam: { x: 0, y: 60, zoom: 1.3 },
                 cast: {
                     ...ttcGhe(), ...ttcDen(),
-                    hq: { npc: 'dao_to', at: [0, -40], scale: 1.9, facing: 'down' },
+                    hq: { npc: 'dao_to', at: [0, -40], facing: 'down' },
                     tt: { npc: 'thai_thanh', at: [-300, 152], facing: 'up' }, nt: { npc: 'nguyen_thuy', at: [-180, 152], facing: 'up' }, th: { npc: 'thong_thien', at: [-60, 152], facing: 'up' },
                     no: { npc: 'nu_oa', at: [60, 152], facing: 'up' }, td: { npc: 'tiep_dan', at: [180, 152], facing: 'up' }, cd: { npc: 'chuan_de', at: [300, 152], facing: 'up' }, nd: { npc: 'nhien_dang', at: [-120, 214], facing: 'up' },
-                    dt: { ...TTC_DONG_TU, scale: 1.17, at: [-170, -10], facing: 'right', carry: 'den' }
+                    dt: { ...TTC_DONG_TU, at: [-170, -10], facing: 'right', carry: 'den' }
                 },
                 beats: [
                     ...ttcKhung('#8a7ac0', '#d8c8ff', 2), [0.4, 'say', 'hq', 'Ta giảng xong rồi. Trên kia có cuốn sổ không ai giữ, lần này ta phải về hẳn.'],
@@ -935,7 +937,7 @@ const MYTHIC_SCENES = {
     tmd_ma_khoi: {
         title: 'Ma Khởi', stage: 'mountain', seed: 31,
         cast: {
-            lh: { npc: 'la_hau', name: 'La Hầu', at: [260, -200], scale: 2, facing: 'down', hidden: true },
+            lh: { npc: 'la_hau', name: 'La Hầu', at: [260, -200], facing: 'down', hidden: true },
             tn: { npc: 'tran_nguyen', at: [-300, 150], facing: 'right' },
             nd: { npc: 'nhien_dang', at: [-410, 145], facing: 'right' }
         },
@@ -963,7 +965,7 @@ const MYTHIC_SCENES = {
             me: { player: true, name: 'Hồng Quân', at: [-420, 140], facing: 'right' },
             tn: { npc: 'tran_nguyen', at: [-300, 90], facing: 'right' },
             nd: { npc: 'nhien_dang', at: [-500, 70], facing: 'right' },
-            lh: { npc: 'la_hau', name: 'La Hầu', at: [330, 40], scale: 2, facing: 'left' },
+            lh: { npc: 'la_hau', name: 'La Hầu', at: [330, 40], facing: 'left' },
             d1: { creature: 'demon', name: 'Ma Binh', at: [120, 130], scale: 1.2, facing: 'left' },
             d2: { creature: 'demon', name: 'Ma Binh', at: [200, 160], scale: 1.2, facing: 'left' },
             d3: { creature: 'chaos', name: 'Ma Tướng', at: [80, 60], scale: 1.4, facing: 'left' }
@@ -997,7 +999,7 @@ const MYTHIC_SCENES = {
         title: 'Tu Di Gãy Đôi', stage: 'battle', seed: 33,
         cast: {
             me: { player: true, name: 'Hồng Quân', at: [-160, 140], facing: 'right' },
-            lh: { npc: 'la_hau', name: 'La Hầu', at: [200, 100], scale: 2, facing: 'left' }
+            lh: { npc: 'la_hau', name: 'La Hầu', at: [200, 100], facing: 'left' }
         },
         beats: [
             [0.3, 'narr', 'Trận cuối kéo dài ba ngàn năm, vẫn ngắn hơn một hơi thở của người khai thiên.'],
@@ -1107,7 +1109,7 @@ const MYTHIC_SCENES = {
     ptn_tru_tien: {
         title: 'Tru Tiên Kiếm Trận', stage: 'battle', seed: 44,
         cast: {
-            th: { npc: 'thong_thien', name: 'Thông Thiên Giáo Chủ', at: [0, 40], scale: 1.9, facing: 'down', state: 'cast', cast: 'raise' },
+            th: { npc: 'thong_thien', name: 'Thông Thiên Giáo Chủ', at: [0, 40], facing: 'down', state: 'cast', cast: 'raise' },
             kz: { npc: 'khuong_tu_nha', at: [-430, 160], facing: 'right' },
             s1: { npc: 'thai_thanh', at: [-760, -60], facing: 'right', hidden: true },
             s2: { npc: 'nguyen_thuy', at: [760, -60], facing: 'left', hidden: true },
@@ -1144,13 +1146,13 @@ const MYTHIC_SCENES = {
     ptn_van_tien: {
         title: 'Vạn Tiên Trận', stage: 'island', seed: 45,
         cast: {
-            th: { npc: 'thong_thien', name: 'Thông Thiên Giáo Chủ', at: [0, 50], scale: 1.8, facing: 'down', state: 'cast', cast: 'raise' },
+            th: { npc: 'thong_thien', name: 'Thông Thiên Giáo Chủ', at: [0, 50], facing: 'down', state: 'cast', cast: 'raise' },
             kl: { npc: 'kim_linh', at: [-220, 140], facing: 'right' },
-            c1: { look: MYTHIC_CROWD[3], name: 'Đệ tử Tiệt Giáo', at: [-340, 110], scale: 1.2, facing: 'right' },
-            c2: { look: MYTHIC_CROWD[4], name: 'Đệ tử Tiệt Giáo', at: [300, 115], scale: 1.2, facing: 'left' },
-            c3: { look: MYTHIC_CROWD[2], name: 'Đệ tử Tiệt Giáo', at: [180, 150], scale: 1.2, facing: 'left' },
+            c1: { look: MYTHIC_CROWD[3], name: 'Đệ tử Tiệt Giáo', at: [-340, 110], facing: 'right' },
+            c2: { look: MYTHIC_CROWD[4], name: 'Đệ tử Tiệt Giáo', at: [300, 115], facing: 'left' },
+            c3: { look: MYTHIC_CROWD[2], name: 'Đệ tử Tiệt Giáo', at: [180, 150], facing: 'left' },
             tt: { npc: 'thai_thanh', at: [-620, -40], facing: 'right', hidden: true },
-            hq: { npc: 'dao_to', name: 'Hồng Quân', at: [0, -170], scale: 1.6, facing: 'down', hidden: true, z: 2 }
+            hq: { npc: 'dao_to', name: 'Hồng Quân', at: [0, -170], facing: 'down', hidden: true, z: 2 }
         },
         beats: [
             [0.3, 'title', 'Vạn Tiên Trận', 'Kim Ngao Đảo', 3.4],
@@ -1696,7 +1698,7 @@ function mythicFieldHooks() {
         const role = mythicActiveRole();
         const p = this.player;
         if (!role || !p || typeof this.label !== 'function') return;
-        this.label(g, role.name, p.x, p.y - 96, '#f2d070', 14, true);
+        this.label(g, role.name, p.x, p.y - TamVoc.dau(96), '#f2d070', 14, true);
         this.label(g, `nhập vai · ${typeof state !== 'undefined' && state ? state.name || '' : ''}`, p.x, p.y - 80, 'rgba(232,220,196,.75)', 10);
     };
     ActionField.__mythic = true;

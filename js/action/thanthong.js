@@ -43,7 +43,7 @@ const DAO_VUC_RULE = {
 const ThanThong = (() => {
     const C = {
         blink: { range: 640, r: 135, dmg: 2.4, safeMs: 350 }, soul: { speed: 560, every: 600, dmg: 0.75, guard: 0.35, seek: 900 },
-        giant: { every: 1200, r: 205, dmg: 1, buff: 0.35, guard: 0.3, grow: 1.45, ghost: 3.7 }, stop: { r: 620, echo: 0.4, boss: 0.4 },
+        giant: { every: 1200, r: 205, dmg: 1, buff: 0.35, guard: 0.3, grow: TamVoc.NGOAI_LE.phapThien, ghost: 3.7 }, stop: { r: 620, echo: 0.4, boss: 0.4 },
         sleeve: { r: 440, throwR: 320, dmg: 3.6, boss: 4, stun: 1.1 }, domain: { r: 380, every: 500 },
         karma: { ms: 5000, back: 0.7, mult: 20, min: 2, max: 10, r: 420 }, wheel: { r: 460, dmg: 8, hp: 0.5, safeMs: 2500 }
     };
@@ -530,13 +530,14 @@ const ThanThong = (() => {
         grad.addColorStop(1, rgba(color, wash));
         q.fillStyle = grad;
         q.fillRect(0, 0, 480, 420);
-        const w = 480 * scale / 2, h = 420 * scale / 2;
+        /* Khung riêng vẽ 2 điểm cho một điểm tranh; k đưa về đúng cỡ người ngoài đồng */
+        const k = scale * TamVoc.k / 2, w = 480 * k, h = 420 * k;
         g.save();
         g.globalAlpha = alpha;
         g.imageSmoothingEnabled = false;
         g.shadowColor = `rgb(${color})`;
         g.shadowBlur = 18;
-        g.drawImage(ghost.c, x - w / 2, y - 380 * scale / 2, w, h);
+        g.drawImage(ghost.c, x - w / 2, y - 380 * k, w, h);
         g.restore();
     }
 

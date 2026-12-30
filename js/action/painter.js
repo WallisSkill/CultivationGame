@@ -67,7 +67,7 @@ const ActionPainter = (() => {
     const HELD = { fan: 1, whisk: 1, branch: 1 };
     const BACK_GRIP = { sword: 1, huvo: 1, broken_sword: 1 };
     /* Dáng người theo tranh cổ: mặt khỉ, mặt heo, mắt thứ ba, đuôi rắn, người khổng lồ, trẻ con, lão nhân, nhà sư */
-    const SPECIALS = { monkey: {}, pig: {}, third_eye: {}, snake_tail: {}, giant: { size: 1.3 }, child: { size: 0.74 }, elder: {}, monk: {}, wraith: {}, formless: {}, nine: {}, destroyer: {}, yinyang: {}, cocoon: {}, chaos_lord: { size: 1.2 } };
+    const SPECIALS = { monkey: {}, pig: {}, third_eye: {}, snake_tail: {}, giant: {}, child: {}, elder: {}, monk: {}, wraith: {}, formless: {}, nine: {}, destroyer: {}, yinyang: {}, cocoon: {}, chaos_lord: {} };
     const PROPS = { wheels: 1, sash_ribbon: 1, dog: 1, beads: 1, gourd: 1, bull: 1, whip: 1, swords4: 1, purple: 1, lotus: 1, tears: 1, armor: 1, kasaya: 1, leaves: 1, feathers: 1, keys: 1, veins: 1, markings: 1 };
     /* Kiểu y phục: dáng, độ dài, tay áo, viền gấu, cổ áo, cách vải bay */
     const OUTFITS = {
@@ -241,7 +241,7 @@ const ActionPainter = (() => {
         };
         r.custom = customLook(l);
         (Array.isArray(l.props) ? l.props : []).forEach(p => { if (PROPS[p]) r.props[p] = 1; });
-        r.size = (r.special && SPECIALS[r.special].size) || clamp(Number(l.size) || 1, 0.5, 1.6);
+        r.size = 1;   // cỡ người chỉ do TamVoc quyết định
         r.snake = r.special === 'snake_tail';
         r.armorQ = r.huvo ? 5 : qualityOf(l.robe, -0.12);
         r.weaponQ = !l.weapon ? -1 : l.weapon === 'huvo' ? 5 : qualityOf(l.weaponColor);
@@ -3101,7 +3101,7 @@ const ActionPainter = (() => {
             /* Người không ra trận chỉ có vài trạng thái: d.set trỏ tới bảng khung rút gọn trong _sets */
             if (d._common) for (const id in d) if (id[0] !== '_') d[id] = { ...d._common, ...(d._sets?.[d[id].set] || null), ...d[id] };
             atlas.defs = d;
-        }).catch(() => { });
+        }).catch(() => { atlas.dead = true; });
     }
     /* Bộ tranh kiểu cũ: cả tấm ảnh, tải khi cần */
     function atlasImage(id) {
@@ -3453,7 +3453,7 @@ const ActionPainter = (() => {
         const row = cell / D.cols | 0;
         /* Người tự chọn ngoại hình thì ghép từ các lớp; thiếu tấm nào thì dùng bộ tranh sẵn của hệ tu */
         const K = L.custom && atlas.defs._parts && atlas.defs['k_' + L.sprite], parts = !!K && !['k_' + L.sprite, '_face', L.fem ? '_hair_f' : '_hair_m'].some(id => broken.has(id));
-        const shape = L.shape || BODY_SHAPE[L.sprite] || null;
+        const shape = (TamVoc.NGOAI_LE.THAN[L.shape] && (D.hd || 0) >= TamVoc.NGOAI_LE.TRE_HD ? null : L.shape) || BODY_SHAPE[L.sprite] || null;
         const who = L.sprite + (parts ? '|' + L.custom.key : D.tint ? '|' + L.robe + L.hair + L.sash + L.trim + (L.pixelHelm || '') : '') + (shape || '');
         const key = 'P:' + who + '#' + cell + (D.tint ? L.robe + L.hair + L.sash + L.trim : '') + (him ? '^' + L.pixelHelm : '') + (v.flip ? '~' : '') + (shape || '');
         let c = frames.get(key), made = null, pending = false, blank = false;
@@ -3479,17 +3479,17 @@ const ActionPainter = (() => {
             }
             if (typeof AnhSang !== 'undefined') {
                 const [ox, oy] = D.heads?.[cell] || [0, 0];
-                if (shape && kind !== 'death') c = AnhSang.dang(c, shape, D.ax + ox * 0.5, oy, view, !!v.flip);
+                if (shape && (kind !== 'death' || TamVoc.NGOAI_LE.THAN[shape])) c = AnhSang.dang(c, shape, D.ax + ox * 0.5, oy, view, !!v.flip);
                 const num = h => [1, 3, 5].map(q => parseInt(h.slice(q, q + 2), 16));
                 const hair = K?.ref?.hair || atlas.defs['k_' + L.sprite]?.ref?.hair || L.hair;
-                c = AnhSang.nuong(c, !!v.flip, { hx: D.ax + ox, hy: HEAD_MID + oy + (D.hd || 0), hair: Array.isArray(L.custom?.hair ? num(L.custom.hair) : hair) ? (L.custom?.hair ? num(L.custom.hair) : hair) : num(L.custom?.hair || hair), trim: [255, 214, 122] });
+                c = AnhSang.nuong(c, !!v.flip, { hx: D.ax + ox, hy: HEAD_MID + oy + (D.hd || 0) + TamVoc.lun(shape, oy, D.ay), hair: Array.isArray(L.custom?.hair ? num(L.custom.hair) : hair) ? (L.custom?.hair ? num(L.custom.hair) : hair) : num(L.custom?.hair || hair), trim: [255, 214, 122] });
             }
             keepFrame(key, c);
             lastPixel.set(who, key);
         } else { frames.delete(key); frames.set(key, c); lastPixel.set(who, key); }
         const [hx, hy] = D.heads?.[cell] || [0, 0];
-        const k = (D.sh || SPRITE_H) / D.fh * L.size;
-        return { canvas: c, key, flip: v.flip, view: v.view, state: name, index: i, fw: D.cw * k, fh: D.ch * k, ax: D.ax * k, ay: D.ay * k, height: D.fh * k, aura: L.aura, atlas: true, pixel: 2, pax: D.ax, pay: D.ay, headX: hx, headY: hy + HEAD_MID + (D.hd || 0) - D.ay, pending, blank, n: S0.n };
+        const k = (D.sh || SPRITE_H) / D.fh * L.size, lun = TamVoc.lun(shape, hy, D.ay);
+        return { canvas: c, key, flip: v.flip, view: v.view, state: name, index: i, fw: D.cw * k, fh: D.ch * k, ax: D.ax * k, ay: D.ay * k, height: (D.fh - lun) * k, aura: L.aura, atlas: true, pixel: 2, pax: D.ax, pay: D.ay, headX: hx, headY: hy + lun + HEAD_MID + (D.hd || 0) - D.ay, pending, blank, n: S0.n };
     }
 
     /* Vẽ khung pixel theo bội số nguyên của pixel màn hình, chân đặt đúng vào pixel: không mờ, không rung */
@@ -3497,14 +3497,29 @@ const ActionPainter = (() => {
         const T = g.getTransform();
         const nghieng = Math.abs(T.b) > 1e-6 || Math.abs(T.c) > 1e-6, sx = nghieng ? Math.hypot(T.a, T.b) : Math.abs(T.a);
         const want = sx * scale * rec.fh / rec.canvas.height;
+        /* Khung đã qua TamVoc: cỡ đã tính sẵn cho khớp điểm ảnh, ở đây chỉ gọt sai số; đang phóng dần (hóa lớn, bị thu nhỏ) thì theo đúng cỡ ấy, không nhảy bậc */
+        const near = Math.round(want), exact = near > 0 && Math.abs(want - near) < 0.03;
         /* Mức đồ họa thấp trên màn nhỏ: khung vẽ quá thưa để giữ 1:1, thu nhỏ theo cảnh cho người khỏi to quá khổ */
-        const small = want < 0.65, n = small ? want : Math.max(1, Math.round(want));
-        g.imageSmoothingEnabled = small;
+        const small = want < 0.65, n = rec.tv ? (exact ? near : want) : small ? want : Math.max(1, near);
+        g.imageSmoothingEnabled = rec.tv ? !exact : small;
         /* Đang nghiêng (cúi, gật, ngã): xoay theo nhưng vẫn đúng cỡ lúc đứng thẳng, không thì người to nhỏ theo từng cử chỉ */
         if (nghieng) { const k = n / (sx || 1), f = rec.flip ? -k : k; g.setTransform(T.a * f, T.b * f, T.c * k, T.d * k, T.a * x + T.c * y + T.e, T.b * x + T.d * y + T.f); return n; }
         const flip = (T.a < 0) !== !!rec.flip;
         g.setTransform(flip ? -n : n, 0, 0, n, Math.round(T.a * x + T.e), Math.round(T.d * y + T.f));
         return n;
+    }
+
+    /* Phóng lẻ (1,4 lần...): nở gấp 3 không làm mượt rồi mới thu về, điểm ảnh đều nhau và mép vẫn gọn */
+    const bigs = new WeakMap();
+    function bigOf(c) {
+        let b = bigs.get(c);
+        if (b) return b;
+        b = canvasOf(c.width * 3, c.height * 3);
+        const q = b.getContext('2d');
+        q.imageSmoothingEnabled = false;
+        q.drawImage(c, 0, 0, b.width, b.height);
+        bigs.set(c, b);
+        return b;
     }
 
     /* sx, sy (nhún) bỏ qua: co giãn làm nhoè pixel */
@@ -3513,7 +3528,9 @@ const ActionPainter = (() => {
         const ok = pixelSpace(g, rec, x, y, o.scale || 1);
         if (ok) {
             if (o.alpha != null) g.globalAlpha *= clamp(o.alpha, 0, 1);
-            g.drawImage(o.canvas || rec.canvas, -rec.pax, -rec.pay);
+            const c = o.canvas || rec.canvas;
+            if (g.imageSmoothingEnabled && ok > 1) g.drawImage(bigOf(c), -rec.pax, -rec.pay, c.width, c.height);
+            else g.drawImage(c, -rec.pax, -rec.pay);
         }
         g.restore();
         return !!ok;
@@ -3571,6 +3588,12 @@ const ActionPainter = (() => {
         return { canvas: c, key, flip: v.flip, view: v.view, state: name, index: i, fw: PW * k * z, fh: PH * k * z, ax: pax * k * z, ay: pay * k * z, height: sh * z, aura: L.aura, atlas: true, pixel: !!D.pixel, n: S0.n };
     }
 
+    function waiting(L, name, v) {
+        const D = { cw: 164, ch: 100, ax: 74, ay: 92, fh: 78 }, k = 62 / 78;
+        if (!blankCell || blankCell.width !== D.cw) blankCell = canvasOf(D.cw, D.ch);
+        return { canvas: blankCell, key: 'atlas:wait', flip: v.flip, view: v.view, state: name, index: 0, fw: D.cw * k, fh: D.ch * k, ax: D.ax * k, ay: D.ay * k, height: 62, aura: null, atlas: true, pixel: 2, pax: D.ax, pay: D.ay, headX: 0, headY: HEAD_MID - D.ay, pending: true, blank: true, n: STATES[name].n };
+    }
+
     /* Khung của một look: lấy từ bộ nhớ, thiếu thì vẽ; quá ngân sách mỗi khung hình thì tạm dùng khung gần nhất */
     function frame(look, o = {}) {
         const L = resolve(look);
@@ -3579,6 +3602,8 @@ const ActionPainter = (() => {
         if (L.sprite) {
             const A = atlasFrame(L, name, v, o);
             if (A) return A;
+            /* Bảng khung còn đang tải: để trống một lát, đừng hiện hình vẽ tay cao lêu nghêu rồi đổi sang tranh pixel */
+            if (!atlas.defs && !atlas.dead) return waiting(L, name, v);
         }
         const i = frameIndex(name, name === 'charge' ? clamp(o.chargeK ?? o.t ?? 0, 0, 1) * 0.999 : (o.t || 0));
         const rim = o.rim === undefined ? '#e6f1f4' : (o.rim || '');

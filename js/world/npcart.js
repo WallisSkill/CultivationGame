@@ -357,6 +357,8 @@ Object.entries(BOSS_ART).forEach(([id, art]) => wearNpcArt(BOSSES[id]?.npc?.look
 
 /* Nhập vai Ngộ Không: mỗi chương truyện một thời của lão Tôn */
 const NGO_KHONG_AGES = { hh_wk_1: 'ngo_khong_hau', hh_wk_2: 'ngo_khong', hh_wk_3: 'ngo_khong_nui', hh_wk_4: 'ngo_khong_hanh', hh_wk_5: 'ngo_khong_hanh' };
+/* Bầy khỉ trong cảnh Tầm Sư (NIEN.bay_khi, mythic.js) */
+NIEN_ART.ngo_khong_hau = NPC_ART.ngo_khong_hau;
 if (typeof mythicRoleLook === 'function') {
     const plainRoleLook = mythicRoleLook;
     mythicRoleLook = role => {
