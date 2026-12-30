@@ -1617,6 +1617,7 @@ const ActionArena = {
         g.fillStyle = '#1c130b';
         g.fillRect(0, 0, this.canvas.width, this.canvas.height);
         this.follow();
+        TamVoc.nhin(this.dpr * this.scale);
         g.setTransform(this.dpr * this.scale, 0, 0, this.dpr * this.scale, Math.round(this.dpr * this.offX), Math.round(this.dpr * this.offY));
         g.save();
         g.beginPath();

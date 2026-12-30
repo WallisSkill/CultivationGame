@@ -118,9 +118,8 @@ const SanKhau = (() => {
     }
 
     /* Hình người vẽ theo bội số nguyên của pixel: chọn độ phóng gần nhất cho hình khớp đúng bội số, người và cảnh giữ đúng tỉ lệ */
-    function steady(f, scale, e) {
-        const rec = e && ActionSprites.frameFor(ActionSprites.figureOf(e, f.now), { state: 'idle', t: 0, facing: 'front' }); if (!rec || rec.pixel !== 2 || !rec.canvas) return scale;
-        const u = rec.fh / rec.canvas.height * (f.canvas ? f.canvas.width / Math.max(1, f.cssW) : 1), s = Math.max(1, Math.round(scale * u)) / u;
+    function steady(f, scale) {
+        const u = TamVoc.GOC * (f.canvas ? f.canvas.width / Math.max(1, f.cssW) : 1), s = Math.max(1, Math.round(scale * u)) / u;
         return s / scale > 0.78 && s / scale < 1.3 ? s : scale;
     }
 
@@ -208,9 +207,10 @@ const SanKhau = (() => {
             /* Người của thời xưa hiện đúng hình người, không theo tên mà hóa thành thú */
             const boss = d.foe && typeof BOSSES !== 'undefined' ? BOSSES[d.foe] || (typeof WAY_FOES !== 'undefined' && BOSSES[WAY_FOES[d.foe]]) : null;
             const npc = d.npc ? NPCS[d.npc] : boss?.npc ? (typeof boss.npc === 'string' ? NPCS[boss.npc] : boss.npc) : null, kind = d.creature || boss?.kind || npc?.kind || null, look = d.look || npc?.look || (kind ? null : typeof defaultLook === 'function' ? defaultLook() : null), name = d.name || npc?.name || boss?.name || '';
-            e = { id: `canh_${A.id}`, r: kind ? 26 : 18, side: kind && !look ? 'foe' : 'player', noBar: true, boss: !!boss && !look, state: 'idle', facing: Math.PI / 2, flip: 1, statuses: [], hp: 1, maxHp: 1, elements: [], anim: { name: 'idle', t: 0 }, cooldowns: {}, look, kind, name: d.npc && d.canh !== undefined && look?.sprite ? '' : name, isNpc: !kind, showBar: false, ref: kind ? { name, kind, look, tier: 'Thường' } : null };
+            e = { id: `canh_${A.id}`, r: kind ? (boss ? 34 : 26) : 18, side: kind && !look ? 'foe' : 'player', noBar: true, boss: !!boss && !look, state: 'idle', facing: Math.PI / 2, flip: 1, statuses: [], hp: 1, maxHp: 1, elements: [], anim: { name: 'idle', t: 0 }, cooldowns: {}, look, kind, name: d.npc && d.canh !== undefined && look?.sprite ? '' : name, isNpc: !kind, showBar: false, ref: kind ? { name, kind, look, tier: 'Thường' } : null };
         }
         /* Người thường, thú con: không mang vòng cảnh giới sau đầu */
+        if (d.tre && e.look) e.look = TamVoc.tre(e.look);
         if (d.plain && e.look) e.look = { ...e.look, ringRealm: null, pham: 1 };
         e.goc = e.look; e.canh = undefined;
         map.ents.set(A.id, e);
@@ -271,7 +271,7 @@ const SanKhau = (() => {
         /* Cảnh cũ cho ngã bằng tư thế 'dead': trên bản đồ thì nằm lại, không tan */
         const st = x.st.state === 'dead' || x.st.state === 'death' ? { ...x.st, state: 'idle', act: { name: 'fall', k: Math.min(1, (x.time - x.st.since) / 0.5) } } : x.st;
         if (st.alpha <= 0.01) return;
-        const wx = map.x + st.x * map.k, wy = map.y + st.y * map.k, act = gesture(st, speaking, now), scale = st.scale * map.k, air = st.lift * map.k + act.lift;
+        const wx = map.x + st.x * map.k, wy = map.y + st.y * map.k, act = gesture(st, speaking, now), scale = A.d.creature || e.kind && !e.look || A.d.phapThan ? st.scale * map.k : TamVoc.nguoi(e.look), air = st.lift * map.k + act.lift;
         /* Bậc theo thời của cảnh, có thể đổi giữa chừng khi có người vừa lên bậc */
         if (st.canh !== e.canh) { e.canh = st.canh; e.look = ActionCutscene.withRing(e.goc, st.canh); }
         pose(e, st);
@@ -282,7 +282,7 @@ const SanKhau = (() => {
         /* Ngồi trên ngai, quỳ, khóc, cầm đồ: bộ hình của người có việc (nhipsong.js) có sẵn các dáng ấy */
         const calm = st.state === 'idle' || st.state === 'walk', art = st.state === 'sit' ? 'sit' : st.act?.name === 'kneel' ? 'bow' : calm && (st.act?.name === 'cry' || A.d.carry) ? (st.moving ? 'walk' : 'idle') : null;
         if (art && !(act.rot && art === 'sit') && !A.d.creature && !A.d.foe && NhipSong.units?.art) {
-            const L = e.look || {}, u = m => Object.assign(m, { key: A.id, memo: m.memo || {}, seed: 2.4, scale, moving: false, unit: { look: e.look, name: e.name, side: 'player', realmIndex: L.ringRealm ?? null, ref: { look: e.look, name: e.name } } });
+            const L = e.look || {}, u = m => Object.assign(m, { key: A.id, memo: m.memo || {}, seed: 2.4, scale: 1, moving: false, unit: { look: e.look, name: e.name, side: 'player', realmIndex: L.ringRealm ?? null, ref: { look: e.look, name: e.name } } });
             NhipSong.units.art.draw(g, Object.assign(map.sits[A.id] = u(map.sits[A.id] || {}), { x: wx, y: wy, face: art === 'sit' ? Math.PI / 2 : e.facing, pose: art, moving: art === 'walk', step: { rest: art === 'sit' ? A.d.seat ?? 8 : 0 }, carry: art === 'bow' ? null : A.d.carry || null, fx: st.act?.name === 'cry' ? 'khoc' : null, per: 1.2, ring: L.ringRealm ?? null }), now);
             g.restore();
             order.push({ id: A.id, x: wx, y: wy, h: (art === 'sit' ? 66 : art === 'bow' ? 44 : 78) * scale, air: art === 'sit' ? A.d.seat || 0 : 0, scale });
@@ -294,12 +294,13 @@ const SanKhau = (() => {
         if (air > 1 && !flies) { ActionSprites.shadow(g, wx, wy, 16 * scale * (1 - Math.min(0.6, air / 260)), 5.5 * scale, 0.24); e.dp = { lift: air }; } else e.dp = null;
         g.translate(wx + act.x * dir, wy + act.y - (flies ? Math.max(0, air - 60) : air));
         if (act.rot) g.rotate(act.rot * dir);
-        if (scale !== 1 || act.sy !== 1) g.scale(scale, scale * act.sy);
+        if (act.sy !== 1) g.scale(1, act.sy);
         g.translate(-wx, -wy);
+        e.tam = scale;
         f.drawEnt(g, e, now);
         g.restore();
         const h = (typeof ActionFx !== 'undefined' && ActionFx.headHeight(e)) || 76;
-        order.push({ id: A.id, x: wx, y: wy, h: h * scale, air, scale });
+        order.push({ id: A.id, x: wx, y: wy, h, air, scale });
     }
 
     /* ---------- vẽ một khung ---------- */
@@ -332,7 +333,7 @@ const SanKhau = (() => {
             f.now = Math.max(f.now, now);
             f.player = lead; f.loot = []; f.foes = []; f.areas = []; f.projectiles = [];
             zoneState.zones = []; zoneState.bosses = []; sceneState.spots = []; sceneState.bubble = null; state.activity = null;
-            f.fit = function () { const ok = own.fit.call(this); if (!ok) return ok; const want = this.scale * cam.zoom * SAN_KHAU.zoom * (this.cssH < 480 ? 0.86 : 1); if (m.giu?.want !== want) m.giu = { want, scale: steady(this, want, me || lead) }; this.scale = m.giu.scale; this.viewWorldW = this.cssW / this.scale; this.viewWorldH = this.cssH / this.scale; return ok; };
+            f.fit = function () { const ok = own.fit.call(this); if (!ok) return ok; const want = this.scale * cam.zoom * SAN_KHAU.zoom * (this.cssH < 480 ? 0.86 : 1); if (m.giu?.want !== want) m.giu = { want, scale: steady(this, want) }; this.scale = m.giu.scale; TamVoc.nhin(this.dpr * this.scale); this.viewWorldW = this.cssW / this.scale; this.viewWorldH = this.cssH / this.scale; return ok; };
             f.updateCamera = function () {
                 const vw = this.viewWorldW, vh = this.viewWorldH, x = m.x + cam.x * m.k - vw / 2, y = m.y + cam.y * m.k - (m.k === 1 ? 34 : -46) - vh * (this.cssH < 480 ? 0.29 : SAN_KHAU.focusY);
                 this.cam = m.view = { x: clamp(x, this.minX, Math.max(this.minX, this.maxX - vw)), y: clamp(y, this.minY, Math.max(this.minY, this.maxY + 160 - vh)) };

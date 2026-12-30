@@ -168,7 +168,8 @@ const ActionCutscene = (() => {
         Object.entries(script.cast || {}).forEach(([id, raw]) => {
             const d = script.nien ? dated(raw, script.nien) : raw;
             const at = d.at || [0, 120];
-            const scale = d.scale || (map && !script.k ? 1 : CUTSCENE_ACTOR_SCALE);
+            /* Người: cỡ do TamVoc quyết định, scale của kịch bản chỉ còn cho thú. phapThan: chân thân cao gấp mấy lần người thường */
+            const scale = d.phapThan ? d.phapThan / (script.k || 1) : d.scale || (map && !script.k ? 1 : CUTSCENE_ACTOR_SCALE);
             plan.actors[id] = {
                 id, d, x0: at[0], y0: at[1], pos: [at[0], at[1]], state0: d.state || 'idle', cast0: d.cast || null, face0: d.facing ?? 'right',
                 scale0: scale, alpha0: d.hidden ? 0 : (d.alpha ?? 1), moves: [], poses: [], acts: [], faces: [], fades: [], scales: [], canhs: [], curAlpha: d.hidden ? 0 : (d.alpha ?? 1), curScale: scale
@@ -351,11 +352,15 @@ const ActionCutscene = (() => {
         return '';
     }
 
+    /* Phông vẽ riêng (không phải bản đồ): người lớn nào cũng cùng cỡ */
+    const STAGE_NGUOI = 1.25;
+    const stageSize = (A, st, S, look) => (S.map ? (A.d.creature || A.d.phapThan ? st.scale * S.map.k : TamVoc.nguoi(look)) / S.map.k : A.d.creature || A.d.phapThan ? st.scale / CUTSCENE_ACTOR_SCALE * STAGE_NGUOI : STAGE_NGUOI * TamVoc.nguoi(look)) * S.s;
+
     function drawActor(g, S, A, st, t) {
         if (st.alpha <= 0.01) return null;
         const p = toScreen(S, st.x, st.y - st.lift);
-        const sc = st.scale * S.s;
-        const now = S.now;
+        const now = S.now, sc = stageSize(A, st, S, actorLook(A, st.canh));
+        TamVoc.nhin((g.getTransform().a || 1) * STAGE_NGUOI * S.s);
         let rec = null;
         const shadowA = 0.22 * st.alpha * (st.lift > 0 ? Math.max(0.3, 1 - st.lift / 160) : 1);
         const ground = toScreen(S, st.x, st.y);
@@ -748,7 +753,7 @@ const ActionCutscene = (() => {
                     const q = toScreen(S, x, y);
                     const a = (p < 0.85 ? 0.75 : (1 - p) / 0.15 * 0.75) * st.alpha;
                     glow(g, q[0], q[1] - 40 * s, 30 * s, col, 0.25 * a);
-                    if (SP && SP.drawCharacter) { try { SP.drawCharacter(g, actorLook(src) || {}, q[0], q[1], { state: i % 2 ? 'attack' : 'idle', t: t + i * 0.13, now: S.now, facing: Math.cos(ang) < 0 ? 'left' : 'right', scale: st.scale * s, alpha: a, aura: false }); } catch (err) { } }
+                    if (SP && SP.drawCharacter) { try { SP.drawCharacter(g, actorLook(src) || {}, q[0], q[1], { state: i % 2 ? 'attack' : 'idle', t: t + i * 0.13, now: S.now, facing: Math.cos(ang) < 0 ? 'left' : 'right', scale: stageSize(src, st, S, actorLook(src)), alpha: a, aura: false }); } catch (err) { } }
                 }
                 break;
             }
@@ -1130,7 +1135,7 @@ const ActionCutscene = (() => {
                             q.save();
                             q.globalAlpha = 0.24 * fog; q.fillStyle = '#e6dcff'; q.beginPath(); q.ellipse(w / 2 + (x + jx) * s, y + (jy + 3) * s, 38 * s, 11 * s, 0, 0, TAU); q.fill();
                             q.globalAlpha = 0.3 + 0.7 * fog;
-                            try { SP.drawCharacter(q, looks[pick], w / 2 + (x + jx) * s, y + jy * s, { state: 'meditate', t: R() * 3, now: 0, facing: 'down', scale: 1.42 * s, alpha: 1, aura: false }); } catch (err) { }
+                            try { TamVoc.voi(1.2 * s, () => SP.drawCharacter(q, looks[pick], w / 2 + (x + jx) * s, y + jy * s, { state: 'meditate', t: R() * 3, now: 0, facing: 'down', scale: 1.2 * s, alpha: 1, aura: false })); } catch (err) { }
                             q.restore();
                         }
                     }

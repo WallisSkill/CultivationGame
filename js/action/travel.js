@@ -878,6 +878,7 @@ function travelDraw(now) {
     T.painted = !!bg.scale;
     travelCamera(w, h, bg.W, bg.H);
     const g = T.g;
+    TamVoc.nhin(g.getTransform().a);
     g.fillStyle = INK_PAPER[1];
     g.fillRect(0, 0, w, h);
     const S = bg.scale || TRAVEL_BG_SCALE;

@@ -1696,7 +1696,7 @@ function mythicFieldHooks() {
         const role = mythicActiveRole();
         const p = this.player;
         if (!role || !p || typeof this.label !== 'function') return;
-        this.label(g, role.name, p.x, p.y - 96, '#f2d070', 14, true);
+        this.label(g, role.name, p.x, p.y - TamVoc.dau(96), '#f2d070', 14, true);
         this.label(g, `nhập vai · ${typeof state !== 'undefined' && state ? state.name || '' : ''}`, p.x, p.y - 80, 'rgba(232,220,196,.75)', 10);
     };
     ActionField.__mythic = true;

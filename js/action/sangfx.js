@@ -104,7 +104,7 @@ const SangFx = (() => {
                 if (rec?.canvas && !rec.blank) for (let j = 0; j < 4; j++) {
                     const p = k - (3 - j) * 0.16; if (p <= 0) continue;
                     const x = lerp(b.sx, b.x, p), y = lerp(b.sy, b.y, p) - y0;
-                    g.save(); g.globalAlpha *= al * (0.25 + j * 0.2); ActionSprites.drawFrame(g, { ...rec, pixel: 0 }, x, y, { scale: 1.06 }); g.globalCompositeOperation = 'lighter'; g.globalAlpha *= 0.7; ActionSprites.drawFrame(g, { ...rec, pixel: 0 }, x, y, { scale: 1.06, canvas: ActionSprites.tinted(rec.canvas, K.he(q.element).glow, rec.key) }); g.restore();
+                    g.save(); g.globalAlpha *= al * (0.25 + j * 0.2); ActionSprites.drawFrame(g, { ...rec, pixel: 0 }, x, y); g.globalCompositeOperation = 'lighter'; g.globalAlpha *= 0.7; ActionSprites.drawFrame(g, { ...rec, pixel: 0 }, x, y, { canvas: ActionSprites.tinted(rec.canvas, K.he(q.element).glow, rec.key) }); g.restore();
                 }
                 if (t >= 0) { const s = b.r * 4.4 * out(t / 0.14); K.veSang(g, K.sao(q.element), b.x, b.y - 26 - y0, s, s, 0.4, 1 - t / 0.3); }
             }

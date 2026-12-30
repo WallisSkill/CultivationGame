@@ -1,0 +1,92 @@
+/* ===========================================================
+   TẦM VÓC — một thước duy nhất cho mọi hình người, thú trong game.
+   Người lớn nào cũng cao bằng nhau ở mọi cảnh: ngoài đồng, trong nhà, trong trận, trong cảnh diễn, lúc bay, lúc ngồi.
+   - Mọi bộ tranh người dùng chung một ô: đứng thẳng cao O điểm tranh, gót ở D.ay. Đứa trẻ, người còng thấp hơn ngay trong tranh.
+   - nhin(): mỗi khung hình, bộ vẽ báo một đơn vị thế giới ứng với mấy điểm ảnh màn. Từ đó ra px: một điểm tranh vẽ thành px điểm ảnh
+     (số nguyên cho sắc nét), chung cho tất cả mọi người, nên không ai to nhỏ khác ai.
+   - Bán kính va chạm e.r, tier, trùm hay không: KHÔNG được dùng để tính cỡ người.
+   Ai được khác cỡ thì phải ghi ở NGOAI_LE bên dưới; scripts/checkSizes.js kiểm lại.
+=========================================================== */
+const TamVoc = (() => {
+    const O = 78;           // đỉnh đầu tới gót của người lớn đứng thẳng, tính bằng điểm tranh (fh trong manifest)
+    const NGUOI = 74;       // người lớn cao chừng này đơn vị thế giới; làm tròn theo px nên cỡ thật là O * k
+    const GOC = NGUOI / O;
+    const NHO = 0.65;       // cảnh lùi xa hơn mức này thì thu nhỏ mượt thay vì giữ 1 điểm tranh = 1 điểm ảnh
+
+    /* ---------- NGOẠI LỆ CÓ CHỦ Ý ---------- */
+    const NGOAI_LE = {
+        /* Người khổng lồ: gấp mấy lần người thường, ở mọi nơi */
+        khongLo: { npc_ban_co: 2 },
+        /* Hình không phải người, vẽ tay chứ không có bộ tranh (look.special) */
+        diTuong: { formless: 1, nine: 1, destroyer: 1.25, yinyang: 1.25, cocoon: 1, chaos_lord: 1.5 },
+        /* Trẻ con: actor ghi scale dưới mức này thì là trẻ con, thân ngắn lại TRE phần, đầu giữ nguyên cỡ (AnhSang.dang 'tre').
+           Trẻ con có bộ tranh riêng (hd trong manifest từ TRE_HD trở lên) thì để nguyên */
+        treDuoi: 0.85, TRE: 0.26, TRE_HD: 7,
+        /* Pháp Thiên Tượng Địa: lúc đang hóa lớn (thanthong.js) */
+        phapThien: 2
+        /* Chân thân trong cảnh diễn (Bàn Cổ khai thiên, bàn tay Như Lai): người diễn ghi phapThan: số lần (cutscene.js).
+           Rồng, thú, quái: cỡ của loài nằm trong tranh, xem thu(). Pháp tướng, nguyên thần, bóng ma: phóng từ hình người thật. */
+    };
+
+    /* Số nguyên gần nhất theo tỉ lệ (1,45 thì gần 2 hơn gần 1), để người lệch khỏi NGUOI ít nhất có thể */
+    const nguyen = v => { const n = Math.max(1, Math.floor(v)); return v >= Math.sqrt(n * (n + 1)) ? n + 1 : n; };
+    let s = 1, px = 1, k = GOC;
+    /* now: điểm ảnh màn cho một đơn vị thế giới lúc này; may: lúc máy quay đứng yên (độ kiếp lùi máy ra thì người vẫn giữ nét, không co giật) */
+    function nhin(now, may = now) {
+        if (!(now > 0)) return;
+        const want = may * GOC;
+        s = now;
+        px = want < NHO ? want * now / may : nguyen(want);
+        k = px / now;
+    }
+    /* Độ cao trên gót cho tên, bong bóng lời: màn làm tròn người cao hơn chuẩn thì nhấc lên theo */
+    const dau = d => d * Math.max(1, O * k / NGUOI);
+    /* Đồ cầm, đồ gánh vẽ cho người cao NGUOI: theo đúng cỡ người đang hiện */
+    function theo(g, x, y, fn) {
+        const f = O * k / NGUOI;
+        if (Math.abs(f - 1) < 0.06) return fn();
+        g.save(); g.translate(x, y); g.scale(f, f); g.translate(-x, -y);
+        try { return fn(); } finally { g.restore(); }
+    }
+    /* Vẽ sang tấm khác (bản đồ lớn) với thước riêng rồi trả thước cũ */
+    function voi(now, fn) {
+        const cu = [s, px, k];
+        nhin(now);
+        try { return fn(); } finally { [s, px, k] = cu; }
+    }
+
+    /* Khung của ActionPainter về đúng cỡ thật đang vẽ trên cánh đồng: fw, fh, height... đều là đơn vị thế giới */
+    function that(rec) {
+        if (!rec || rec.tv) return rec;
+        const f = rec.pixel === 2 ? k * rec.canvas.height / rec.fh : k * O / rec.height;
+        rec.fw *= f; rec.fh *= f; rec.ax *= f; rec.ay *= f; rec.height *= f;
+        rec.tv = 1;
+        return rec;
+    }
+
+    /* Người này gấp mấy lần người lớn */
+    const nguoi = look => (look && (NGOAI_LE.khongLo[look.special === 'giant' ? 'npc_ban_co' : look.sprite] || (!look.sprite && NGOAI_LE.diTuong[look.special]))) || 1;
+
+    /* Thú, quái: want là cỡ mong muốn so với cỡ của loài. Cùng độ thô điểm ảnh với người, trừ con nhỏ hơn hẳn thì thu mượt */
+    function thu(rec, want = 1) {
+        if (!rec || rec.pixel !== 2 || !rec.canvas) return want * k / GOC;
+        const n = px * want * rec.fh / rec.canvas.height / GOC, m = n < NHO * px || n < NHO ? n : Math.max(1, Math.round(n));
+        rec.tv = 1;
+        return m / s * rec.canvas.height / rec.fh;
+    }
+
+    /* Actor ghi scale nhỏ là trẻ con: cùng bộ tranh, thân ngắn lại */
+    const con = new WeakMap();
+    function tre(look) {
+        if (!look || typeof look !== 'object') return look;
+        let c = con.get(look);
+        if (!c) con.set(look, c = { ...look, shape: 'tre' });
+        return c;
+    }
+    const laTre = scale => scale < NGOAI_LE.treDuoi;
+    /* Thân ngắn đi mấy hàng: đầu lệch oy so với lúc đứng thẳng (ngồi, quỳ thì thân còn lại ngắn nên bớt ít hơn) */
+    const lun = (oy, ay = 92) => Math.max(0, Math.round((ay - 33 - oy) * NGOAI_LE.TRE));
+
+    return { O, NGUOI, GOC, NGOAI_LE, nhin, voi, dau, theo, that, nguoi, thu, tre, laTre, lun, get px() { return px; }, get k() { return k; }, get s() { return s; }, get cao() { return O * k; } };
+})();
+if (typeof window !== 'undefined') window.TamVoc = TamVoc;

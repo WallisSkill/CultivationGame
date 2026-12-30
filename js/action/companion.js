@@ -442,7 +442,7 @@ const Companion = {
                 if (t >= 1) e.cmpFade = null;
             }
             const tag = { wait: '⏸ đợi', guard: '🛡 giữ chỗ', flee: '! chạy' }[d.state];
-            if (tag) F.label(g, tag, e.x, e.y - 100, '#f2d070', 11, true);
+            if (tag) F.label(g, tag, e.x, e.y - TamVoc.dau(100), '#f2d070', 11, true);
             if (this.bark && now < this.bark.until) F.bubble(g, e.x, e.y - (tag ? 112 : 96) - (e.cmpLift || 0), this.bark.text);
         } });
     },
@@ -518,14 +518,12 @@ const Companion = {
         const p = travelToScreen(at.x, at.y);
         const moving = T.keys?.size > 0 || T.auto;
         const npc = NPCS[d.npc] || {};
-        const scale = Math.max(0.4, Math.min(0.85, 0.42 * (T.zoom || 1)));
         try {
             if (typeof ActionFx === 'undefined' || !ActionFx.drawEntity) throw 0;
             const pe = this.travelEnt || (this.travelEnt = { x: 0, y: 0, r: 18, side: 'ally', isNpc: true, statuses: [], cooldowns: {}, hp: 1, maxHp: 1 });
             Object.assign(pe, { look: npc.look, name: cmpName(d), state: T.mode === 'walk' ? (moving ? 'walk' : 'idle') : 'fly_sword', facing: (T.facing || 1) < 0 ? Math.PI : 0, x: 0, y: 0 });
             g.save();
             g.translate(p.x, p.y - (T.mode === 'walk' ? 0 : 10));
-            g.scale(scale, scale);
             ActionFx.drawEntity(g, pe, now);
             g.restore();
         } catch (err) {

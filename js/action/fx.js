@@ -3484,7 +3484,7 @@ const ActionFx = (() => {
         m.liftAt = now;
         const lift = m.lift;
         if (lift < 1) { m.lift = kind ? lift : 0; return drawBody(g, e, now); }
-        const scale = clamp((e.r || 16) / 16, 0.75, 2.4), near = 1 - lift / 190;
+        const scale = TamVoc.NGUOI / 62, near = 1 - lift / 190;
         SP().shadow(g, e.x, e.y, 16 * scale * near, 5.5 * scale * near, 0.26);
         drawUnderFoot(g, e, now, m.seed, lift, dress, m.airKind, m.bay);
         g.save();
@@ -3519,8 +3519,9 @@ const ActionFx = (() => {
         if (dead && deathT >= 1.05) return;
         const boss = isBoss(e, src);
         const elite = !boss && (src.tier === 'Thống lĩnh' || src.tier === 'Tinh anh');
-        const scale = clamp((e.r || 16) / 16, 0.75, 2.4) * (boss ? 1.15 : 1);
-        const fig = Sp.figureOf(e, now);
+        const fig = Sp.figureOf(e, now), human = fig.type === 'char';
+        /* co: bề thế của hiệu ứng, bóng đổ. Cỡ hình (scale) do TamVoc quyết định, không theo bán kính va chạm */
+        const co = human ? TamVoc.nguoi(fig.look) * TamVoc.NGUOI / 62 : clamp((e.r || 16) / 16, 0.75, 2.4) * (boss ? 1.15 : 1) * (e.tam || 1);
         let ang = Sp.facingAngle(e.facing);
         if (e.facing == null && m.dirX) ang = m.dirX < 0 ? Math.PI : 0;
         const dir = Math.cos(ang) < -0.05 ? -1 : 1;
@@ -3541,7 +3542,8 @@ const ActionFx = (() => {
             facing: glide && m.bay > 0.3 && Math.abs(Math.sin(ang)) < 0.93 ? `side-${dir < 0 ? 'left' : 'right'}` : viewFacing(m, ang, dir, fig.type === 'char'), rim: foe ? '#f0c9b4' : '#e6f1f4'
         });
         if (glide && rec) rec = DangBay.uon(rec, glide, m.airKind === 'fly_step' ? m.bay * 0.5 : m.bay);
-        const w = ACTION_SPRITE_W * scale;
+        const scale = human ? e.tam || TamVoc.nguoi(fig.look) : TamVoc.thu(rec, co);
+        const w = ACTION_SPRITE_W * co;
         const h = (rec ? rec.height : ACTION_SPRITE_H) * scale;
         /* Đỉnh đầu cho nhãn tên: vươn cao thì theo ngay, thấp xuống thì hạ từ từ để nhãn không giật theo từng khung */
         m.bodyH = h;
@@ -3552,7 +3554,7 @@ const ActionFx = (() => {
             if (boss) {
                 if (rec && rec.tails) { g.save(); g.globalCompositeOperation = 'lighter'; glow(g, e.x, e.y - h * 0.7, h * 1.6, rec.aura || '#bfe0ff', 0.26 + Math.sin(now / 380) * 0.06); g.restore(); }
                 else if (fig.type === 'char' && typeof ActionBestiary !== 'undefined' && (() => { const v = ActionBestiary.variantOf(fig.name || e.name || src.name, src.kind || e.kind, true); return v.shape === 'fox' && v.tails > 1 && (m.tails = v.tails); })()) drawTails(g, e.x, e.y, w, h, now, m.tails, '#cfe6ff');
-                else drawInkAura(g, e.x, e.y, w, h, now, src.look?.aura || rec?.aura || col, m.seed);
+                else drawInkAura(g, e.x, e.y, human ? w * 1.35 : w, human ? h * 1.15 : h, now, src.look?.aura || rec?.aura || col, m.seed);
             } else if (elite) drawInkAura(g, e.x, e.y, w * 0.8, h * 0.8, now, src.tier === 'Thống lĩnh' ? '#f2c87a' : '#a8d0e8', m.seed);
             if (fig.type === 'char' && rec && rec.aura && !boss) { g.save(); g.globalCompositeOperation = 'lighter'; glow(g, e.x, e.y - h * 0.55, h * 0.62, rec.aura, 0.14 + Math.sin(now / 420) * 0.03); g.restore(); }
         }
@@ -3564,7 +3566,7 @@ const ActionFx = (() => {
             g.restore();
             if (due(m, now, 70)) emit(e.x + (Math.random() - 0.5) * w, e.y, 0, -70, 0.7, 2, col, K.GLOW, { drag: 0 });
         }
-        if (!airborne) Sp.shadow(g, e.x, e.y, 17 * scale * (e.state === 'dodge' ? 0.8 : 1), 6 * scale);
+        if (!airborne) Sp.shadow(g, e.x, e.y, 17 * co * (e.state === 'dodge' ? 0.8 : 1), 6 * co);
         if (!dead && rec && typeof AnhSang !== 'undefined') AnhSang.bong(g, rec, e.x, e.y, scale, airborne ? liftOf(e) : 0);
         if (e.state === 'dodge' || now - m.trailAt < 220) {
             if (e.state === 'dodge' && (!m.trail.length || now - m.trail[m.trail.length - 1].t > 28)) {
@@ -3593,7 +3595,7 @@ const ActionFx = (() => {
                 break;
             case 'attack': {
                 const k = clamp(st / 0.28, 0, 1);
-                const lunge = Math.sin(k * Math.PI) * 4 * scale;
+                const lunge = Math.sin(k * Math.PI) * 4 * co;
                 ox = Math.cos(ang) * lunge;
                 oy = Math.sin(ang) * lunge * 0.5;
                 break;
@@ -3657,9 +3659,9 @@ const ActionFx = (() => {
         if (e.state === 'attack') {
             const k = clamp(st / 0.28, 0, 1);
             if (e.ranged || e.attackKind === 'ranged') {
-                if (k < 0.4) { g.save(); g.globalCompositeOperation = 'lighter'; glow(g, e.x + Math.cos(ang) * w * 0.5, e.y - h * 0.5 + Math.sin(ang) * w * 0.3, 18 * scale, col, 1 - k / 0.4); g.restore(); }
+                if (k < 0.4) { g.save(); g.globalCompositeOperation = 'lighter'; glow(g, e.x + Math.cos(ang) * w * 0.5, e.y - h * 0.5 + Math.sin(ang) * w * 0.3, 18 * co, col, 1 - k / 0.4); g.restore(); }
             } else if (k < 1) {
-                const reach = (e.reach || e.range || 40 * scale);
+                const reach = (e.reach || e.range || 40 * co);
                 const spread = 1.25;
                 const p = Math.min(1, k * 1.8);
                 g.save();
@@ -3697,7 +3699,7 @@ const ActionFx = (() => {
         }
 
         if (!e.noBar && (e.side !== 'player' || e.showBar)) {
-            const bw = (boss ? 64 : 42) * Math.min(1.4, scale);
+            const bw = (boss ? 64 : 42) * Math.min(1.4, co);
             hpBar(g, e, m, e.x, e.y - h - 10, bw, foe, boss);
             const name = e.name || src.name;
             if ((boss || elite) && name) {
