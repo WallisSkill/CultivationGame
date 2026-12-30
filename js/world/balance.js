@@ -98,10 +98,9 @@ function baseXpRate(realm) {
 /* Bế quan trong động phủ là nguồn tu vi chính; đánh trận, nhiệm vụ phụ và đan dược chỉ là phần thêm:
    - một trận không quá BATTLE_XP_MAX_REALM_SHARE thời gian của cảnh giới;
    - mọi nhiệm vụ phụ của một cảnh giới cộng lại không quá SIDE_QUEST_HOURS trên thang REALM_LAST_DAYS ngày (10%);
-   - đan tu vi mỗi tiểu kỳ chỉ hấp thu được PILL_STAGE_SHARE nhu cầu của tiểu kỳ đó */
+   - đan tu vi không giới hạn số viên: cái giá của nó là linh thạch */
 const BATTLE_XP_MAX_REALM_SHARE = 0.015;
 const SIDE_QUEST_HOURS = 72;
-const PILL_STAGE_SHARE = 0.2;
 
 function questRealm(q) {
     return q.realmOnly ?? q.needs?.[0] ?? 0;

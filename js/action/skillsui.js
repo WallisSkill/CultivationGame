@@ -312,7 +312,7 @@ function actionUiSangHTML(cur, hud) {
             ${cur.name !== cur.autoName ? `<div class="ask-m"><button class="ask-btn" ${locked} onclick="actionUiSang({name:''})">Lấy tên ${actionUiEsc(cur.autoName)}</button></div>` : ''}</div></div>
         <div class="sang-why"><div class="ask-m">Phân tích ${an.total} chiêu và tâm pháp đang trang bị để chốt tuyệt kỹ. Đổi hay nâng chiêu nào thì chốt lại.</div>
             ${vote('Lối đánh', kind.short, an.form)}${vote('Binh khí', SangChieu.arms[an.arm.key], an.arm)}${vote('Hệ chủ', an.el.key, an.el)}${vote('Sở trường', trait.name, an.trait)}
-            <div class="sang-so"><b>${actionUiEsc(cur.autoName)}</b>: ${kind.desc}; sau cùng một ${SangChieu.arms[an.arm.key]} khổng lồ hệ ${an.el.key} ${SangChieu.kets[cur.ket]}, ${trait.desc}.</div></div>
+            <div class="sang-so"><b>${actionUiEsc(cur.autoName)}</b>: ${kind.desc}. Binh khí ${SangChieu.arms[an.arm.key]}, hệ ${an.el.key}, ${trait.desc}.</div></div>
         ${noiHTML}
         ${cur.parts.map(row).join('')}
         <div class="sang-part end" style="--c:${end.body};--e:${end.edge}"><i class="sang-no">${cur.parts.length + 1}</i>${actionUiIcon(lead)}

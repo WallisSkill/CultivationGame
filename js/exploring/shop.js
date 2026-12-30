@@ -55,25 +55,13 @@ function xpSeatMult() {
     return state.autoTrain ? Math.max(1, currentLocationQi()) : 1;
 }
 
-/* Đan tu vi: mỗi tiểu kỳ kinh mạch chỉ hấp thu được một phần, no rồi thì phải bế quan lên tầng kế mới uống tiếp */
-function pillUse() {
-    const key = `${state.realmIndex || 0}-${state.realmStage || 0}`;
-    if (state.pillUse?.key !== key) state.pillUse = { key, used: 0 };
-    return state.pillUse;
+/* Đan tu vi uống bao nhiêu cũng được. Chỉ dừng khi tu vi đã đầy ở bình cảnh: uống nữa là phí, đan để lại trong túi */
+function pillStuck() {
+    return (state.realmStage || 0) >= 3 && state.xp >= getNeed();
 }
 
-/* Số viên còn uống được ở tiểu kỳ này; còn chỗ thì viên cuối luôn được uống trọn */
-function xpItemRoom(it) {
-    const room = getNeed() * PILL_STAGE_SHARE - pillUse().used;
-    return room > 0 ? Math.min(it.count || 1, Math.max(1, Math.ceil(room / Math.max(1, xpItemAmount(it, 1))))) : 0;
-}
-
-function pillFull() {
-    showToast('Kinh mạch đã no dược lực ở tiểu kỳ này. Bế quan lên tầng kế rồi hãy uống tiếp.', 'warn');
-}
-
-function pillRoomText() {
-    return `Tiểu kỳ này đã hấp thu ${Math.min(100, Math.round(pillUse().used / (getNeed() * PILL_STAGE_SHARE) * 100))}% phần dược lực.`;
+function pillStuckNote() {
+    showToast('Tu vi đã đầy, đang ở bình cảnh. Đột phá xong rồi hãy uống tiếp, đan không mất.', 'warn');
 }
 
 function xpItemAmount(it, count) {
@@ -81,14 +69,12 @@ function xpItemAmount(it, count) {
 }
 
 function xpItemGain(it, count = 1) {
-    const amount = xpItemAmount(it, count);
-    pillUse().used += amount;
-    return gainXpAmount(amount);
+    return gainXpAmount(xpItemAmount(it, count));
 }
 
 function xpItemText(it) {
     const mult = xpSeatMult();
-    return `Bằng ${it.minutes || XP_ITEM_MINUTES} phút bế quan. ${mult > 1 ? `Đang bế quan, uống bây giờ được x${mult.toFixed(2)}` : 'Uống lúc đang bế quan trong động phủ được nhiều hơn'}. ${pillRoomText()}`;
+    return `Bằng ${it.minutes || XP_ITEM_MINUTES} phút bế quan. ${mult > 1 ? `Đang bế quan, uống bây giờ được x${mult.toFixed(2)}` : 'Uống lúc đang bế quan trong động phủ được nhiều hơn'}.`;
 }
 
 function xpSeatNote() {
@@ -130,11 +116,19 @@ function useAllXp(index) {
     const it = state.inventory[index];
     if (!it || it.type !== 'xp') return;
     if (window._battleActive) { showToast('Đang chiến đấu, chưa thể bế quan.', 'warn'); return; }
-    const count = xpItemRoom(it);
-    if (!count) { pillFull(); return; }
-    const gained = xpItemGain(it, count);
-    if (count < (it.count || 1)) { it.count -= count; pillFull(); }
-    else state.inventory.splice(index, 1);
+    if (pillStuck()) { pillStuckNote(); return; }
+    /* Uống từng đợt vừa đủ một tiểu kỳ: tới bình cảnh thì thôi, số còn lại giữ nguyên */
+    const have = it.count || 1;
+    let count = 0, gained = 0;
+    while (count < have && !pillStuck()) {
+        const before = `${state.realmIndex}|${state.realmStage}|${state.xp}`, n = Math.min(have - count, Math.max(1, Math.ceil((getNeed() - state.xp) / Math.max(1, xpItemAmount(it, 1)))));
+        gained += xpItemGain(it, n);
+        count += n;
+        if (`${state.realmIndex}|${state.realmStage}|${state.xp}` === before) break;
+    }
+    const at = state.inventory.indexOf(it);
+    if (count < have) { it.count = have - count; pillStuckNote(); }
+    else if (at >= 0) state.inventory.splice(at, 1);
     log(`📘 Dùng ${count} ${it.name}, tu vi +${formatNumber(gained)}${xpSeatNote()}.`);
     renderTopStats();
     renderInventory();
@@ -148,7 +142,7 @@ function useItem(index) {
     
     if (it.type === 'xp') {
         if (window._battleActive) { showToast('Đang chiến đấu, chưa thể bế quan.', 'warn'); return; }
-        if (!xpItemRoom(it)) { pillFull(); return; }
+        if (pillStuck()) { pillStuckNote(); return; }
         const gained = xpItemGain(it);
         log(`📘 Dùng ${it.name}, tu vi +${formatNumber(gained)}${xpSeatNote()}.`);
         renderTopStats();

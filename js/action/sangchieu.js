@@ -2,28 +2,27 @@
    TỰ SÁNG CHIÊU — ô R không lắp chiêu có sẵn: chiêu sinh ra từ đúng bộ pháp bảo đang trang bị.
    0. Phân tích: mỗi chiêu, tâm pháp, hạch tâm bỏ phiếu theo sức của nó cho lối đánh, binh khí, hệ chủ, sở trường (sangAnalyze).
       Bốn kết quả đó chốt tuyệt kỹ là chiêu gì: tên, cách trút, món khổng lồ và hiệu ứng riêng của đòn kết.
-   1. Mở: mỗi chiêu ô 1-5 góp một nhịp, hình riêng theo loại, màu theo hệ; ra xong thì gọi một đội binh khí bày trận sau lưng.
-   2. Trút: cả trận đánh vào một vùng rộng. Kiểu đánh theo lối đánh đã chốt (SANG_FORMS):
-      trút mưa, cuộn xoáy, giáng trấn, chém xuyên, pháp tướng. Hình binh khí theo bộ của từng chiêu (kiếm, lửa, sét, băng, lá, đá, liềm, sen, vuốt rồng).
-   3. Kết: một món khổng lồ, hình theo binh khí và màu theo hệ đã chốt, giáng xuống. Tâm pháp ◇ là linh thạch quanh hố, thêm hiệu ứng nhỏ cho đòn kết.
+   1. Mở: mỗi chiêu ô 1-5 góp một nhịp, hình riêng theo loại, màu theo hệ; các nhịp nối sát nhau.
+   2. Màn riêng: mười hai lối đánh (SANG_FORMS) là mười hai màn không dùng chung hình nào (tuyetfx.js), đánh nhiều nhịp vào một vùng rộng.
+   3. Kết: mỗi màn kết một kiểu; tâm pháp ◇ thêm hiệu ứng nhỏ cho đòn kết.
    Lực: đánh quái mạnh gấp đôi mức nền; đấu với người thì giữ bằng Tuyệt kỹ cũ.
 =========================================================== */
 const SANG_ID = 'sangchieu';
 const SANG_NEED = 3;
 const SANG_PART_POWER = 0.9;
 const SANG_FINALE_POWER = 1.5;
-/* Đánh quái: gấp đôi mức nền, và hơn Tuyệt kỹ cũ của hạch tâm một phần tư */
-const SANG_PVE = 2;
-const SANG_PVE_CORE = 1.25;
+/* Đánh quái: hơn gấp đôi mức nền; màn riêng dài hơn đòn cũ gần một giây nên bù thêm một phần mười */
+const SANG_PVE = 2.2;
+const SANG_PVE_CORE = 1.38;
 /* Phần lực của trận trút; còn lại là của món khổng lồ */
 const SANG_POUR_SHARE = 0.45;
-const SANG_POUR_S = 1.05;
-const SANG_POUR_HITS = 6;
+const SANG_POUR_S = 1.95;
+const SANG_POUR_HITS = 9;
 /* Đấu với người: vùng kết hẹp lại cho né được */
 const SANG_DUEL_R = 0.75;
 const SANG_RELIC_SHARE = 0.75;
 const SANG_LEAD = 0.42;
-const SANG_GAP = 0.3;
+const SANG_GAP = 0.15;
 const SANG_HIT = 0.2;
 /* Máy bên kia thấy vùng đánh lâu hơn để còn né */
 const SANG_HIT_FOE = 0.38;
@@ -32,6 +31,7 @@ const SANG_RANGE = 460;
 /* Mỗi nhịp bám theo mục tiêu tối đa chừng này, chạy hẳn ra ngoài thì thoát */
 const SANG_STEP = 80;
 const SANG_LOCK = 240;
+const SANG_DRIFT = 130;
 const SANG_DASH_MORE = 90;
 const SANG_FINALE_R = [190, 240];
 const SANG_NAME_MAX = 30;
@@ -53,18 +53,18 @@ const SANG_FORM = {
 const SANG_SET_WORD = { kiem: 'Kiếm', hoa: 'Viêm', loi: 'Lôi', bang: 'Băng', moc: 'Mộc', tho: 'Nham', ma: 'Ma', phat: 'Phật', long: 'Long' };
 /* Lối đánh của tuyệt kỹ, theo loại của các chiêu đang trang bị */
 const SANG_FORMS = {
-    mua: { short: 'Trút mưa', name: 'Vạn Quang Trụy Thiên', desc: 'cả trận bay vút lên rồi trút xuống như mưa' },
-    xoay: { short: 'Cuộn xoáy', name: 'Thôn Thiên Hải', desc: 'cả trận cuộn thành vòng xoáy khổng lồ, ép dần vào giữa' },
-    giang: { short: 'Giáng trấn', name: 'Trấn Thế Ấn', desc: 'từng món khổng lồ của mỗi chiêu lần lượt giáng xuống vây quanh' },
-    tram: { short: 'Chém xuyên', name: 'Tuyệt Ảnh Trảm', desc: 'mỗi chiêu một nhát chém khổng lồ xẻ ngang qua giữa' },
-    tuong: { short: 'Pháp tướng', name: 'Pháp Tướng Thiên Địa', desc: 'pháp tướng khổng lồ hiện sau lưng, ném cả trận vào địch' },
-    sen: { short: 'Khai liên', name: 'Vạn Liên Tịch Diệt', desc: 'binh khí bung thành đài sen nhiều tầng rồi khép lại đâm vào giữa' },
-    long: { short: 'Du long', name: 'Du Long Quá Hải', desc: 'binh khí nối đuôi thành rồng, lượn xoắn ốc rồi lao xuống tâm' },
-    vong: { short: 'Tỏa vòng', name: 'Thiên La Tỏa Vực', desc: 'binh khí mọc thành tường vây, chĩa mũi vào trong rồi khép dần' },
-    ha: { short: 'Trường hà', name: 'Tinh Hà Đảo Quyển', desc: 'cả trận hóa sông sao tràn qua toàn vùng' },
-    tinh: { short: 'Tinh trận', name: 'Ngũ Tinh Tru Tà', desc: 'binh khí chạy dọc sao năm cánh, cuối cùng dồn hết vào tâm' },
-    trieu: { short: 'Triều dâng', name: 'Vạn Triều Phá Địa', desc: 'từng hàng binh khí trồi từ lòng đất, dồn từ gần ra xa' },
-    lac: { short: 'Lạc nhật', name: 'Cửu Dương Lạc Nhật', desc: 'binh khí kết thành mặt trời trên cao rồi rơi xuống cùng đòn kết' }
+    mua: { short: 'Trút mưa', name: 'Vạn Quang Trụy Thiên', desc: 'cổng trời nứt ngang, kiếm vũ xiên xuống cắm đầy đất rồi nổ lan từ ngoài vào tâm' },
+    xoay: { short: 'Cuộn xoáy', name: 'Thôn Thiên Hải', desc: 'vòi rồng dựng đứng cuốn cả trận lên trời, thắt lại thành một sợi rồi bắn vút lên' },
+    giang: { short: 'Giáng trấn', name: 'Trấn Thế Ấn', desc: 'phương ấn đá khổng lồ hạ dần, ba lần ép không khí rồi sập xuống' },
+    tram: { short: 'Chém xuyên', name: 'Tuyệt Ảnh Trảm', desc: 'trời tối sầm, từng vạch sáng xẻ ngang rồi không gian vỡ như gương' },
+    tuong: { short: 'Pháp tướng', name: 'Pháp Tướng Thiên Địa', desc: 'thân ảnh sáu tay thay nhau bổ binh khí, cuối cùng một bàn tay trời úp xuống' },
+    sen: { short: 'Khai liên', name: 'Vạn Liên Tịch Diệt', desc: 'đóa sen khổng lồ ba tầng nở dưới chân địch, khép thành búp rồi tung thành mưa cánh hoa' },
+    long: { short: 'Du long', name: 'Du Long Quá Hải', desc: 'rồng thật bay ra từ mây dông, cuộn quanh mục tiêu rồi xé trời bay lên' },
+    vong: { short: 'Tỏa vòng', name: 'Thiên La Tỏa Vực', desc: 'lồng sáng hình vòm và xích trời khép dần, co thành một điểm đen rồi bật tung' },
+    ha: { short: 'Trường hà', name: 'Tinh Hà Đảo Quyển', desc: 'dải ngân hà vắt ngang trời đổ xuống, sao cuộn thành chòm rồi bừng sáng' },
+    tinh: { short: 'Tinh trận', name: 'Ngũ Tinh Tru Tà', desc: 'sao năm cánh vẽ bằng ánh sáng, năm cột ngũ hành cùng bắn vào tâm' },
+    trieu: { short: 'Triều dâng', name: 'Vạn Triều Phá Địa', desc: 'sóng thần nối nhau dồn tới, con cuối cao ngất cuộn ụp xuống' },
+    lac: { short: 'Lạc nhật', name: 'Cửu Dương Lạc Nhật', desc: 'chín mặt trời lần lượt rụng, mặt trời cuối nổ thành vòm lửa' }
 };
 /* Kiểu đòn kết: món binh khí khổng lồ ra tay thế nào */
 const SANG_KET = {
@@ -359,22 +359,40 @@ function sangPlay(c, def, p, aim, ctx) {
         if (!asAlive(c)) return;
         const at = track(), core = def.core, r = (p.radius || SANG_FINALE_R[0]) * (duel ? SANG_DUEL_R : 1), pour = SANG_POUR_S + (foe ? 0.2 : 0);
         const relic = core && core.awake && ACTION_RELIC_HANDLERS[core.relicFx], wait = foe ? 0.3 : 0.12;
+        const small = Object.assign({}, p, { stun: 0, stunChance: 0, root: 0, burn: 0, knock: 0, slow: null });
+        const wake = to => { if (relic) ACTION_RELIC_HANDLERS[core.relicFx](c, Object.assign({}, core, { id: SANG_ID, power: core.power * (duel ? 1 : SANG_PVE_CORE) * (def.power / def.power0), crit: !!def.crit }), Object.assign({ rng: p.rng }, core.params), to, ctx); };
+        const bless = () => sangHelp(c, { params: { shield: p.shield, heal: p.heal, atkUp: p.atkUp, haste: p.haste } }, ctx);
+        /* Thần thông vừa ra trước đó: cả màn này hòa làm một với nó (hopthong.js) */
+        const blow = (x, y, rr, share, end) => asCircle(c, x, y, rr, def.fin * share * k, Object.assign({}, def, { crit: end && (!!def.crit || (!duel && def.trait === 'bao')) }), end ? p : small, ctx);
+        if (!foe && typeof HopThong !== 'undefined' && HopThong.merge(c, { def, play: show, r, blow, done: () => { bless(); wake(at); } }, at.x, at.y)) { SangFx.seal(show, { x: at.x, y: at.y, r, form: def.form, an: true, wait: 0, pour: 100, ms: 200 }); return; }
         SangFx.seal(show, { x: at.x, y: at.y, r, form: def.form, ket: def.ket, wait: wait * 1000, pour: pour * 1000, ms: (pour + SANG_FALL) * 1000 });
         const ar = asArea(ctx, c, def, at.x, at.y, r, pour + SANG_FALL, 0.45);
-        const small = Object.assign({}, p, { stun: 0, stunChance: 0, root: 0, burn: 0, knock: 0, slow: null }), gone = () => !asAlive(c) || (ar && ar.dispelled);
+        const gone = () => !asAlive(c) || (ar && ar.dispelled);
+        /* Đánh quái: cả màn trôi theo mục tiêu để đòn kết không giáng vào chỗ trống. Đấu với người thì đứng yên cho còn né được */
+        const drift = most => {
+            if (duel) return;
+            if (!asAlive(mark)) mark = asNearest(asEnemiesOf(c, ctx), at.x, at.y, SANG_LOCK);
+            if (!mark) return;
+            const d = asDist(mark.x, mark.y, at.x, at.y), q = d > 0 ? Math.min(1, most / d) : 0;
+            Object.assign(at, asClamp(at.x + (mark.x - at.x) * q, at.y + (mark.y - at.y) * q, ctx));
+            SangFx.move(show, at.x, at.y);
+            if (ar) { ar.x = at.x; ar.y = at.y; }
+        };
         for (let i = 0; i < SANG_POUR_HITS; i++) asAfter(wait + (pour - wait) * (i + 1) / SANG_POUR_HITS, () => {
             if (gone()) return;
+            drift(SANG_DRIFT);
             const q = def.parts[i % Math.max(1, def.parts.length)] || def;
             asCircle(c, at.x, at.y, r, def.fin * SANG_POUR_SHARE / SANG_POUR_HITS * k * asAreaMul(ar), Object.assign({}, def, { element: q.element }), small, ctx);
             asShake(ctx, 3);
         });
         asAfter(pour + SANG_FALL, () => {
             if (gone()) return;
+            drift(SANG_LOCK);
             SangFx.land(show, -1);
             asShake(ctx, 14);
-            sangHelp(c, { params: { shield: p.shield, heal: p.heal, atkUp: p.atkUp, haste: p.haste } }, ctx);
+            bless();
             asCircle(c, at.x, at.y, r, def.fin * (1 - SANG_POUR_SHARE) * k * asAreaMul(ar), Object.assign({}, def, { crit: !!def.crit || (!duel && def.trait === 'bao') }), p, ctx);
-            if (relic) ACTION_RELIC_HANDLERS[core.relicFx](c, Object.assign({}, core, { id: SANG_ID, power: core.power * (duel ? 1 : SANG_PVE_CORE) * (def.power / def.power0), crit: !!def.crit }), Object.assign({ rng: p.rng }, core.params), at, ctx);
+            wake(at);
         });
     });
 }

@@ -1,6 +1,6 @@
 /* ===========================================================
    BÌNH ĐAN CÓ THỜI HẠN — uống vào thì sinh lực hoặc linh lực tối đa tăng trong ít phút,
-   kèm hồi từ từ. Uống tiếp cùng loại thì tính lại từ đầu, không cộng dồn; loại mạnh hơn đè loại yếu.
+   kèm hồi từ từ. Uống tiếp cùng loại thì cộng dồn thời gian; loại mạnh hơn đè loại yếu.
    state.dan[kind] = { until, pct, regen }, tính theo giờ thật.
    Lúc độ kiếp thân thể không tự hồi máu, dược lực trong người chỉ giành lại được một phần máu lôi kiếp lấy đi (trials.js).
 =========================================================== */
@@ -42,7 +42,9 @@ function useDan(it) {
     if (!d) return false;
     const on = danActive(d.kind);
     if (on && on.pct > d.pct) { showToast('Dược lực mạnh hơn vẫn còn trong người, chưa cần uống loại này.', 'warn'); return false; }
-    state.dan = { ...state.dan, [d.kind]: { until: Date.now() + d.minutes * 60000, pct: d.pct, regen: d.regen } };
+    /* Uống thêm cùng loại thì cộng dồn thời gian */
+    const rest = on && on.pct === d.pct ? on.until - Date.now() : 0;
+    state.dan = { ...state.dan, [d.kind]: { until: Date.now() + rest + d.minutes * 60000, pct: d.pct, regen: d.regen } };
     recalculateStats();
     log(`🧪 Uống ${d.name}: ${danText(it).toLowerCase()}.`);
     return true;
