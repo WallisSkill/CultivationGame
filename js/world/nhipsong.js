@@ -43,17 +43,37 @@ const NhipSong = (() => {
     const kid = () => `ns${actors.length}`;
     function actor(o) {
         const a = { id: kid(), x: 0, y: 0, face: Math.PI / 2, pose: 'idle', seed: rand() * 9, scale: 1, memo: {}, key: null, i: -1, path: null, trail: [], when: () => 'x', ...o };
+        if (a.look?.goc) a.look = hopVai(a.look, a.name, a.scale);
         a.ring = capVai(a.ring, currentLocation().world);
         a.unit = { look: a.look, name: a.name, side: 'player', realmIndex: a.ring ?? null, ref: { look: a.look, name: a.name, realmIndex: a.ring ?? 0, realmStage: 1 } };
         actors.push(a); return a;
     }
     function prop(kind, x, y, w, o = {}) { const p = { kind, x, y, w, ...o }; props.push(p); return p; }
     function queue(at, time, done) { return { list: [], at, time, done, t: 0 }; }
-    const look = (sprite, body, robe, hair = '#1b1b22', trim = '#d8c8a0', sash = '#5a4a3a', extra = {}) => ({ body, sprite: /_(m|f)$/.test(sprite) || /^foe_|^npc_/.test(sprite) ? sprite : `${sprite}_${body}`, robe, hair, trim, sash, skin: '#f2cfae', eyes: '#2b1b12', hairStyle: 0, ...extra });
+    /* Đám đông không ai giống ai: dáng trơn (dân thường, vong hồn, quỷ sai) lần lượt thay bằng một trong các bộ tranh kh_ cùng vai.
+       Người mang tên bộ tranh đủ đuôi _m/_f, người có nghề riêng và trẻ con (scale nhỏ, xem actor) giữ dáng gốc. */
+    const KH = l => l.split(' ').map(k => k && `npc_kh_${k}`);
+    const DAM = {
+        out_peasant_m: KH(' ganh nong_gia'), out_peasant_f: KH(' thieu_phu ba_lao co_gai'),
+        out_wraith_m: KH(' hon_nong hon_si hon_binh hon_thuong hon_tre'), out_wraith_f: KH(' hon_tang hon_ba hon_dau'), foe_quy_sai: KH(' hac_vo_thuong')
+    };
+    /* Dân thường có tên thì hình phải hợp tên: [tên, hình nam, hình nữ]; không rơi vào mục nào thì giữ dáng gốc. Trẻ con cũng giữ dáng gốc */
+    const TEN_KH = [[/tiểu nhị|bếp|hỏa đầu|nhào|quán|cháo|bánh/i, 'tieu_nhi', 'thieu_phu'], [/^bà|lão bà/i, 'nong_gia', 'ba_lao'], [/lão|nông|già/i, 'nong_gia', 'ba_lao'], [/gánh|phu |khiêng|khuân|bốc|vác/i, 'ganh', 'thieu_phu'], [/cô |thôn nữ|thiếu nữ/i, 'tieu_nhi', 'co_gai'], [/mẹ|vợ|thím|bán/i, 'ganh', 'thieu_phu']];
+    function hopVai(l, name, scale) {
+        let sprite = l.sprite;
+        if (scale < 0.95) sprite = l.goc;
+        else if (name && l.goc.startsWith('out_peasant')) { const t = TEN_KH.find(q => q[0].test(name)); sprite = t ? `npc_kh_${t[l.body === 'f' ? 2 : 1]}` : l.goc; }
+        return { ...l, sprite };
+    }
+    const luot = {};
+    function look(sprite, body, robe, hair = '#1b1b22', trim = '#d8c8a0', sash = '#5a4a3a', extra = {}) {
+        const du = /_(m|f)$/.test(sprite), goc = du || /^foe_|^npc_/.test(sprite) ? sprite : `${sprite}_${body}`, d = du || extra.skin ? null : DAM[goc], i = d ? luot[goc] = (luot[goc] ?? -1) + 1 : 0, khac = d && d[i % d.length];
+        return { body, sprite: khac || goc, robe, hair, trim, sash, skin: '#f2cfae', eyes: '#2b1b12', hairStyle: 0, ...extra, ...(d && { goc }) };
+    }
 
     function reset() {
         const Q = typeof sceneryQuality === 'function' && sceneryQuality().light, room = sceneState.room;
-        actors.length = props.length = doors.length = taken.length = 0; solids = []; mute = false;
+        actors.length = props.length = doors.length = taken.length = 0; solids = []; mute = false; for (const k in luot) delete luot[k];
         const loc = currentLocation(); rand = sceneryRand(hashText(`${loc.id}|${room ? room.id : ''}`) % 99991);
         const N = { loc, room, light: !!Q, rand, pick, area, spot, free, actor, prop, queue, look, within, hour, canh, doors, taken, quiet: () => { mute = true; }, P: room ? null : scenePlaza(loc), many: n => Math.max(1, Math.round(n * (Q ? 0.6 : 1))) };
         for (const m of makers) try { if (m(N) === true) break; } catch (err) { console.warn('NhipSong', err); }
