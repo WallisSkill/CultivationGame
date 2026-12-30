@@ -316,6 +316,9 @@ function tienNoEnter(id) {
 }
 
 (() => {
+    /* Diễn trên bản đồ thật của Phi Thăng Trì và Vô Quang Tiên Khoáng; cảnh đo theo khung 1000x560 với người cao gấp 2,1 */
+    const noiDien = { tien_no_bat: ['phi_thang_tri', 'plaza'], tien_no_so: ['phi_thang_tri', 'plaza'], tien_no_ap_giai: ['tien_khoang', 'plaza'], tien_no_thoat: ['tien_khoang', 'plaza'] };
+    Object.entries(noiDien).forEach(([id, [loc, neo]]) => Object.assign(TIEN_NO_SCENES[id], { stage: 'map', k: 0.476, loc, neo, lech: [0, -60] }));
     if (typeof ActionCutscene !== 'undefined') Object.entries(TIEN_NO_SCENES).forEach(([id, s]) => ActionCutscene.register(id, s));
 
     const steps = questStepsFor;

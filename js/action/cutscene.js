@@ -1,5 +1,8 @@
 /* ===========================================================
    CẢNH DIỄN — trình chiếu cảnh truyện có diễn xuất, vẽ trên một lớp toàn màn hình có viền điện ảnh.
+   Sân khấu 'map' là chính cánh đồng đang chơi (sankhau.js): lớp này trong suốt, người diễn đứng trên đất thật, tọa độ là điểm ảnh
+   thế giới tính từ mốc của cảnh. Cảnh cũ đo theo khung 1000x560 thì ghi thêm k để thu về tỉ lệ bản đồ.
+   Hàng chờ nhận cảnh có sẵn, cảnh dựng lúc tới lượt (make), hộp thoại (box) và việc làm sau cùng (fn).
    Kịch bản: { title, stage, seed, cam, cast: { id: { npc|look|player|creature, name, at, scale, facing, state, hidden } },
    beats: [[thời điểm, lệnh, ...]] }. Thời điểm là số giây, '+n' tính từ nhịp trước, '>n' tính từ lúc nhịp trước xong.
    Mọi thứ trên màn hình là hàm của đồng hồ cảnh, nên tua hay bỏ qua đều cho cùng một kết quả.
@@ -14,18 +17,22 @@ const CUTSCENE_TAIL = 1.2;
 const CUTSCENE_POLL_MS = 300;
 const CUTSCENE_MAX_WAIT_MS = 15 * 60 * 1000;
 const CUTSCENE_ACTOR_SCALE = 1.5;
-const CUTSCENE_TYPE_CPS = 42;
+const CUTSCENE_TYPE_CPS = 46;
+const CUTSCENE_RUSH = 16;
+const CUTSCENE_READY_MS = 2600;
 const CUTSCENE_Z = 9000;
 const CUTSCENE_FONT = "'Be Vietnam Pro', 'Segoe UI', sans-serif";
 const CUTSCENE_HEAD_FONT = "Philosopher, 'Noto Serif', serif";
 
 const ActionCutscene = (() => {
     const TAU = Math.PI * 2;
-    const OPS = ['cam', 'move', 'fly', 'pose', 'face', 'show', 'hide', 'scale', 'say', 'bubble', 'narr', 'title', 'fx', 'phen', 'shake', 'flash', 'fade', 'tint'];
+    const OPS = ['cam', 'move', 'fly', 'pose', 'face', 'show', 'hide', 'scale', 'say', 'bubble', 'narr', 'title', 'fx', 'phen', 'shake', 'flash', 'fade', 'tint', 'act', 'wfx', 'strike'];
     const FX = ['beam', 'swords', 'palm', 'orb', 'lightning', 'ring', 'slash', 'whip', 'burst', 'wheel', 'clones', 'dash', 'sash', 'arrow', 'chain', 'ledger'];
-    const PHEN = ['chaos_vortex', 'egg', 'sky_split', 'axe_arc', 'qi_split', 'stars_fall', 'sun_moon', 'rivers', 'mountains_rise', 'purple_qi', 'sword_array', 'golden_scroll', 'fire_sea', 'blood_rain', 'lotus', 'formation', 'pillar', 'cloud_sea', 'giant_palm', 'souls', 'dark_tide', 'rain'];
-    const STAGES = ['chaos', 'void', 'sky', 'palace', 'battle', 'sea', 'mountain', 'river', 'island', 'dock', 'mine', 'field'];
-    const AMBIENT = { pose: 1, phen: 1, tint: 1 };
+    const PHEN = ['chaos_vortex', 'egg', 'sky_split', 'axe_arc', 'qi_split', 'stars_fall', 'sun_moon', 'rivers', 'mountains_rise', 'purple_qi', 'sword_array', 'golden_scroll', 'fire_sea', 'blood_rain', 'lotus', 'formation', 'pillar', 'cloud_sea', 'giant_palm', 'souls', 'dark_tide', 'rain', 'snow', 'petals', 'embers', 'light', 'godray', 'item'];
+    const STAGES = ['map', 'chaos', 'void', 'sky', 'palace', 'battle', 'sea', 'mountain', 'river', 'island', 'dock', 'mine', 'field'];
+    const AMBIENT = { pose: 1, phen: 1, tint: 1, wfx: 1 };
+    /* Cử chỉ: thời lượng mặc định; 'fall', 'kneel' giữ nguyên tới khi có lệnh khác */
+    const ACTS = { bow: 1.5, nod: 0.7, laugh: 1.3, shake: 0.9, sigh: 1.4, step: 0.5, start: 0.6, talk: 1, stand: 0.4, cry: 3, kneel: Infinity, fall: Infinity, float: Infinity };
     const registry = {};
     const backdrops = new Map();
     const queue = [];
@@ -80,7 +87,7 @@ const ActionCutscene = (() => {
     }
 
     function autoDur(text) {
-        return clamp(1.6 + String(text || '').length * 0.055, 2.4, 7.5);
+        return clamp(1.3 + String(text || '').length * 0.058, 2.2, 11);
     }
 
     function lookup(id) {
@@ -89,6 +96,9 @@ const ActionCutscene = (() => {
         const bank = typeof window !== 'undefined' ? window.CUTSCENES : null;
         return bank && bank[id] ? bank[id] : null;
     }
+
+    /* Cảnh nhiều phông: script.phan là danh sách kịch bản nối nhau, mỗi phần một nơi */
+    const partsOf = script => (script?.phan ? script.phan.map(p => ({ title: script.title, seed: script.seed, ...p })) : script ? [script] : []);
 
     /* ---------- dựng kế hoạch từ kịch bản ---------- */
     function beatDur(b) {
@@ -109,22 +119,26 @@ const ActionCutscene = (() => {
             case 'flash': return b[3] || 0.5;
             case 'fade': return b[3] ?? 1;
             case 'tint': return b[4] ?? 1;
+            case 'act': return o?.dur ?? (ACTS[b[3]] === Infinity ? 0.5 : ACTS[b[3]] || 0.8);
+            case 'strike': return b[4]?.dur ?? 0.95;
             default: return 0;
         }
     }
 
     function resolveTimes(beats) {
-        let prevStart = 0, prevEnd = 0;
+        /* lineEnd: câu đang nói phải đọc xong mới tới nhịp '>' kế tiếp, dù cử chỉ đi kèm đã xong trước */
+        let prevStart = 0, prevEnd = 0, lineEnd = 0;
         return beats.map(b => {
             const raw = b[0];
             let t;
             if (typeof raw === 'number') t = raw;
             else if (typeof raw === 'string' && raw[0] === '+') t = prevStart + (Number(raw.slice(1)) || 0);
-            else if (typeof raw === 'string' && raw[0] === '>') t = prevEnd + (Number(raw.slice(1)) || 0);
+            else if (typeof raw === 'string' && raw[0] === '>') t = Math.max(prevEnd, lineEnd) + (Number(raw.slice(1)) || 0);
             else t = prevEnd;
             const out = b.slice();
             out[0] = Math.max(0, t);
             prevStart = out[0];
+            if (out[1] === 'say' || out[1] === 'narr') lineEnd = out[0] + beatDur(out);
             if (!AMBIENT[out[1]]) prevEnd = out[0] + beatDur(out);
             else prevEnd = Math.max(prevEnd, out[0]);
             return out;
@@ -134,13 +148,14 @@ const ActionCutscene = (() => {
     function compile(script) {
         const timed = resolveTimes(script.beats || []);
         const beats = timed.map((b, i) => ({ b, i })).sort((x, y) => (x.b[0] - y.b[0]) || (x.i - y.i)).map(x => x.b);
-        const plan = { script, actors: {}, order: [], cams: [], fx: [], phen: [], lines: [], titles: [], shakes: [], flashes: [], fades: [], tints: [], marks: [], dur: 0 };
+        const plan = { script, actors: {}, order: [], cams: [], fx: [], phen: [], lines: [], titles: [], shakes: [], flashes: [], fades: [], tints: [], wfx: [], marks: [], dur: 0 };
+        const map = script.stage === 'map';
         Object.entries(script.cast || {}).forEach(([id, d]) => {
             const at = d.at || [0, 120];
-            const scale = d.scale || CUTSCENE_ACTOR_SCALE;
+            const scale = d.scale || (map && !script.k ? 1 : CUTSCENE_ACTOR_SCALE);
             plan.actors[id] = {
                 id, d, x0: at[0], y0: at[1], pos: [at[0], at[1]], state0: d.state || 'idle', cast0: d.cast || null, face0: d.facing ?? 'right',
-                scale0: scale, alpha0: d.hidden ? 0 : (d.alpha ?? 1), moves: [], poses: [], faces: [], fades: [], scales: [], curAlpha: d.hidden ? 0 : (d.alpha ?? 1), curScale: scale
+                scale0: scale, alpha0: d.hidden ? 0 : (d.alpha ?? 1), moves: [], poses: [], acts: [], faces: [], fades: [], scales: [], curAlpha: d.hidden ? 0 : (d.alpha ?? 1), curScale: scale
             };
             plan.order.push(id);
         });
@@ -174,6 +189,25 @@ const ActionCutscene = (() => {
                 }
                 case 'pose': if (A) A.poses.push({ t0: t, t1: d ? t + d : Infinity, state: b[3] || 'idle', cast: b[4]?.cast || null }); break;
                 case 'face': if (A) A.faces.push({ t0: t, face: b[3] }); break;
+                case 'act': if (A) A.acts.push({ t0: t, t1: ACTS[b[3]] === Infinity && !b[4]?.dur ? Infinity : t + d, name: b[3], dur: d }); break;
+                case 'wfx': plan.wfx.push({ t0: t, kind: b[2], o: b[3] || {} }); break;
+                case 'strike': {
+                    /* Một đòn: lao tới, ra chiêu, kẻ kia trúng đòn lùi lại. o.xa: đánh từ xa bằng hiệu ứng ấy */
+                    const B = plan.actors[b[3]], o = b[4] || {};
+                    if (!A || !B) break;
+                    const side = Math.sign(B.pos[0] - A.pos[0]) || 1, hit = t + (o.xa ? 0.5 : 0.42), gap = o.gap || 62;
+                    if (!o.xa) { const to = [B.pos[0] - side * gap, B.pos[1] + 3]; A.moves.push({ t0: t, t1: t + 0.26, from: A.pos.slice(), to, ease: 'in', lift: o.lift || 0, state: 'run', face: null }); A.pos = to; }
+                    A.faces.push({ t0: t, face: b[3] });
+                    A.poses.push({ t0: o.xa ? t : t + 0.26, t1: t + d, state: 'cast', cast: o.pose || (o.xa ? 'palm_push' : 'heavy_slash') });
+                    if (o.xa) plan.fx.push({ t0: t + 0.22, t1: hit + 0.25, kind: o.xa, o: { from: b[2], to: b[3], color: o.color, width: o.width || 16, n: o.n || 9 }, seed: seed + n * 7919 });
+                    plan.wfx.push({ t0: hit, kind: o.fx || 'crit', o: { at: b[3], up: 34, radius: o.r || 46, element: o.el, color: o.color, crit: true } });
+                    plan.shakes.push({ t0: hit, t1: hit + 0.3, mag: o.mag || 6 });
+                    B.faces.push({ t0: hit, face: b[2] });
+                    B.poses.push({ t0: hit, t1: hit + 0.42, state: 'stagger', cast: null });
+                    if (o.back !== 0) { const to = [B.pos[0] + side * (o.back || 26), B.pos[1]]; B.moves.push({ t0: hit, t1: hit + 0.28, from: B.pos.slice(), to, ease: 'out', lift: o.toss || 0, state: 'stagger', face: b[2] }); B.pos = to; }
+                    if (o.fall) B.acts.push({ t0: hit + 0.3, t1: Infinity, name: 'fall', dur: 0.5 });
+                    break;
+                }
                 case 'show': case 'hide': {
                     if (!A) break;
                     const to = op === 'show' ? 1 : 0;
@@ -232,6 +266,8 @@ const ActionCutscene = (() => {
             if (t < p.t1) { state = p.state; cast = p.cast; since = p.t0; }
             else if (p.t1 === Infinity) { state = p.state; cast = p.cast; since = p.t0; }
         }
+        let act = null;
+        for (const a of A.acts) { if (t < a.t0) break; act = t < a.t1 ? { name: a.name, k: clamp((t - a.t0) / Math.max(0.01, a.dur), 0, 1), t: t - a.t0 } : null; }
         let face = A.face0;
         for (const f of A.faces) { if (t < f.t0) break; face = f.face; }
         if (moving) {
@@ -243,7 +279,7 @@ const ActionCutscene = (() => {
         }
         const alpha = segValue(A.fades, t, A.alpha0, (a, b, k) => lerp(a, b, k));
         const scale = segValue(A.scales, t, A.scale0, (a, b, k) => lerp(a, b, k));
-        return { x, y, lift, state, cast, since, face, alpha, scale };
+        return { x, y, lift, state, cast, since, face, alpha, scale, act, moving: !!moving };
     }
 
     function fadeAt(plan, t) {
@@ -264,11 +300,19 @@ const ActionCutscene = (() => {
         return mag ? [Math.sin(t * 53.3) * mag, Math.cos(t * 47.1) * mag * 0.8] : [0, 0];
     }
 
+    /* Vai ghi 'self': người chơi mang hình của chính mình dù nhiệm vụ đang cho nhập vai người khác */
+    function asSelf(fn) {
+        const now = window.vaiNow;
+        if (typeof now !== 'function') return fn();
+        window.vaiNow = () => null;
+        try { return fn(); } finally { window.vaiNow = now; }
+    }
+
     /* ---------- người diễn ---------- */
     function actorLook(A) {
         const d = A.d;
-        if (d.player) return typeof playerLook === 'function' ? playerLook() : null;
         if (d.look) return d.look;
+        if (d.player) return typeof playerLook === 'function' ? playerLook() : null;
         if (d.npc && typeof NPCS !== 'undefined' && NPCS[d.npc]) return NPCS[d.npc].look || null;
         return null;
     }
@@ -277,7 +321,7 @@ const ActionCutscene = (() => {
         const d = A.d;
         if (d.name) return textOf(d.name);
         if (d.player) {
-            const role = typeof mythicActiveRole === 'function' ? mythicActiveRole() : null;
+            const role = !d.self && typeof mythicActiveRole === 'function' ? mythicActiveRole() : null;
             return role ? role.name : (typeof state !== 'undefined' && state && state.name) || 'Ngươi';
         }
         if (d.npc && typeof NPCS !== 'undefined' && NPCS[d.npc]) return NPCS[d.npc].name;
@@ -320,6 +364,7 @@ const ActionCutscene = (() => {
 
     /* ---------- màn sân khấu ---------- */
     function toScreen(S, x, y) {
+        if (S.map) return SanKhau.screen(S, x, y);
         return [(x - S.cam.x) * S.s + S.W / 2 + S.shake[0], (y - S.cam.y) * S.s + S.H / 2 + S.shake[1]];
     }
 
@@ -433,6 +478,7 @@ const ActionCutscene = (() => {
 
     function drawStage(g, S, plan, t) {
         const stage = plan.script.stage || 'void';
+        if (S.map) return;
         if (stage === 'field') {
             g.fillStyle = 'rgba(10,9,8,.42)';
             g.fillRect(0, 0, S.W, S.H);
@@ -832,6 +878,16 @@ const ActionCutscene = (() => {
             }
             case 'mountains_rise': {
                 const k = ease('out', p);
+                /* Trên bản đồ thật: núi của kho hình nhô dần lên khỏi đất, cắt ngang ở chân */
+                if (S.map && typeof sceneryScaled === 'function') {
+                    for (let i = 0; i < 6; i++) {
+                        const x = W * (0.04 + i * 0.185 + R() * 0.05), w = Math.round((150 + R() * 90) * s), base = H * (i % 2 ? 0.8 : 0.72), im = sceneryScaled(i % 2 ? 'peak_meadow' : 'peak_forest', i, w, 1, i % 3 === 1);
+                        if (!im) continue;
+                        const h = w * im.height / im.width, up = clamp(k * 1.5 - i * 0.08, 0, 1);
+                        g.save(); g.globalAlpha *= a; g.beginPath(); g.rect(x - w, base - h * 1.2, w * 2, h * 1.2); g.clip(); g.drawImage(im, x - w / 2, base - h * up, w, h); g.restore();
+                    }
+                    break;
+                }
                 for (let i = 0; i < 7; i++) {
                     const x = W * (0.05 + i * 0.15 + R() * 0.05), h = H * (0.2 + R() * 0.25) * k, w = W * (0.12 + R() * 0.06);
                     const base = H * 0.86;
@@ -945,6 +1001,52 @@ const ActionCutscene = (() => {
                 }
                 break;
             }
+            case 'snow': case 'petals': case 'embers': {
+                /* Tuyết, cánh hoa, tàn lửa: trôi theo gió, gần to xa nhỏ */
+                const n = o.n || 90, up = e.kind === 'embers', kinds = { snow: '#f6fbff', petals: o.color || '#f2b8cc', embers: o.color || '#ffa24a' };
+                if (up) g.globalCompositeOperation = 'lighter';
+                for (let i = 0; i < n; i++) {
+                    const z = 0.4 + R() * 0.8, sp = (up ? -1 : 1) * (28 + R() * 46) * z, x = (((W * R() + t * (o.wind ?? 26) * z + Math.sin(t * 1.3 + i) * 16) % W) + W) % W, y = (((H * R() + t * sp) % H) + H) % H;
+                    g.fillStyle = rgba(kinds[e.kind], (up ? 0.35 + 0.45 * Math.abs(Math.sin(t * 5 + i)) : 0.75) * a);
+                    if (e.kind === 'petals') { g.save(); g.translate(x, y); g.rotate(t * (1 + z) + i); g.beginPath(); g.ellipse(0, 0, 4.6 * z, 2.4 * z, 0, 0, TAU); g.fill(); g.restore(); }
+                    else { g.beginPath(); g.arc(x, y, (up ? 1.7 : 2.4) * z, 0, TAU); g.fill(); }
+                }
+                break;
+            }
+            case 'light': {
+                /* Quầng sáng thở nhẹ quanh một người hay một chỗ */
+                g.globalCompositeOperation = 'lighter';
+                const r = (o.r || 90) * s * (1 + 0.06 * Math.sin(t * 3));
+                glow(g, at[0], at[1], r * 1.5, col, 0.5 * a); glow(g, at[0], at[1], r * 0.6, '#ffffff', 0.35 * a);
+                break;
+            }
+            case 'godray': {
+                /* Cột sáng từ trời xuống, có tia lệch hai bên và bụi sáng bay lên */
+                g.globalCompositeOperation = 'lighter';
+                const w = (o.w || 70) * s * (0.35 + 0.65 * ease('out', Math.min(1, p / 0.3)));
+                [[1, 0.26], [0.55, 0.3], [0.2, 0.34]].forEach(([k, q]) => { const gr = g.createLinearGradient(at[0] - w * k, 0, at[0] + w * k, 0); gr.addColorStop(0, rgba(col, 0)); gr.addColorStop(0.5, rgba(k < 0.3 ? '#ffffff' : col, q * a)); gr.addColorStop(1, rgba(col, 0)); g.fillStyle = gr; g.fillRect(at[0] - w * k, 0, w * k * 2, at[1] + 12 * s); });
+                g.fillStyle = rgba(col, 0.28 * a); g.beginPath(); g.ellipse(at[0], at[1] + 6 * s, w * 1.25, w * 0.42, 0, 0, TAU); g.fill();
+                for (let i = 0; i < 26; i++) { const q = (R() + t * (0.12 + R() * 0.2)) % 1; glow(g, at[0] + (R() - 0.5) * w * 1.7, at[1] * (1 - q), (2 + R() * 3) * s, '#ffffff', 0.7 * a * (1 - q)); }
+                break;
+            }
+            case 'item': {
+                /* Vật đưa tay: bay từ người này sang người kia, lơ lửng một lúc rồi tan vào tay người nhận */
+                const A0 = o.from ? pointOf(S, o.from) : at, B0 = o.to ? pointOf(S, o.to) : at, k = ease('inOut', clamp((p - 0.15) / 0.55, 0, 1)), z = Math.min(1, p / 0.12, (1 - p) / 0.12);
+                const x = lerp(A0[0], B0[0], k), y = lerp(A0[1], B0[1], k) - Math.sin(k * Math.PI) * 26 * s, u = 9 * s * z;
+                g.save(); g.globalCompositeOperation = 'lighter'; glow(g, x, y, u * 3.2, col, 0.55); g.restore();
+                g.save(); g.translate(x, y); g.lineJoin = 'round'; g.lineWidth = Math.max(1, 1.6 * s); g.strokeStyle = '#2a1a10';
+                const shape = o.shape || 'bundle', dark = '#7a5230';
+                if (shape === 'leaf') { g.rotate(-0.6 + 0.2 * Math.sin(t * 3)); g.fillStyle = col; g.beginPath(); g.moveTo(-u, 0); g.quadraticCurveTo(0, -u * 0.95, u * 1.1, 0); g.quadraticCurveTo(0, u * 0.95, -u, 0); g.fill(); g.stroke(); g.beginPath(); g.moveTo(-u * 1.4, 0); g.lineTo(u * 0.8, 0); g.stroke(); }
+                else if (shape === 'book') { g.rotate(-0.12); g.fillStyle = dark; g.fillRect(-u, -u * 1.15, u * 2, u * 2.3); g.strokeRect(-u, -u * 1.15, u * 2, u * 2.3); g.fillStyle = '#efe0bc'; g.fillRect(-u * 0.72, -u * 0.8, u * 1.3, u * 0.7); }
+                else if (shape === 'scroll') { g.rotate(-0.35); g.fillStyle = '#efe0bc'; g.fillRect(-u * 1.3, -u * 0.55, u * 2.6, u * 1.1); g.strokeRect(-u * 1.3, -u * 0.55, u * 2.6, u * 1.1); g.fillStyle = dark; g.fillRect(-u * 1.55, -u * 0.75, u * 0.4, u * 1.5); g.fillRect(u * 1.15, -u * 0.75, u * 0.4, u * 1.5); }
+                else if (shape === 'bowl') { g.fillStyle = '#dfe8ea'; g.beginPath(); g.moveTo(-u * 1.1, -u * 0.2); g.quadraticCurveTo(-u * 0.8, u, 0, u); g.quadraticCurveTo(u * 0.8, u, u * 1.1, -u * 0.2); g.closePath(); g.fill(); g.stroke(); g.fillStyle = '#fff'; g.beginPath(); g.ellipse(0, -u * 0.2, u * 1.1, u * 0.4, 0, 0, TAU); g.fill(); g.stroke(); }
+                else if (shape === 'broom') { g.rotate(0.6); g.strokeStyle = dark; g.lineWidth = 3 * s * z; g.beginPath(); g.moveTo(0, -u * 2.4); g.lineTo(0, u * 0.6); g.stroke(); g.fillStyle = '#b8924e'; g.beginPath(); g.moveTo(-u * 0.35, u * 0.5); g.lineTo(-u, u * 2); g.lineTo(u, u * 2); g.lineTo(u * 0.35, u * 0.5); g.fill(); }
+                else if (shape === 'sword') { g.rotate(0.75); g.fillStyle = '#e6eef4'; g.beginPath(); g.moveTo(0, -u * 2.6); g.lineTo(u * 0.28, -u * 2.1); g.lineTo(u * 0.28, u * 0.6); g.lineTo(-u * 0.28, u * 0.6); g.lineTo(-u * 0.28, -u * 2.1); g.closePath(); g.fill(); g.stroke(); g.fillStyle = dark; g.fillRect(-u * 0.8, u * 0.6, u * 1.6, u * 0.3); g.fillRect(-u * 0.18, u * 0.9, u * 0.36, u * 0.9); }
+                else if (shape === 'orb') { g.fillStyle = col; g.beginPath(); g.arc(0, 0, u * 0.85, 0, TAU); g.fill(); g.stroke(); g.fillStyle = 'rgba(255,255,255,.8)'; g.beginPath(); g.arc(-u * 0.3, -u * 0.3, u * 0.25, 0, TAU); g.fill(); }
+                else { g.fillStyle = '#c9a06a'; g.beginPath(); g.moveTo(-u, u * 0.8); g.quadraticCurveTo(-u * 1.2, -u * 0.3, -u * 0.25, -u * 0.55); g.lineTo(-u * 0.5, -u * 1.1); g.lineTo(u * 0.5, -u * 1.1); g.lineTo(u * 0.25, -u * 0.55); g.quadraticCurveTo(u * 1.2, -u * 0.3, u, u * 0.8); g.closePath(); g.fill(); g.stroke(); }
+                g.restore();
+                break;
+            }
             case 'dark_tide': {
                 const k = ease('inOut', p);
                 const gr = g.createLinearGradient(0, H, 0, H * (1 - k));
@@ -1035,46 +1137,44 @@ const ActionCutscene = (() => {
         return typeof NPCS !== 'undefined' && NPCS[who] ? NPCS[who].name : who;
     }
 
-    function drawSubtitle(g, S, line, t) {
+    /* Phụ đề là thẻ HTML: chữ nét, tự xuống dòng, có chân dung người nói; điện thoại nâng lên khỏi chỗ ngón cái */
+    function portrait(run, line) {
+        const A = line.who ? run.plan.actors[line.who] : null, npc = A?.d.npc || (typeof NPCS !== 'undefined' && NPCS[line.who] ? line.who : null);
+        try {
+            if (A?.d.player && A.d.look) return UiFigure.html(A.d.look, { bust: true });
+            if (A?.d.self) return asSelf(() => speakerOf('me').svg);
+            if (A?.d.player || line.who === 'me') { const role = typeof mythicActiveRole === 'function' ? mythicActiveRole() : null; return role ? UiFigure.html(mythicRoleLook(role) || playerLook(), { bust: true }) : speakerOf('me').svg; }
+            if (A?.d.look) return UiFigure.html(A.d.look, { bust: true });
+            if (npc) return npcFigureHTML(NPCS[npc]);
+        } catch (err) { console.warn(err); }
+        return '';
+    }
+
+    function drawSubtitle(run, line, t) {
+        const el = run.sub;
+        if (!line) { if (run.line) { run.line = null; el.classList.remove('on'); } return; }
         const text = textOf(line.text);
-        const shown = text.slice(0, Math.floor((t - line.t0) * CUTSCENE_TYPE_CPS) + 1);
-        const a = Math.min(1, (t - line.t0) / 0.25, (line.t1 - t) / 0.3);
-        const bar = S.H * CUTSCENE_BAR;
-        const fs = clamp(Math.round(S.H * 0.026), 15, 24);
-        g.save();
-        g.globalAlpha = clamp(a, 0, 1);
-        g.font = `500 ${fs}px ${CUTSCENE_FONT}`;
-        const maxW = Math.min(S.W * 0.72, 900);
-        const lines = wrap(g, text, maxW);
-        const shownLines = wrap(g, shown, maxW);
-        const lh = fs * 1.45;
-        const name = speakerName(S, line.who);
-        const boxH = lines.length * lh + (name ? fs * 1.5 : 0) + fs;
-        const y0 = S.H - bar - boxH - 10;
-        /* Thẻ gỗ tối viền vàng mảnh ôm vừa lời thoại */
-        const boxW = Math.min(S.W - 20, Math.max(...lines.map(l => g.measureText(l).width), 160) + fs * 4), x0 = (S.W - boxW) / 2;
-        actionRoundRect(g, x0, y0 - 4, boxW, boxH + 4, 8);
-        g.fillStyle = 'rgba(24,13,6,.88)'; g.fill();
-        g.strokeStyle = 'rgba(194,147,74,.85)'; g.lineWidth = 1.5; g.stroke();
-        g.textAlign = 'center'; g.textBaseline = 'top';
-        let y = y0 + fs * 0.4;
-        if (name) {
-            g.font = `700 ${Math.round(fs * 1.15)}px ${CUTSCENE_HEAD_FONT}`;
-            g.fillStyle = '#f5dc98';
-            g.fillText(name, S.W / 2, y);
-            y += fs * 1.5;
+        if (run.line !== line) {
+            run.line = line;
+            run.shown = -1;
+            const face = line.who ? portrait(run, line) : '', name = speakerName(run.S, line.who), key = run.plan.actors[line.who]?.d.npc || line.who, title = line.who && line.who !== 'me' && !run.plan.actors[line.who]?.d.name && typeof NPCS !== 'undefined' ? NPCS[key]?.title || '' : '';
+            el.className = `cine-sub on ${line.who ? '' : 'narr'} ${face ? 'face' : ''}`;
+            el.innerHTML = `${face ? `<div class="cine-face">${face}</div>` : ''}<div class="cine-text">${name ? `<b></b><i></i>` : ''}<p><span></span><s></s></p></div>`;
+            if (name) { el.querySelector('b').textContent = name; el.querySelector('i').textContent = title; }
         }
-        g.font = `500 ${fs}px ${CUTSCENE_FONT}`;
-        g.fillStyle = line.who ? '#f8edd3' : '#ecd9b0';
-        shownLines.forEach((l, i) => g.fillText(l, S.W / 2, y + i * lh));
-        g.restore();
+        const n = Math.min(text.length, Math.floor((t - line.t0) * CUTSCENE_TYPE_CPS) + 1);
+        if (n === run.shown) return;
+        run.shown = n;
+        /* Phần chưa hiện vẫn chiếm chỗ (thẻ s ẩn) nên khung không nhảy khi chữ chạy */
+        el.querySelector('span').textContent = text.slice(0, n);
+        el.querySelector('s').textContent = text.slice(n);
     }
 
     function drawBubble(g, S, line, t) {
         const A = S.where[line.who];
         if (!A) return;
         const a = clamp(Math.min((t - line.t0) / 0.2, (line.t1 - t) / 0.25), 0, 1);
-        const fs = clamp(Math.round(S.H * 0.022), 12, 18);
+        const fs = clamp(Math.round(S.H * 0.022), 15, 19);
         g.save();
         g.globalAlpha = a;
         g.font = `${fs}px ${CUTSCENE_FONT}`;
@@ -1103,8 +1203,10 @@ const ActionCutscene = (() => {
     function drawTitle(g, S, tt, t) {
         const k = (t - tt.t0) / Math.max(0.01, tt.t1 - tt.t0);
         const a = clamp(Math.min(k / 0.2, (1 - k) / 0.25), 0, 1);
-        const fs = clamp(Math.round(S.H * 0.075), 28, 72);
+        let fs = clamp(Math.round(S.H * 0.075), 28, 72);
         g.save();
+        g.font = `700 ${fs}px ${CUTSCENE_HEAD_FONT}`;
+        fs = Math.min(fs, Math.floor(fs * S.W * 0.88 / Math.max(1, g.measureText(textOf(tt.text)).width)));
         g.globalAlpha = a;
         g.textAlign = 'center'; g.textBaseline = 'middle';
         g.fillStyle = 'rgba(10,9,8,.35)';
@@ -1126,29 +1228,10 @@ const ActionCutscene = (() => {
     }
 
     function drawChrome(g, S) {
-        const bar = S.H * CUTSCENE_BAR;
+        const bar = S.H * CUTSCENE_BAR * S.open;
         g.fillStyle = '#050403';
         g.fillRect(0, 0, S.W, bar);
         g.fillRect(0, S.H - bar, S.W, bar);
-        const touch = document.body.classList.contains('touch'), fs = clamp(Math.round(S.H * 0.02), 14, 16);
-        g.font = `600 ${fs}px ${CUTSCENE_FONT}`;
-        g.textAlign = 'right'; g.textBaseline = 'middle';
-        const label = touch ? 'Bỏ qua' : 'Bỏ qua (Esc)', skipH = touch ? 44 : 32;
-        const w = g.measureText(label).width + 22;
-        S.skipRect = { x: S.W - w - 14, y: Math.max(4, bar / 2 - skipH / 2), w, h: skipH };
-        actionRoundRect(g, S.skipRect.x, S.skipRect.y, S.skipRect.w, S.skipRect.h, 6);
-        g.fillStyle = '#43291a'; g.fill();
-        g.strokeStyle = '#c2934a'; g.lineWidth = 1.5; g.stroke();
-        g.fillStyle = '#fdeebf';
-        g.fillText(label, S.W - 25, S.skipRect.y + skipH / 2 + 1);
-        if (S.plan.script.title) {
-            g.textAlign = 'left';
-            g.fillStyle = 'rgba(232,220,196,.6)';
-            g.fillText(textOf(S.plan.script.title), 18, bar / 2);
-        }
-        g.textAlign = 'center';
-        g.fillStyle = 'rgba(232,220,196,.35)';
-        g.fillText('Bấm để sang câu kế', S.W / 2, S.H - bar / 2);
     }
 
     /* ---------- khung hình ---------- */
@@ -1162,29 +1245,31 @@ const ActionCutscene = (() => {
         g.clearRect(0, 0, W, H);
         const plan = run.plan;
         const cam = camAt(plan, t);
-        const S = { W, H, cam, s: Math.min(W / CUTSCENE_STAGE_W, H / CUTSCENE_STAGE_H) * cam.zoom, shake: shakeAt(plan, t), plan, where: {}, states: {}, now: run.start + t * 1000 };
+        const S = { W, H, cam, s: Math.min(W / CUTSCENE_STAGE_W, H / CUTSCENE_STAGE_H) * cam.zoom, shake: shakeAt(plan, t), plan, where: {}, states: {}, now: nowMs(), map: run.map, open: ease('out', Math.min(1, t / 0.5, (plan.dur - t) / 0.4)) };
+        run.S = S;
         drawStage(g, S, plan, t);
-        plan.phen.forEach(e => { if (t >= e.t0 && (t < e.t1 || e.o.hold) && !e.o.front) drawPhen(g, S, e, t); });
         const list = plan.order.map(id => ({ id, A: plan.actors[id], st: actorAt(plan.actors[id], t) }));
         list.forEach(x => { S.states[x.id] = x.st; });
-        list.sort((a, b) => (a.A.d.z || 0) - (b.A.d.z || 0) || a.st.y - b.st.y).forEach(x => {
+        /* Trên bản đồ thật thì cánh đồng tự vẽ người diễn chung lớp với cây, nhà; ở đây chỉ còn vẽ hiệu ứng lên trên */
+        if (run.map) SanKhau.paint(run, S, list, t);
+        plan.phen.forEach(e => { if (t >= e.t0 && (t < e.t1 || e.o.hold) && (run.map || !e.o.front)) drawPhen(g, S, e, t); });
+        if (!run.map) list.sort((a, b) => (a.A.d.z || 0) - (b.A.d.z || 0) || a.st.y - b.st.y).forEach(x => {
             const w = drawActor(g, S, x.A, x.st, t);
             if (w) S.where[x.id] = w;
         });
         plan.fx.forEach(e => { if (t >= e.t0 && t < e.t1) drawFx(g, S, e, t); });
-        plan.phen.forEach(e => { if (t >= e.t0 && (t < e.t1 || e.o.hold) && e.o.front) drawPhen(g, S, e, t); });
+        plan.phen.forEach(e => { if (t >= e.t0 && (t < e.t1 || e.o.hold) && e.o.front && !run.map) drawPhen(g, S, e, t); });
         const tint = tintAt(plan, t);
         if (tint.a > 0.005) { g.fillStyle = rgba(tint.color, tint.a); g.fillRect(0, 0, W, H); }
         plan.flashes.forEach(f => { if (t >= f.t0 && t < f.t1) { g.fillStyle = rgba(f.color, 0.85 * (1 - (t - f.t0) / (f.t1 - f.t0))); g.fillRect(0, 0, W, H); } });
-        plan.lines.forEach(l => { if (t >= l.t0 && t < l.t1 && l.who) drawBubble(g, S, l, t); });
+        plan.lines.forEach(l => { if (t >= l.t0 && t < l.t1 && l.who && (l.bubble || !run.map)) drawBubble(g, S, l, t); });
         plan.titles.forEach(tt => { if (t >= tt.t0 && t < tt.t1) drawTitle(g, S, tt, t); });
         const fade = fadeAt(plan, t);
         const fadeColor = plan.fades.filter(f => f.t0 <= t).map(f => f.color).pop() || '#000000';
         if (fade > 0.003) { g.fillStyle = rgba(fadeColor, fade); g.fillRect(0, 0, W, H); }
         drawChrome(g, S);
-        const live = plan.lines.filter(l => t >= l.t0 && t < l.t1 && !l.bubble);
-        if (live.length) drawSubtitle(g, S, live[live.length - 1], t);
-        run.S = S;
+        const live = plan.lines.filter(l => t >= l.t0 && t < l.t1 + 0.32 && !l.bubble);
+        drawSubtitle(run, live[live.length - 1] || null, t);
     }
 
     /* ---------- vòng đời ---------- */
@@ -1192,8 +1277,14 @@ const ActionCutscene = (() => {
         return typeof performance !== 'undefined' ? performance.now() : Date.now();
     }
 
+    /* Đồng hồ cảnh: đứng yên lúc phông chưa dựng xong hay thẻ bị ẩn; sang câu thì tua nhanh chứ không nhảy, người diễn vẫn đi tới nơi */
     function clock(run) {
-        return (nowMs() - run.start) / 1000 + run.offset;
+        const now = nowMs(), dt = Math.min(0.1, (now - run.at) / 1000);
+        run.at = now;
+        if (!run.ready || (typeof document !== 'undefined' && document.hidden)) return run.t;
+        if (run.rush != null) { run.t = Math.min(run.rush, run.t + Math.max(dt * CUTSCENE_RUSH, (run.rush - run.t) * 0.3)); if (run.rush - run.t < 0.02) { run.t = run.rush; run.rush = null; } }
+        else run.t += dt;
+        return run.t;
     }
 
     function blocked() {
@@ -1203,15 +1294,25 @@ const ActionCutscene = (() => {
         return !!(dl && dl.classList.contains('open'));
     }
 
-    function mount() {
+    function mount(map) {
         const layer = document.createElement('div');
-        layer.className = 'cutscene-layer';
-        layer.style.cssText = `position:fixed;inset:0;z-index:${CUTSCENE_Z};background:#050403;cursor:pointer;user-select:none;`;
+        layer.className = `cutscene-layer ${map ? 'map' : ''}`;
+        layer.style.cssText = `position:fixed;inset:0;z-index:${CUTSCENE_Z};cursor:pointer;user-select:none;touch-action:none;${map ? '' : 'background:#050403;'}`;
         const canvas = document.createElement('canvas');
         canvas.style.cssText = 'width:100%;height:100%;display:block;';
-        layer.appendChild(canvas);
+        const sub = document.createElement('div');
+        sub.className = 'cine-sub';
+        const tools = document.createElement('div');
+        tools.className = 'cine-tools';
+        tools.innerHTML = '<span class="cine-title"></span><button type="button" class="ui-btn">Bỏ qua</button>';
+        const tip = document.createElement('div');
+        tip.className = 'cine-tip';
+        tip.textContent = document.body.classList.contains('touch') ? 'Chạm để sang câu' : 'Bấm hoặc phím cách để sang câu, Esc bỏ qua';
+        layer.append(canvas, sub, tools, tip);
         document.body.appendChild(layer);
-        return { layer, canvas, g: canvas.getContext('2d') };
+        document.body.classList.add('cine');
+        tools.querySelector('button').addEventListener('pointerdown', ev => { ev.preventDefault(); ev.stopPropagation(); skip(); });
+        return { layer, canvas, sub, tools, g: canvas.getContext('2d') };
     }
 
     function hookField() {
@@ -1232,19 +1333,16 @@ const ActionCutscene = (() => {
         if (!cur) return;
         ev.preventDefault();
         ev.stopPropagation();
-        const r = cur.S && cur.S.skipRect;
-        const box = cur.canvas.getBoundingClientRect();
-        const x = ev.clientX - box.left, y = ev.clientY - box.top;
-        if (r && x >= r.x && x <= r.x + r.w && y >= r.y && y <= r.y + r.h) skip();
-        else next();
+        next();
     }
 
+    /* Câu đang chạy chữ thì hiện hết câu trước, bấm nữa mới sang câu sau */
     function next() {
-        if (!cur) return;
-        const t = clock(cur);
-        const mark = cur.plan.marks.find(m => m > t + 0.05);
-        if (mark == null) { finish(false); return; }
-        cur.offset += mark - t;
+        if (!cur || !cur.ready) return;
+        const run = cur, t = run.t, line = run.line;
+        if (line && run.shown < textOf(line.text).length) { line.t0 = Math.min(line.t0, t - textOf(line.text).length / CUTSCENE_TYPE_CPS - 0.05); return; }
+        const mark = run.plan.marks.find(m => m > Math.max(t, run.rush || 0) + 0.05);
+        run.rush = mark == null ? run.plan.dur : mark;
     }
 
     function skip() {
@@ -1254,6 +1352,10 @@ const ActionCutscene = (() => {
     function frame() {
         if (!cur) return;
         const run = cur;
+        if (!run.ready) {
+            /* Phông mượn của nơi khác: vẽ thử dưới màn đen tới khi đất, nhà và người đều có hình */
+            if (nowMs() - run.born > CUTSCENE_READY_MS || (SanKhau.settled(run) && nowMs() - run.born > 120)) { run.ready = true; run.at = nowMs(); }
+        }
         const t = clock(run);
         if (t >= run.plan.dur) { finish(false); return; }
         try { render(run, t); }
@@ -1265,22 +1367,40 @@ const ActionCutscene = (() => {
         const run = cur;
         if (!run) return;
         cur = null;
+        /* Bỏ qua một phần là bỏ cả cảnh nhiều phông; phần cuối vẫn báo xong đúng một lần */
+        if (skipped && run.group) { const rest = queue.filter(q => q.group === run.group); rest.forEach(q => { queue.splice(queue.indexOf(q), 1); if (q.onEnd) run.onEnd = q.onEnd; }); }
         if (run.raf) cancelAnimationFrame(run.raf);
         if (typeof window !== 'undefined') window.removeEventListener('keydown', onKey, true);
+        const next = queue[0], chain = run.map && next && (next.make || lookup(next.id)?.stage === 'map');
+        try { if (run.map) SanKhau.close(run); } catch (err) { console.warn(err); }
         try { run.layer.remove(); } catch (err) { }
+        if (!chain) document.body.classList.remove('cine');
         try { if (typeof run.onEnd === 'function') run.onEnd(!!skipped); } catch (err) { console.warn('cutscene end', err); }
         pump();
     }
 
     function start(item) {
-        const script = lookup(item.id);
-        if (!script || typeof document === 'undefined' || !document.body) {
-            try { if (typeof item.onEnd === 'function') item.onEnd(true); } catch (err) { console.warn(err); }
+        const end = skipped => { document.body?.classList.remove('cine'); try { if (typeof item.onEnd === 'function') item.onEnd(skipped); } catch (err) { console.warn(err); } setTimeout(pump, 0); };
+        let script = null;
+        try { script = item.make ? item.make() : lookup(item.id); } catch (err) { console.warn('cutscene make', err); }
+        if (!script) { if (item.box) item.box(); end(true); return; }
+        if (script.phan) {
+            const list = partsOf(script), group = {};
+            queue.unshift(...list.map((s, i) => ({ make: () => s, box: item.box && (() => { if (!group.told) { group.told = true; item.box(); } }), group, key: item.key, queued: nowMs(), onEnd: i === list.length - 1 ? item.onEnd : null })));
+            setTimeout(pump, 0);
             return;
         }
+        const map = script.stage === 'map';
         hookField();
-        const ui = mount();
-        cur = { ...ui, script, plan: compile(script), start: nowMs(), offset: 0, onEnd: item.onEnd, raf: 0 };
+        let stand = null;
+        const plan = compile(script);
+        if (map) {
+            try { stand = SanKhau.open(script, plan); } catch (err) { console.warn('sankhau', err); }
+            if (!stand) { if (item.box) item.box(); else if (typeof playDialogue === 'function') { const say = lines(script); if (say.length) playDialogue(say); } end(true); return; }
+        }
+        const ui = mount(map);
+        ui.tools.querySelector('.cine-title').textContent = textOf(script.title || '');
+        cur = { ...ui, script, plan, group: item.group, key: item.key, map: stand, at: nowMs(), born: nowMs(), t: 0, rush: null, ready: !map, onEnd: item.onEnd, raf: 0, line: null, shown: -1 };
         ui.layer.addEventListener('pointerdown', onClick);
         window.addEventListener('keydown', onKey, true);
         cur.raf = requestAnimationFrame(frame);
@@ -1290,9 +1410,16 @@ const ActionCutscene = (() => {
         clearTimeout(pollTimer);
         if (cur || !queue.length) return;
         const item = queue[0];
-        if (blocked() && nowMs() - item.queued < CUTSCENE_MAX_WAIT_MS) { pollTimer = setTimeout(pump, CUTSCENE_POLL_MS); return; }
+        if (blocked() && nowMs() - item.queued < CUTSCENE_MAX_WAIT_MS) { document.body?.classList.remove('cine'); pollTimer = setTimeout(pump, CUTSCENE_POLL_MS); return; }
         queue.shift();
+        if (item.fn) { document.body?.classList.remove('cine'); try { item.fn(); } catch (err) { console.warn(err); } setTimeout(pump, 0); return; }
         start(item);
+    }
+
+    function push(item) {
+        queue.push({ queued: nowMs(), ...item });
+        if (typeof setTimeout === 'function') setTimeout(pump, 0); else pump();
+        return true;
     }
 
     /* Chiếu một cảnh; đang có thoại hay trận khác thì chờ tới lượt. onEnd(skipped) luôn được gọi đúng một lần */
@@ -1301,9 +1428,7 @@ const ActionCutscene = (() => {
             try { if (typeof o.onEnd === 'function') o.onEnd(true); } catch (err) { console.warn(err); }
             return false;
         }
-        queue.push({ id, onEnd: o.onEnd, queued: nowMs(), key: o.key || (typeof id === 'string' ? id : null) });
-        if (typeof setTimeout === 'function') setTimeout(pump, 0); else pump();
-        return true;
+        return push({ id, onEnd: o.onEnd, key: o.key || (typeof id === 'string' ? id : null) });
     }
 
     function pending(key) {
@@ -1314,24 +1439,25 @@ const ActionCutscene = (() => {
     function lines(id) {
         const script = lookup(id);
         if (!script) return [];
-        const plan = compile(script);
-        return plan.lines.map(l => {
+        return partsOf(script).flatMap(part => { const plan = compile(part); return plan.lines.map(l => {
             const A = l.who ? plan.actors[l.who] : null;
-            const who = !l.who ? 'narr' : A && A.d.player ? 'me' : A && A.d.npc ? A.d.npc : l.who === 'me' ? 'me' : 'narr';
+            const who = !l.who ? 'narr' : A && A.d.player ? 'me' : A && A.d.npc ? A.d.npc : l.who === 'me' || (typeof NPCS !== 'undefined' && NPCS[l.who]) ? l.who : 'narr';
             const text = who === 'narr' && A ? `${actorName(A)}: ${l.text}` : l.text;
             return [who, text];
-        });
+        }); });
     }
 
     function validate(script, id = '') {
         const out = [];
         const tag = id ? `cảnh ${id}` : 'cảnh';
         if (!script || typeof script !== 'object') return [`${tag}: không có kịch bản`];
+        if (script.phan) return script.phan.flatMap((p, i) => validate(p, `${id}/${i}`));
+        if (script.loc && typeof LOCATIONS !== 'undefined' && !LOCATIONS[script.loc]) out.push(`${tag}: nơi lạ ${script.loc}`);
         if (script.stage && !STAGES.includes(script.stage)) out.push(`${tag}: sân khấu lạ ${script.stage}`);
         const cast = script.cast || {};
         Object.entries(cast).forEach(([k, d]) => {
             if (d.npc && typeof NPCS !== 'undefined' && !NPCS[d.npc]) out.push(`${tag}: thiếu NPC ${d.npc}`);
-            if (!d.npc && !d.look && !d.player && !d.creature) out.push(`${tag}: ${k} không có hình`);
+            if (!d.npc && !d.look && !d.player && !d.creature && !d.foe && !d.prop) out.push(`${tag}: ${k} không có hình`);
         });
         const actorRef = r => r == null || Array.isArray(r) || !!cast[r];
         (script.beats || []).forEach((b, i) => {
@@ -1339,8 +1465,11 @@ const ActionCutscene = (() => {
             const [t, op] = b;
             if (!(typeof t === 'number' || (typeof t === 'string' && /^[+>]?\d*(\.\d+)?$/.test(t)))) out.push(`${tag}: nhịp ${i} thời điểm lạ`);
             if (!OPS.includes(op)) { out.push(`${tag}: lệnh lạ ${op}`); return; }
-            if (['move', 'fly', 'pose', 'face', 'show', 'hide', 'scale', 'bubble'].includes(op) && !cast[b[2]]) out.push(`${tag}: ${op} người diễn lạ ${b[2]}`);
-            if (op === 'say' && !cast[b[2]]) out.push(`${tag}: say người diễn lạ ${b[2]}`);
+            if (['move', 'fly', 'pose', 'face', 'show', 'hide', 'scale', 'bubble', 'act', 'strike'].includes(op) && !cast[b[2]]) out.push(`${tag}: ${op} người diễn lạ ${b[2]}`);
+            if (op === 'act' && !(b[3] in ACTS)) out.push(`${tag}: cử chỉ lạ ${b[3]}`);
+            if (op === 'strike' && !cast[b[3]]) out.push(`${tag}: strike đánh người lạ ${b[3]}`);
+            if (op === 'wfx' && (typeof b[2] !== 'string' || !actorRef(b[3]?.at))) out.push(`${tag}: wfx ${b[2]} hỏng`);
+            if (op === 'say' && !cast[b[2]] && b[2] !== 'me' && !(typeof NPCS !== 'undefined' && NPCS[b[2]])) out.push(`${tag}: say người diễn lạ ${b[2]}`);
             if ((op === 'say' || op === 'bubble') && typeof b[3] !== 'string') out.push(`${tag}: thoại trống ở nhịp ${i}`);
             if (op === 'narr' && typeof b[2] !== 'string') out.push(`${tag}: lời kể trống ở nhịp ${i}`);
             if (op === 'fx') {
@@ -1361,6 +1490,7 @@ const ActionCutscene = (() => {
 
     /* Mọi chữ trong cảnh, để soát tên cảnh giới */
     function texts(script) {
+        if (script.phan) return [script.title || '', ...script.phan.flatMap(texts)].filter(x => typeof x === 'string');
         const out = [script.title || ''];
         Object.values(script.cast || {}).forEach(d => { if (d.name) out.push(d.name); });
         (script.beats || []).forEach(b => {
@@ -1374,15 +1504,16 @@ const ActionCutscene = (() => {
 
     function duration(id) {
         const script = lookup(id);
-        return script ? compile(script).dur : 0;
+        return partsOf(script).reduce((n, p) => n + compile(p).dur, 0);
     }
 
     return {
-        OPS, FX, PHEN, STAGES,
+        OPS, FX, PHEN, STAGES, ACTS: Object.keys(ACTS), push, autoDur,
+        get busy() { return !!cur || queue.length > 0; }, get run() { return cur; },
         register(id, script) { registry[id] = script; },
         has: id => !!lookup(id),
         get: lookup,
-        play, skip, next, pending, lines, validate, texts, duration, compile,
+        play, skip, next, pending, lines, validate, texts, duration, compile, asSelf,
         get playing() { return !!cur; },
         get current() { return cur ? cur.script : null; }
     };
