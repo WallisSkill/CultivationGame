@@ -112,7 +112,7 @@ const CanhDien = (() => {
     }
     const handOf = s => (s.hand !== undefined ? s.hand : (s.hand = CANH_TAY[keysOf(s.q, s.part, s.b).find(k => CANH_TAY[k])] || null));
     /* Vai của nhiệm vụ nhập vai: người chơi mang hình nhân vật ấy trong mọi cảnh, trừ lời giao việc */
-    const roleOf = q => (typeof MYTHIC_ROLES === 'undefined' ? null : Object.values(MYTHIC_ROLES).find(r => r.quests?.includes(q)) || null);
+    const roleOf = seg => (typeof vaiAt === 'function' ? vaiAt(seg.q, Number((/^(?:b|t|chon)(\d+)$/.exec(seg.part) || [])[1] || 0)) : null);
 
     /* Cảnh viết tay có 'doi': [[mẫu, cảnh khác], ...]: tới câu hợp mẫu thì cắt sang phông khác, phần còn lại diễn ở đó */
     function cut(segs) {
@@ -141,8 +141,8 @@ const CanhDien = (() => {
         }
         const hands = segs.map(handOf).filter(Boolean), hand = Object.assign({}, ...hands), where = typeof hand.loc === 'function' ? hand.loc() : hand.loc, place = where || o.loc, loc = place && place !== state.location ? place : null;
         const cast = { me: { player: true, at: hand.cho?.me || (loc || hand.neo || hand.dien ? [-84, 14] : [0, 0]), facing: 'right' } }, beats = [];
-        const role = roleOf(segs[0].q);
-        if (role && (segs[0].part !== 'mo' || hand.nhap)) { cast.me.look = NPCS[role.npc]?.look; cast.me.name = role.name; } else cast.me.self = true;
+        const role = roleOf(segs[0]), vao = role && (segs[0].part !== 'mo' || hand.nhap), nien = hand.nien || (vao && !hand.vai?.me?.self ? role.nien : null);
+        if (vao) { cast.me.look = mythicRoleLook(role); cast.me.name = role.name; } else cast.me.self = true;
         const all = segs.flatMap(s => s.lines), ids = [], far = new Set();
         const xa = new Set(segs.flatMap(s => handOf(s)?.xa || []));
         all.forEach(([who, text]) => { if (xa.has(who) || who === 'me' || who === 'narr' || !NPCS[who]) return; if (CANH_XA.test(text)) { if (!ids.includes(who)) far.add(who); } else { far.delete(who); if (!ids.includes(who)) ids.push(who); } });
@@ -175,7 +175,7 @@ const CanhDien = (() => {
         const here = id => typeof id !== 'string' || !!cast[id];
         const fitBeat = b => {
             const [t, op, a, v, o] = b;
-            if (['move', 'fly', 'pose', 'show', 'hide', 'scale', 'act', 'bubble'].includes(op)) return cast[who(a)] ? [t, op, who(a), v, o] : null;
+            if (['move', 'fly', 'pose', 'show', 'hide', 'scale', 'act', 'bubble', 'canh'].includes(op)) return cast[who(a)] ? [t, op, who(a), v, o] : null;
             if (op === 'face') return cast[who(a)] ? [t, op, who(a), who(v)] : null;
             if (op === 'strike') return cast[who(a)] && cast[who(v)] ? [t, op, who(a), who(v), o] : null;
             if (['fx', 'phen', 'wfx'].includes(op) && v) { const q = { ...v }; for (const k of ['at', 'from', 'to', 'of']) if (typeof q[k] === 'string') { q[k] = who(q[k]); if (!here(q[k])) return null; } if (q.targets) { q.targets = q.targets.map(who).filter(here); if (!q.targets.length) return null; } return [t, op, a, q, o]; }
@@ -196,7 +196,7 @@ const CanhDien = (() => {
         const daNhac = new Set(['me', ...Object.keys(cast), ...Object.values(cast).map(d => d.npc || d.foe).filter(Boolean), ...Object.values(cast).map(d => nameOf(d.npc || '')).filter(Boolean)]);
         if (kind) daNhac.add(BOSSES[kind]?.name);
         let bongSo = 0, chan = 0;
-        const script = { title: o.title || '', stage: 'map', seed: (typeof hashText === 'function' ? hashText(`${segs[0].q}${segs[0].part}`) : 7) % 9999, loc, dien: hand.dien, neo: hand.neo, lech: hand.lech, cast, beats, cam: { x: wide[0] - 26, y: wide[1] - 6, zoom: 1.12, ...hand.may } };
+        const script = { title: o.title || '', stage: 'map', seed: (typeof hashText === 'function' ? hashText(`${segs[0].q}${segs[0].part}`) : 7) % 9999, loc, dien: hand.dien, neo: hand.neo, lech: hand.lech, ...(nien ? { nien } : {}), cast, beats, cam: { x: wide[0] - 26, y: wide[1] - 6, zoom: 1.12, ...hand.may } };
         if (hand.mau) script.tint = hand.mau;
         if (hand.thoi) [].concat(hand.thoi).forEach(k => beats.push([0, 'phen', k, { dur: 600, hold: true, n: k === 'petals' ? 34 : undefined }]));
         if (o.card) beats.push([0.5, 'title', o.card[0], o.card[1], 2.9]);
@@ -357,7 +357,9 @@ const CanhDien = (() => {
 
     const talker = step => step.say?.find(l => l[0] !== 'me' && l[0] !== 'narr' && bossSpeaks(step.boss, l[0]))?.[0] || null;
     function bossSpeaks(boss, who) {
-        const B = BOSSES[boss] || {}, n = typeof B.npc === 'string' ? NPCS[B.npc]?.name : B.npc?.name || B.name;
+        const B = BOSSES[boss] || {};
+        if (B.npc?.goc) return B.npc.goc === who;
+        const n = typeof B.npc === 'string' ? NPCS[B.npc]?.name : B.npc?.name || B.name;
         return !!n && NPCS[who]?.name === n;
     }
 

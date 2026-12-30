@@ -171,7 +171,7 @@ const SanKhau = (() => {
         const map = { set, k: script.k || 1, ents: new Map(), fired: new Set(), sits: {}, home: F().locId, away, x: 0, y: 0 };
         if (set) SceneryGround.reset();
         within(map, () => { [map.x, map.y] = anchor(script, set); settle(map, plan); });
-        plan.order.forEach(id => entity(map, plan.actors[id]));
+        plan.order.forEach(id => { const A = plan.actors[id]; Object.assign(entity(map, A), { x: map.x + A.x0 * map.k, y: map.y + A.y0 * map.k }); });
         map.cam = null;
         if (typeof ActionFx !== 'undefined') ActionFx.reset();
         return map;
@@ -205,12 +205,14 @@ const SanKhau = (() => {
             if (role && d.self) e.look = ActionCutscene.asSelf(playerLook);
             if (d.look) e.look = d.look;
         } else {
+            /* Người của thời xưa hiện đúng hình người, không theo tên mà hóa thành thú */
             const boss = d.foe && typeof BOSSES !== 'undefined' ? BOSSES[d.foe] || (typeof WAY_FOES !== 'undefined' && BOSSES[WAY_FOES[d.foe]]) : null;
             const npc = d.npc ? NPCS[d.npc] : boss?.npc ? (typeof boss.npc === 'string' ? NPCS[boss.npc] : boss.npc) : null, kind = d.creature || boss?.kind || npc?.kind || null, look = d.look || npc?.look || (kind ? null : typeof defaultLook === 'function' ? defaultLook() : null), name = d.name || npc?.name || boss?.name || '';
-            e = { id: `canh_${A.id}`, r: kind ? 26 : 18, side: kind && !look ? 'foe' : 'player', noBar: true, boss: !!boss && !look, state: 'idle', facing: Math.PI / 2, flip: 1, statuses: [], hp: 1, maxHp: 1, elements: [], anim: { name: 'idle', t: 0 }, cooldowns: {}, look, kind, name, isNpc: !kind, showBar: false, ref: kind ? { name, kind, look, tier: 'Thường' } : null };
+            e = { id: `canh_${A.id}`, r: kind ? 26 : 18, side: kind && !look ? 'foe' : 'player', noBar: true, boss: !!boss && !look, state: 'idle', facing: Math.PI / 2, flip: 1, statuses: [], hp: 1, maxHp: 1, elements: [], anim: { name: 'idle', t: 0 }, cooldowns: {}, look, kind, name: d.npc && d.canh !== undefined && look?.sprite ? '' : name, isNpc: !kind, showBar: false, ref: kind ? { name, kind, look, tier: 'Thường' } : null };
         }
         /* Người thường, thú con: không mang vòng cảnh giới sau đầu */
         if (d.plain && e.look) e.look = { ...e.look, ringRealm: null, pham: 1 };
+        e.goc = e.look; e.canh = undefined;
         map.ents.set(A.id, e);
         return e;
     }
@@ -270,6 +272,8 @@ const SanKhau = (() => {
         const st = x.st.state === 'dead' || x.st.state === 'death' ? { ...x.st, state: 'idle', act: { name: 'fall', k: Math.min(1, (x.time - x.st.since) / 0.5) } } : x.st;
         if (st.alpha <= 0.01) return;
         const wx = map.x + st.x * map.k, wy = map.y + st.y * map.k, act = gesture(st, speaking, now), scale = st.scale * map.k, air = st.lift * map.k + act.lift;
+        /* Bậc theo thời của cảnh, có thể đổi giữa chừng khi có người vừa lên bậc */
+        if (st.canh !== e.canh) { e.canh = st.canh; e.look = ActionCutscene.withRing(e.goc, st.canh); }
         pose(e, st);
         if (act.state) e.state = act.state;
         e.x = wx; e.y = wy;
@@ -321,10 +325,10 @@ const SanKhau = (() => {
         const speaker = run.plan.lines.find(l => t >= l.t0 && t < l.t1 && l.who)?.who, order = [];
         list.forEach(x => { x.states = states; x.time = t; });
         within(m, () => {
-            const own = { fit: f.fit, updateCamera: f.updateCamera, collectUnits: f.collectUnits, drawHud: f.drawHud, drawSafeRings: f.drawSafeRings, label: f.label, player: f.player, loot: f.loot, foes: f.foes, areas: f.areas, projectiles: f.projectiles, cam: f.cam };
+            const own = { fit: f.fit, updateCamera: f.updateCamera, collectUnits: f.collectUnits, drawHud: f.drawHud, minimapRing: f.minimapRing, drawSafeRings: f.drawSafeRings, label: f.label, player: f.player, loot: f.loot, foes: f.foes, areas: f.areas, projectiles: f.projectiles, cam: f.cam };
             const zones = zoneState.zones, bosses = zoneState.bosses, spots = sceneState.spots, activity = state.activity, bubble = sceneState.bubble, now = actionNow();
             const guide = typeof OpenMap !== 'undefined' ? OpenMap.guide : null, way = typeof ChiDuong !== 'undefined' ? ChiDuong.draw : null, sky = typeof ThienQuang !== 'undefined' ? ThienQuang.field : null, home = m.home;
-            const me = m.ents.get(run.plan.order.find(id => run.plan.actors[id].d.player)), lead = me || m.ents.values().next().value || f.player;
+            const me = m.ents.get(run.plan.order.find(id => run.plan.actors[id].d.player)), lead = me || m.ents.get(run.plan.order.find(id => !run.plan.actors[id].d.prop)) || f.player;
             f.now = Math.max(f.now, now);
             f.player = lead; f.loot = []; f.foes = []; f.areas = []; f.projectiles = [];
             zoneState.zones = []; zoneState.bosses = []; sceneState.spots = []; sceneState.bubble = null; state.activity = null;
@@ -342,6 +346,7 @@ const SanKhau = (() => {
                 list.forEach(x => units.push({ y: m.y + x.st.y * m.k + (x.A.d.z || 0) * 1000, draw: g => drawOne(this, g, m, x, at, x.id === speaker, order) }));
                 return units;
             };
+            f.minimapRing = null;
             f.drawHud = f.drawSafeRings = f.label = () => { };
             if (guide) OpenMap.guide = () => { };
             if (way) ChiDuong.draw = () => { };

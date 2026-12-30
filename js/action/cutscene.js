@@ -5,6 +5,8 @@
    Hàng chờ nhận cảnh có sẵn, cảnh dựng lúc tới lượt (make), hộp thoại (box) và việc làm sau cùng (fn).
    Kịch bản: { title, stage, seed, cam, cast: { id: { npc|look|player|creature, name, at, scale, facing, state, hidden } },
    beats: [[thời điểm, lệnh, ...]] }. Thời điểm là số giây, '+n' tính từ nhịp trước, '>n' tính từ lúc nhịp trước xong.
+   Chuyện xưa: script.nien là tên một thời trong bảng NIEN (mythic.js), ai có mặt trong bảng thì mang tên, danh và vòng cảnh giới của thời ấy.
+   Từng người cũng ghi được danh (dòng dưới tên) và canh ([cảnh giới, tiểu kỳ], hay null là không có vòng). Lệnh 'canh' đổi bậc giữa cảnh.
    Mọi thứ trên màn hình là hàm của đồng hồ cảnh, nên tua hay bỏ qua đều cho cùng một kết quả.
    Esc hoặc nút Bỏ qua thì dừng cảnh, bấm chuột hoặc Space thì sang câu kế tiếp. Không bao giờ giữ chân trò chơi.
 =========================================================== */
@@ -26,9 +28,9 @@ const CUTSCENE_HEAD_FONT = "Philosopher, 'Noto Serif', serif";
 
 const ActionCutscene = (() => {
     const TAU = Math.PI * 2;
-    const OPS = ['cam', 'move', 'fly', 'pose', 'face', 'show', 'hide', 'scale', 'say', 'bubble', 'narr', 'title', 'fx', 'phen', 'shake', 'flash', 'fade', 'tint', 'act', 'wfx', 'strike'];
+    const OPS = ['cam', 'move', 'fly', 'pose', 'face', 'show', 'hide', 'scale', 'say', 'bubble', 'narr', 'title', 'fx', 'phen', 'shake', 'flash', 'fade', 'tint', 'act', 'wfx', 'strike', 'canh'];
     const FX = ['beam', 'swords', 'palm', 'orb', 'lightning', 'ring', 'slash', 'whip', 'burst', 'wheel', 'clones', 'dash', 'sash', 'arrow', 'chain', 'ledger'];
-    const PHEN = ['chaos_vortex', 'egg', 'sky_split', 'axe_arc', 'qi_split', 'stars_fall', 'sun_moon', 'rivers', 'mountains_rise', 'purple_qi', 'sword_array', 'golden_scroll', 'fire_sea', 'blood_rain', 'lotus', 'formation', 'pillar', 'cloud_sea', 'giant_palm', 'souls', 'dark_tide', 'rain', 'snow', 'petals', 'embers', 'light', 'godray', 'item'];
+    const PHEN = ['chaos_vortex', 'egg', 'sky_split', 'axe_arc', 'qi_split', 'stars_fall', 'sun_moon', 'rivers', 'mountains_rise', 'purple_qi', 'sword_array', 'golden_scroll', 'fire_sea', 'blood_rain', 'lotus', 'formation', 'pillar', 'cloud_sea', 'giant_palm', 'souls', 'dark_tide', 'rain', 'snow', 'petals', 'embers', 'light', 'godray', 'item', 'guests', 'bell', 'red_cloud'];
     const STAGES = ['map', 'chaos', 'void', 'sky', 'palace', 'battle', 'sea', 'mountain', 'river', 'island', 'dock', 'mine', 'field'];
     const AMBIENT = { pose: 1, phen: 1, tint: 1, wfx: 1 };
     /* Cử chỉ: thời lượng mặc định; 'fall', 'kneel' giữ nguyên tới khi có lệnh khác */
@@ -105,7 +107,13 @@ const ActionCutscene = (() => {
         const map = parts.some(p => p.stage === 'map'), z = parts.flatMap(p => [p.cam?.zoom, ...(p.beats || []).map(b => (b[1] === 'cam' ? b[2]?.zoom : null))]).filter(v => v > 0), mean = z.length ? z.reduce((a, b) => a + b, 0) / z.length : 1;
         return Math.min(Math.max(mean, (map ? ZOOM_MAP : ZOOM_STAGE)[0]), (map ? ZOOM_MAP : ZOOM_STAGE)[1]);
     }
-    const partsOf = script => { if (!script?.phan) return script ? [script] : []; const giuZoom = steadyZoom(script.phan); return script.phan.map(p => ({ title: script.title, seed: script.seed, giuZoom, ...p })); };
+    const partsOf = script => { if (!script?.phan) return script ? [script] : []; const giuZoom = steadyZoom(script.phan); return script.phan.map(p => ({ title: script.title, seed: script.seed, nien: script.nien, giuZoom, ...p })); };
+
+    /* Người của thời xưa: tên, danh, bậc lấy theo bảng của thời đó, trừ chỗ kịch bản đã ghi riêng */
+    function dated(d, nien) {
+        const r = d.npc && typeof NIEN !== 'undefined' ? NIEN[nien]?.[d.npc] : null;
+        return r ? { ...(r[0] ? { name: r[0] } : {}), danh: r[1], canh: r[2], ...(r[3] ? { look: nienLook(d.npc, nien) } : {}), ...d } : d;
+    }
 
     /* ---------- dựng kế hoạch từ kịch bản ---------- */
     function beatDur(b) {
@@ -157,12 +165,13 @@ const ActionCutscene = (() => {
         const beats = timed.map((b, i) => ({ b, i })).sort((x, y) => (x.b[0] - y.b[0]) || (x.i - y.i)).map(x => x.b);
         const plan = { script, actors: {}, order: [], cams: [], fx: [], phen: [], lines: [], titles: [], shakes: [], flashes: [], fades: [], tints: [], wfx: [], marks: [], dur: 0 };
         const map = script.stage === 'map';
-        Object.entries(script.cast || {}).forEach(([id, d]) => {
+        Object.entries(script.cast || {}).forEach(([id, raw]) => {
+            const d = script.nien ? dated(raw, script.nien) : raw;
             const at = d.at || [0, 120];
             const scale = d.scale || (map && !script.k ? 1 : CUTSCENE_ACTOR_SCALE);
             plan.actors[id] = {
                 id, d, x0: at[0], y0: at[1], pos: [at[0], at[1]], state0: d.state || 'idle', cast0: d.cast || null, face0: d.facing ?? 'right',
-                scale0: scale, alpha0: d.hidden ? 0 : (d.alpha ?? 1), moves: [], poses: [], acts: [], faces: [], fades: [], scales: [], curAlpha: d.hidden ? 0 : (d.alpha ?? 1), curScale: scale
+                scale0: scale, alpha0: d.hidden ? 0 : (d.alpha ?? 1), moves: [], poses: [], acts: [], faces: [], fades: [], scales: [], canhs: [], curAlpha: d.hidden ? 0 : (d.alpha ?? 1), curScale: scale
             };
             plan.order.push(id);
         });
@@ -197,6 +206,7 @@ const ActionCutscene = (() => {
                 }
                 case 'pose': if (A) A.poses.push({ t0: t, t1: d ? t + d : Infinity, state: b[3] || 'idle', cast: b[4]?.cast || null }); break;
                 case 'face': if (A) A.faces.push({ t0: t, face: b[3] }); break;
+                case 'canh': if (A) A.canhs.push({ t0: t, canh: b[3] }); break;
                 case 'act': if (A) A.acts.push({ t0: t, t1: ACTS[b[3]] === Infinity && !b[4]?.dur ? Infinity : t + d, name: b[3], dur: d }); break;
                 case 'wfx': plan.wfx.push({ t0: t, kind: b[2], o: b[3] || {} }); break;
                 case 'strike': {
@@ -287,7 +297,9 @@ const ActionCutscene = (() => {
         }
         const alpha = segValue(A.fades, t, A.alpha0, (a, b, k) => lerp(a, b, k));
         const scale = segValue(A.scales, t, A.scale0, (a, b, k) => lerp(a, b, k));
-        return { x, y, lift, state, cast, since, face, alpha, scale, act, moving: !!moving };
+        let canh = A.d.canh;
+        for (const c of A.canhs) { if (t < c.t0) break; canh = c.canh; }
+        return { x, y, lift, state, cast, since, face, alpha, scale, act, canh, moving: !!moving };
     }
 
     function fadeAt(plan, t) {
@@ -317,11 +329,14 @@ const ActionCutscene = (() => {
     }
 
     /* ---------- người diễn ---------- */
-    function actorLook(A) {
+    /* Đổi vòng cảnh giới của một bộ hình; undefined là giữ nguyên */
+    const withRing = (look, canh) => (look && canh !== undefined ? { ...look, ringRealm: canh ? canh[0] : null, ringStage: canh ? canh[1] ?? null : null } : look);
+
+    function actorLook(A, canh = A.d.canh) {
         const d = A.d;
-        if (d.look) return d.look;
-        if (d.player) return typeof playerLook === 'function' ? playerLook() : null;
-        if (d.npc && typeof NPCS !== 'undefined' && NPCS[d.npc]) return NPCS[d.npc].look || null;
+        if (d.look) return withRing(d.look, canh);
+        if (d.player) return typeof playerLook === 'function' ? withRing(playerLook(), canh) : null;
+        if (d.npc && typeof NPCS !== 'undefined' && NPCS[d.npc]) return withRing(NPCS[d.npc].look || null, canh);
         return null;
     }
 
@@ -354,9 +369,9 @@ const ActionCutscene = (() => {
             if (A.d.creature && SP && SP.drawCreature) {
                 rec = SP.drawCreature(g, A.d.creature, p[0], p[1], { state: st.state === 'cast' ? 'attack' : st.state, t: anim, now, facing: st.face, scale: sc, alpha: st.alpha, boss: !!A.d.boss });
             } else if (SP && SP.drawCharacter) {
-                rec = SP.drawCharacter(g, actorLook(A) || {}, p[0], p[1], { state: st.state, castType: st.cast, t: anim, now, facing: st.face, scale: sc, alpha: st.alpha, aura: A.d.aura !== false });
+                rec = SP.drawCharacter(g, actorLook(A, st.canh) || {}, p[0], p[1], { state: st.state, castType: st.cast, t: anim, now, facing: st.face, scale: sc, alpha: st.alpha, aura: A.d.aura !== false });
             } else if (typeof ActionPainter !== 'undefined') {
-                rec = ActionPainter.draw(g, actorLook(A) || {}, p[0], p[1], { state: st.state, castType: st.cast, t: anim, facing: st.face, scale: sc, alpha: st.alpha });
+                rec = ActionPainter.draw(g, actorLook(A, st.canh) || {}, p[0], p[1], { state: st.state, castType: st.cast, t: anim, facing: st.face, scale: sc, alpha: st.alpha });
             }
         } catch (err) { rec = null; }
         if (!rec) {
@@ -747,7 +762,8 @@ const ActionCutscene = (() => {
         const o = e.o, s = S.s, W = S.W, H = S.H;
         const col = o.color || '#ffe9a0';
         const R = rng(e.seed);
-        const inA = Math.min(1, p / 0.15), outA = o.hold ? 1 : Math.min(1, (1 - p) / 0.2);
+        /* Hiện và tắt tối đa một giây rưỡi, dù hiện tượng kéo dài cả cảnh */
+        const all = Math.max(1e-6, e.t1 - e.t0), inA = Math.min(1, (t - e.t0) / Math.min(1.5, all * 0.15)), outA = o.hold ? 1 : clamp((e.t1 - t) / Math.min(2, all * 0.2), 0, 1);
         const a = inA * outA;
         const at = o.at != null ? pointOf(S, o.at, o.part || 'chest') : [W / 2, H / 2];
         g.save();
@@ -1039,7 +1055,7 @@ const ActionCutscene = (() => {
             }
             case 'item': {
                 /* Vật đưa tay: bay từ người này sang người kia, lơ lửng một lúc rồi tan vào tay người nhận */
-                const A0 = o.from ? pointOf(S, o.from) : at, B0 = o.to ? pointOf(S, o.to) : at, k = ease('inOut', clamp((p - 0.15) / 0.55, 0, 1)), z = Math.min(1, p / 0.12, (1 - p) / 0.12);
+                const A0 = o.from ? pointOf(S, o.from) : at, B0 = o.to ? pointOf(S, o.to) : at, k = ease('inOut', clamp((p - 0.15) / 0.55, 0, 1)), z = clamp(Math.min(1, (t - e.t0) / Math.min(0.6, all * 0.12), (e.t1 - t) / Math.min(0.6, all * 0.12)), 0, 1);
                 const x = lerp(A0[0], B0[0], k), y = lerp(A0[1], B0[1], k) - Math.sin(k * Math.PI) * 26 * s, u = 9 * s * z;
                 g.save(); g.globalCompositeOperation = 'lighter'; glow(g, x, y, u * 3.2, col, 0.55); g.restore();
                 g.save(); g.translate(x, y); g.lineJoin = 'round'; g.lineWidth = Math.max(1, 1.6 * s); g.strokeStyle = '#2a1a10';
@@ -1050,6 +1066,7 @@ const ActionCutscene = (() => {
                 else if (shape === 'bowl') { g.fillStyle = '#dfe8ea'; g.beginPath(); g.moveTo(-u * 1.1, -u * 0.2); g.quadraticCurveTo(-u * 0.8, u, 0, u); g.quadraticCurveTo(u * 0.8, u, u * 1.1, -u * 0.2); g.closePath(); g.fill(); g.stroke(); g.fillStyle = '#fff'; g.beginPath(); g.ellipse(0, -u * 0.2, u * 1.1, u * 0.4, 0, 0, TAU); g.fill(); g.stroke(); }
                 else if (shape === 'broom') { g.rotate(0.6); g.strokeStyle = dark; g.lineWidth = 3 * s * z; g.beginPath(); g.moveTo(0, -u * 2.4); g.lineTo(0, u * 0.6); g.stroke(); g.fillStyle = '#b8924e'; g.beginPath(); g.moveTo(-u * 0.35, u * 0.5); g.lineTo(-u, u * 2); g.lineTo(u, u * 2); g.lineTo(u * 0.35, u * 0.5); g.fill(); }
                 else if (shape === 'sword') { g.rotate(0.75); g.fillStyle = '#e6eef4'; g.beginPath(); g.moveTo(0, -u * 2.6); g.lineTo(u * 0.28, -u * 2.1); g.lineTo(u * 0.28, u * 0.6); g.lineTo(-u * 0.28, u * 0.6); g.lineTo(-u * 0.28, -u * 2.1); g.closePath(); g.fill(); g.stroke(); g.fillStyle = dark; g.fillRect(-u * 0.8, u * 0.6, u * 1.6, u * 0.3); g.fillRect(-u * 0.18, u * 0.9, u * 0.36, u * 0.9); }
+                else if (shape === 'hat') { for (const d of [-1, 1]) { g.save(); g.translate(d * u * 0.62, d * u * 0.12); g.rotate(d * 0.35); g.fillStyle = '#2c2018'; g.beginPath(); g.moveTo(0, -u * 0.72); g.quadraticCurveTo(u * 0.62, u * 0.1, 0, u * 0.6); g.quadraticCurveTo(-u * 0.62, u * 0.1, 0, -u * 0.72); g.fill(); g.strokeStyle = '#f4e6c4'; g.stroke(); g.restore(); } }
                 else if (shape === 'orb') { g.fillStyle = col; g.beginPath(); g.arc(0, 0, u * 0.85, 0, TAU); g.fill(); g.stroke(); g.fillStyle = 'rgba(255,255,255,.8)'; g.beginPath(); g.arc(-u * 0.3, -u * 0.3, u * 0.25, 0, TAU); g.fill(); }
                 else { g.fillStyle = '#c9a06a'; g.beginPath(); g.moveTo(-u, u * 0.8); g.quadraticCurveTo(-u * 1.2, -u * 0.3, -u * 0.25, -u * 0.55); g.lineTo(-u * 0.5, -u * 1.1); g.lineTo(u * 0.5, -u * 1.1); g.lineTo(u * 0.25, -u * 0.55); g.quadraticCurveTo(u * 1.2, -u * 0.3, u, u * 0.8); g.closePath(); g.fill(); g.stroke(); }
                 g.restore();
@@ -1095,6 +1112,58 @@ const ActionCutscene = (() => {
                 gr.addColorStop(0, rgba(col, 0)); gr.addColorStop(0.5, rgba(col, 0.7 * a)); gr.addColorStop(1, rgba(col, 0));
                 g.fillStyle = gr; g.fillRect(at[0] - w, 0, w * 2, at[1]);
                 glow(g, at[0], at[1], w * 2.4, col, 0.5 * a);
+                break;
+            }
+            case 'guests': {
+                /* Khách ngồi thành hàng trên mây, xa dần vào tối. Vẽ một lần ra tấm riêng; hình người tải muộn thì vẽ lại vài lần đầu */
+                const rows = o.rows || 5, span = o.w || 1500, gap = o.gap || 62, dy = 66, w = Math.round(span * s), h = Math.round((rows * dy + 110) * s), SP = typeof ActionSprites !== 'undefined' ? ActionSprites : null, looks = o.looks || [];
+                if (!SP || !looks.length || w < 10) break;
+                if (!e.bake || e.bake.width !== w || (e.bakes < 5 && nowMs() - e.bakeAt > 700)) {
+                    const c = e.bake || document.createElement('canvas'), q = c.getContext('2d');
+                    c.width = w; c.height = h; e.bake = c; e.bakes = (e.bakes || 0) + 1; e.bakeAt = nowMs();
+                    q.imageSmoothingEnabled = false;
+                    for (let r = 0; r < rows; r++) {
+                        const y = (78 + r * dy) * s, n = Math.floor(span / gap), fog = 1 - r / (rows + 1.2);
+                        for (let i = 0; i < n; i++) {
+                            const x = (i + 0.5 + (r % 2 ? 0.5 : 0)) * gap - span / 2, jx = (R() - 0.5) * 16, jy = (R() - 0.5) * 12, pick = Math.floor(R() * looks.length);
+                            if (Math.abs(x) < (o.aisle ?? 90)) continue;
+                            q.save();
+                            q.globalAlpha = 0.24 * fog; q.fillStyle = '#e6dcff'; q.beginPath(); q.ellipse(w / 2 + (x + jx) * s, y + (jy + 3) * s, 38 * s, 11 * s, 0, 0, TAU); q.fill();
+                            q.globalAlpha = 0.3 + 0.7 * fog;
+                            try { SP.drawCharacter(q, looks[pick], w / 2 + (x + jx) * s, y + jy * s, { state: 'meditate', t: R() * 3, now: 0, facing: 'down', scale: 1.42 * s, alpha: 1, aura: false }); } catch (err) { }
+                            q.restore();
+                        }
+                    }
+                    q.globalCompositeOperation = 'source-atop';
+                    const shade = q.createLinearGradient(0, 0, 0, h); shade.addColorStop(0, 'rgba(24,14,60,.12)'); shade.addColorStop(1, 'rgba(24,14,60,.82)');
+                    q.fillStyle = shade; q.fillRect(0, 0, w, h); q.globalCompositeOperation = 'source-over';
+                }
+                g.globalAlpha = a; g.drawImage(e.bake, at[0] - w / 2, at[1]);
+                break;
+            }
+            case 'bell': {
+                /* Hỗn Độn Chung úp xuống: vành chuông hạ từ trên trời, thân trong mờ để vẫn thấy người bên dưới */
+                const k = ease('in', Math.min(1, p / 0.45)), r = (o.r || 330) * s, top = lerp(-H * 0.9, 0, k), x = at[0], y = at[1] + top, bh = r * 1.3, gold = g.createLinearGradient(x - r, 0, x + r, 0);
+                [[0, 0.62], [0.2, 0.2], [0.5, 0.1], [0.8, 0.2], [1, 0.62]].forEach(([q, v]) => gold.addColorStop(q, rgba('#d8902a', v * a)));
+                const body = () => { g.beginPath(); g.moveTo(x - r, y); g.bezierCurveTo(x - r * 0.86, y - bh * 0.5, x - r * 0.74, y - bh * 0.95, x - r * 0.3, y - bh); g.lineTo(x + r * 0.3, y - bh); g.bezierCurveTo(x + r * 0.74, y - bh * 0.95, x + r * 0.86, y - bh * 0.5, x + r, y); g.ellipse(x, y, r, r * 0.34, 0, 0, Math.PI); g.closePath(); };
+                body(); g.fillStyle = gold; g.fill();
+                g.strokeStyle = rgba('#ffcf6a', 0.9 * a); g.lineWidth = 4 * s; body(); g.stroke();
+                [0.12, 0.34, 0.62].forEach((q, i) => { const w2 = r * (1 - q * 0.22); g.strokeStyle = rgba('#ffe6a8', (0.55 - i * 0.12) * a); g.lineWidth = (5 - i) * s; g.beginPath(); g.ellipse(x, y - bh * q, w2, w2 * 0.32, 0, 0, Math.PI); g.stroke(); });
+                for (let i = 0; i < 9; i++) { const u = (i + 0.5) / 9 * Math.PI, bx = x + Math.cos(u) * r * 0.95, by = y - bh * 0.23 + Math.sin(u) * r * 0.31; g.fillStyle = rgba('#ffe9b0', 0.75 * a); g.beginPath(); g.arc(bx, by, 4.5 * s, 0, TAU); g.fill(); }
+                if (k >= 1) { const ringK = ((p - 0.45) / 0.55 * 2.4) % 1; g.strokeStyle = rgba('#ffd98a', (1 - ringK) * 0.6 * a); g.lineWidth = 5 * s; g.beginPath(); g.ellipse(x, y, r * (1 + ringK * 0.6), r * (1 + ringK * 0.6) * 0.34, 0, 0, TAU); g.stroke(); }
+                break;
+            }
+            case 'red_cloud': {
+                /* Mây đỏ nở: lõi trắng nóng, cụm mây lăn ra bốn phía rồi loang lên trời */
+                const r = (o.r || 420) * s, grow = ease('out', Math.min(1, p / 0.5));
+                const wash = g.createRadialGradient(at[0], at[1], 0, at[0], at[1], r * 1.5 * grow + 1); wash.addColorStop(0, rgba('#ffb49a', 0.75 * a)); wash.addColorStop(0.45, rgba('#e0402c', 0.42 * a)); wash.addColorStop(1, 'rgba(120,10,10,0)');
+                g.fillStyle = wash; g.fillRect(0, 0, W, H);
+                for (let i = 0; i < 64; i++) {
+                    const ang = R() * TAU, far = Math.sqrt(R()), z = (0.35 + R() * 0.65), px = at[0] + Math.cos(ang) * r * far * grow, py = at[1] + Math.sin(ang) * r * 0.62 * far * grow - p * 90 * s * z, rr = (26 + R() * 56) * s * (0.4 + grow * 0.8), hue = R();
+                    glow(g, px, py, rr * 1.5, hue < 0.4 ? '#c8281e' : hue < 0.75 ? '#e8583a' : '#ff9a74', 0.62 * a * (1 - far * 0.4));
+                    glow(g, px - rr * 0.3, py - rr * 0.35, rr * 0.8, '#ffd8c0', 0.34 * a);
+                }
+                if (p < 0.34) { const q = p / 0.34; g.globalCompositeOperation = 'lighter'; glow(g, at[0], at[1], r * (0.3 + q * 0.7), '#ffe8d8', 0.9 * (1 - q)); g.strokeStyle = rgba('#fff0e0', 1 - q); g.lineWidth = 9 * s * (1 - q) + 1; g.beginPath(); g.ellipse(at[0], at[1], r * 1.5 * q, r * 0.8 * q, 0, 0, TAU); g.stroke(); }
                 break;
             }
             case 'cloud_sea': {
@@ -1147,12 +1216,13 @@ const ActionCutscene = (() => {
 
     /* Phụ đề là thẻ HTML: chữ nét, tự xuống dòng, có chân dung người nói; điện thoại nâng lên khỏi chỗ ngón cái */
     function portrait(run, line) {
-        const A = line.who ? run.plan.actors[line.who] : null, npc = A?.d.npc || (typeof NPCS !== 'undefined' && NPCS[line.who] ? line.who : null);
+        const A = line.who ? run.plan.actors[line.who] : null, canh = A ? actorAt(A, line.t0).canh : undefined, npc = A?.d.npc || (typeof NPCS !== 'undefined' && NPCS[line.who] ? line.who : null);
         try {
             if (A?.d.player && A.d.look) return UiFigure.html(A.d.look, { bust: true });
             if (A?.d.self) return asSelf(() => speakerOf('me').svg);
             if (A?.d.player || line.who === 'me') { const role = typeof mythicActiveRole === 'function' ? mythicActiveRole() : null; return role ? UiFigure.html(mythicRoleLook(role) || playerLook(), { bust: true }) : speakerOf('me').svg; }
-            if (A?.d.look) return UiFigure.html(A.d.look, { bust: true });
+            if (A?.d.look) return UiFigure.html(withRing(A.d.look, canh), { bust: true });
+            if (npc && canh !== undefined && NPCS[npc].look) return UiFigure.html(withRing(NPCS[npc].look, canh), { bust: true });
             if (npc) return npcFigureHTML(NPCS[npc]);
         } catch (err) { console.warn(err); }
         return '';
@@ -1165,7 +1235,7 @@ const ActionCutscene = (() => {
         if (run.line !== line) {
             run.line = line;
             run.shown = -1;
-            const face = line.who ? portrait(run, line) : '', name = speakerName(run.S, line.who), key = run.plan.actors[line.who]?.d.npc || line.who, title = line.who && line.who !== 'me' && !run.plan.actors[line.who]?.d.name && typeof NPCS !== 'undefined' ? NPCS[key]?.title || '' : '';
+            const face = line.who ? portrait(run, line) : '', name = speakerName(run.S, line.who), key = run.plan.actors[line.who]?.d.npc || line.who, title = run.plan.actors[line.who]?.d.danh != null ? textOf(run.plan.actors[line.who].d.danh) : line.who && line.who !== 'me' && !run.plan.actors[line.who]?.d.name && typeof NPCS !== 'undefined' ? NPCS[key]?.title || '' : '';
             el.className = `cine-sub on ${line.who ? '' : 'narr'} ${face ? 'face' : ''}`;
             el.innerHTML = `${face ? `<div class="cine-face">${face}</div>` : ''}<div class="cine-text">${name ? `<b></b><i></i>` : ''}<p><span></span><s></s></p></div>`;
             if (name) { el.querySelector('b').textContent = name; el.querySelector('i').textContent = title; }
@@ -1205,6 +1275,20 @@ const ActionCutscene = (() => {
         g.closePath(); g.fill(); g.stroke();
         g.fillStyle = '#1a1714'; g.textAlign = 'left'; g.textBaseline = 'top';
         lines.forEach((l, i) => g.fillText(l, x + 12, y + 8 + i * fs * 1.35));
+        g.restore();
+    }
+
+    /* Vừa lên bậc giữa cảnh: tên bậc mới bay lên khỏi đầu người đó */
+    function drawRank(g, S, id, c, t) {
+        const A = S.where[id], k = (t - c.t0) / 2.6;
+        if (!A || !c.canh || k < 0 || k >= 1) return;
+        const fs = clamp(Math.round(S.H * 0.03), 15, 24), text = textOf(typeof REALMS !== 'undefined' ? REALMS[c.canh[0]] : ''), y = A.top - 8 - 26 * ease('out', k);
+        g.save();
+        g.globalAlpha = clamp(Math.min(k / 0.12, (1 - k) / 0.3), 0, 1);
+        g.font = `700 ${fs}px ${CUTSCENE_HEAD_FONT}`;
+        g.textAlign = 'center'; g.textBaseline = 'alphabetic'; g.lineJoin = 'round';
+        g.lineWidth = 4; g.strokeStyle = 'rgba(20,10,30,.85)'; g.strokeText(text, A.x, y);
+        g.fillStyle = '#ffe9a8'; g.fillText(text, A.x, y);
         g.restore();
     }
 
@@ -1271,6 +1355,7 @@ const ActionCutscene = (() => {
         if (tint.a > 0.005) { g.fillStyle = rgba(tint.color, tint.a); g.fillRect(0, 0, W, H); }
         plan.flashes.forEach(f => { if (t >= f.t0 && t < f.t1) { g.fillStyle = rgba(f.color, 0.85 * (1 - (t - f.t0) / (f.t1 - f.t0))); g.fillRect(0, 0, W, H); } });
         plan.lines.forEach(l => { if (t >= l.t0 && t < l.t1 && l.who && (l.bubble || !run.map)) drawBubble(g, S, l, t); });
+        plan.order.forEach(id => plan.actors[id].canhs.forEach(c => drawRank(g, S, id, c, t)));
         plan.titles.forEach(tt => { if (t >= tt.t0 && t < tt.t1) drawTitle(g, S, tt, t); });
         const fade = fadeAt(plan, t);
         const fadeColor = plan.fades.filter(f => f.t0 <= t).map(f => f.color).pop() || '#000000';
@@ -1298,6 +1383,8 @@ const ActionCutscene = (() => {
     function blocked() {
         if (typeof document === 'undefined') return false;
         if (typeof ActionArena !== 'undefined' && ActionArena.running) return true;
+        /* Bảng chọn chiến lợi phẩm sau trận trùm: chọn xong rồi cảnh mới chạy, không để bảng che cảnh */
+        if (document.querySelector('.lb-reward-card')?.offsetParent) return true;
         const dl = document.getElementById('dialogueLayer');
         return !!(dl && dl.classList.contains('open'));
     }
@@ -1406,6 +1493,9 @@ const ActionCutscene = (() => {
             try { stand = SanKhau.open(script, plan); } catch (err) { console.warn('sankhau', err); }
             if (!stand) { if (item.box) item.box(); else if (typeof playDialogue === 'function') { const say = lines(script); if (say.length) playDialogue(say); } end(true); return; }
         }
+        /* Chân dung vẽ riêng của người sắp nói: gọi tải trước cho khỏi trống khung ở câu đầu */
+        if (typeof ActionPainter !== 'undefined') plan.order.forEach(id => { const d = plan.actors[id].d, look = !d.prop && !d.creature && !d.foe && actorLook(plan.actors[id]); if (look?.sprite) ActionPainter.frame(look, { state: d.state === 'meditate' ? 'meditate' : 'idle' }); });
+        plan.order.forEach(id => { const face = actorLook(plan.actors[id])?.portrait; if (face && plan.lines.some(l => l.who === id)) new Image().src = `assets/chars/bust/${face}.webp?v=${document.body.dataset.gameVersion || ''}`; });
         const ui = mount(map);
         ui.tools.querySelector('.cine-title').textContent = textOf(script.title || '');
         cur = { ...ui, script, plan, group: item.group, key: item.key, map: stand, at: nowMs(), born: nowMs(), t: 0, rush: null, ready: !map, onEnd: item.onEnd, raf: 0, line: null, shown: -1 };
@@ -1420,6 +1510,8 @@ const ActionCutscene = (() => {
         const item = queue[0];
         if (blocked() && nowMs() - item.queued < CUTSCENE_MAX_WAIT_MS) { document.body?.classList.remove('cine'); pollTimer = setTimeout(pump, CUTSCENE_POLL_MS); return; }
         queue.shift();
+        /* Cửa sổ nói chuyện nằm trên lớp cảnh: còn mở thì che tối cả cảnh */
+        if (typeof closeNpcTalk === 'function') closeNpcTalk();
         if (item.fn) { document.body?.classList.remove('cine'); try { item.fn(); } catch (err) { console.warn(err); } setTimeout(pump, 0); return; }
         start(item);
     }
@@ -1461,6 +1553,7 @@ const ActionCutscene = (() => {
         if (!script || typeof script !== 'object') return [`${tag}: không có kịch bản`];
         if (script.phan) return script.phan.flatMap((p, i) => validate(p, `${id}/${i}`));
         if (script.loc && typeof LOCATIONS !== 'undefined' && !LOCATIONS[script.loc]) out.push(`${tag}: nơi lạ ${script.loc}`);
+        if (script.nien && !(typeof NIEN !== 'undefined' && NIEN[script.nien])) out.push(`${tag}: thời lạ ${script.nien}`);
         if (script.stage && !STAGES.includes(script.stage)) out.push(`${tag}: sân khấu lạ ${script.stage}`);
         const cast = script.cast || {};
         Object.entries(cast).forEach(([k, d]) => {
@@ -1473,7 +1566,7 @@ const ActionCutscene = (() => {
             const [t, op] = b;
             if (!(typeof t === 'number' || (typeof t === 'string' && /^[+>]?\d*(\.\d+)?$/.test(t)))) out.push(`${tag}: nhịp ${i} thời điểm lạ`);
             if (!OPS.includes(op)) { out.push(`${tag}: lệnh lạ ${op}`); return; }
-            if (['move', 'fly', 'pose', 'face', 'show', 'hide', 'scale', 'bubble', 'act', 'strike'].includes(op) && !cast[b[2]]) out.push(`${tag}: ${op} người diễn lạ ${b[2]}`);
+            if (['move', 'fly', 'pose', 'face', 'show', 'hide', 'scale', 'bubble', 'act', 'strike', 'canh'].includes(op) && !cast[b[2]]) out.push(`${tag}: ${op} người diễn lạ ${b[2]}`);
             if (op === 'act' && !(b[3] in ACTS)) out.push(`${tag}: cử chỉ lạ ${b[3]}`);
             if (op === 'strike' && !cast[b[3]]) out.push(`${tag}: strike đánh người lạ ${b[3]}`);
             if (op === 'wfx' && (typeof b[2] !== 'string' || !actorRef(b[3]?.at))) out.push(`${tag}: wfx ${b[2]} hỏng`);
@@ -1521,7 +1614,7 @@ const ActionCutscene = (() => {
         register(id, script) { registry[id] = script; },
         has: id => !!lookup(id),
         get: lookup,
-        play, skip, next, pending, lines, validate, texts, duration, compile, asSelf,
+        play, skip, next, pending, lines, validate, texts, duration, compile, asSelf, withRing,
         get playing() { return !!cur; },
         get current() { return cur ? cur.script : null; }
     };

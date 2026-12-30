@@ -33,9 +33,19 @@ function tienKnown() {
     return (state.realmIndex || 0) > TIEN_NAME_FROM || !!state.flags?.world_tien;
 }
 
+/* Trên Đại La còn bậc nữa hay không: chưa nghe lần giảng thứ hai ở Tử Tiêu Cung (ttc_2b, mythic.js) thì không biết.
+   Người đã lên tới bậc ấy từ trước, hay bản lưu cũ đánh dấu ttc_da_biet, thì coi như đã nghe */
+const CHUAN_THANH = 18;
+const CHUAN_THANH_MASK = 'Bậc trên Đại La';
+function chuanThanhKnown() {
+    if (typeof state === 'undefined' || !state) return true;
+    if ((state.realmIndex || 0) >= CHUAN_THANH || state.flags?.ttc_da_biet) return true;
+    return (state.questDone || []).includes('ttc_2b') || (state.questActive || []).some(rt => rt.id === 'ttc_2b');
+}
+
 /* Bậc này người chơi chưa đủ tầm để gọi tên */
 function realmUnknown(index) {
-    return index >= TIEN_NAME_FROM && !tienKnown() && index > (state.realmIndex || 0);
+    return (index >= TIEN_NAME_FROM && !tienKnown() && index > (state.realmIndex || 0)) || (index === CHUAN_THANH && !chuanThanhKnown());
 }
 
 /* Cảnh giới kèm tiểu kỳ; bậc chưa biết thì không kể tiểu kỳ */
@@ -58,6 +68,7 @@ function realmMaskLevel() {
 }
 
 function shownRealmName(index) {
+    if (index === CHUAN_THANH && tienKnown() && !chuanThanhKnown()) return CHUAN_THANH_MASK;
     if (realmUnknown(index)) return index >= THIEN_NAME_FROM ? THIEN_MASK_NAMES[0] : TIEN_MASK_NAME;
     const level = realmMaskLevel();
     if (level === 2 || index < THIEN_NAME_FROM || index > THIEN_NAME_TO) return REALM_TRUE_NAMES[index];
@@ -67,6 +78,7 @@ function shownRealmName(index) {
 function maskRealmText(text) {
     if (typeof text !== 'string') return text;
     text = maskTienText(text);
+    if (text.includes('Chuẩn Thánh') && !chuanThanhKnown()) text = text.replace(/(^|[.!?:"“]\s*)?Chuẩn Thánh(?: Cảnh)?/g, (m, head) => (head != null ? head + CHUAN_THANH_MASK : 'bậc trên Đại La'));
     if (!THIEN_TEXT_HINT.test(text)) return text;
     const level = realmMaskLevel();
     if (level === 2) return text;
@@ -817,8 +829,9 @@ function updateTrainingUI() {
         if (typeof rootStuck === 'function' && rootStuck()) {
             writeHtml(predEl, `<span class="xp-gate">Chờ cảm ngộ: ${rootWaiting().join(', ')}</span><span class="xp-gate-full">Chờ cảm ngộ: ${rootWaiting().join(', ')}</span>`);
         } else if (state.realmStage === 3 && state.xp >= need && typeof getBreakthroughGate === 'function' && getBreakthroughGate(state.realmIndex + 1)) {
-            const gateTitle = getBreakthroughGate(state.realmIndex + 1).title;
-            writeHtml(predEl, `<span class="xp-gate">🚧 Bình cảnh: ${gateTitle}</span><span class="xp-gate-full">🚧 Bình cảnh: ${gateTitle}</span>`);
+            const gate = getBreakthroughGate(state.realmIndex + 1), gateTitle = gate.title;
+            const gateGo = typeof gateQuestId === 'function' && gateQuestId() ? ' onclick="goGateQuest()" role="button"' : '';
+            writeHtml(predEl, `<span class="xp-gate"${gateGo}>🚧 ${gateGo ? '<u>Đi ngay</u> · ' : 'Bình cảnh: '}${gate.short || gateTitle}</span><span class="xp-gate-full">🚧 Bình cảnh: ${gateTitle}</span>`);
         } else if (typeof pendingTrial === 'function' && pendingTrial()) {
             const trialLine = trialText(pendingTrial());
             writeHtml(predEl, `<span class="xp-gate">⚡ Có thể độ kiếp</span><span class="xp-gate-full">⚡ ${trialLine}</span>`);

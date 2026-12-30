@@ -280,7 +280,7 @@ const STORY_LORE_STEPS = {
     },
     m17a: {
         'go:dao_tri': [
-            ['me', 'Sáu nguồn là những gì?'],
+            ['me', 'Sáu nguồn đủ rồi, sao chúng vẫn chảy riêng?'],
             ['dao_tri_mau', 'Tinh, khí, thần, hồn, phách, đạo. Người thường để chúng chảy riêng như sáu con suối. Lục Nguyên là lúc ngươi biết chúng cùng bắt nguồn từ một chỗ.'],
             ['dao_tri_mau', 'Con gái ta gửi lời cảm ơn. Nó không dám tự nói, nó sợ người lạ. Ba trăm năm bị xích thì ai cũng thế.']
         ],
@@ -393,7 +393,7 @@ const STORY_LORE_STEPS = {
     /* ----- Hồi IV ----- */
     m24: {
         'go:van_gioi': [
-            ['me', 'Vụ thứ ba ngàn? Vậy những vụ trước đâu?'],
+            ['me', 'Lão nói số ấy hôm nọ rồi. Vậy những vụ trước đâu?'],
             ['ly_khach', 'Ngươi đang đứng trên xác chúng. Lục địa dưới chân ngươi từng có Lục Thánh, có Thiên Đình, có một cái mỏ.']
         ],
         'hunt:van_gioi': [

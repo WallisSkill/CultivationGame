@@ -619,7 +619,7 @@ extendQuest('mc17_1', {
 
 extendQuest('mc17_2', {
     after: [
-        { go: 'thanh_khau', say: [['ho_hau', 'Hồng Mông Tử Khí à? Hồ tộc nghe đồn chỉ có một chợ bán, ở chỗ chỉ Chuẩn Thánh mới đứng được.'], ['me', 'Đồn có thật không?'], ['ho_hau', 'Hồ tộc tung tin đồn, nên hồ tộc biết tin nào thật. Tin này thật.']] },
+        { go: 'thanh_khau', say: [['ho_hau', 'Hồng Mông Tử Khí à? Hồ tộc nghe đồn chỉ có một chợ bán, ở chỗ ít ai đứng được.'], ['me', 'Đồn có thật không?'], ['ho_hau', 'Hồ tộc tung tin đồn, nên hồ tộc biết tin nào thật. Tin này thật.']] },
         { go: 'hac_thi', say: [['hac_chu', 'Đa Bảo Thị? Ta từng bán hàng cho một gã béo tự xưng chủ chợ đó. Hắn trả bằng thứ khí màu tím, ta không dám tiêu.'], ['me', 'Còn giữ không?'], ['hac_chu', 'Đổi rồi. Lấy một bình rượu. Giờ nghĩ lại ta tiếc.']] }
     ]
 });

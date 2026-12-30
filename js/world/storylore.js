@@ -334,12 +334,12 @@ const STORY_LORE = {
         ['me', 'Thông Thiên muốn ta tới đó?'],
         ['trieu_minh', 'Sư phụ muốn có người uống rượu cùng. Năm vị kia không uống. Người bảo kẻ đánh được mà không giết ai là kẻ biết dừng tay.'],
         ['trieu_minh', 'Kẻ biết dừng tay thì uống không say quá. Sư phụ ghét uống với kẻ say quá.'],
-        ['me', 'Ta chưa uống rượu bao giờ.'],
+        ['me', 'Ta uống rượu dở lắm.'],
         ['trieu_minh', 'Ha! Càng tốt. Tới Bích Du đi, sư phụ sẽ dạy ngươi, bằng kiếm hoặc bằng chén.']
     ] },
     '17-2': { step: 0, lines: [
         ['me', 'Tử khí lấy ở đâu?'],
-        ['quang_thanh', 'Năm xưa Đạo Tổ giảng đạo ở Tử Tiêu Cung, chia tử khí cho sáu vị. Từ đó không còn phần nào, chỉ còn chút bụi lẻ.'],
+        ['quang_thanh', 'Năm xưa Đạo Tổ giảng đạo ở Tử Tiêu Cung ba lần, lần cuối mới chia tử khí. Sáu vị giữ được phần của mình. Từ đó không còn sợi nào, chỉ còn chút bụi lẻ.'],
         ['quang_thanh', 'Đa Bảo Đạo Nhân gom bụi lẻ ấy, đúc vào sáu món đồ. Còn bụi rơi từ đâu xuống thì phải hỏi người ở trên Đạo Tổ.'],
         ['me', 'Trên Đạo Tổ còn ai?'],
         ['quang_thanh', 'Câu đó không có trong thiên mệnh. Đừng hỏi nữa, ta không muốn chép tên ngươi vào sổ phạt.'],
@@ -405,7 +405,7 @@ const STORY_LORE = {
     ],
     '20-1': [
         ['me', 'Tấm bồ đoàn trên bục là của ai?'],
-        ['tien_de', 'Của Đạo Tổ. Người ngồi đó giảng đạo ba lần, lần cuối chia tử khí cho sáu vị, rồi đứng dậy đi lên phía trên. Từ đó Hồng Mông Tử Khí trong Thánh Giới không tăng thêm một sợi.'],
+        ['tien_de', 'Của Đạo Tổ. Người ngồi đó giảng đạo ba lần, lần cuối chia hết tử khí trong tay, rồi đứng dậy đi lên phía trên. Từ đó Hồng Mông Tử Khí trong Thánh Giới không tăng thêm một sợi.'],
         ['tien_de', 'Ta thiếu đúng một sợi. Ngươi biết đi đâu để lấy không?'],
         ['me', 'Đa Bảo nói tử khí mọc ở một đồng cỏ tím ngoài cùng.'],
         ['tien_de', 'Vậy ngươi đi trước đi. Ta già rồi, chỉ ngồi đợi được thôi.']
@@ -553,7 +553,7 @@ const STORY_LORE = {
     ],
     m32: [
         ['vong_ky', 'Qua Hải Tâm là Hồng Mông. Tử khí ở đó mọc thành đồng, mỗi ngọn cỏ là một Đạo chưa ai đi.'],
-        ['vong_ky', 'Thứ Đa Bảo bán cho ngươi, thứ Đạo Tổ chia cho sáu Thánh, đều là sương của đồng cỏ ấy bay lạc qua Hỗn Độn. Giờ ngươi sắp tới tận gốc.']
+        ['vong_ky', 'Thứ Đa Bảo bán cho ngươi, thứ Đạo Tổ chia ở Tử Tiêu, đều là sương của đồng cỏ ấy bay lạc qua Hỗn Độn. Giờ ngươi sắp tới tận gốc.']
     ],
     m34: { step: 0, lines: [
         ['narr', 'Từng ngọn cỏ tím rung lên khi ngươi bước qua. Chiếc lá trong túi Lão Mặc, cánh sen của Dao Trì Thánh Mẫu, bụi tử khí trong đồ của Đa Bảo, tất cả đều từ đây mà ra.'],

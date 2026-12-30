@@ -114,7 +114,7 @@ const WAY_ROWS = {
         ], 'g:2:Viết thư về Thanh Vân', [
             'narr|Ngươi chép đủ sáu mươi hai cái tên đã về, bốn mươi mốt cái tên đã có mộ. Viết tới cuối thì chỉ còn mực cho chỗ ký.',
             'mon_nghiem|Thêm hộ ta một câu: Đoàn Kính nướng bánh vẫn nhạt.',
-            'narr|Thư xong rồi mới nhớ ra chưa có đường gửi. Cửa trời xưa nay chỉ mở một chiều.',
+            'narr|Thư xong rồi mới nhớ ra chưa có ai cầm đi. Ở đây ai cũng đang bận leo lên.',
             'mon_nghiem|Đưa đây ta giữ. Ba trăm năm ta còn đợi được, cái thư này ăn thua gì.',
             'narr|Lão cất vào ngực áo, vỗ vỗ hai cái. Từ hôm ấy ai hỏi lão đi đâu, lão đều bảo đang đi đưa thư.'
         ]],
@@ -353,7 +353,7 @@ const WAY_ROWS = {
             'vong_ky|Am này Đạo Giả nào cũng ngồi được. Nhưng ngươi vừa ngồi xuống thì cả am im hẳn. Ngươi luyện công pháp gì?',
             'me|Công pháp trông núi.',
             'vong_ky|Ở đây làm gì có núi. Không trên, không dưới, muốn dựng một cái dốc cũng không biết dốc về đâu.',
-            'an_dong|Lão ơi, thế ra giếng thì đi lối nào ạ?',
+            'an_dong|Bà ơi, thế ra giếng thì đi lối nào ạ?',
             'vong_ky|...Ta ở đây từ trước khi có trời đất, giờ mới có người hỏi câu ấy.',
             'an_que|Không có đất thì tôi mang theo một bao đây. Tiên trưởng bảo rải chỗ nào thì chỗ ấy thành nhà.'
         ], 'w:way_home:Dựng động phủ ở Hỗn Độn (bảng Đạo lộ)', [
@@ -361,7 +361,7 @@ const WAY_ROWS = {
             'vong_ky|Dựng nhà ở nơi không có gì. Rồi ngươi trông cái gì?',
             'me|Trông xem có ai gọi không.',
             'vong_ky|Ở đây có ai gọi bao giờ đâu.',
-            'narr|Nói xong lão nghiêng tai, nghe rất lâu, như chợt nhớ ra từng có người gọi mình, và mình đã bảo đợi một lát.'
+            'narr|Nói xong bà nghiêng tai, nghe rất lâu, như chợt nhớ ra từng có người gọi mình, và mình đã bảo đợi một lát.'
         ]],
         [30, 'Rễ Của Hồng Mông', 'an_que', '@', [
             'an_que|Tiên trưởng, sâm trồng dưới gốc cây này một đêm lớn bằng cái nhà. Tôi không dám nhổ, tôi chỉ dám chào nó.',
@@ -722,7 +722,7 @@ const WAY_ROWS = {
             'me|...Chỗ con lừa đứng là "đây".',
             'narr|Có "đây" thì có "kia". Có lưng lừa với bụng lừa thì có trên với dưới. Có cái đuôi thì có đằng sau.',
             'vong_ky|Vô lý mà đúng. Bọn ta cãi nhau vạn kỷ nguyên xem đâu là chỗ giữa, hóa ra chỉ thiếu một con lừa.',
-            'narr|Lão ngó tranh rất lâu, rồi chỉ vào một góc trống: "Chỗ này hình như ngày trước có nhà ta. Ngươi để đấy, đừng vẽ gì vội."'
+            'narr|Nàng ngó tranh rất lâu, rồi chỉ vào một góc trống: "Chỗ này hình như ngày trước có nhà ta. Ngươi để đấy, đừng vẽ gì vội."'
         ]],
         [30, 'Người Đi Trước', 'narr', 'co_thu', ['narr|Trên thân Cổ Thụ có những vết khắc rất cũ: mũi tên, dấu ngã ba, một ngôi nhà bé xíu. Có người từng đi đường này, và vẽ giống hệt A Bản.'], 'g:3:Khắc thêm một mũi tên', ['narr|Mũi tên của ngươi chỉ ngược lại: đường về.']],
         [31, 'Đi Hết Rồi', 'narr', 'truong_ha', [
@@ -887,7 +887,7 @@ const WAY_ROWS = {
             'narr|Luân Hồi Sứ từ dưới nước đứng lên, giơ tay che cuốn sổ. Hồn đã nộp cho biển thì không ai được gọi lại.'
         ], 'h:Luân Hồi Sứ:5', [
             'narr|Luân Hồi Sứ lùi ra. Cuốn sổ rơi xuống nước. Ngươi không cần sổ. Ngươi thuộc.',
-            'narr|"Trần A Mộc." Có. "Lý Sáu." Có. "Tần Nhị Cẩu." Có ạ, mà thầy ơi, tên con hồi đó thầy viết sai.',
+            'narr|"Bà Bảy." Có. "Lam." Có. "Thổ." Có ạ, mà thầy ơi, tên con hồi đó thầy viết sai.',
             'me|Sai chỗ nào, lên bảng sửa cho thầy.',
             'narr|Hắn lên thật. Cả lớp cười. Từ đó đứa nào cũng "có", rồi đứa nào cũng nói leo.',
             'narr|Ngươi cho lớp nghỉ sớm một canh giờ, lần đầu tiên trong đời đi dạy. Họ ùa ra, chạy trên mặt nước, không ai ngoái lại.'

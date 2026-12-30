@@ -108,6 +108,7 @@ function initWorldState() {
         delete state.ageCurveFixed;
     }
     migrateStatCurve();
+    migrateTuTieu();
     moveUpToRealmWorld();
     state.intel = state.intel || [];
     learnIntel(state.location);
@@ -143,6 +144,19 @@ function migrateStarterArmor() {
     const name = makeGearItem(0, 'armor', 0).name;
     const it = (state.inventory || []).find(x => x && x.slot === 'armor' && x.equipped && !x.starter && (x.reqRealm || 0) === 0 && (x.quality || 0) === 0 && x.name === name);
     if (it) { it.starter = true; delete it.style; }
+}
+
+/* Bản lưu có trước khi hai lần giảng ở Tử Tiêu thành cửa lên Chuẩn Thánh, Thánh Nhân: đã ở bậc 18 trở lên, đang chịu hay đã chịu xong kiếp
+   lên bậc ấy, hoặc từng làm một phần tuyến này thì không bị hai cửa đó chặn nữa. Người mới tới Đại La thì đi nghe từ đầu */
+function migrateTuTieu() {
+    if (state.tuTieuMoc) return;
+    state.tuTieuMoc = 1;
+    const old = ['ttc_1', 'ttc_2', 'ttc_3'], realm = state.realmIndex || 0, seen = old.some(id => state.questDone.includes(id) || state.questActive.some(rt => rt.id === id));
+    if (realm < CHUAN_THANH && !seen && (state.activity?.type !== 'trial' || state.activity.realm < CHUAN_THANH) && (state.trialDone || 0) < CHUAN_THANH) return;
+    state.flags.ttc_da_biet = true;
+    /* Phần thêm vào trước chỗ người chơi đã nghe thì chỉ để ở người giao, không tự nhảy vào sổ */
+    const skip = [...(seen ? ['ttc_0'] : []), ...(state.questDone.includes('ttc_3') ? ['ttc_2b'] : [])];
+    if (skip.length) state.chainSeen = [...new Set([...(state.chainSeen || []), ...skip])];
 }
 
 function migrateHuVoUnearned() {
@@ -1124,8 +1138,15 @@ function questOpen(q) {
     return [q.after, q.afterMain].every(id => !id || state.questDone.includes(id));
 }
 
+/* Việc phụ còn chặn nhiệm vụ chính; việc ấy lại nối sau việc khác thì trả về việc đầu tiên còn thiếu, để chỉ đúng chỗ cần tới */
 function mainQuestBlocker(q) {
-    return (q.needsSide || []).find(id => !state.questDone.includes(id));
+    let id = (q.needsSide || []).find(x => !state.questDone.includes(x) && !(state.flags?.ttc_da_biet && /^ttc_/.test(x)));
+    for (let i = 0; id && i < 12; i++) {
+        const before = [QUEST_INDEX[id].after, QUEST_INDEX[id].afterMain].find(x => x && x[0] !== 'm' && !state.questDone.includes(x));
+        if (!before) break;
+        id = before;
+    }
+    return id;
 }
 
 function endingAllows(q) {
@@ -1148,8 +1169,36 @@ function gearGate(realm) {
     return { id: `gate_gear_${realm}`, title: `${tier.title}, ${tier.forged ? `tự rèn ở nút Rèn đồ${tier.pieces ? ' khi có mảnh rèn từ các Đạo Giả' : ''}` : `nhận từ nhiệm vụ phụ${tier.shop ? ` hoặc mua ở ${LOCATIONS[tier.shop].name}` : ''}`} (${worn}/${GEAR_SLOT_IDS.length})` };
 }
 
+/* Hai bậc phải nghe giảng ở Tử Tiêu Cung mới biết đường mà lên */
+const TU_TIEU_GATE = {
+    18: ['ttc_2b', 'Trên Đại La còn gì, ngươi chưa từng nghe nên không biết bước vào đâu. Hãy tìm nghe lại chuyện giảng đạo ở Tử Tiêu Cung'],
+    19: ['ttc_3', 'Cửa Thánh ở đâu, chỉ lần giảng thứ ba ở Tử Tiêu Cung có nói. Hãy tìm nghe cho hết']
+};
+function tuTieuGate(realm) {
+    const [last, why] = TU_TIEU_GATE[realm] || [];
+    if (!last || state.questDone.includes(last) || state.flags?.ttc_da_biet) return null;
+    const id = mainQuestBlocker({ needsSide: [last] }), q = QUEST_INDEX[id];
+    return { id: `tu_tieu_${id}`, quest: id, short: `Chưa nghe giảng: ${q.title.replace('Tử Tiêu · ', '')}`, title: `${why}: "${q.title}", ${questGiverText(q)}` };
+}
+
+/* Nhiệm vụ mà bình cảnh đang đòi, và đi thẳng tới chỗ làm nó */
+function gateQuestId(gate = getBreakthroughGate((state.realmIndex || 0) + 1)) {
+    if (!gate) return null;
+    const id = gate.quest || (QUEST_INDEX[gate.id] ? mainQuestBlocker(gate) || gate.id : null);
+    return id && !state.questDone.includes(id) ? id : null;
+}
+function goGateQuest() { const id = gateQuestId(); if (id) goQuest(id); }
+function goQuest(id) {
+    const q = QUEST_INDEX[id];
+    if (typeof closeWindows === 'function') closeWindows();
+    if (state.questActive.some(rt => rt.id === id)) return questAction(id);
+    if (!q || !q.loc || !questOpen(q)) return showToast(questBlockReasons(q)[0] || 'Việc này chưa mở.', 'info');
+    return state.location === q.loc ? openNpcTalk(questGiver(q)) : travelTo(q.loc);
+}
+
 function getBreakthroughGate(realm) {
-    const q = MAIN_QUESTS.find(x => x.unlock === realm);
+    const q = MAIN_QUESTS.find(x => x.unlock === realm), tu = tuTieuGate(realm);
+    if (tu) return tu;
     return q && !state.questDone.includes(q.id) ? q : gearGate(realm) || tienViGate(realm) || tamGioiGate(realm) || boardGate(realm);
 }
 
@@ -1692,13 +1741,14 @@ function spawnBoss(id, quest) {
         enemy.huVoFoe = foe.id;
     }
     if (b.adds) {
-        enemy.escorts = Array.from({ length: b.adds.n }, () => {
-            const add = buildEnemy({ name: b.adds.name, kind: b.adds.kind, realmIndex: realm, realmStage: stage, boardSize: 1 });
+        /* Mỗi nhóm đi kèm là quái (kind) hoặc người có tên (npc) */
+        enemy.escorts = [].concat(b.adds).flatMap(a => Array.from({ length: a.n || 1 }, () => {
+            const add = buildEnemy({ name: a.name || a.npc?.name, kind: a.kind, look: a.npc?.look || null, realmIndex: realm, realmStage: stage, boardSize: 1 });
             add.shownRealm = b.shownRealm;
-            add.str = Math.floor(add.str * 0.5);
-            add.hp = add.maxHp = Math.floor(add.maxHp * 0.3);
+            add.str = Math.floor(add.str * (a.str || 0.5));
+            add.hp = add.maxHp = Math.floor(add.maxHp * (a.hp || 0.3));
             return add;
-        });
+        }));
     }
     enemy.scriptedLoss = !!b.scriptedLoss;
     if (npc?.name && typeof physiqueRecognize === 'function') physiqueRecognize(npc.name);
@@ -1766,7 +1816,7 @@ function onEnemyDefeated(enemy) {
 
 function onScriptedLoss(enemy) {
     state.hp = state.totalMaxHp;
-    log(`💫 ${enemy.name} không hạ sát thủ. Ngươi sống sót.`);
+    log(BOSSES[enemy.bossId]?.thua || `💫 ${enemy.name} không hạ sát thủ. Ngươi sống sót.`);
     onLuanDaoLost(enemy);
     clearBossStep(enemy.bossId);
 }
@@ -1857,7 +1907,7 @@ function renderQuestPanel() {
         const q = nextMainQuest();
         const blocker = q && QUEST_INDEX[mainQuestBlocker(q)];
         if (q) cards.unshift(`<div class="quest-card" data-quest="${q.id}"><div class="small">${ACTS[q.act - 1].name}</div><b>${q.title}</b>
-            <div class="small">${blocker && needsMet(q) ? `Trước hết hãy xong "${blocker.title}": gặp ${NPCS[questGiver(blocker)].name} tại ${LOCATIONS[blocker.loc].name}.` : `Cần đạt ${realmRankText(...q.needs)} — hãy bế quan.`}</div>${questRewardHTML(q)}</div>`);
+            <div class="small">${blocker && needsMet(q) ? `Trước hết hãy xong "${blocker.title}": gặp ${NPCS[questGiver(blocker)].name} tại ${LOCATIONS[blocker.loc].name}.` : `Cần đạt ${realmRankText(...q.needs)} — hãy bế quan.`}</div>${questRewardHTML(q)}${blocker && needsMet(q) ? `<button class="mini-btn" onclick="goQuest('${blocker.id}')">Đi ngay</button>` : ''}</div>`);
         else if (state.endingId) cards.unshift(`<div class="quest-card main"><b>${state.realmIndex === REALM_COUNT - 1 ? `🌌 Đại Kết Cục${huVoThrone ? ` · Hư Vô Chi Chủ: ${huVoThrone.name}` : ''}` : `Đã kết thúc: ${storyText(ENDINGS.find(e => e.id === state.endingId).text)}`}</b></div>`);
     }
     const trialCard = trialCardHTML();
