@@ -75,8 +75,8 @@ const AnhSang = (() => {
     };
     function dang(src, kind, cx, oy, view, flip) {
         const K = DANG[kind], W = src.width, H = src.height, out = document.createElement('canvas');
-        if (!K && kind !== 'tre') return src;
-        if (kind === 'tre') return tre(src, oy);
+        if (!K && !TamVoc.NGOAI_LE.THAN[kind]) return src;
+        if (TamVoc.NGOAI_LE.THAN[kind]) return tre(src, kind, oy);
         out.width = W; out.height = H;
         const g = out.getContext('2d', { willReadFrequently: true }), a = src.getContext('2d', { willReadFrequently: true }).getImageData(0, 0, W, H), b = g.createImageData(W, H);
         const wide = y => { const q = y - oy, R = K.rows; if (q <= R[0][0]) return 1; for (let i = 1; i < R.length; i++) if (q <= R[i][0]) { const k = (q - R[i - 1][0]) / (R[i][0] - R[i - 1][0]); return R[i - 1][1] + (R[i][1] - R[i - 1][1]) * k; } return R[R.length - 1][1]; };
@@ -105,8 +105,8 @@ const AnhSang = (() => {
         return out;
     }
     /* Trẻ con: đầu giữ nguyên, từ cổ xuống gót bỏ bớt hàng cho thân ngắn lại. Vẫn đúng lưới điểm ảnh, không thu nhỏ cả người */
-    function tre(src, oy) {
-        const W = src.width, H = src.height, foot = 92, neck = Math.min(foot, 33 + oy), cut = TamVoc.lun(oy, foot), out = document.createElement('canvas');
+    function tre(src, kind, oy) {
+        const W = src.width, H = src.height, foot = 92, neck = Math.min(foot, 33 + oy), cut = TamVoc.lun(kind, oy, foot), out = document.createElement('canvas');
         out.width = W; out.height = H;
         if (!cut) return src;
         const g = out.getContext('2d', { willReadFrequently: true }), top = neck + cut, body = (foot - neck) / (foot - top);

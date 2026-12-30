@@ -19,9 +19,10 @@ const TamVoc = (() => {
         khongLo: { npc_ban_co: 2 },
         /* Hình không phải người, vẽ tay chứ không có bộ tranh (look.special) */
         diTuong: { formless: 1, nine: 1, destroyer: 1.25, yinyang: 1.25, cocoon: 1, chaos_lord: 1.5 },
-        /* Trẻ con: actor ghi scale dưới mức này thì là trẻ con, thân ngắn lại TRE phần, đầu giữ nguyên cỡ (AnhSang.dang 'tre').
+        /* Trẻ con (tre), đứa bé, khỉ con (be): thân ngắn lại chừng này phần, đầu giữ nguyên cỡ (AnhSang.dang).
+           Dân cư ghi scale dưới treDuoi là trẻ con, dưới beDuoi là đứa bé; người diễn trong cảnh ghi tre: 1 hoặc tre: 2.
            Trẻ con có bộ tranh riêng (hd trong manifest từ TRE_HD trở lên) thì để nguyên */
-        treDuoi: 0.85, TRE: 0.26, TRE_HD: 7,
+        THAN: { tre: 0.26, be: 0.42 }, treDuoi: 0.85, beDuoi: 0.63, TRE_HD: 7,
         /* Pháp Thiên Tượng Địa: lúc đang hóa lớn (thanthong.js) */
         phapThien: 2
         /* Chân thân trong cảnh diễn (Bàn Cổ khai thiên, bàn tay Như Lai): người diễn ghi phapThan: số lần (cutscene.js).
@@ -78,16 +79,17 @@ const TamVoc = (() => {
     }
 
     /* Actor ghi scale nhỏ là trẻ con: cùng bộ tranh, thân ngắn lại */
-    const con = new WeakMap();
-    function tre(look) {
+    const con = { tre: new WeakMap(), be: new WeakMap() };
+    function tre(look, bac = 1) {
         if (!look || typeof look !== 'object') return look;
-        let c = con.get(look);
-        if (!c) con.set(look, c = { ...look, shape: 'tre' });
+        const shape = bac > 1 ? 'be' : 'tre';
+        let c = con[shape].get(look);
+        if (!c) con[shape].set(look, c = { ...look, shape });
         return c;
     }
-    const laTre = scale => scale < NGOAI_LE.treDuoi;
+    const laTre = scale => (scale < NGOAI_LE.beDuoi ? 2 : scale < NGOAI_LE.treDuoi ? 1 : 0);
     /* Thân ngắn đi mấy hàng: đầu lệch oy so với lúc đứng thẳng (ngồi, quỳ thì thân còn lại ngắn nên bớt ít hơn) */
-    const lun = (oy, ay = 92) => Math.max(0, Math.round((ay - 33 - oy) * NGOAI_LE.TRE));
+    const lun = (shape, oy, ay = 92) => (NGOAI_LE.THAN[shape] ? Math.max(0, Math.round((ay - 33 - oy) * NGOAI_LE.THAN[shape])) : 0);
 
     return { O, NGUOI, GOC, NGOAI_LE, nhin, voi, dau, theo, that, nguoi, thu, tre, laTre, lun, get px() { return px; }, get k() { return k; }, get s() { return s; }, get cao() { return O * k; } };
 })();

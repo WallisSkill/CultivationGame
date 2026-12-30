@@ -33,7 +33,7 @@ const CANH_TAY = (() => {
     const danh = (...hiep) => hiep.map(([a, b, pose, fx, more], i) => [i ? '>0.05' : '>', 'strike', a, b, { pose, fx, back: 24, mag: 8, ...more }]);
     /* Hết nhập vai: người chơi trở lại hình của mình */
     const MINH = { me: { look: undefined, name: undefined, self: true } };
-    const khi = (spots, rest = {}) => Object.fromEntries(spots.map((at, i) => [`khi${i}`, { npc: 'ngo_khong', plain: true, name: '', at, tre: 1, facing: 'me', ...rest }]));
+    const khi = (spots, rest = {}) => Object.fromEntries(spots.map((at, i) => [`khi${i}`, { npc: 'ngo_khong', plain: true, name: '', at, tre: 2, facing: 'me', ...rest }]));
     const SU_PHU = { look: L('m', 0, '#f4f0e6', '#6b6558', { beard: true, weapon: 'whisk', weaponColor: '#efe8da' }), name: 'Tổ sư Bồ Đề' };
     const ngay = list => list.map(([t, ...b]) => [String(t).replace('&', ''), ...b]);
 

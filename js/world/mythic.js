@@ -223,8 +223,8 @@ const MYTHIC_SCENES = {
                 cast: {
                     me: { player: true, at: [-30, 6], facing: 'gia' },
                     gia: { npc: 'ngo_khong', name: 'Khỉ già', plain: true, at: [56, 0], facing: 'me' },
-                    k1: { npc: 'ngo_khong', name: 'Khỉ con', plain: true, at: [-120, -30], tre: 1, facing: 'gia' }, k2: { npc: 'ngo_khong', name: 'Khỉ con', plain: true, at: [140, -40], tre: 1, facing: 'gia' },
-                    k3: { npc: 'ngo_khong', name: 'Khỉ con', plain: true, at: [-96, 48], tre: 1, facing: 'gia' }, k4: { npc: 'ngo_khong', name: 'Khỉ con', plain: true, at: [168, 36], tre: 1, facing: 'gia' }
+                    k1: { npc: 'ngo_khong', name: 'Khỉ con', plain: true, at: [-120, -30], tre: 2, facing: 'gia' }, k2: { npc: 'ngo_khong', name: 'Khỉ con', plain: true, at: [140, -40], tre: 2, facing: 'gia' },
+                    k3: { npc: 'ngo_khong', name: 'Khỉ con', plain: true, at: [-96, 48], tre: 2, facing: 'gia' }, k4: { npc: 'ngo_khong', name: 'Khỉ con', plain: true, at: [168, 36], tre: 2, facing: 'gia' }
                 },
                 beats: [
                     [0, 'phen', 'petals', { dur: 60, hold: true, n: 40, color: '#f2a8bc' }],

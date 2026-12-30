@@ -3453,7 +3453,7 @@ const ActionPainter = (() => {
         const row = cell / D.cols | 0;
         /* Người tự chọn ngoại hình thì ghép từ các lớp; thiếu tấm nào thì dùng bộ tranh sẵn của hệ tu */
         const K = L.custom && atlas.defs._parts && atlas.defs['k_' + L.sprite], parts = !!K && !['k_' + L.sprite, '_face', L.fem ? '_hair_f' : '_hair_m'].some(id => broken.has(id));
-        const shape = (L.shape === 'tre' && (D.hd || 0) >= TamVoc.NGOAI_LE.TRE_HD ? null : L.shape) || BODY_SHAPE[L.sprite] || null;
+        const shape = (TamVoc.NGOAI_LE.THAN[L.shape] && (D.hd || 0) >= TamVoc.NGOAI_LE.TRE_HD ? null : L.shape) || BODY_SHAPE[L.sprite] || null;
         const who = L.sprite + (parts ? '|' + L.custom.key : D.tint ? '|' + L.robe + L.hair + L.sash + L.trim + (L.pixelHelm || '') : '') + (shape || '');
         const key = 'P:' + who + '#' + cell + (D.tint ? L.robe + L.hair + L.sash + L.trim : '') + (him ? '^' + L.pixelHelm : '') + (v.flip ? '~' : '') + (shape || '');
         let c = frames.get(key), made = null, pending = false, blank = false;
@@ -3479,16 +3479,16 @@ const ActionPainter = (() => {
             }
             if (typeof AnhSang !== 'undefined') {
                 const [ox, oy] = D.heads?.[cell] || [0, 0];
-                if (shape && (kind !== 'death' || shape === 'tre')) c = AnhSang.dang(c, shape, D.ax + ox * 0.5, oy, view, !!v.flip);
+                if (shape && (kind !== 'death' || TamVoc.NGOAI_LE.THAN[shape])) c = AnhSang.dang(c, shape, D.ax + ox * 0.5, oy, view, !!v.flip);
                 const num = h => [1, 3, 5].map(q => parseInt(h.slice(q, q + 2), 16));
                 const hair = K?.ref?.hair || atlas.defs['k_' + L.sprite]?.ref?.hair || L.hair;
-                c = AnhSang.nuong(c, !!v.flip, { hx: D.ax + ox, hy: HEAD_MID + oy + (D.hd || 0) + (shape === 'tre' ? TamVoc.lun(oy, D.ay) : 0), hair: Array.isArray(L.custom?.hair ? num(L.custom.hair) : hair) ? (L.custom?.hair ? num(L.custom.hair) : hair) : num(L.custom?.hair || hair), trim: [255, 214, 122] });
+                c = AnhSang.nuong(c, !!v.flip, { hx: D.ax + ox, hy: HEAD_MID + oy + (D.hd || 0) + TamVoc.lun(shape, oy, D.ay), hair: Array.isArray(L.custom?.hair ? num(L.custom.hair) : hair) ? (L.custom?.hair ? num(L.custom.hair) : hair) : num(L.custom?.hair || hair), trim: [255, 214, 122] });
             }
             keepFrame(key, c);
             lastPixel.set(who, key);
         } else { frames.delete(key); frames.set(key, c); lastPixel.set(who, key); }
         const [hx, hy] = D.heads?.[cell] || [0, 0];
-        const k = (D.sh || SPRITE_H) / D.fh * L.size, lun = shape === 'tre' ? TamVoc.lun(hy, D.ay) : 0;
+        const k = (D.sh || SPRITE_H) / D.fh * L.size, lun = TamVoc.lun(shape, hy, D.ay);
         return { canvas: c, key, flip: v.flip, view: v.view, state: name, index: i, fw: D.cw * k, fh: D.ch * k, ax: D.ax * k, ay: D.ay * k, height: (D.fh - lun) * k, aura: L.aura, atlas: true, pixel: 2, pax: D.ax, pay: D.ay, headX: hx, headY: hy + lun + HEAD_MID + (D.hd || 0) - D.ay, pending, blank, n: S0.n };
     }
 

@@ -117,10 +117,12 @@ const SanKhau = (() => {
         return best;
     }
 
-    /* Hình người vẽ theo bội số nguyên của pixel: chọn độ phóng gần nhất cho hình khớp đúng bội số, người và cảnh giữ đúng tỉ lệ */
+    /* Vào cảnh, ra cảnh, từ cảnh này sang cảnh kia: người giữ đúng cỡ đang có ngoài đồng (TamVoc.px, vừa tính trong fit của cánh đồng).
+       Kịch bản xin gần hay xa thì máy quay chỉ xê dịch trong khoảng người và cảnh còn cân nhau */
     function steady(f, scale) {
-        const u = TamVoc.GOC * (f.canvas ? f.canvas.width / Math.max(1, f.cssW) : 1), s = Math.max(1, Math.round(scale * u)) / u;
-        return s / scale > 0.78 && s / scale < 1.3 ? s : scale;
+        if (!Number.isInteger(TamVoc.px)) return scale;
+        const vua = TamVoc.px / TamVoc.GOC / f.dpr;
+        return clamp(scale, vua * 0.87, vua * 1.11);
     }
 
     function spotOf(key) { return sceneState.spots.find(s => s.npc === key && !s.hidden); }
@@ -210,7 +212,7 @@ const SanKhau = (() => {
             e = { id: `canh_${A.id}`, r: kind ? (boss ? 34 : 26) : 18, side: kind && !look ? 'foe' : 'player', noBar: true, boss: !!boss && !look, state: 'idle', facing: Math.PI / 2, flip: 1, statuses: [], hp: 1, maxHp: 1, elements: [], anim: { name: 'idle', t: 0 }, cooldowns: {}, look, kind, name: d.npc && d.canh !== undefined && look?.sprite ? '' : name, isNpc: !kind, showBar: false, ref: kind ? { name, kind, look, tier: 'Thường' } : null };
         }
         /* Người thường, thú con: không mang vòng cảnh giới sau đầu */
-        if (d.tre && e.look) e.look = TamVoc.tre(e.look);
+        if (d.tre && e.look) e.look = TamVoc.tre(e.look, d.tre);
         if (d.plain && e.look) e.look = { ...e.look, ringRealm: null, pham: 1 };
         e.goc = e.look; e.canh = undefined;
         map.ents.set(A.id, e);

@@ -157,7 +157,7 @@ const NhipSong = (() => {
     }
     function draw(g, a, now) {
         const S = ActionSprites; let fig = S.figureOf(a.unit, now); if (!fig) return;
-        const human = fig.type === 'char', giant = human ? TamVoc.nguoi(fig.look) : 1; if (human && TamVoc.laTre(a.scale)) fig = { ...fig, look: TamVoc.tre(fig.look) };
+        const human = fig.type === 'char', giant = human ? TamVoc.nguoi(fig.look) : 1; if (human && TamVoc.laTre(a.scale)) fig = { ...fig, look: TamVoc.tre(fig.look, TamVoc.laTre(a.scale)) };
         const dir = Math.cos(a.face) < -0.05 ? -1 : 1, sn = Math.sin(a.face), seat = !a.moving && (a.pose === 'sit' || a.pose === 'lie') ? a.step?.rest || 0 : 0, z = (a.lift || 0) + seat, tend = a.pose === 'tend' && !a.moving ? Math.max(0, Math.sin((now / 1000 + a.seed) * 6.283 / a.per)) : 0, x = a.x + dir * tend * 1.6, y = a.y - z - tend * 2.2;
         const lie = a.pose === 'lie' && !a.moving, p = lie ? { pose: 'idle', t: 0 } : poseAt(a, now);
         const band = p.pose === 'meditate' || lie ? 'front' : sn < -0.72 ? 'back' : sn > 0.6 ? 'front' : 'side';
