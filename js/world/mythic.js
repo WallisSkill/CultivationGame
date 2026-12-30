@@ -75,6 +75,8 @@ const NIEN = {
     },
     tay_du: { kim_thien: ['Kim Thiền Tử', 'Hòa thượng đi lấy kinh', null], bat_gioi: ['Trư Bát Giới', 'Thiên Bồng bị đày', [14, 0]], sa_tang: ['Sa Ngộ Tĩnh', 'Quyển Liêm bị đày', [13, 3]], duong_tien: ['Dương Tiễn', 'Nhị Lang Quán Giang Khẩu', [14, 3]] }
 };
+/* Bầy khỉ Hoa Quả Sơn lúc Ngộ Không chưa đi học đạo: lông trần, chưa ai có giáp */
+NIEN.bay_khi = { ...NIEN.tay_du, ngo_khong: ['Khỉ', 'Bầy khỉ Hoa Quả Sơn', null, 'ngo_khong_hau'] };
 /* Vào lần giảng thứ hai mọi người vẫn là Đại La: lên bậc ngay giữa cảnh */
 NIEN.giang_2 = { ...NIEN.giang_1, dao_to: ['Hồng Quân', 'Vị Thánh đầu tiên', [19, 1]], con_bang: ['Côn Bằng', 'Kẻ mất ghế', [17, 3], 'con_bang_xua'], hong_van: ['Hồng Vân', 'Khách ngồi dưới đất', [17, 3], 'hong_van_xua'] };
 /* Sau Phân Bảo Nham: Hồng Vân đeo quả bầu khô vừa nhặt được */
@@ -216,7 +218,7 @@ const chemThi = (id, color, t = '>') => [
 const MYTHIC_SCENES = {
     /* ----- Đời của Ngộ Không ----- */
     wk_tam_su: {
-        title: 'Tầm Sư', seed: 51, nien: 'tay_du',
+        title: 'Tầm Sư', seed: 51, nien: 'bay_khi',
         phan: [
             {
                 stage: 'map', loc: 'hoa_qua', neo: 'plaza', cam: { x: 20, y: -10, zoom: 1.15 },
