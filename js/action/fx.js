@@ -3420,7 +3420,7 @@ const ActionFx = (() => {
     const airKind = e => (AIR[e.state] ? e.state : e.flying ? e.flyState || 'fly_sword' : null);
     const liftOf = e => (e ? e.dp ? e.dp.lift || 0 : entMemo.get(e)?.lift || 0 : 0);
     const STEP_MS = 760;
-    const GLIDE = { idle: 1, walk: 1, run: 1, fly: 1, fly_sword: 1, fly_step: 1 };
+    const GLIDE = { idle: 1, walk: 1, run: 1, fly: 1, fly_sword: 1, fly_step: 1, hover: 1 };
     function airLift(e, now, seed, kind) {
         const t = now + seed * 1000;
         if (kind === 'fly_sword') return AIR.fly_sword + Math.sin(t / 420) * 2.6 - (e.wobble || 0) * 12 * Math.abs(Math.sin(t / 130));
@@ -3533,7 +3533,8 @@ const ActionFx = (() => {
         const want = glide ? (now - m.moveAt < 160 ? 1 : 0.18) : 0;
         m.bay = (m.bay || 0) + (want - (m.bay || 0)) * (1 - Math.exp(-Math.max(0, now - (m.bayAt || now)) / 190));
         m.bayAt = now;
-        if (glide && pz.pose !== 'fly_step') pz.pose = glide === 'luot' ? 'fly' : 'fly_sword';
+        /* Đứng yên giữa trời thì thả lỏng, không vung tay đạp chân */
+        if (glide && pz.pose !== 'fly_step') pz.pose = glide === 'kiem' ? 'fly_sword' : m.bay > 0.45 ? 'fly' : 'hover';
         let rec = Sp.frameFor(fig, {
             state: pz.pose, t: pz.t, castType: e.castType || e.anim?.type || e.anim?.castType || null,
             castSkill: e.castSkill || e.anim?.skill || null, castPose: e.castPose || e.anim?.pose || null, castHold: e.castHold || null, chargeK: e.chargeK,

@@ -24,6 +24,7 @@ const ActionPainter = (() => {
         run: { n: 10, dur: 0.5, loop: true },
         fly_sword: { n: 6, dur: 1.5, loop: true },
         fly: { n: 8, dur: 1.5, loop: true },
+        hover: { n: 6, dur: 2.8, loop: true },
         cast_thrust: { n: 6, dur: 0.32 },
         cast_sweep: { n: 6, dur: 0.36 },
         cast_raise: { n: 6, dur: 0.9, loop: true },
