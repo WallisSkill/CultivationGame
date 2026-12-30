@@ -224,11 +224,11 @@ function sceneScatterNpc(spot, loc, plaza) {
         if (!inPlaza) break;
     }
     spot.role = role;
-    const nha = role === 'hermit' ? null : sceneHostSpot(spot.npc, loc);
-    if (nha) { spot.x = plaza.cx + nha[0]; spot.y = plaza.cy + nha[1]; }
+    const nha = sceneHostSpot(spot.npc, loc);
+    if (nha) { spot.x = plaza.cx + nha[0]; spot.y = plaza.cy + nha[1]; spot.role = 'wander'; }
     /* Trong cung có chỗ đứng riêng; nơi có tường thì tránh dải tường và chính điện (thanhluy.js) */
     if (thanhNguoi(spot, loc, plaza, Math.max(0, LOCATION_NPCS[loc.id].indexOf(spot.npc)))) { spot.role = 'wander'; return; }
-    if (role === 'hermit' && !sceneNpcFound(loc.id, spot.npc) && !npcNeededHere(spot.npc, loc.id)) spot.hidden = true;
+    if (role === 'hermit' && !nha && !sceneNpcFound(loc.id, spot.npc) && !npcNeededHere(spot.npc, loc.id)) spot.hidden = true;
 }
 
 /* Gọi mỗi khung hình trên bản đồ: tới gần ẩn tu thì lộ diện, ghi nhớ vĩnh viễn */

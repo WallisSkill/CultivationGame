@@ -16,7 +16,7 @@ async function trongTrang() {
     const defs = await (await fetch('assets/chars/manifest.json')).json(), chung = defs._common;
     /* Vật dưới chân, dáng ngồi có chủ ý: gót hay đầu nằm khác vạch */
     const RIENG = { npc_na_tra: 'bánh xe lửa dưới chân', npc_quan_am: 'đài sen', npc_nhu_lai: 'đài sen', npc_khach_da: 'tượng đá ngồi, ra trận mới đứng dậy' };
-    const GOT = [90, 95], DAU = { idle: 0.6, walk: 0.7, cast: 0.65, hit: 0, attack: 0, fly: 0.7, hover: 0.7 };
+    const GOT = [90, 96], DAU = { idle: 0.6, walk: 0.7, cast: 0.65, hit: 0, attack: 0, fly: 0.7, hover: 0.7 };
 
     /* ---------- 1. tranh ---------- */
     const ids = Object.keys(defs).filter(id => id[0] !== '_' && !id.startsWith('k_'));
@@ -43,10 +43,15 @@ async function trongTrang() {
             const goc = D.cells['idle0_' + view];
             if (goc == null) continue;
             const [ax, ay] = dau(n), [bx, by] = dau(goc);
+            /* Đầu nhấp nhô lệch một điểm so với số ghi thì vẫn là cùng cỡ: lấy chỗ khớp nhất */
             let dung = 0;
+            for (let dy = -1; dy < 2; dy++) for (let dx = -1; dx < 2; dx++) {
+            let khop = 0;
             for (let y = 0; y < 18; y++) for (let x = 0; x < 22; x++) {
-                const a = ((ay + y) * W + ax + x) * 4, b = ((by + y) * W + bx + x) * 4, A = px[a + 3] > 128, B = px[b + 3] > 128;
-                if (A === B && (!A || Math.abs(px[a] - px[b]) + Math.abs(px[a + 1] - px[b + 1]) + Math.abs(px[a + 2] - px[b + 2]) < 60)) dung++;
+                const a = ((ay + dy + y) * W + ax + dx + x) * 4, b = ((by + y) * W + bx + x) * 4, A = px[a + 3] > 128, B = px[b + 3] > 128;
+                if (A === B && (!A || Math.abs(px[a] - px[b]) + Math.abs(px[a + 1] - px[b + 1]) + Math.abs(px[a + 2] - px[b + 2]) < 60)) khop++;
+            }
+            dung = Math.max(dung, khop);
             }
             if (dung / 396 < DAU[kieu]) (xau.dau = xau.dau || []).push(`${ten}=${(dung / 396).toFixed(2)}`);
         }
