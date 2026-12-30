@@ -354,7 +354,7 @@ const SIDE_LORE_B = {
             ['me', 'Phần ở lại Đa Bảo Thị bán gì?'],
             ['nhu_lai', 'Những thứ trôi dạt. Đắt nhất là bụi tím. Nó trôi từ ngoài trời vào, nhặt được bao nhiêu thì bán bấy nhiêu.'],
             ['me', 'Bụi đó là Hồng Mông Tử Khí?'],
-            ['nhu_lai', 'Mảnh vụn của nó. Nguồn thật ở rất xa, qua Hỗn Độn Hải Tâm, giữa con mắt của một biển xám. Ta chưa từng đi tới.'],
+            ['nhu_lai', 'Mảnh vụn của nó. Nguồn thật ở rất xa, qua hết mọi tầng trời, giữa con mắt của một biển xám. Ta chưa từng đi tới.'],
             ['me', 'Phật Tổ mà vẫn buôn?'],
             ['nhu_lai', 'Phần Đa Bảo của ta chưa thôi buôn. Phần Như Lai thì ngồi đây. Ta chưa biết phần nào mới là ta.'],
             ['me', 'Thông Thiên mà nghe, chắc sẽ bảo phần nào cũng là đồ đệ. Về uống chén rượu đi.'],

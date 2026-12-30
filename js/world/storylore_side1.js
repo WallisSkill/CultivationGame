@@ -373,8 +373,8 @@ const SIDE_LORE_A = {
     },
     open_thanh_thi: {
         'hunt:thanh_thi': [
-            ['me', 'Chợ Thánh Giới mà không bán binh giáp?'],
-            ['dan_thanh_thi', 'Không bán. Ở đây người ta đánh nhau bằng đạo lý, binh giáp thì để cho Đa Bảo bán mà giàu.'],
+            ['me', 'Chợ Thánh Giới mà không bán binh giáp cho ta?'],
+            ['dan_thanh_thi', 'Chưa bán cho ngươi. Đồ trong kho kia đợi người cao hơn. Giờ thì cứ để Đa Bảo bán mà giàu.'],
             ['me', 'Tán Đồ phá quầy để cướp gì?'],
             ['dan_thanh_thi', 'Cướp chỗ ngồi. Quầy ở đây truyền từ đời này sang đời khác. Tán Đồ không có quầy, nên đi phá quầy người ta.'],
             ['narr', 'Người giữ chợ vẫn cúi xuống một bàn cờ, đánh một mình với chính mình.'],

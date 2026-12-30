@@ -212,6 +212,13 @@ function arcProgress(arc) {
     return { done, active, open, closed, total: arc.quests.length };
 }
 
+/* Đã biết tới đâu: mỗi câu mở ra sau một nhiệm vụ; câu nghe đồn về sau rõ là sai thì gạch đi */
+function arcKnownHTML(arc) {
+    const done = id => state.questDone.includes(id), rows = (arc.biet || []).filter(b => done(b.sau));
+    if (!rows.length) return '';
+    return `<details class="arc-known" open><summary class="small">Đã biết ${rows.length}/${arc.biet.length}</summary>${rows.map(b => `<div class="small">${b.sai && done(b.sai) ? `<s>${b.noi}</s>` : b.noi}</div>`).join('')}</details>`;
+}
+
 function arcLineHTML(arc) {
     const p = arcProgress(arc);
     const current = p.active || p.open;
@@ -223,6 +230,7 @@ function arcLineHTML(arc) {
     return `<div class="quest-card story-arc">${head ? `<div class="small">${head}</div>` : ''}<b>${arc.title}</b> <span class="small">${p.done}/${p.total}${p.closed ? ` · ${p.closed} lối đã khép` : ''}</span>
         ${arc.desc ? `<div class="small"><i>${arc.desc}</i></div>` : ''}
         <div class="small">${where}</div>
+        ${arcKnownHTML(arc)}
         ${picks.length ? `<div class="small">⚖️ ${picks.join(' → ')}</div>` : ''}
         ${links.length ? `<div class="small">🔗 Nối với: ${links.join(', ')}</div>` : ''}</div>`;
 }

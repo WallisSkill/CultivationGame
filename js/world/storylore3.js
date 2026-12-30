@@ -303,7 +303,7 @@ const STORY_LORE_MORE = {
     '19-2': [
         ['me', 'Ngài có muốn biết Đạo Tổ đi đâu không?'],
         ['thong_thien', 'Muốn. Nhưng mỗi lần ta hỏi, Nguyên Thủy bảo không có trong thiên mệnh, Thái Thanh im lặng, Nữ Oa hỏi ta ăn chưa.'],
-        ['thong_thien', 'Còn Tiếp Dẫn với Chuẩn Đề thì xin thêm đất. Hỏi sáu người một câu, ta nhận về sáu câu không liên quan.'],
+        ['thong_thien', 'Còn Tiếp Dẫn với Chuẩn Đề thì xin thêm đất. Hỏi năm người một câu, ta nhận về năm câu không liên quan.'],
         ['me', 'Vậy ta sẽ tự tìm.'],
         ['thong_thien', 'Ha! Ta thích câu đó. Tìm thấy thì nhớ mang rượu về, Đạo Tổ nợ ta một chén từ hồi giảng đạo.']
     ],
@@ -615,7 +615,7 @@ const STORY_LORE_MORE = {
         ['van_nguyet', 'Ngươi... vừa làm phân thân Thánh Nhân khựng lại.'],
         ['me', 'Không phải ta. Là câu hỏi.'],
         ['narr', 'Ngươi nhặt trang giấy trắng. Ở góc dưới có một chấm đen nhỏ, giống hệt dấu trên cổ tay ngươi.'],
-        ['van_nguyet', 'Lên tới Chuẩn Thánh, gom đủ tử khí. Ngài ấy nói vậy. Vậy là ngươi đã có đường đi.'],
+        ['van_nguyet', 'Leo hết những bậc chưa biết tên, gom đủ tử khí. Ngài ấy nói vậy. Vậy là trên kia còn đường.'],
         ['me', 'Và có người đang chờ ở cuối đường.']
     ],
     m17a: [
@@ -721,7 +721,7 @@ const STORY_LORE_MORE = {
         ['dao_to', 'Ta không biết tên. Người ấy đến, ngồi cạnh ta một đêm, cùng ta lật sổ. Sáng ra để lại tử khí và một chiếc chổi.'],
         ['dao_to', 'Ta giữ chiếc chổi rất lâu. Rồi một ngày nó biến mất. Ta đoán người ấy cần nó hơn ta.'],
         ['me', 'Ngài có muốn đi cùng ta không?'],
-        ['dao_to', 'Ta ngồi đây lâu quá, chân không còn biết đi. Đi đi, con. Nhớ để cửa mở cho kẻ đến sau.']
+        ['dao_to', 'Ta ngồi đây lâu quá, chân chỉ còn biết đi hết cái hành lang này. Đi đi, con. Nhớ để cửa mở cho kẻ đến sau.']
     ],
     m30: [
         ['me', 'Vậy tử khí ở Hải Tâm?'],
@@ -732,8 +732,8 @@ const STORY_LORE_MORE = {
     ],
     m31: [
         ['me', 'Bàn Cổ cũng từng đứng ở Hỗn Độn này?'],
-        ['vo_danh', 'Hắn đi qua đây, vác rìu, không ngồi xuống am nào. Hắn bảo phải đi tìm chỗ tử khí mọc để chém ra một trời.'],
-        ['vo_danh', 'Hắn tới được gần Hải Tâm, chém một nhát, xẻ ra vũ trụ của ngươi. Rồi hắn quay lại chém nữa, chém mãi, tới khi rìu gãy.'],
+        ['vo_danh', 'Hắn đi qua đây, vác rìu, không ngồi xuống am nào. Hắn bảo phải đi tìm chỗ tử khí mọc.'],
+        ['vo_danh', 'Hắn khai thiên xong mới ra tới đây. Rìu thật vỡ rồi, hắn cầm cái bóng của nó mà chém, chém mãi, tới khi bóng cũng gãy.'],
         ['me', 'Sao hắn không dừng?'],
         ['vo_danh', 'Vì kẻ khai thiên quên mất mình khai thiên để làm gì. Ngươi thì đừng quên.']
     ],

@@ -250,8 +250,8 @@ const MAIN_QUESTS = [
         id: 'm17', act: 2, title: 'Ngai Vàng Lăng Tiêu', unlock: 16, needs: [15, 2],
         steps: [
             { go: 'lang_tieu', say: [['tien_de', 'Ngươi tưởng ta thích ngồi đây? Trên khế ước của ta có một cái tên không ai đọc được. Ta chỉ là kẻ thu thuế cho nó.']] },
-            { boss: 'tien_de', say: [['tien_de', 'Giết ta thì chúng sẽ tìm kẻ khác. Đừng trách Lục Thánh, họ không thấy cái mỏ nào cả. Có thứ từ bên ngoài... đã che mắt họ. Muốn nói cho họ biết thì còn Lục Nguyên, Đại La, Chuẩn Thánh, ngươi còn xa lắm.'], ['narr', 'Sau ngai vàng, một phiến ngọc nứt ra. Bên kia là bóng cung điện tím.']] },
-            { boss: 'nguyen_thuy_phan', say: [['nguyen_thuy', 'Tự tay giết Tiên Đế là trái thiên mệnh ta chép. Một phân thân là đủ dạy bảo kẻ vô lễ. Lên tới Chuẩn Thánh, gom đủ Hồng Mông Tử Khí rồi hãy nói chuyện.'], ['narr', 'Vân Nguyệt chạy tới cửa điện, vừa kịp thấy phân thân thu tay.'], ['van_nguyet', 'Ngài ấy không giết ngươi. Vậy là ngươi đã bị để ý.']] }
+            { boss: 'tien_de', say: [['tien_de', 'Giết ta thì chúng sẽ tìm kẻ khác. Đừng trách Lục Thánh, họ không thấy cái mỏ nào cả. Có thứ từ bên ngoài... đã che mắt họ. Muốn nói cho họ biết thì còn Lục Nguyên, còn Đại La, trên đó còn gì nữa thì ngươi phải tự lên mà xem.'], ['narr', 'Sau ngai vàng, một phiến ngọc nứt ra. Bên kia là bóng cung điện tím.']] },
+            { boss: 'nguyen_thuy_phan', say: [['nguyen_thuy', 'Tự tay giết Tiên Đế là trái thiên mệnh ta chép. Một phân thân là đủ dạy bảo kẻ vô lễ. Leo hết những bậc ngươi còn chưa biết tên, gom đủ Hồng Mông Tử Khí rồi hãy nói chuyện.'], ['narr', 'Vân Nguyệt chạy tới cửa điện, vừa kịp thấy phân thân thu tay.'], ['van_nguyet', 'Ngài ấy không giết ngươi. Vậy là ngươi đã bị để ý.']] }
         ],
         reward: { hours: 48, goldRefs: 300, gear: ['armor', 4] }
     },
@@ -268,7 +268,7 @@ const MAIN_QUESTS = [
         id: 'm17b', act: 2, title: 'Đại La Vô Hạn', unlock: 18, needs: [17, 2],
         steps: [
             { go: 'nhan_giao', say: [['huyen_do', 'Đại La là lúc thời gian không còn lấy gì được của ngươi. Muốn bước qua thì nhìn thẳng vào nó.']] },
-            { gather: { loc: 'nhan_giao', hours: 8, label: 'Quan sát dòng thời gian' }, say: [['huyen_do', 'Được. Từ nay Tiên Giới không còn ai ngang hàng ngươi, trừ những người không ở Tiên Giới.']] }
+            { gather: { loc: 'nhan_giao', hours: 8, label: 'Quan sát dòng thời gian' }, say: [['huyen_do', 'Được. Từ nay thời gian không còn giữ được ngươi nữa.']] }
         ],
         reward: { hours: 60, goldRefs: 350, gear: ['helm', 3] }
     },
@@ -285,7 +285,7 @@ const MAIN_QUESTS = [
     {
         id: 'm18', act: 3, title: 'Tử Tiêu Nghị Sự', needs: [19, 0],
         steps: [
-            { go: 'tu_tieu', say: [['thai_thanh', 'Cả thế gian chỉ có sáu vị Thánh. Hôm nay là bảy. Ghế thứ bảy của ngươi đó.'], ['thong_thien', 'Ngồi đi nhóc, ghế không cắn đâu.'], ['me', 'Tiên Giới có mỏ đào bằng người. Ba mỏ, bảy mươi vạn tiên nô, đào tới chết thì đổ xuống hồ. Ta vừa đóng cái lớn nhất. Các vị có biết không?'], ['nguyen_thuy', 'Mỏ nào? Thiên mệnh ta chép không có chữ đó. Ở đây chỉ nghị chính sự.']] },
+            { go: 'tu_tieu', say: [['thai_thanh', 'Cung này xưa nay chỉ có sáu vị Thánh ngồi. Hôm nay là bảy. Ghế thứ bảy của ngươi đó.'], ['thong_thien', 'Ngồi đi nhóc, ghế không cắn đâu.'], ['me', 'Tiên Giới có mỏ đào bằng người. Ba mỏ, bảy mươi vạn tiên nô, đào tới chết thì đổ xuống hồ. Ta vừa đóng cái lớn nhất. Các vị có biết không?'], ['nguyen_thuy', 'Mỏ nào? Thiên mệnh ta chép không có chữ đó. Ở đây chỉ nghị chính sự.']] },
             { go: 'van_tien', say: [['van_nguyet', 'Thánh Nhân mà vẫn về đây ăn cơm với bọn ta à?'], ['me', 'Trên đó sáu người không hề biết có mỏ. Họ không nói dối, họ thật sự không thấy.']] }
         ],
         reward: { hours: 24, goldRefs: 200, gear: ['ring', 3] }
@@ -327,9 +327,9 @@ const MAIN_QUESTS = [
     {
         id: 'm23', act: 3, title: 'Dưới Đài Sen', unlock: 23, needs: [22, 2],
         steps: [
-            { go: 'tu_tieu', say: [['nguyen_thuy', 'Ta đã chép lại thiên mệnh từ đầu. Từ nay trong sổ có chữ mỏ, chữ tiên nô, và chữ Thiên Ma.'], ['thai_thanh', 'Ta không thích làm việc. Lần này ta làm.'], ['chuan_de', 'Tây Phương xin thôi đòi đất. Đất còn thì mới có người.'], ['nu_oa', 'Các con ăn gì chưa? Ăn rồi cùng ra trận.'], ['thong_thien', 'Lần đầu sáu kẻ này ngồi một bàn mà không cãi nhau. Nhóc, ngươi sắp Diệt Thiên, cầm đầu đi.'], ['me', 'Các vị giữ Thánh Giới. Xé xong tấm màn, ta ra ngoài thế giới tìm chúng.']] },
+            { go: 'tu_tieu', say: [['nguyen_thuy', 'Ta đã chép lại thiên mệnh từ đầu. Từ nay trong sổ có chữ mỏ, chữ tiên nô, và chữ Thiên Ma.'], ['thai_thanh', 'Ta không thích làm việc. Lần này ta làm.'], ['chuan_de', 'Tây Phương xin thôi đòi đất. Đất còn thì mới có người.'], ['nu_oa', 'Các con ăn gì chưa? Ăn rồi cùng ra trận.'], ['thong_thien', 'Lần đầu sáu kẻ này ngồi một bàn mà không cãi nhau. Nhóc, ngươi sắp lên cái bậc bọn ta còn chưa biết tên, cầm đầu đi.'], ['me', 'Các vị giữ Thánh Giới. Xé xong tấm màn, ta ra ngoài thế giới tìm chúng.']] },
             { gather: { loc: 'tu_tieu', hours: 6, label: 'Chư Thánh hợp lực xé màn Thiên Ma' }, say: [['narr', 'Sáu đạo Thánh quang cùng rơi xuống Tiên Giới. Lần đầu sau mấy vạn năm, các Thánh thấy mỏ Vô Quang đúng như nó vốn có.'], ['tiep_dan', 'Giờ ta nghe thấy rồi. Tất cả.']] },
-            { go: 'cuc_lac', say: [['chuan_de', 'Thiên Ma chui vào qua khe nứt dưới đài sen này. Mấy vạn năm bọn ta ngồi ngay trên nó mà không hay.'], ['tiep_dan', 'Lên Diệt Thiên mới bước được ra ngoài thế giới, ngoài đó là Thiên Ma Ngoại Vực. Chưa đủ sức thì ra là chết, muốn qua thì bước qua chúng ta.']] },
+            { go: 'cuc_lac', say: [['chuan_de', 'Thiên Ma chui vào qua khe nứt dưới đài sen này. Mấy vạn năm bọn ta ngồi ngay trên nó mà không hay.'], ['tiep_dan', 'Lên thêm một bậc nữa mới bước được ra ngoài thế giới, ngoài đó là Thiên Ma Ngoại Vực. Chưa đủ sức thì ra là chết, muốn qua thì bước qua chúng ta.']] },
             { boss: 'chuan_tiep', say: [['tiep_dan', 'Thiên Ma mất mỏ Tiên Giới, chúng sẽ đòi lại. Ngươi vừa khiến bên ngoài kia đói.'], ['narr', 'Dưới đài sen là bóng tối không có sao.']] }
         ],
         reward: { flag: 'world_thien', hours: 60, goldRefs: 400, gear: ['armor', 4], boardSlot: true }

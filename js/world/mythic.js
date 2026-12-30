@@ -9,6 +9,7 @@ Object.assign(NPCS, {
     khuong_tu_nha: { name: 'Khương Tử Nha', title: 'Đệ tử Ngọc Hư, người cầm Phong Thần Bảng', look: NPC_LOOK('m', 0, '#f0ece0', '#55606a', { beard: true, special: 'elder', weapon: 'rod', weaponColor: '#c9c9d6', props: ['whip'], sash: '#3a2a1e', trim: '#c9a35a' }) },
     than_cong_bao: { name: 'Thân Công Báo', title: 'Kẻ hay nói "đạo hữu xin dừng bước"', look: NPC_LOOK('m', 2, '#1b1b22', '#3a2a4a', { beard: 1, weapon: 'sword', weaponColor: '#8a6aa8', aura: '#6a4a8a' }) },
     hong_van: { name: 'Hồng Vân Đạo Nhân', title: 'Người nhường ghế ở Tử Tiêu', look: NPC_LOOK('m', 0, '#1b1b22', '#c23a3a', { beard: 1, weapon: 'whisk', weaponColor: '#ffe0e0', aura: '#ff8a8a', trim: '#ffd0c0' }) },
+    khach_da: { name: 'Lão Đá', title: 'Khách ngủ gật ở Tử Tiêu Cung', look: NPC_LOOK('m', 0, '#9a9aa2', '#7a7a80', { beard: true, special: 'elder', skin: '#b8b4ac' }) },
     van_vuong: { name: 'Cơ Xương', title: 'Tây Bá Hầu', look: NPC_LOOK('m', 0, '#c9c9d6', '#6b3a2a', { beard: true, crown: 'guan', crownColor: '#ffd479' }) }
 });
 
@@ -25,10 +26,13 @@ Object.assign(HH_VOICES, {
     khuong_tu_nha: { up: ['{me}? Ngồi xuống đây, cá chưa cắn câu thì chưa ai vội được.'], even: ['Ngang lão rồi. Cầm cần câu giúp lão một lúc.'], down: ['Ngươi vượt lão. Bảng của lão không còn chỗ cho tên ngươi đâu.'], area: { xien_giao: 'Côn Luân Sơn. Lão ở đây bốn mươi năm mà chưa học được phép bay nào ra hồn.', town: 'Lão chỉ là khách câu cá, ngồi đâu cũng được.' } },
     hong_van: { up: ['{me}, đạo hữu đi đường xa có mệt không?'], even: ['Ngang bần đạo. Ngồi đi, ghế này nhường cho ngươi.'], down: ['Ngươi vượt bần đạo rồi. Mây đỏ chỉ biết trôi theo gió thôi.'], area: 'Tử Tiêu Cung, nơi bần đạo từng có một chiếc bồ đoàn.' },
     than_cong_bao: { up: ['Đạo hữu {me}, xin dừng bước!'], even: ['Ngang ta à? Đổi phe với ta không?'], down: ['Ngươi vượt ta rồi. Thôi ta đi trông sông vậy.'], area: 'Chỗ nào có người đi qua là chỗ ta đứng mời.' },
+    khach_da: { up: ['Khò... {me} à? Nói nhỏ thôi, người ta đang giảng.'], even: ['Ngang ta. Vậy mà ngươi không ngủ, giỏi thật.'], down: ['Ngươi vượt ta rồi. Tại ta ngủ sớm quá.'], area: 'Nam Thiên Môn nắng quá. Hồi trước ta nằm ở chỗ mát hơn, trong Tử Tiêu Cung ấy.' },
     van_vuong: { up: ['{me}, Tây Kỳ còn rộng cửa với người hiền.'], even: ['Ngang ta. Ngồi xuống bàn chuyện nước.'], down: ['Ngươi vượt ta. Ta chỉ biết kéo xe cho người tài.'], area: 'Tây Kỳ. Đất nhỏ, nhưng chưa từng đóng cổng với ai.' }
 });
 HH_HOMES.xien_giao = [...(HH_HOMES.xien_giao || []), 'khuong_tu_nha'];
 HH_HOMES.bat_canh = HH_HOMES.bat_canh || [];
+HH_HOMES.nam_thien_mon = [...(HH_HOMES.nam_thien_mon || []), 'khach_da'];
+HH_RANKS.khach_da = [17, 0];
 
 /* ---------- Niên biểu: ai là ai ở từng thời ----------
    [tên lúc đó, danh dưới tên, [cảnh giới, tiểu kỳ] hay null là chưa có vòng]. Cảnh diễn ghi nien: '<thời>' là cả sân mang đúng danh và vòng của thời ấy.
@@ -76,11 +80,11 @@ Object.assign(BOSSES, {
     ptn_than_cong_bao: { npc: 'than_cong_bao', realm: 14, stage: 2, board: 5, adds: { name: 'Hắc Hổ Tọa Kỵ', kind: 'beast', n: 1 } },
     ptn_vien_hong: { kind: 'beast', name: 'Viên Hồng Bạch Viên', realm: 15, stage: 2, board: 5, scale: 1.15, adds: { name: 'Mai Sơn Yêu Quái', kind: 'beast', n: 3 } },
     ttc_truy_sat: { kind: 'spirit', name: 'Kẻ Đòi Tử Khí', realm: 20, stage: 1, board: 6, adds: { name: 'Bóng Tham Lam', kind: 'spirit', n: 2 } },
-    ttc_con_bang_ghe: { get npc() { return nienNguoi('con_bang', 'giang_1'); }, realm: 20, stage: 2, shownRealm: 17, board: 6, path: 'cam', elements: ['Thủy'] },
-    ttc_thi: { get npc() { return nienNguoi('hong_van', 'giang_2', { goc: null, name: 'Cái Bóng Áo Đỏ' }); }, realm: 20, stage: 1, shownRealm: 17, board: 6, elements: ['Hỏa'], adds: { name: 'Lời Cảm Ơn Chưa Tới', kind: 'spirit', n: 2 } },
+    ttc_con_bang_ghe: { get npc() { return nienNguoi('con_bang', 'giang_1'); }, realm: 17, stage: 2, board: 6, path: 'cam', elements: ['Thủy'] },
+    ttc_thi: { get npc() { return { name: 'Kẻ Ở Nhờ', look: typeof playerLook === 'function' ? playerLook() : NPC_LOOK('m', 0, '#1b1b22', '#55524a') }; }, realm: 17, stage: 2, board: 5, scale: 0.85 },
     ttc_yeu_binh: { kind: 'beast', name: 'Yêu Binh Yêu Đình', realm: 18, stage: 0 },
-    ttc_yeu_dinh: { get npc() { return nienNguoi('thai_nhat', 'giang_3'); }, realm: 20, stage: 3, shownRealm: 18, board: 6, elements: ['Hỏa'], get adds() { return [{ npc: nienNguoi('de_tuan', 'giang_3'), n: 1, str: 0.6, hp: 0.45 }, { name: 'Yêu Binh Yêu Đình', kind: 'beast', n: 2, hp: 0.2 }]; } },
-    ttc_con_bang: { get npc() { return nienNguoi('con_bang', 'giang_3'); }, realm: 20, stage: 3, scale: 1.25, shownRealm: 18, board: 6, path: 'cam', elements: ['Thủy'], scriptedLoss: true, thua: '💫 Ngươi khuỵu một gối trong mây đỏ. Côn Bằng cũng rũ một cánh.', adds: { name: 'Yêu Binh Yêu Đình', kind: 'beast', n: 2, hp: 0.2 } },
+    ttc_yeu_dinh: { get npc() { return nienNguoi('thai_nhat', 'giang_3'); }, realm: 18, stage: 3, board: 6, elements: ['Hỏa'], get adds() { return [{ npc: nienNguoi('de_tuan', 'giang_3'), n: 1, str: 0.6, hp: 0.45 }, { name: 'Yêu Binh Yêu Đình', kind: 'beast', n: 2, hp: 0.2 }]; } },
+    ttc_con_bang: { get npc() { return nienNguoi('con_bang', 'giang_3'); }, realm: 18, stage: 3, scale: 1.25, board: 6, path: 'cam', elements: ['Thủy'], scriptedLoss: true, thua: '💫 Ngươi khuỵu một gối trong mây đỏ. Côn Bằng cũng rũ một cánh.', adds: { name: 'Yêu Binh Yêu Đình', kind: 'beast', n: 2, hp: 0.2 } },
     tmd_ma_to: { kind: 'demon', name: 'Ma Tổ Hư Ảnh', realm: 17, stage: 2, board: 5, scale: 1.3, adds: { name: 'Ma Binh Viễn Cổ', kind: 'demon', n: 3 } }
 });
 
@@ -107,7 +111,7 @@ const MYTHIC_ROLES = {
         ]
     },
     hong_van: {
-        npc: 'hong_van', name: 'Hồng Vân Đạo Nhân', title: 'Mây đỏ ở Tử Tiêu', quests: ['ttc_2', 'ttc_2b', 'ttc_3'],
+        npc: 'hong_van', name: 'Hồng Vân Đạo Nhân', title: 'Mây đỏ ở Tử Tiêu', quests: ['ttc_2', 'ttc_2b', 'ttc_4'],
         skills: [
             { name: 'Hồng Vân Chưởng', icon: '✋', template: 'nhu_lai_chuong', fx: 'golden_palm' },
             { name: 'Cửu Cửu Tán Phách Hồ Lô', icon: '🏺', template: 'huyen_minh_lao', fx: 'vortex_pull' },
@@ -648,42 +652,72 @@ const MYTHIC_SCENES = {
 
     /* ----- Lần thứ hai: chém tam thi ----- */
     ttc_giang_hai: {
-        title: 'Chém Tam Thi', seed: 25, nien: 'giang_2', ...TTC_DIEN, tint: ['#1c0c48', 0.34], cam: { x: 120, y: 90, zoom: 1.3 },
-        cast: {
-            ...ttcGhe(), ...ttcKhach([[-470, 196], [-400, 240], [-250, 250], [-110, 252], [420, 246], [490, 200]]),
-            hq: { npc: 'dao_to', at: [0, -40], scale: 1.9, facing: 'down', state: 'meditate' },
-            tt: { npc: 'thai_thanh', at: [-300, 152], state: 'meditate', facing: 'up' }, nt: { npc: 'nguyen_thuy', at: [-180, 152], state: 'meditate', facing: 'up' }, th: { npc: 'thong_thien', at: [-60, 152], state: 'meditate', facing: 'up' },
-            no: { npc: 'nu_oa', at: [60, 152], state: 'meditate', facing: 'up' }, td: { npc: 'tiep_dan', at: [180, 152], state: 'meditate', facing: 'up' }, cd: { npc: 'chuan_de', at: [300, 152], state: 'meditate', facing: 'up' },
-            me: { player: true, at: [150, 232], state: 'meditate', facing: 'right' }, tn: { npc: 'tran_nguyen', at: [226, 236], state: 'meditate', facing: 'left' }, cb: { npc: 'con_bang', at: [-490, 130], facing: 'right', state: 'meditate' },
-            bong: { npc: 'hong_van', name: '', mo: 0.75, at: [60, 236], facing: 'me', hidden: true }
-        },
-        beats: [
-            [0, 'phen', 'petals', { dur: 90, hold: true, n: 24, color: '#b48ae0' }],
-            [0.3, 'title', 'Chém Tam Thi', 'Lần giảng đạo thứ hai', 3.4],
-            ...ke('Một vạn năm sau, cung mở lần nữa. Lần này không ai khóc. Sáu chiếc ghế có người ngồi từ lúc trời chưa sáng.', 0, 100),
-            ...ke('Ngươi tới đúng giờ nên hết chỗ. Ngươi trải vạt áo xuống sàn, ngồi cạnh Trấn Nguyên Tử, bổ một quả dưa.', 190, 130),
-            ['+1.4', 'phen', 'item', { from: 'me', to: 'tn', shape: 'bowl', color: '#e0584a', dur: 2.6 }],
-            ...noi('tn', 'Vào Tử Tiêu Cung nghe đạo mà mang theo dưa.', 200, 130),
-            ...noi('me', 'Ngồi dưới đất thì phải có gì ăn chứ. Hạt đừng vứt, ta đem về trồng trước sân nhà ngươi.', 180, 130), ['+0.1', 'act', 'me', 'laugh'],
-            ...noi('hq', 'Lần trước có người hỏi trên Đại La còn gì. Bậc ấy tên là Chuẩn Thánh.', 0, 40),
-            ...ke('Ba ngàn khách cùng nín thở. Từ lúc có trời, đây là lần đầu hai chữ ấy được nói ra.', 0, 110),
-            ['>', 'pose', 'hq', 'cast', { cast: 'raise', dur: 8 }], ['+0', 'phen', 'formation', { at: [0, 30], r: 330, color: '#e8d8ff', dur: 12 }],
-            ...noi('hq', 'Trong mỗi người có ba kẻ ở nhờ: kẻ thích làm ơn, kẻ thích hơn thua, và kẻ chỉ biết có mình. Chém được một kẻ thì bước lên bậc ấy.', 0, 40),
-            ...noi('hq', 'Kiếm thì ai cũng có. Khó là phải nhìn thẳng mặt kẻ mình sắp chém.', 0, 40),
-            ['>', 'cam', { x: -240, y: 100, dur: 0.9 }], ...chemThi('tt', '#e8f4ff'),
-            ...noi('tt', 'Nhẹ người thật.', -240, 100),
-            ['>', 'cam', { x: -110, y: 100, dur: 0.7 }], ...chemThi('nt', '#ffe9a0'), ...chemThi('th', '#ff9a7a', '+0'),
-            ['>', 'cam', { x: 170, y: 100, dur: 0.8 }], ...chemThi('no', '#7be4a3'), ...chemThi('td', '#ffd479', '+0'), ...chemThi('cd', '#ffd479', '+0'),
-            ...ke('Từng vòng sáng sau lưng đổi sang một bậc chưa ai có trước hôm nay. Nhiều người khác vung kiếm, chỉ chém trúng gió.', 0, 110),
-            ['>', 'cam', { x: -420, y: 100, dur: 1 }],
-            ...ke('Ở góc tối, cái bóng của Côn Bằng bảo hắn: thôi, bỏ qua chuyện cái ghế đi. Hắn chém đúng cái bóng ấy.', -420, 100),
-            ['+2.2', 'pose', 'cb', 'cast', { cast: 'heavy_slash', dur: 1 }], ['+0.4', 'wfx', 'shadow_claw', { at: 'cb', dx: 46, up: 34 }], ['+0', 'flash', '#3a2050', 0.4], ['+0.2', 'canh', 'cb', [18, 0]], ['+0', 'phen', 'light', { at: 'cb', color: '#5a8ac0', r: 90, dur: 3 }],
-            ...noi('me', 'Lão Trấn, kẻ ở nhờ trong ngươi là kẻ nào?', 180, 130),
-            ...noi('tn', 'Kẻ tiếc quả trên cây. Của ngươi?', 200, 130),
-            ...noi('me', 'Chưa thấy mặt.', 160, 130),
-            ['>', 'cam', { x: 100, y: 130, dur: 0.8 }], ['+0.1', 'show', 'bong', { dur: 1.4 }], ['+0', 'phen', 'light', { at: 'bong', color: '#ff8a7a', r: 80, dur: 6 }],
-            ...ke('Rồi có người ngồi xuống trước mặt ngươi. Cũng áo đỏ, cũng cười, và đang đợi ngươi nói một câu gì đó.', 100, 130),
-            ['>', 'fade', 1, 1]
+        title: 'Chém Tam Thi', seed: 25, nien: 'giang_2',
+        phan: [
+            {
+                ...TTC_DIEN, tint: ['#1c0c48', 0.34], cam: { x: 120, y: 90, zoom: 1.3 },
+                cast: {
+                    ...ttcGhe(), ...ttcKhach([[-470, 196], [-400, 240], [-250, 250], [-110, 252], [420, 246], [490, 200]]),
+                    hq: { npc: 'dao_to', at: [0, -40], scale: 1.9, facing: 'down', state: 'meditate' },
+                    tt: { npc: 'thai_thanh', at: [-300, 152], state: 'meditate', facing: 'up' }, nt: { npc: 'nguyen_thuy', at: [-180, 152], state: 'meditate', facing: 'up' }, th: { npc: 'thong_thien', at: [-60, 152], state: 'meditate', facing: 'up' },
+                    no: { npc: 'nu_oa', at: [60, 152], state: 'meditate', facing: 'up' }, td: { npc: 'tiep_dan', at: [180, 152], state: 'meditate', facing: 'up' }, cd: { npc: 'chuan_de', at: [300, 152], state: 'meditate', facing: 'up' },
+                    me: { player: true, at: [150, 232], state: 'meditate', facing: 'right' }, tn: { npc: 'tran_nguyen', at: [226, 236], state: 'meditate', facing: 'left' }, cb: { npc: 'con_bang', at: [-490, 130], facing: 'right', state: 'meditate' },
+                    bong: { npc: 'hong_van', name: '', mo: 0.75, at: [60, 236], facing: 'me', hidden: true }
+                },
+                beats: [
+                    [0, 'phen', 'petals', { dur: 90, hold: true, n: 24, color: '#b48ae0' }],
+                    [0.3, 'title', 'Chém Tam Thi', 'Lần giảng đạo thứ hai', 3.4],
+                    ...ke('Một vạn năm sau, cung mở lần nữa. Lần này không ai khóc. Sáu chiếc ghế có người ngồi từ lúc trời chưa sáng.', 0, 100),
+                    ...ke('Ngươi tới đúng giờ nên hết chỗ. Ngươi trải vạt áo xuống sàn, ngồi cạnh Trấn Nguyên Tử, bổ một quả dưa.', 190, 130),
+                    ['+1.4', 'phen', 'item', { from: 'me', to: 'tn', shape: 'bowl', color: '#e0584a', dur: 2.6 }],
+                    ...noi('tn', 'Vào Tử Tiêu Cung nghe đạo mà mang theo dưa.', 200, 130),
+                    ...noi('me', 'Ngồi dưới đất thì phải có gì ăn chứ. Hạt đừng vứt, ta đem về trồng trước sân nhà ngươi.', 180, 130), ['+0.1', 'act', 'me', 'laugh'],
+                    ...noi('hq', 'Lần trước có người hỏi trên Đại La còn gì. Bậc ấy tên là Chuẩn Thánh.', 0, 40),
+                    ...ke('Ba ngàn khách cùng nín thở. Từ lúc có trời, đây là lần đầu hai chữ ấy được nói ra.', 0, 110),
+                    ['>', 'pose', 'hq', 'cast', { cast: 'raise', dur: 8 }], ['+0', 'phen', 'formation', { at: [0, 30], r: 330, color: '#e8d8ff', dur: 12 }],
+                    ...noi('hq', 'Trong mỗi người có ba kẻ ở nhờ: kẻ thích làm ơn, kẻ thích hơn thua, và kẻ chỉ biết có mình. Chém được một kẻ thì bước lên bậc ấy.', 0, 40),
+                    ...noi('hq', 'Kiếm thì ai cũng có. Khó là phải nhìn thẳng mặt kẻ mình sắp chém.', 0, 40),
+                    ['>', 'cam', { x: -240, y: 100, dur: 0.9 }], ...chemThi('tt', '#e8f4ff'),
+                    ...noi('tt', 'Nhẹ người thật.', -240, 100),
+                    ['>', 'cam', { x: -110, y: 100, dur: 0.7 }], ...chemThi('nt', '#ffe9a0'), ...chemThi('th', '#ff9a7a', '+0'),
+                    ['>', 'cam', { x: 170, y: 100, dur: 0.8 }], ...chemThi('no', '#7be4a3'), ...chemThi('td', '#ffd479', '+0'), ...chemThi('cd', '#ffd479', '+0'),
+                    ...ke('Từng vòng sáng sau lưng đổi sang một bậc chưa ai có trước hôm nay. Nhiều người khác vung kiếm, chỉ chém trúng gió.', 0, 110),
+                    ['>', 'cam', { x: -420, y: 100, dur: 1 }],
+                    ...ke('Ở góc tối, cái bóng của Côn Bằng bảo hắn: thôi, bỏ qua chuyện cái ghế đi. Hắn chém đúng cái bóng ấy.', -420, 100),
+                    ['+2.2', 'pose', 'cb', 'cast', { cast: 'heavy_slash', dur: 1 }], ['+0.4', 'wfx', 'shadow_claw', { at: 'cb', dx: 46, up: 34 }], ['+0', 'flash', '#3a2050', 0.4], ['+0.2', 'canh', 'cb', [18, 0]], ['+0', 'phen', 'light', { at: 'cb', color: '#5a8ac0', r: 90, dur: 3 }],
+                    ...noi('me', 'Lão Trấn, kẻ ở nhờ trong ngươi là kẻ nào?', 180, 130),
+                    ...noi('tn', 'Kẻ tiếc quả trên cây. Của ngươi?', 200, 130),
+                    ...noi('me', 'Chưa thấy mặt.', 160, 130),
+                    ['>', 'cam', { x: 100, y: 130, dur: 0.8 }], ['+0.1', 'show', 'bong', { dur: 1.4 }], ['+0', 'phen', 'light', { at: 'bong', color: '#ff8a7a', r: 80, dur: 6 }],
+                    ...ke('Rồi có người ngồi xuống trước mặt ngươi. Cũng áo đỏ, cũng cười, và đang đợi ngươi nói một câu gì đó.', 100, 130),
+                    ['>', 'fade', 1, 1]
+                ]
+            },
+            {
+                ...TTC_DIEN, tint: ['#1c0c48', 0.4], cam: { x: 20, y: 110, zoom: 1.3 },
+                cast: {
+                    ...ttcGhe(), td: { npc: 'tiep_dan', at: [180, 152], state: 'meditate', facing: 'up', canh: [18, 0] },
+                    me: { player: true, name: 'Hồng Vân Đạo Nhân', at: [-60, 222], facing: 'right', canh: [17, 3] }, bong: { npc: 'hong_van', name: 'Cái bóng áo đỏ', danh: 'Kẻ thích làm ơn', at: [90, 216], facing: 'me', plain: true },
+                    tn: { npc: 'tran_nguyen', at: [-210, 230], facing: 'right', canh: [18, 0] }
+                },
+                beats: [
+                    [0, 'phen', 'petals', { dur: 90, hold: true, n: 24, color: '#ff8a7a' }],
+                    [0.3, 'narr', 'Cái bóng áo đỏ nhìn lên hàng ghế trên. Trên chiếc thứ năm, có người khác đang ngồi.'], ['+0.6', 'face', 'bong', 'up'], ['+0', 'cam', { x: 120, y: 110, dur: 1.4 }],
+                    ['>', 'face', 'bong', 'me'], ...noi('bong', 'Nhường rồi, đã có ai cảm ơn ngươi cho tử tế chưa?', 40, 120),
+                    ...noi('me', 'Có. Ông ấy khóc.', 0, 120),
+                    ...noi('bong', 'Khóc đâu phải cảm ơn. Ngươi vẫn đang đợi. Ta chính là cái phần đợi ấy.', 50, 120),
+                    ...noi('me', 'Vậy thì xin lỗi. Ta lại phải đứng dậy lần nữa.', 0, 120), ['+0.2', 'act', 'me', 'bow'],
+                    ['>', 'strike', 'me', 'bong', { pose: 'sword_dance', fx: 'phoenix_wing', back: 40, mag: 11 }], ['>0.1', 'act', 'bong', 'fall'],
+                    ...ke('Cái bóng ngã xuống, nhẹ như một vạt áo. Trước khi tan, nó nói: "Không ai cảm ơn cũng được nhỉ."', 60, 120), ['+2.4', 'hide', 'bong', { dur: 1.8 }],
+                    ['>', 'canh', 'me', [18, 0]], ['+0', 'wfx', 'levelup', { at: 'me', color: '#ff8a7a' }], ['+0', 'phen', 'light', { at: 'me', color: '#ffb0a0', r: 120, dur: 5 }], ['+0', 'flash', '#ffe0d8', 0.5], ['+0', 'cam', { x: -60, y: 110, dur: 0.9 }], ['+0.9', 'move', 'tn', { to: [-150, 226], dur: 1 }],
+                    ['+1.6', 'say', 'tn', 'Lên được rồi. Ta với ngươi, chung một ngày.'],
+                    ...noi('me', 'Vậy là sau này cãi nhau không ai lớn hơn ai.', -80, 120), ['+0.2', 'act', 'tn', 'laugh'],
+                    ...noi('tn', 'Nghe hết lần ba thì ghé nhà ta. Cây ra quả rồi, trà ta tự phơi.', -100, 120),
+                    ...noi('me', 'Pha sẵn hai chén nhé. Ta đi chậm.', -80, 120),
+                    ...ke('Hồng Vân nhặt hai hạt dưa dưới sàn, lau sạch, bỏ vào tay áo.', -60, 120), ['+0.3', 'act', 'me', 'bow'], ['+0.6', 'phen', 'item', { at: 'me', shape: 'hat', color: '#ffe9b0', dur: 3.4 }],
+                    ['>', 'fade', 1, 1]
+                ]
+            }
         ]
     },
 
@@ -836,6 +870,36 @@ const MYTHIC_SCENES = {
         ]
     },
 
+
+    /* ----- Chén trà thứ hai: thời nay, ba vị tới nhà Trấn Nguyên ----- */
+    ttc_chen_tra: {
+        title: 'Chén Trà Thứ Hai', seed: 27, stage: 'map', loc: 'ngu_trang', neo: 'plaza', tint: ['#ffb060', 0.12], cam: { x: 0, y: 10, zoom: 1.3 },
+        cast: {
+            ban: { prop: 'nsban', w: 110, at: [-20, 34] },
+            tn: { npc: 'tran_nguyen', at: [-120, 14], facing: 'right' }, me: { player: true, self: true, at: [70, 58], facing: 'left' },
+            tt: { npc: 'thong_thien', at: [40, -260], facing: 'down', hidden: true }, no: { npc: 'nu_oa', at: [-260, 60], facing: 'right', hidden: true }, nt: { npc: 'nguyen_thuy', at: [260, 90], facing: 'left', hidden: true }, td: { npc: 'tiep_dan', at: [280, 20], facing: 'left', hidden: true }
+        },
+        beats: [
+            [0, 'phen', 'petals', { dur: 120, hold: true, n: 34, color: '#ffb48a' }], [0, 'phen', 'item', { at: [-44, 16], shape: 'bowl', color: '#d8f0d0', dur: 100 }], [0, 'phen', 'item', { at: [-4, 16], shape: 'bowl', color: '#d8f0d0', dur: 100 }],
+            [0.4, 'title', 'Chén Trà Thứ Hai', 'Ngũ Trang Quán, một chiều muộn', 3.2],
+            ['>', 'narr', 'Trên bàn vẫn hai chén trà, như mọi buổi chiều. Trấn Nguyên Tử nghe tiếng kiếm hạ xuống ngoài cổng, không ngẩng lên.'],
+            ['+1', 'show', 'tt', { dur: 0.2 }], ['+0', 'fly', 'tt', { to: [90, -24], dur: 1.2, lift: 30, ease: 'in' }], ['+1.1', 'wfx', 'landing', { at: 'tt' }],
+            ...noi('tn', 'Đứng ngoài đó làm gì. Trà nguội rồi, càng để càng nguội.', -40, 10),
+            ['>', 'move', 'tt', { to: [44, 10], dur: 1.1 }], ['+0.2', 'narr', 'Thông Thiên ngồi xuống, cầm chén lên, uống một hơi hết sạch.'], ['+1.6', 'pose', 'tt', 'meditate'],
+            ...noi('tt', 'Đắng.', 10, 10),
+            ...noi('tn', 'Ừ. Năm nào cũng đắng thế.', -40, 10),
+            ['>', 'show', 'no', { dur: 0.5 }], ['+0', 'move', 'no', { to: [-170, 62], dur: 1.6 }], ['+0', 'cam', { x: -80, y: 20, dur: 1.2 }],
+            ...noi('no', 'Mấy người ăn gì chưa? Ta mang cơm. Ba bát thôi, chia nhau mà ăn.', -80, 20), ['+0.4', 'phen', 'item', { from: 'no', to: [-60, 24], shape: 'bowl', color: '#ffe6b0', dur: 3 }],
+            ['>', 'show', 'td', { dur: 0.5 }], ['+0', 'move', 'td', { to: [150, 0], dur: 1.8 }], ['+0', 'cam', { x: 90, y: 10, dur: 1.3 }], ['+1.6', 'act', 'td', 'cry'], ['+0.2', 'phen', 'lotus', { at: [150, 6], r: 34, color: '#ffd479', dur: 9 }],
+            ['>', 'narr', 'Tiếp Dẫn đứng ở mép sân mà khóc. Chỗ nước mắt rơi xuống mọc lên một búp sen, rồi một búp nữa.'],
+            ['>', 'show', 'nt', { dur: 0.5 }], ['+0', 'move', 'nt', { to: [190, 74], dur: 1.6 }], ['+0', 'cam', { x: 130, y: 30, dur: 1.2 }],
+            ...noi('nt', 'Ta chỉ đi ngang qua.', 130, 30),
+            ...noi('tn', 'Vạn Thọ Sơn có một con đường, mà là đường cụt. Ngồi đi.', 40, 20), ['+0.8', 'move', 'nt', { to: [118, 60], dur: 1.2 }],
+            ...ke('Không ai nói câu xin lỗi nào. Họ ngồi uống trà nguội, ăn cơm nguội, cho tới khi trời đỏ lên phía sau núi.', 0, 10), ['+0.6', 'tint', '#e0482a', 0.26, 3], ['+0.4', 'phen', 'light', { at: [-4, 20], color: '#ff8a7a', r: 90, dur: 8 }],
+            ...ke('Chén thứ hai còn đầy. Mặt trà lăn tăn một vòng nhỏ, như vừa có người thổi cho bớt nguội.', -10, 20),
+            ['>', 'fade', 1, 1.4]
+        ]
+    },
 
     /* ----- Tiên Ma Đại Chiến ----- */
     tmd_ma_khoi: {
@@ -1074,7 +1138,7 @@ const MYTHIC_SCENES = {
             ['>', 'show', 'hq', { dur: 2 }],
             ['+0', 'phen', 'pillar', { at: 'hq', part: 'feet', color: '#c58bff', dur: 5, w: 80, front: true }],
             ['+1', 'say', 'hq', 'Các con đánh nhau trên lưng chúng sinh đủ lâu rồi. Ai về nhà nấy.'],
-            ['>', 'narr', 'Đạo Tổ xuống một lần, ba sợi dây tím trói ba đồ đệ đứng yên, rồi lại đi. Cuộc chiến dừng không vì ai thắng, mà vì thầy của họ đã mỏi.'],
+            ['>', 'narr', 'Đạo Tổ không xuống. Chỉ có bóng ông hiện giữa trời một khắc, buông ba sợi dây tím trói ba đồ đệ đứng yên. Cuộc chiến dừng không vì ai thắng, mà vì thầy của họ đã mỏi.'],
             ['>', 'fade', 1, 1.2]
         ]
     },
@@ -1149,56 +1213,116 @@ const MYTHIC_HUNDON_QUESTS = [
 ];
 
 const MYTHIC_TUTIEU_QUESTS = [
+    /* Đại La Kim Tiên: nghe đồn, rồi hai lần giảng đầu. Xong ttc_2b mới biết trên Đại La còn Chuẩn Thánh */
     {
-        id: 'ttc_1', loc: 'bat_canh', npc: 'thai_thanh', title: 'Tử Tiêu · Ba Ngàn Khách', needs: [19, 2], after: 'lt_nguyen_thuy',
-        intro: [['thai_thanh', 'Ngươi ngồi được ghế thứ bảy ở Tử Tiêu. Có biết ghế đó vốn để trống vì ai không?'], ['me', 'Không ai kể cho ta.'], ['thai_thanh', 'Vậy ta kể bằng cách khác. Ra Tử Tiêu, đặt tay lên cột thứ ba bên trái. Cột ấy nhớ hết.']],
+        id: 'ttc_0', loc: 'nam_thien_mon', npc: 'khach_da', title: 'Tử Tiêu · Hòn Đá Biết Ngáy', needs: [17, 0], after: 'mc17_0',
+        intro: [['narr', 'Trước Nam Thiên Môn có một tảng đá, thiên binh vẫn ngồi lên đó mà đánh cờ. Hôm nay ngươi đi ngang thì tảng đá ngáy một tiếng.'], ['khach_da', '...Giảng tới đâu rồi?'], ['me', 'Ai giảng?'], ['khach_da', 'Lão áo tím ấy. Ta mới chợp mắt có một lúc mà rêu đã mọc tới cổ.']],
         steps: [
-            { scene: 'ttc_ba_ngan_khach', loc: 'tu_tieu', say: [['narr', 'Cột đá dưới tay ngươi ấm như vừa có người dựa vào.']] },
-            { hunt: { loc: 'tu_tieu', name: 'Tử Tiêu Đạo Đồng', n: 4 }, say: [['narr', 'Đạo đồng giữ cung ngăn ngươi lật thêm ký ức. Đánh xong chúng mới chịu cúi đầu.'], ['thai_thanh', 'Đạo đồng ở đó từ lần giảng đầu. Chúng không già, cũng không chịu nhớ thêm điều gì mới.'], ['me', 'Hôm ấy ngài đã là Thánh chưa?'], ['thai_thanh', 'Chưa ai cả. Sáu người ngồi hàng đầu hôm ấy cũng chỉ là Đại La, tới nghe vì không biết đi đâu nữa.'], ['thai_thanh', 'Đạo Tổ giảng ba lần, mỗi lần mở một cánh cửa. Muốn biết ai khóc ngoài thềm thì hỏi Nữ Oa.']] }
+            { gather: { loc: 'nam_thien_mon', hours: 1, label: 'Cạy rêu cho hòn đá biết ngáy' }, say: [['khach_da', 'Dễ chịu quá. Ta là khách của Tử Tiêu Cung, một trong ba ngàn. Nghe được đúng câu đầu thì ngủ.'], ['me', 'Câu đầu là gì?'], ['khach_da', '"Ngồi đâu cũng được." Vậy mà có sáu cái ghế là ai cũng giành. Ta ngồi dưới đất, mát, nên ngủ.'], ['khach_da', 'Có gã áo đỏ đang ngồi thì đứng lên nhường. Chắc đau lưng. Nghe đâu về sau gã mở quán trà, sống thọ lắm.'], ['me', 'Trên Đại La còn gì nữa không, lão có nghe được không?'], ['khach_da', 'Có người hỏi đúng câu ấy! Ta nghe được câu hỏi. Rồi ngủ mất câu trả lời.'], ['narr', 'Hòn đá tiếc tới mức nứt thêm một đường.'], ['khach_da', 'Có một gã ngồi ngay sau sáu cái ghế, lúc nào cũng ôm cái đèn. Đèn sáng thế thì ngủ sao được. Đi hỏi gã ấy.']] },
+            { go: 'tay_giao', say: [['nhien_dang', 'Lão Đá còn ngáy à? Hôm ấy ai ngủ gật cũng hóa đá. Lão là hòn ngáy to nhất.'], ['me', 'Lão kể có sáu cái ghế, và một người áo đỏ nhường ghế vì đau lưng.'], ['nhien_dang', 'Sáu cái ghế thì đúng. Có người nhường thì đúng. Còn lại là lão nằm mơ.'], ['me', 'Người áo đỏ không mở quán trà sao?'], ['narr', 'Nhiên Đăng đưa tay vặn nhỏ ngọn đèn.'], ['nhien_dang', 'Có hai chén trà thật. Nhưng chuyện ấy ngươi nghe lúc này thì sớm quá.']] }
         ],
-        reward: { hours: 7, goldRefs: 40 }
+        reward: { hours: 2, goldRefs: 10 }
     },
     {
-        id: 'ttc_2', loc: 'oa_hoang', npc: 'nu_oa', title: 'Tử Tiêu · Chiếc Bồ Đoàn Thứ Năm', needs: [20, 0], after: 'ttc_1',
-        intro: [['nu_oa', 'Con muốn biết ai đã ngồi chiếc bồ đoàn thứ năm à. Ta ngồi chiếc thứ tư, sát bên.'], ['me', 'Người đó là ai?'], ['nu_oa', 'Một gã áo đỏ cười nhiều hơn nói. Con mặc áo của hắn một lúc đi, rồi tự biết.']],
+        id: 'ttc_1', loc: 'tay_giao', npc: 'nhien_dang', title: 'Tử Tiêu · Ba Ngàn Khách', needs: [17, 0], after: 'ttc_0',
+        intro: [['nhien_dang', 'Đây là chỗ ta ngồi hôm ấy. Không phải một trong sáu cái kia, chỉ là tấm bồ đoàn ta mang từ nhà đi.'], ['me', 'Ngài giữ nó tới giờ?'], ['nhien_dang', 'Nó thuộc bài hơn ta. Ngồi xuống đi, nó nhớ tới đâu thì ngươi thấy tới đó.']],
         steps: [
-            { scene: 'ttc_bo_doan', loc: 'tu_tieu' },
-            { loc: 'tu_tieu', choice: { prompt: 'Tiếp Dẫn khóc trước mặt. Ngươi, Hồng Vân, làm gì với chiếc bồ đoàn thứ năm?', options: [
+            { scene: 'ttc_ba_ngan_khach', loc: 'tay_giao', say: [['narr', 'Tấm bồ đoàn dưới chân ngươi ấm lên, như vừa có người đứng dậy.']] },
+            { go: 'tay_giao', say: [['me', 'Sáu người ngồi ghế hôm ấy đều đã là Thánh rồi sao?'], ['nhien_dang', 'Chưa ai cả. Hôm ấy ai cũng như ngươi bây giờ. Đại La, và tưởng thế là hết đường.'], ['me', 'Vậy họ tới làm gì?'], ['nhien_dang', 'Tới hỏi xem có phải hết đường thật không.'], ['me', 'Ai khóc ngoài thềm?'], ['nhien_dang', 'Hỏi Thải Vân ở Nữ Oa Miếu. Miếu ấy ngày nào cũng bày thừa một cái bát. Mang theo tấm bồ đoàn của ta mà đi.']] }
+        ],
+        reward: { hours: 4, goldRefs: 15 }
+    },
+    {
+        id: 'ttc_2', loc: 'oa_giao', npc: 'thai_van', title: 'Tử Tiêu · Chiếc Bồ Đoàn Thứ Năm', needs: [17, 1], after: 'ttc_1',
+        intro: [['thai_van', 'Cởi giày rồi hãy vào. Nhìn gì? Cái bát thứ ba ấy à, Nương Nương dặn bày từ hồi mới lập miếu.'], ['me', 'Bày cho ai?'], ['thai_van', 'Ta có hỏi. Nương Nương chỉ nói: cho người ngồi sát bên ta hồi đi học.'], ['thai_van', 'Ngươi ôm tấm bồ đoàn của Nhiên Đăng kìa. Đặt xuống trước ban thờ thử xem, chỗ cạnh cái bát ấy.']],
+        steps: [
+            { scene: 'ttc_bo_doan', loc: 'oa_giao' },
+            { loc: 'oa_giao', choice: { prompt: 'Tiếp Dẫn khóc trước mặt. Ngươi, Hồng Vân, làm gì với chiếc bồ đoàn thứ năm?', options: [
                 { text: 'Đứng dậy nhường ghế', flag: 'ttc_nhuong', rep: { huyen_mon: 4 }, say: [['narr', 'Ngươi đứng dậy. Mặt bồ đoàn còn ấm. Tiếp Dẫn ngồi xuống mà không dám ngồi hết chỗ.'], ['tiep_dan', 'Ân này Tây Phương nhớ đời đời. Bần đạo sẽ khóc cho đạo hữu mỗi ngày.']] },
                 { text: 'Nhắm mắt ngồi yên nghe giảng', flag: 'ttc_giu', say: [['narr', 'Ngươi ngồi yên. Nhưng tay áo đỏ của Hồng Vân tự đứng dậy, như thân thể nhớ một việc mà người mượn nó không đổi được.'], ['tiep_dan', 'Đạo hữu không muốn mà vẫn nhường. Món nợ này bần đạo phải trả gấp đôi.']] }
             ] } },
-            { scene: 'ttc_giang_mot', loc: 'tu_tieu' },
-            { boss: 'ttc_con_bang_ghe', loc: 'tu_tieu', say: [['con_bang', 'Đánh ngươi thì ta cũng không lấy lại được cái ghế.'], ['narr', 'Cánh cửa cung hé ra. Đứa nhỏ giữ cửa ló đầu: "Lão gia bảo, ngoài thềm vẫn là trong cung. Cấm đánh nhau."'], ['con_bang', 'Được. Ra khỏi đây thì không còn là trong cung nữa. Hồng Vân, ta nhớ mặt ngươi.'], ['narr', 'Ngươi mở mắt. Áo đỏ đã biến mất, Nữ Oa ngồi bên cạnh từ lúc nào.'], ['nu_oa', 'Trong mộng thì con đánh thắng. Ngoài đời, hôm ấy hắn chỉ đứng xin lỗi.'], ['me', 'Nếu hôm đó hắn không nhường thì sao?'], ['nu_oa', 'Thì người khóc vẫn khóc, rồi sẽ có kẻ khác áy náy mà đứng dậy. Hắn chỉ áy náy nhanh nhất thôi.'], ['me', 'Nương nương ngồi sát bên. Lúc đó người làm gì?'], ['nu_oa', 'Ta cúi xuống vuốt lại vạt áo. Ta làm như không thấy.'], ['nu_oa', 'Từ đó ai ghé cung này ta cũng hỏi ăn chưa. Con tưởng ta thích nấu cơm lắm à?'], ['narr', 'Bà bày mâm. Hai người ngồi mà có ba cái bát, cái thứ ba không đặt trước mặt ai.'], ['nu_oa', 'Lần giảng thứ hai hắn vẫn tới, ngồi dưới đất. Nguyên Thủy có chép lại. Con ăn xong rồi hãy qua Ngọc Hư mà hỏi.']] }
+            { scene: 'ttc_giang_mot', loc: 'oa_giao' },
+            { boss: 'ttc_con_bang_ghe', loc: 'oa_giao', say: [['con_bang', 'Đánh ngươi thì ta cũng không lấy lại được cái ghế.'], ['narr', 'Cánh cửa cung hé ra. Đứa nhỏ giữ cửa ló đầu: "Lão gia bảo, ngoài thềm vẫn là trong cung. Cấm đánh nhau."'], ['con_bang', 'Được. Ra khỏi đây thì không còn là trong cung nữa. Hồng Vân, ta nhớ mặt ngươi.'], ['narr', 'Ngươi mở mắt. Áo đỏ đã biến mất. Thải Vân đang xới cơm vào ba cái bát.'], ['thai_van', 'Đánh thắng rồi à? Trong mộng thì ai chẳng thắng.'], ['me', 'Nếu hôm đó hắn không nhường thì sao?'], ['thai_van', 'Thì người khóc vẫn khóc, rồi cũng có kẻ khác áy náy mà đứng dậy. Nương Nương bảo hắn chỉ áy náy nhanh nhất thôi.'], ['me', 'Nương Nương ngồi sát bên. Lúc đó người làm gì?'], ['narr', 'Thải Vân ngừng tay, nhìn lên pho tượng. Tượng Nữ Oa hơi cúi đầu, một tay vuốt vạt áo.'], ['thai_van', 'Nương Nương bắt tạc đúng dáng ấy. Ta hỏi vì sao, người không nói.']] },
+            { loc: 'oa_giao', choice: { prompt: 'Tấm bồ đoàn còn ấm. Trong ngươi có ba người cùng mở mắt: kẻ của hôm qua, kẻ của hôm nay, kẻ của ngày mai. Ngươi để ai nói trước?', options: [
+                { text: 'Kẻ của hôm qua', flag: 'ttc_ngo_qua', reward: { hours: 1 }, say: [['narr', 'Hắn gọi một cái tên ngươi tưởng đã quên. Hai người kia ngồi im, nghe hết.'], ['narr', 'Ba người chịu ngồi chung một chỗ mà không cãi nhau. Thì ra Đại La chỉ có thế. Vậy mà vẫn thấy thiếu.'], ['thai_van', 'Thiếu thì đi hỏi tiếp. Quảng Thành Tử ở Côn Luân giữ bản chép của lần giảng sau.']] },
+                { text: 'Kẻ của hôm nay', flag: 'ttc_ngo_nay', reward: { hours: 1 }, say: [['narr', 'Hắn hỏi hai người kia đã ăn gì chưa. Cả ba cùng bật cười.'], ['narr', 'Ba người chịu ngồi chung một chỗ mà không cãi nhau. Thì ra Đại La chỉ có thế. Vậy mà vẫn thấy thiếu.'], ['thai_van', 'Thiếu thì đi hỏi tiếp. Quảng Thành Tử ở Côn Luân giữ bản chép của lần giảng sau.']] },
+                { text: 'Kẻ của ngày mai', flag: 'ttc_ngo_mai', reward: { hours: 1 }, say: [['narr', 'Hắn há miệng, rồi lại thôi: "Nói trước thì mất hay." Hai người kia mắng hắn một trận.'], ['narr', 'Ba người chịu ngồi chung một chỗ mà không cãi nhau. Thì ra Đại La chỉ có thế. Vậy mà vẫn thấy thiếu.'], ['thai_van', 'Thiếu thì đi hỏi tiếp. Quảng Thành Tử ở Côn Luân giữ bản chép của lần giảng sau.']] }
+            ] } }
         ],
-        reward: { hours: 8, goldRefs: 45 }
+        reward: { hours: 5, goldRefs: 20 }
     },
     {
-        id: 'ttc_2b', loc: 'ngoc_hu', npc: 'nguyen_thuy', title: 'Tử Tiêu · Nhát Kiếm Vào Chính Mình', needs: [20, 1], after: 'ttc_2',
-        intro: [['nguyen_thuy', 'Lần giảng thứ hai, ta chép đủ. Ba ngàn khách tới nghe. Chưa tới hai mươi người bước lên được một bậc.'], ['me', 'Bậc nào?'], ['nguyen_thuy', 'Chuẩn Thánh. Trước hôm ấy Đại La là trần nhà. Chưa ai biết trên trần còn có chỗ đứng.'], ['me', 'Hồng Vân có trong số đó không?'], ['nguyen_thuy', 'Có. Ngồi cuối hàng, dưới đất, cạnh Trấn Nguyên Tử. Đặt tay lên trang này, ngươi sẽ ngồi đúng chỗ của hắn.']],
+        id: 'ttc_2b', loc: 'xien_giao', npc: 'quang_thanh', title: 'Tử Tiêu · Nhát Kiếm Vào Chính Mình', needs: [17, 2], after: 'ttc_2',
+        intro: [['quang_thanh', 'Ngươi hỏi trên Đại La còn gì? Ta không trả lời được. Không phải giấu, là nói không ra lời.'], ['me', 'Sách của sư phụ ngươi cũng không chép sao?'], ['quang_thanh', 'Có chép. Lần giảng thứ hai, đủ từng chữ. Nhưng ai chưa ngồi đó mà đọc thì chữ vừa vào mắt đã rơi khỏi đầu.'], ['me', 'Ta có tấm bồ đoàn từng ở đó.'], ['quang_thanh', 'Vậy đặt nó lên trang này. Chỗ của Hồng Vân: cuối hàng, dưới đất, cạnh Trấn Nguyên Tử.']],
         steps: [
-            { scene: 'ttc_giang_hai', loc: 'tu_tieu' },
-            { boss: 'ttc_thi', loc: 'tu_tieu', say: [['narr', 'Cái bóng áo đỏ ngã xuống, nhẹ như một vạt áo. Trước khi tan, nó nói: "Không ai cảm ơn cũng được nhỉ."'], ['narr', 'Vòng sáng sau lưng ngươi rung lên, rồi đổi sang một bậc hôm qua còn chưa có tên.'], ['tran_nguyen', 'Chuẩn Thánh rồi. Ta với ngươi, chung một ngày.'], ['me', 'Vậy là sau này cãi nhau không ai lớn hơn ai.'], ['tran_nguyen', 'Nghe hết lần ba thì ghé nhà ta. Cây ra quả rồi, trà ta tự phơi.'], ['me', 'Pha sẵn hai chén nhé. Ta đi chậm.'], ['narr', 'Ngươi nhặt hai hạt dưa dưới sàn, lau sạch, bỏ vào tay áo. Trang sách khép lại.']] },
-            { go: 'ngoc_hu', say: [['nguyen_thuy', 'Từ hôm đó trong sổ của ta mới có hai chữ Chuẩn Thánh.'], ['me', 'Câu ngài nói với Côn Bằng ở lần thứ nhất, trong sổ có chép không?'], ['narr', 'Nguyên Thủy lật một trang, rồi lật ngược trở lại.'], ['nguyen_thuy', 'Không. Ta chép mọi thứ, trừ câu ấy.'], ['me', 'Vì sao?'], ['nguyen_thuy', 'Vì về sau có người chết. Lần ngược từng trang lên thì gặp nó.'], ['nguyen_thuy', 'Phần còn lại hỏi Thông Thiên. Hắn mang chuyện lần thứ ba trong bụng, uống bao nhiêu rượu cũng không trôi.']] }
+            { scene: 'ttc_giang_hai', loc: 'xien_giao', say: [['narr', 'Ngươi mở mắt. Trong lòng ngươi, ba kẻ ở nhờ cũng vừa ngẩng đầu lên, vì biết mình đã bị nhìn thấy.']] },
+            { loc: 'xien_giao', choice: { prompt: 'Muốn bước lên bậc ấy phải chém được một kẻ. Hôm nay ngươi nhìn thẳng vào mặt kẻ nào?', options: [
+                { text: 'Kẻ thích làm ơn', flag: 'ttc_thi_on', say: [['narr', 'Nó cười hiền, tay ôm một xấp giấy ghi những người từng mang ơn ngươi. Nó thuộc không sót một ai.']] },
+                { text: 'Kẻ thích hơn thua', flag: 'ttc_thi_thua', say: [['narr', 'Nó nhìn bàn chân ngươi trước, xem ngươi đứng cao hơn nó bao nhiêu.']] },
+                { text: 'Kẻ chỉ biết có mình', flag: 'ttc_thi_minh', say: [['narr', 'Nó đang soi gương. Trong gương không có ai khác, kể cả những người đứng ngay sau lưng.']] }
+            ] } },
+            { boss: 'ttc_thi', loc: 'xien_giao', say: [['narr', 'Cái bóng ngã xuống. Nó chưa tan ngay, còn kịp phủi lại vai áo cho ngươi.'], ['narr', 'Vòng sáng sau lưng ngươi rung lên. Có một bậc đang chờ ở trên đó. Hôm qua nó còn chưa có tên.'], ['me', 'Chuẩn Thánh.'], ['narr', 'Ngươi nói ra được rồi. Lần này chữ không rơi nữa.']] },
+            { go: 'xien_giao', say: [['quang_thanh', 'Đọc được rồi à? Vậy là ngươi hơn ngươi của sáng nay.'], ['me', 'Hôm ấy ba ngàn người nghe, mấy người bước lên được?'], ['quang_thanh', 'Sách chép: chưa tới hai mươi. Từ hôm đó mới có hai chữ Chuẩn Thánh.'], ['me', 'Trang chép lần giảng thứ nhất có một dòng bỏ trắng.'], ['narr', 'Quảng Thành Tử lật lại. Giữa trang có đúng một dòng không chữ, mép giấy hơi nhăn như từng bị ướt.'], ['quang_thanh', 'Sư phụ ta chép cả tiếng ho của khách, chưa từng bỏ dòng nào. Chuyện này lên tới nơi thì ngươi hỏi người, đừng hỏi ta.']] }
         ],
-        reward: { hours: 8, goldRefs: 45 }
+        reward: { hours: 6, goldRefs: 25 }
     },
+    /* Chuẩn Thánh: lần giảng thứ ba. Xong ttc_3 mới biết đường qua cửa Thánh */
     {
-        /* afterMain: thêm một điều kiện, để người đã xong ttc_2 từ trước vẫn đi tiếp được qua lần giảng thứ hai */
-        id: 'ttc_3', loc: 'bich_du', npc: 'thong_thien', title: 'Tử Tiêu · Hồng Mông Tử Khí', needs: [20, 2], after: 'ttc_2', afterMain: 'ttc_2b',
-        intro: [['thong_thien', 'Luồng tử khí của ta giờ vẫn nằm sau xương ức. Có hôm nó lạnh, có hôm nóng, chưa hôm nào nó im.'], ['me', 'Ngài có hối hận vì nhận nó không?'], ['thong_thien', 'Ta hối hận vì ngày hôm đó không quay lại nhìn tay áo đỏ. Đi xem đi, ta chỉ chỗ cho.']],
+        id: 'ttc_3', loc: 'tiet_giao', npc: 'kim_linh', title: 'Tử Tiêu · Hồng Mông Tử Khí', needs: [18, 1], after: 'ttc_2b',
+        intro: [['kim_linh', 'Sư tôn ta hễ say là kể chuyện một tay áo đỏ. Kể tới lúc Đạo Tổ xòe tay ra thì người đập chén, bỏ đi ngủ.'], ['me', 'Chưa ai nghe được đoạn sau?'], ['kim_linh', 'Ba vạn năm, chưa ai. Ngươi có tấm bồ đoàn của Nhiên Đăng thì nghe giùm cả đảo này một lần.']],
         steps: [
-            { gather: { loc: 'tu_tieu', hours: 3, label: 'Ngồi trên bồ đoàn bụi phủ nghe dư âm lời giảng' }, say: [['narr', 'Bụi trên bồ đoàn dày một tấc. Ngồi lâu, ngươi nghe được tiếng ai đó đang đếm: một, hai, ba, bốn, năm, sáu... rồi ngừng.'], ['me', 'Đếm tới sáu thì thôi. Người đếm quên số bảy à?'], ['thong_thien', '(Truyền âm) Không quên. Có sợi thứ bảy. Sư tôn nhìn xuống cuối hàng một lúc lâu rồi trao, không đếm thành tiếng. Hồi đó ta tưởng người mỏi miệng.']] },
-            { scene: 'ttc_tu_khi', loc: 'tu_tieu', say: [['narr', 'Ra khỏi cung, bóng áo đỏ vẫn đứng ở bậc đá. Hắn chỉ về phía Ngũ Trang Quán, chỗ bạn cũ còn chờ.'], ['me', 'Hôm ấy ngươi có về tới nơi không?'], ['narr', 'Cái bóng không gật, cũng không lắc. Nó cởi áo ngoài, khoác lên vai ngươi, rồi đứng tránh sang một bên nhường ngươi bước xuống bậc trước.']] },
-            { gather: { loc: 'ngu_trang', hours: 1, label: 'Khoác áo đỏ, đi nốt đường lên Vạn Thọ Sơn' }, say: [['narr', 'Đường lên Vạn Thọ Sơn vắng tanh. Áo đỏ trên vai ngươi nặng dần. Tới khúc quanh cuối cùng, ngươi thôi không nhớ mình là ai khác nữa.']] },
+            { gather: { loc: 'tiet_giao', hours: 1, label: 'Ngồi trên bồ đoàn cũ nghe dư âm lần giảng thứ ba' }, say: [['narr', 'Ngồi một lúc, ngươi nghe được tiếng ai đó đang đếm: một, hai, ba, bốn, năm, sáu... rồi ngừng.'], ['me', 'Đếm tới sáu thì thôi. Người đếm quên số bảy à?'], ['kim_linh', 'Ai cũng bảo tử khí chia cho sáu vị. Chưa nghe ai nói có số bảy.']] },
+            { scene: 'ttc_tu_khi', loc: 'tiet_giao', say: [['narr', 'Ngươi mở mắt. Trong lòng bàn tay còn một sợi khói tím chưa tan, mỏng tới mức thở mạnh là đứt.']] },
+            { loc: 'tiet_giao', choice: { prompt: 'Sợi khói tím trong ký ức lượn quanh tay ngươi. Nó không có ghế, cũng chưa phải của ngươi. Ngươi làm gì?', options: [
+                { text: 'Mở tay, nó muốn đậu thì đậu', flag: 'ttc_khi_mo', reward: { hours: 1 }, say: [['narr', 'Nó đậu xuống đúng một nhịp thở rồi bay. Chỗ nó vừa đậu ấm mãi.']] },
+                { text: 'Khép tay lại, giữ thử một lần', flag: 'ttc_khi_giu', reward: { hours: 1 }, say: [['narr', 'Tay vừa khép, nó đã ở ngoài kẽ ngón. Ngươi hiểu vì sao Đa Bảo dặn đừng nắm chặt.']] },
+                { text: 'Hỏi nó đang đợi ai', flag: 'ttc_khi_hoi', reward: { hours: 1 }, say: [['narr', 'Nó lượn về phía cửa, nơi bóng áo đỏ vừa khuất, rồi ngập ngừng quay lại nhìn ngươi.']] }
+            ] } },
+            { go: 'tiet_giao', say: [['me', 'Có sợi thứ bảy. Đạo Tổ trao cho Hồng Vân, mà không đếm thành tiếng.'], ['narr', 'Kim Linh đứng lặng rất lâu. Ngoài kia sóng đánh vào chân đảo, đều như có người gõ cửa.'], ['kim_linh', 'Hóa ra sư tôn đập chén là vì vậy.'], ['me', 'Sáu vị rời cung hôm ấy vẫn chưa thành Thánh. Có tử khí rồi vẫn phải tự bước qua cửa.'], ['kim_linh', 'Vậy ngươi biết đường rồi. Gom đủ bụi tử khí của Đa Bảo sư huynh, còn bước chân thì không ai bán.'], ['me', 'Sau hôm đó, Hồng Vân về đâu?'], ['kim_linh', 'Về nhà bạn uống trà. Phần sau thì cả Tiên Giới này không ai dám kể. Thành Thánh rồi hãy hỏi.']] }
+        ],
+        reward: { hours: 6, goldRefs: 25 }
+    },
+    /* Thánh Nhân: thấy đủ đoạn đường về */
+    {
+        id: 'ttc_4', loc: 'bat_canh', npc: 'thai_thanh', title: 'Tử Tiêu · Trà Nguội', needs: [19, 1], after: 'ttc_3', afterMain: 'm18',
+        intro: [['thai_thanh', 'Ngươi ngồi được ghế thứ bảy ở Tử Tiêu. Có biết ghế đó vốn để trống vì ai không?'], ['me', 'Hồng Vân. Đạo Tổ trao cho hắn sợi thứ bảy.'], ['thai_thanh', '...Nghe được tới đó rồi à. Vậy còn thiếu đoạn đường về. Tấm bồ đoàn của Nhiên Đăng ở lại trong cung, nó không kể được đâu.'], ['me', 'Vậy ai kể được?'], ['thai_thanh', 'Con đường. Xuống Vạn Thọ Sơn mà đi lại một lần.']],
+        steps: [
+            { gather: { loc: 'ngu_trang', hours: 1, label: 'Khoác áo đỏ, đi nốt đường lên Vạn Thọ Sơn' }, say: [['narr', 'Ở chân núi, một cái bóng áo đỏ đang đợi. Nó cởi áo ngoài khoác lên vai ngươi, rồi đứng tránh sang một bên nhường ngươi bước lên trước.'], ['narr', 'Đường vắng tanh. Áo đỏ trên vai nặng dần. Tới khúc quanh cuối cùng, ngươi thôi không nhớ mình là ai khác nữa.']] },
             { boss: 'ttc_yeu_dinh', loc: 'ngu_trang', say: [['thai_nhat', 'Người áo đỏ này không muốn đánh, mà đánh dữ thật.'], ['de_tuan', 'Lui ra một bước. Để người có thù vào trước.'], ['narr', 'Cái chuông nhấc lên một khe. Qua khe ấy, một đôi cánh che kín trời lọt xuống.']] },
             { boss: 'ttc_con_bang', loc: 'ngu_trang', say: [['narr', 'Côn Bằng rũ một cánh. Ngươi khuỵu một gối. Gió trên núi đứng lại.'], ['con_bang', 'Sao ngươi còn cười được?'], ['me', 'Ta vừa nhớ ra trong tay áo còn hai hạt dưa. Đánh nhau nãy giờ mà chưa rơi.']] },
             { scene: 'ttc_hong_van_nga', loc: 'ngu_trang', say: [['narr', 'Áo đỏ tuột khỏi vai ngươi. Cái bóng lại đứng đó, cách cổng quán một quãng núi, không dám bước tiếp.'], ['me', 'Đi nốt đi. Lần này có ta đi cùng.']] },
-            { escort: { loc: 'ngu_trang', npc: 'hong_van', label: 'Đưa bóng Hồng Vân đi nốt đoạn đường tới chỗ bạn cũ', foes: [{ name: 'Kẻ Đòi Tử Khí', kind: 'spirit' }, { name: 'Bóng Tham Lam', kind: 'spirit' }] }, alt: { boss: 'ttc_truy_sat' }, say: [['tran_nguyen', 'Ngươi đưa được hắn tới đây, dù chỉ là cái bóng. Năm xưa hắn ngã cách gốc cây này ba bước.'], ['me', 'Còn sợi tử khí thứ bảy?'], ['tran_nguyen', 'Có thật, và bay mất rồi. Hôm đó ai cũng ngẩng lên chạy theo nó, không ai ngó lại người nằm dưới đất.'], ['tran_nguyen', 'Ta lục tay áo hắn, chỉ thấy hai hạt dưa. Đánh nhau một trận long trời mà hắn giữ được đúng hai hạt dưa.'], ['narr', 'Bóng áo đỏ ngồi xuống dưới cây Nhân Sâm, mỉm cười, rồi nhạt dần như mây cuối chiều.'], ['tran_nguyen', 'Ta trồng sau quán. Năm nào cũng ra đúng hai quả. Ta ăn một, để một.'], ['tran_nguyen', 'Ngươi về nói với Thông Thiên: muốn xin lỗi thì tới đây mà uống trà, đừng ngồi trên đảo uống rượu một mình.']] }
+            { escort: { loc: 'ngu_trang', npc: 'hong_van', label: 'Đưa bóng Hồng Vân đi nốt đoạn đường tới chỗ bạn cũ', foes: [{ name: 'Kẻ Đòi Tử Khí', kind: 'spirit' }, { name: 'Bóng Tham Lam', kind: 'spirit' }] }, alt: { boss: 'ttc_truy_sat' }, say: [['tran_nguyen', 'Ngươi đưa được hắn tới đây, dù chỉ là cái bóng. Năm xưa hắn ngã cách gốc cây này ba bước.'], ['me', 'Còn sợi tử khí thứ bảy?'], ['tran_nguyen', 'Bay mất rồi. Hôm đó ai cũng ngẩng lên chạy theo nó, không ai ngó lại người nằm dưới đất.'], ['tran_nguyen', 'Ta lục tay áo hắn, chỉ thấy hai hạt dưa. Đánh nhau một trận long trời mà hắn giữ được đúng hai hạt dưa.'], ['narr', 'Bóng áo đỏ ngồi xuống dưới cây Nhân Sâm, mỉm cười, rồi nhạt dần như mây cuối chiều.'], ['tran_nguyen', 'Ta trồng sau quán. Năm nào cũng ra đúng hai quả. Ta ăn một, để một.'], ['tran_nguyen', 'Ngươi về nói với Thông Thiên: muốn xin lỗi thì tới đây mà uống trà, đừng ngồi trên đảo uống rượu một mình.']] },
+            { go: 'bat_canh', say: [['thai_thanh', 'Đi hết rồi à. Vậy thì hỏi đi.'], ['me', 'Yêu Đình chặn đường. Lúc ấy sáu vị đang ở đâu?'], ['thai_thanh', 'Ngoài cửa cung, chào nhau mà về. Cả sáu đều thấy mấy người bên yêu tộc rẽ về phía Vạn Thọ Sơn.'], ['me', 'Không ai nói gì?'], ['thai_thanh', 'Ai cũng tưởng người bên cạnh sẽ nói.'], ['narr', 'Lửa trong lò nổ lách tách. Đồng tử quạt lò quên cả quạt.'], ['thai_thanh', 'Người ta vẫn bảo ta lười. Phải. Việc duy nhất đáng làm thì hôm ấy ta đã không làm, nên về sau thấy việc gì cũng muộn.']] }
         ],
         reward: { hours: 9, goldRefs: 50 }
+    },
+    /* Chí Thánh: ba vị ngồi ghế hôm ấy nói nốt phần mình */
+    {
+        id: 'ttc_5', loc: 'oa_hoang', npc: 'nu_oa', title: 'Tử Tiêu · Cái Bát Thứ Ba', needs: [20, 1], after: 'ttc_4',
+        intro: [['nu_oa', 'Con ngồi xuống đi. Cái bát thứ ba kia, con biết là của ai rồi.'], ['me', 'Ở Nữ Oa Miếu, tượng của người cúi đầu vuốt vạt áo.'], ['nu_oa', 'Lúc hắn đứng dậy, ta đang vuốt vạt áo. Ta làm như không thấy.'], ['nu_oa', 'Từ đó ai ghé cung này ta cũng hỏi ăn chưa. Con tưởng ta thích nấu cơm lắm à?'], ['me', 'Trấn Nguyên Tử còn để dành một chén trà.'], ['nu_oa', 'Vậy con đi hỏi hai người nữa đi. Hỏi xong thì ta xách cơm theo.']],
+        steps: [
+            { go: 'ngoc_hu', say: [['me', 'Trang chép lần giảng thứ nhất có một dòng bỏ trắng. Dòng ấy là câu gì?'], ['narr', 'Nguyên Thủy lật một trang, rồi lật ngược trở lại.'], ['nguyen_thuy', 'Câu ta nói với Côn Bằng. Ta chép mọi thứ, trừ câu ấy.'], ['me', 'Vì sao?'], ['nguyen_thuy', 'Vì về sau có người chết. Lần ngược từng trang lên thì gặp nó.'], ['narr', 'Ông cầm bút, điền vào chỗ trắng. Nét chữ rất thẳng, chỉ có chữ cuối hơi run.']] },
+            { go: 'bich_du', say: [['thong_thien', 'Luồng tử khí của ta vẫn nằm sau xương ức. Có hôm nó lạnh, có hôm nóng, chưa hôm nào nó im.'], ['me', 'Ngài hối hận vì nhận nó?'], ['thong_thien', 'Ta hối hận vì hôm ấy đi ngang bậc thềm mà không ngoái lại nhìn cái tay áo đỏ.'], ['me', 'Trấn Nguyên Tử nhắn: muốn xin lỗi thì tới mà uống trà, đừng ngồi trên đảo uống rượu một mình.'], ['narr', 'Thông Thiên cầm chén rượu một lúc lâu, rồi úp nó xuống bàn.'], ['thong_thien', 'Nhóc. Trà ở đó có đắng không?']] },
+            { scene: 'ttc_chen_tra', loc: 'ngu_trang', say: [['tran_nguyen', 'Bảy cái ghế mà hôm nay đủ người ngồi. Ngươi ngồi chỗ của hắn, hắn không cãi đâu.'], ['me', 'Ta chỉ giữ chỗ giùm thôi.'], ['tran_nguyen', 'Năm xưa hắn cũng nói đúng câu ấy với ta, lúc chạy trước vào cung.']] }
+        ],
+        reward: { hours: 7, goldRefs: 45 }
+    },
+    /* Gặp Đạo Tổ rồi mới hiểu vì sao người ngừng ở số sáu */
+    {
+        id: 'ttc_6', loc: 'than_dinh', npc: 'dao_to', title: 'Tử Tiêu · Số Bảy Không Đếm', needs: [28, 3], after: 'ttc_5', afterMain: 'm29',
+        intro: [['dao_to', 'Bánh răng dừng rồi, tay ta không biết để đâu. Con ngồi đây một lúc cũng được.'], ['me', 'Ta có mang theo một tấm bồ đoàn cũ.'], ['dao_to', 'Của Nhiên Đăng. Cái cậu cứ ôm đèn suốt ba buổi. Con muốn hỏi gì thì hỏi đi.']],
+        steps: [
+            { gather: { loc: 'than_dinh', hours: 1, label: 'Lật lại trang sổ của ngày chia tử khí' }, say: [['narr', 'Trang sổ có sáu cái tên. Dưới dòng thứ sáu là một vết mực tròn, như bút đã chạm xuống rồi nhấc lên.'], ['me', 'Hôm ấy ngài đếm tới sáu thì ngừng. Vì sao?'], ['dao_to', 'Ở chỗ ta ngồi, đếm thành tiếng là vào sổ. Vào sổ thì tới mùa có người tới gặt.'], ['dao_to', 'Sáu người kia có ghế, có tên, giấu không được nữa. Còn hắn ngồi dưới đất, tay toàn nước dưa. Ta nghĩ, thôi, chừa lại một người.'], ['me', 'Nhưng ba ngàn khách đều thấy.'], ['dao_to', 'Ta chỉ lo giấu với trời. Quên mất là phải giấu cả với người.']] },
+            { go: 'than_dinh', say: [['narr', 'Ông mở lòng bàn tay, nhìn chỗ sợi thứ bảy từng nằm.'], ['dao_to', 'Về sau nó rơi xuống một cái ao ở Tiên Giới. Có hai đứa trẻ nhìn thấy. Ta cũng không ghi.'], ['me', 'Từ đó trong sổ của ngài có thêm ai không được đếm nữa không?'], ['narr', 'Đạo Tổ nhìn ngươi, cười. Lần đầu tiên trông ông giống một người thầy già hơn là một ông trời.'], ['dao_to', 'Có một đứa. Mực viết lên tên nó thì tan. Ta nhìn mà mừng, đếm nhầm mất ba vụ.']] }
+        ],
+        reward: { hours: 8, goldRefs: 40 }
     }
 ];
-MYTHIC_TUTIEU_QUESTS.find(q => q.id === 'ttc_3').crossWorld = true;
+/* Người đã lên cao vẫn xuống lại được để nghe từ đầu */
+MYTHIC_TUTIEU_QUESTS.forEach(q => { q.crossWorld = true; });
+/* Chưa nghe giảng thì không biết có bậc để mà lên */
+QUEST_INDEX.m17b.needsSide = [...(QUEST_INDEX.m17b.needsSide || []), 'ttc_2b'];
+QUEST_INDEX.m17c.needsSide = [...(QUEST_INDEX.m17c.needsSide || []), 'ttc_3'];
 
 
 const MYTHIC_TIENMA_QUESTS = [
@@ -1323,7 +1447,19 @@ MYTHIC_QUESTS.forEach(q => { QUEST_INDEX[q.id] = q; });
 
 const MYTHIC_ARCS = [
     { id: 'myth_hon_don', title: 'Hỗn Độn Khai Mở', desc: 'Giấc mộng trong máu Tổ Vu: người cầm rìu bổ đôi hỗn độn.', quests: MYTHIC_HUNDON_QUESTS.map(q => q.id) },
-    { id: 'myth_tu_tieu', title: 'Tử Tiêu Giảng Đạo', desc: 'Ba lần giảng của Đạo Tổ, sáu bồ đoàn, sợi tử khí thứ bảy và hai chén trà nguội.', quests: MYTHIC_TUTIEU_QUESTS.map(q => q.id) },
+    { id: 'myth_tu_tieu', title: 'Tử Tiêu Giảng Đạo', desc: 'Ba lần giảng của Đạo Tổ, sáu bồ đoàn, sợi tử khí thứ bảy và hai chén trà nguội. Càng lên cao càng nghe rõ.', quests: MYTHIC_TUTIEU_QUESTS.map(q => q.id), biet: [
+        { sau: 'ttc_0', noi: 'Ở Tử Tiêu Cung có sáu cái ghế, và một người áo đỏ nhường ghế.' },
+        { sau: 'ttc_0', sai: 'ttc_2', noi: 'Người ấy nhường vì đau lưng.' },
+        { sau: 'ttc_0', sai: 'ttc_4', noi: 'Về sau người ấy mở quán trà, sống thọ.' },
+        { sau: 'ttc_1', noi: 'Ngày nghe giảng lần đầu, sáu người ngồi ghế đều mới là Đại La.' },
+        { sau: 'ttc_2', noi: 'Người áo đỏ là Hồng Vân. Tiếp Dẫn, Chuẩn Đề ngồi vào ghế; Côn Bằng mất ghế mà ôm hận.' },
+        { sau: 'ttc_2b', noi: 'Trên Đại La còn Chuẩn Thánh. Muốn lên thì phải chém được một kẻ ở nhờ trong mình.' },
+        { sau: 'ttc_2b', sai: 'ttc_3', noi: 'Đạo Tổ chia tử khí cho sáu vị.' },
+        { sau: 'ttc_3', noi: 'Có sợi tử khí thứ bảy, trao cho Hồng Vân mà không đếm. Có tử khí rồi vẫn phải tự bước qua cửa Thánh.' },
+        { sau: 'ttc_4', noi: 'Yêu Đình và Côn Bằng chặn đường. Hồng Vân tự bạo cách nhà bạn ba bước. Cả sáu vị đều thấy mà không ai nói.' },
+        { sau: 'ttc_5', noi: 'Cái bát thứ ba, dòng bỏ trắng, chén rượu úp xuống: ai cũng nhớ, mỗi người một kiểu.' },
+        { sau: 'ttc_6', noi: 'Đếm thành tiếng là vào sổ, vào sổ thì có người tới gặt. Đạo Tổ ngừng ở số sáu là để chừa lại một người.' }
+    ] },
     { id: 'myth_tien_ma', title: 'Tiên Ma Đại Chiến', desc: 'Trận đánh làm Tu Di Sơn gãy đôi và Tây Phương nghèo tới nay.', quests: MYTHIC_TIENMA_QUESTS.map(q => q.id) },
     { id: 'myth_phong_than', title: 'Phong Thần', desc: 'Xiển Giáo đánh Tiệt Giáo, kiếm trận, vạn tiên và tấm bảng ba trăm sáu mươi lăm tên.', quests: MYTHIC_PHONGTHAN_QUESTS.map(q => q.id) }
 ];

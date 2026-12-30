@@ -334,7 +334,7 @@ const STORY_LORE = {
         ['me', 'Thông Thiên muốn ta tới đó?'],
         ['trieu_minh', 'Sư phụ muốn có người uống rượu cùng. Năm vị kia không uống. Người bảo kẻ đánh được mà không giết ai là kẻ biết dừng tay.'],
         ['trieu_minh', 'Kẻ biết dừng tay thì uống không say quá. Sư phụ ghét uống với kẻ say quá.'],
-        ['me', 'Ta chưa uống rượu bao giờ.'],
+        ['me', 'Ta uống rượu dở lắm.'],
         ['trieu_minh', 'Ha! Càng tốt. Tới Bích Du đi, sư phụ sẽ dạy ngươi, bằng kiếm hoặc bằng chén.']
     ] },
     '17-2': { step: 0, lines: [
