@@ -48,7 +48,7 @@ function sceneryTools(A, stone = false) {
     const X = x => cx + x * sx, Y = y => cy + y, pick = a => a[Math.floor(rand() * a.length)];
     const block = (x, y, r) => solids.push({ x, y, r, k: 0, kind: 'block', layout: true });
     /* Chỗ đặt địa hình chặn: tránh điểm tương tác, lối vào, chỗ yêu vương, ổ quái, núi khe sẵn có */
-    const open = (x, y, r) => x > 60 && x < SCENE_W - 60 && y > 80 && y < SCENE_H - 26 && spots.every(s => Math.hypot(s.x - x, s.y - y) > r + 46) && Math.hypot(cx - x, cy + 590 - y) > r + 76 && Math.hypot(boss.x - x, boss.y - y) > r + 170
+    const open = (x, y, r) => x > 60 && x < SCENE_W - 60 && y > 80 && y < SCENE_H - 26 && spots.every(s => Math.hypot(s.x - x, s.y - y) > r + 46) && Math.hypot(cx - x, A.vao - y) > r + 76 && Math.hypot(boss.x - x, boss.y - y) > r + 170
         && lairs.every(z => Math.hypot(z.x - x, z.y - y) > r + 64) && !terrainSolid(x, y, r + 20) && !terrainKeepClear(x, y, r);
     const trail = (pts, w = 104) => { const p = scenerySmooth(pts.map(q => [X(q[0]), Y(q[1])])); roads.push({ pts: p, w, stone }); return p; };
     const clear = (x, y, rx, ry) => flats.push({ t: 'clear', x: X(x), y: Y(y), rx, ry, s: rand() * 9 });
@@ -165,7 +165,7 @@ function scenerySite(loc, A) {
 
     /* Vật tâm điểm: không che điểm tương tác, chỗ yêu vương hay lối vào */
     const F = SCENERY_FOCAL[loc.id] || B.focal, H = F.w * sceneryRatio(F.kind), wide = F.w > 230 && F.r ? [[-F.w * 0.24, 0, F.w * 0.13], [F.w * 0.24, 0, F.w * 0.13]] : [];
-    const blocks = F.blocks || (F.r ? wide : [[-F.w * 0.4, 0, 20], [F.w * 0.4, 0, 20]]), seen = [...spots, { x: boss.x, y: boss.y }, { x: cx, y: cy + 590 }];
+    const blocks = F.blocks || (F.r ? wide : [[-F.w * 0.4, 0, 20], [F.w * 0.4, 0, 20]]), seen = [...spots, { x: boss.x, y: boss.y }, { x: cx, y: A.vao }];
     const covers = (x, y) => seen.some(s => Math.abs(s.x - x) < F.w / 2 + 56 && s.y + 76 > y + 14 - H && s.y - 50 < y + 30);
     const inWay = (x, y) => roads.some(R => R.pts.some(p => Math.abs(p[0] - x) < F.w * 0.34 + R.w * 0.3 && p[1] > y - 34 && p[1] < y + 40)) || spans.some(b => Math.abs(b.x - x) < F.w * 0.5 + 60 && b.y < y + 120 && b.y > y - H);
     const fits = (x, y) => !covers(X(x), Y(y)) && !inWay(X(x), Y(y)) && [[0, 0, F.r], ...blocks].every(b => { const px = X(x) + b[0], py = Y(y) + b[1]; return px > 90 && px < SCENE_W - 90 && py < SCENE_H - 60 && spots.every(s => Math.hypot(s.x - px, s.y - py) > b[2] + 60) && solids.every(d => Math.hypot(d.x - px, d.y - py) > b[2] + d.r + 6) && lairs.every(z => Math.hypot(z.x - px, z.y - py) > b[2] + 70) && !terrainSolid(px, py, b[2] + 20); });

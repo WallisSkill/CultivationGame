@@ -12,6 +12,7 @@ const SceneryMap = {
         const B = sceneryBiome(loc.id), F = SCENERY_FOCAL[loc.id] || B.focal;
         /* Cùng một hình với công trình lớn nhất sẽ thấy khi tới nơi (thanhluy.js): cổng trời, đại điện, cổng thành, sơn trại */
         const own = MOC_RIENG[loc.id], K = thanhKhu(loc), cong = CONG_HAM[loc.id] || CONG_HOANG[loc.id], keep = k => (['gate', 'citygate', 'house', 'hall', 'pagoda'].includes(k) ? B.buildF || '' : '');
+        if (TTM[loc.id]) return [LUY[TTM[loc.id].kieu].cong[0], 0, 74, ''];
         if (own) return [own[0], 0, own[1], own[0] === 'cave' ? B.rockF || '' : keep(own[0])];
         if (K?.dien) return [K.dien[0], 0, K.cung ? 104 : 88, ''];
         if (cong) return [cong[0], 0, 96, (CONG_HAM[loc.id] && cong[2]) || ''];

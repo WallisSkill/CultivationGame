@@ -62,7 +62,7 @@ function zonePlazaClear(p, r, loc) {
     const entry = plaza.entry;
     if (typeof thanhNe === 'function') {
         /* Nơi có tường: ổ quái ở hẳn ngoài tường, và không nằm lọt trong núi (terrain.js) để luôn đi bộ tới được */
-        if (thanhNe(loc, p.x, p.y, r + 130)) return false;
+        if (thanhNe(loc, p.x, p.y, r + 130) || raoTrong(loc, p.x, p.y, r + 120)) return false;
         if (thanhKhu(loc) && terrainActive()?.massifs?.some(m => Math.hypot(m.x - p.x, m.y - p.y) < m.R * 1.2 + r)) return false;
     }
     return dx * dx + dy * dy > 1 && Math.hypot(entry.x - p.x, entry.y - p.y) > r + ZONE_PLAZA_CLEAR * 2

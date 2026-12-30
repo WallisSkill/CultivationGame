@@ -144,7 +144,7 @@ const REGION_QUESTS = [
 SIDE_QUESTS.push(...REGION_QUESTS);
 REGION_QUESTS.forEach(q => { QUEST_INDEX[q.id] = q; });
 
-const FREE_SERVICE_LOCATIONS = ['thanh_thuy'];
+const FREE_SERVICE_LOCATIONS = ['thanh_thuy', 'nam_thien_mon', 'dong_thien_mon', 'tay_thien_mon', 'bac_thien_mon'];
 
 const ROAD_TALES = {
     pham: [

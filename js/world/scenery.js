@@ -392,7 +392,7 @@ function sceneryCompose(loc, plaza, spots, boss) {
         flats.push({ t: 'pond', x, y, rx: prx, ry: pry, s: rand() * 9 });
     };
     const flat = (t, dx, dy, o = {}) => flats.push({ t, x: cx + dx * sx, y: cy + dy, s: rand() * 9, ...o, ...(o.dx ? { dx: o.dx * sx } : {}) });
-    const kit = { cx, cy, rx, ry, sx, rand, B, spots, solids, flats, roads, lairs, boss, put, flat, pond, front, arc, line };
+    const kit = { vao: plaza.entry.y, cx, cy, rx, ry, sx, rand, B, spots, solids, flats, roads, lairs, boss, put, flat, pond, front, arc, line };
     if (!wild) site = sceneryHome(loc, kit); /* tông môn, thành trấn: sceneryhomes.js */
     else {
         /* Cung điện, trại có tường: thanhluy.js. Còn lại bố cục, địa hình chặn và công trình đặc trưng: scenerysites.js */

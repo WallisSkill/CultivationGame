@@ -103,7 +103,7 @@ const OpenWild = {
 
     /* Chỗ trống so với hình thế của cõi */
     clear(L, x, y, r, road = 34) {
-        if (L.rim(x, y) < r + 120) return false;
+        if (L.rim(x, y) < r + 120 || raoGan(L, x, y, r + 90)) return false;
         for (const p of L.places) if (L.rectDist(p, x, y) < r + 80) return false;
         const w = L.near('river', x, y); if (w && w.d < w.L.w / 2 + r + 22) return false;
         const t = L.near('trail', x, y); if (t && t.d < 46 + r * 0.8 + road) return false;
@@ -123,6 +123,7 @@ const OpenWild = {
             C.items.push({ x: x - P.x0, y: y - P.y0, r, k: rand(), kind, w, v: o.v ?? Math.floor(rand() * 6), flip: rand() < 0.5, f: o.f ?? sceneryFilter(kind, B), foot: o.foot || 0, layout: true, part: o.part, hover: o.hover || 0 });
             if (r) block(x, y, r); (o.blocks || []).forEach(b => block(x + b[0], y + b[1], b[2]));
         };
+        L.rao.forEach(q => q.thap.forEach(t => { if (Math.floor(t.x / S) === cx && Math.floor(t.y / S) === cy) put(t.kind, t.x, t.y - 30, 0, t.w, { f: '', foot: 30, v: 0, blocks: [[-t.w * 0.3, 0, t.w * 0.19], [0, 0, t.w * 0.19], [t.w * 0.3, 0, t.w * 0.19]] }); }));
         const spot = C.spot = this.spotOf(L, cx, cy);
         if (spot) this.build(spot, put, C, rand);
         const apart = (x, y, r) => (!spot || Math.hypot(spot.x - x, spot.y - y) > r + OW_SPOTS[spot.kind].r) && C.lairs.every(z => Math.hypot(z.x - x, z.y - y) > r + z.r);

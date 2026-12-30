@@ -665,7 +665,7 @@ FE_KINDS.capture = {
     setup(F, E) {
         const fr = feFrame(F);
         const n = E.ev.points;
-        const spots = Array.from({ length: n }, (_, i) => ({ x: fr.W * (i + 1) / (n + 1), y: fr.cy + (i % 2 ? 1 : -1) * fr.band * 0.18 }));
+        const spots = thanhDiem(F, n) || Array.from({ length: n }, (_, i) => ({ x: fr.W * (i + 1) / (n + 1), y: fr.cy + (i % 2 ? 1 : -1) * fr.band * 0.18 }));
         feMakePoints(F, E, spots);
         feSquad(F, E, { x: F.player.x, y: F.player.y + 60 }, 3, 1, { follow: true });
         E.area = (x, y) => E.points.some(pt => Math.hypot(pt.x - x, pt.y - y) < 420);
@@ -683,7 +683,7 @@ FE_KINDS.siege = {
     setup(F, E) {
         const fr = feFrame(F);
         const W = fr.W;
-        const gateY = fr.bottom - fr.band * 0.18;
+        const gateY = thanhCongThanh(F, 0, 0)?.gate.y ?? fr.bottom - fr.band * 0.18;
         const towers = E.ev.towers || 3, points = E.ev.points || 2;
         const boss = enemyStatsFor(E.realm, E.stage, 'Boss', 1).maxHp;
         const elite = enemyStatsFor(E.realm, E.stage, 'Tinh anh', 1);
@@ -692,17 +692,20 @@ FE_KINDS.siege = {
         for (let i = 0; i < towers; i++) towerAt.push(fePlaceTower(F, W * (0.36 + 0.28 * (towers > 1 ? i / (towers - 1) : 0.5)), gateY - fr.band * 0.2 + (i % 2 ? 60 : -30), 40, towerAt));
         E.pointSpots = spots(points, k => 0.4 + 0.2 * k, i => gateY - fr.band * 0.37 + (i % 2 ? 50 : 0), 40);
         E.commanderAt = fePlace(F, W / 2, gateY - fr.band * 0.52, 40);
-        const { x: gateX, y: gateAt } = this.gateway(F, E, gateY, [...towerAt, ...E.pointSpots, E.commanderAt]);
+        /* Thành của vị Đế có cổng và tường thật: đánh ngay ở cổng nam, dọc phố chính tới trước điện */
+        const real = thanhCongThanh(F, towers, points);
+        if (real) { towerAt.splice(0, towers, ...real.towers.map(p => fePlace(F, p.x, p.y, 40))); E.pointSpots = real.points.map(p => fePlace(F, p.x, p.y, 40)); E.commanderAt = fePlace(F, real.commander.x, real.commander.y, 40); E.wall = { y: real.wallY, half: 22, gap: 90, that: true, x0: real.x0, x1: real.x1 }; }
+        const { x: gateX, y: gateAt } = real ? real.gate : this.gateway(F, E, gateY, [...towerAt, ...E.pointSpots, E.commanderAt]);
         E.gate = feStructure(F, E, { side: 'foe', kind: 'gate', name: 'Cổng thành', hp: Math.round(boss * 3 * actionFoeHpScale({ tier: 'Boss' })), def: elite.def, realm: E.realm, stage: E.stage, x: gateX, y: gateAt, r: 70, exact: true });
         E.towers = Array.from({ length: towers }, (_, i) => feStructure(F, E, {
             side: 'foe', kind: 'tower', name: `Tháp canh ${i + 1}`, hp: Math.round(boss * 0.9 * actionFoeHpScale({ tier: 'Boss' })), def: elite.def, atk: elite.str,
             dmgScale: actionFoeDmgScale({ realmIndex: E.realm, tier: 'Tinh anh' }), realm: E.realm, stage: E.stage, elements: ['Hỏa'],
             x: towerAt[i].x, y: towerAt[i].y, r: 40
         }));
-        E.muster = fePlace(F, gateX, Math.max(gateY + 260, fr.stage.y - 40), 40);
+        E.muster = real ? fePlace(F, real.muster.x, real.muster.y, 40) : fePlace(F, gateX, Math.max(gateY + 260, fr.stage.y - 40), 40);
         E.points = [];
         E.phase = 'gate';
-        E.gateCaptain = feCaptain(F, E, 'gate', fePlace(F, gateX, gateAt + 120, 30));
+        E.gateCaptain = feCaptain(F, E, 'gate', fePlace(F, gateX, gateAt + (real ? 74 : 120), 30));
         feSquad(F, E, E.muster, 10, 2);
         feRally(E, fePlace(F, gateX, gateAt + 170, 30), 130);
         E.nextSally = F.now + 6000;
@@ -1400,7 +1403,7 @@ function feDrawPoint(g, pt, now) {
 
 function feDrawWall(F, g, E) {
     const w = E.wall;
-    if (!w) return;
+    if (!w || w.that) return;
     const y = w.y;
     g.save();
     g.fillStyle = 'rgba(26,23,20,.86)';
@@ -1868,7 +1871,7 @@ const FieldEvents = {
     wallHit(x, y, r) {
         const E = this.active;
         if (!E || !E.wall) return false;
-        if (Math.abs(y - E.wall.y) >= E.wall.half + r * 0.6) return false;
+        if (Math.abs(y - E.wall.y) >= E.wall.half + r * 0.6 || x < E.wall.x0 || x > E.wall.x1) return false;
         return !(E.gate && E.gate.state === 'dead' && Math.abs(x - E.gate.x) < E.wall.gap - r);
     },
 

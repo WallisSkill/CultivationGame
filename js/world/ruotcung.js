@@ -1,5 +1,5 @@
 /* ===========================================================
-   RUỘT CUNG: bên trong những nơi chia phòng (loại dungeon) mà không phải hang đá: bốn Thiên Môn, Long Cung, Yêu quan, địa ngục,
+   RUỘT CUNG: bên trong những nơi chia phòng (loại dungeon) mà không phải hang đá: Long Cung, Yêu quan, địa ngục,
    mộ thần giữa hư không... Phòng, lối đi, va chạm vẫn do terrainDungeon chia; tệp này chỉ thay hình vẽ:
    - nen: khoảng ngoài nền (biển mây, đáy biển, hồ lửa, tinh không, rừng). san: phiến đá lát. luy: kiểu tường phía bắc và hai bên
      (bộ tường của thanhluy.js), null thì là đài trống chỉ có lan can. Mép nam luôn là lan can và chân đài.
@@ -8,10 +8,6 @@
 =========================================================== */
 /* san: [phiến sáng, phiến tối, mạch, viền kim, phiến nhấn, thảm]; vat: vật đứng trong phòng nhỏ [loại, bề ngang] */
 const RUOT = {
-    nam_thien_mon: { luy: 'ngoc', nen: 'may', toi: 0, san: ['#acbbbe', '#9daeb4', '#6d8693', '#e8b944', '#c5cecd', '#1f4f94'], cot: 'trulong', vat: [['trulong', 74], ['ding', 104], ['orb', 80]] },
-    dong_thien_mon: { luy: 'dong', nen: 'may_som', toi: 0, san: ['#bfb39e', '#b5a68a', '#8c7349', '#d9a93c', '#c8c0b1', '#a8322a'], cot: 'trulong', vat: [['trulong', 74], ['ding', 104], ['lotusbig', 110]] },
-    tay_thien_mon: { luy: 'tay', nen: 'may_chieu', toi: 0, san: ['#b6a7b1', '#ab97a5', '#775b70', '#e8b944', '#c4b9bf', '#5c2b5e'], cot: 'trulong', vat: [['trulong', 74], ['stele', 92], ['ding', 104]] },
-    bac_thien_mon: { luy: 'bac', nen: 'may_lanh', toi: 0, san: ['#adb9c3', '#9dadba', '#687c93', '#f2fbff', '#c2c9ce', '#2a4a7c'], cot: 'trulong', vat: [['trulong', 74], ['icespire', 120], ['ding', 104]] },
     long_cung: { luy: 'bien', nen: 'bien', toi: 0.12, san: ['#7aada9', '#6c9f9e', '#366a6e', '#f0c86a', '#a0c5be', '#1f5a7c'], cot: 'trulong', vat: [['trulong', 74], ['lotusbig', 110], ['crystal', 112]] },
     yeu_quan: { luy: 'yeu', nen: 'rung', toi: 0, san: ['#a49672', '#978a65', '#574e37', '#d8c494', '#b6a882', '#6a2f1c'], cot: 'banner', vat: [['banner', 78], ['brazier', 86], ['ribs', 180]] },
     yeu_hoang_dien: { luy: 'hoang', nen: 'rung', toi: 0, san: ['#bd9670', '#ae8660', '#64472f', '#e8bc54', '#d2ac84', '#7a1f1c'], cot: 'trulong', vat: [['trulong', 74], ['brazier', 86], ['ding', 104]] },

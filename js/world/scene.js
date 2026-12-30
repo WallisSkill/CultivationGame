@@ -41,7 +41,7 @@ const sceneState = {
 
 function sceneSizeFor(loc) {
     if (!loc || loc.seatOnly) return SCENE_HALL_SIZE;
-    return SCENE_FIELD_SIZES[loc.type] || SCENE_FIELD_SIZES.wild;
+    return loc.size || SCENE_FIELD_SIZES[loc.type] || SCENE_FIELD_SIZES.wild;
 }
 
 function sceneApplySize(loc) {
@@ -59,7 +59,9 @@ function scenePlaza(loc = currentLocation()) {
         return { cx: SCENE_W / 2, cy: SCENE_H / 2 + 40, rx: SCENE_W / 2 - 170, ry: SCENE_H / 2 - 140, entry: { x: SCENE_W / 2, y: SCENE_H - 150 }, spread: 1 };
     }
     const rx = 760, ry = 440;
-    return { cx: SCENE_W / 2, cy: SCENE_H - ry - 300, rx, ry, entry: { x: SCENE_W / 2, y: SCENE_H - 150 }, spread: SCENE_FIELD_SPREAD };
+    /* loc.san: tâm sân cách mép dưới bao xa; loc.vao: chỗ đặt chân khi tới, tính từ tâm sân (mặc định ở mép dưới bản đồ) */
+    const cy = SCENE_H - (loc.san || ry + 300);
+    return { cx: SCENE_W / 2, cy, rx, ry, entry: { x: SCENE_W / 2, y: loc.vao ? cy + loc.vao : SCENE_H - 150 }, spread: SCENE_FIELD_SPREAD };
 }
 
 function sceneEntry() {
@@ -74,7 +76,7 @@ function sceneBossSpot(loc = currentLocation()) {
 
 /* Điểm đặt sẵn theo khung cảnh nhỏ cũ (đáy giữa) dời sang mép dưới bản đồ lớn */
 function sceneFromBottom(spot, plaza) {
-    return { ...spot, x: plaza.cx + (spot.x - SCENE_HALL_SIZE[0] / 2) * plaza.spread, y: SCENE_H - (SCENE_HALL_SIZE[1] - spot.y) * plaza.spread };
+    return { ...spot, x: plaza.cx + (spot.x - SCENE_HALL_SIZE[0] / 2) * plaza.spread, y: plaza.entry.y + 150 - (SCENE_HALL_SIZE[1] - spot.y) * plaza.spread };
 }
 
 function sceneSeatSpot() {
@@ -122,6 +124,7 @@ function sceneSpots(loc) {
     add('⚡', `Độ kiếp: ${trial && REALMS[trial.realm]}`, () => startTrial(), !!trial && !trialActive());
     add('🔨', 'Dựng lại nơi bị sét phá', () => DoKiep.repairAsk(), DoKiep.ruined(loc.id));
     const plaza = scenePlaza(loc);
+    const tram = tramSpot(loc, plaza);
     const wild = sceneIsField(loc) ? spots.filter(spot => spot.npc && sceneNpcRole(spot.npc, loc) !== 'plaza') : [];
     const placed = spots.filter(spot => !wild.includes(spot));
     /* Người ở quảng trường có chỗ riêng, thêm bớt một việc thì họ không dời chỗ (ngoài hầm ngục: QuanXa.arrange) */
@@ -146,9 +149,10 @@ function sceneSpots(loc) {
         spots.push(vein);
     }
     spots.forEach(spot => { if (spot.npc) sceneNpcTinh(spot, loc, plaza); });
+    if (tram) spots.push(tram);
     spots.push(...phuDoorSpots());
     if (typeof actionTravelSceneSpots === 'function') spots.push(...actionTravelSceneSpots(loc).map(spot => sceneFromBottom(spot, plaza)));
-    if (owOn(loc)) spots.push({ icon: '🗺️', label: 'Bản đồ', id: 'exit', action: () => OpenMap.open(), x: plaza.cx + 210, y: SCENE_H - 90 });
+    if (owOn(loc)) spots.push({ icon: '🗺️', label: 'Bản đồ', id: 'exit', action: () => OpenMap.open(), x: plaza.cx + 210, y: plaza.entry.y + 60 });
     else spots.push({ icon: '🚪', label: 'Lên đường', id: 'exit', action: () => (typeof actionTravelOpen === 'function' ? actionTravelOpen() : setWorldView('map')), x: plaza.cx, y: SCENE_H - 60 });
     return spots;
 }
@@ -360,6 +364,7 @@ function enterScene() {
     if (PhuTrong.scene(loc)) return;
     /* Cửa động của người chơi thay đổi theo lúc, không được làm lệch địa hình và cảnh vật cố định */
     const fixed = () => sceneState.spots.filter(spot => spot.id !== 'phu');
+    tienGioiMoi();
     thanhDoiCua(loc);
     /* Linh mạch của lần trước không được chen vào lúc dựng địa hình, nếu không mỗi lần vào ra một kiểu núi */
     sceneState.vein = null;

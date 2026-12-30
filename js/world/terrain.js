@@ -176,7 +176,7 @@ function terrainBuild(loc, spots) {
         if (ex * ex + ey * ey < 1) return false;
         if (Math.hypot(x - boss.x, y - boss.y) < R + 420) return false;
         /* Khu có tường: núi đứng hẳn ngoài; suối, khe thì xét từng điểm sau khi vạch xong */
-        if (thanhNe(loc, x, y, dangVach ? 100 : R + 130)) return false;
+        if (thanhNe(loc, x, y, dangVach ? 100 : R + 130) || raoTrong(loc, x, y, dangVach ? 700 : R + 130) || raoLoi(loc, x, y, dangVach ? 160 : R + 110)) return false;
         if (Math.hypot(x - plaza.entry.x, y - plaza.entry.y) < R + 300) return false;
         if (spots.some(s => Math.hypot(s.x - x, s.y - y) < R + 200)) return false;
         return placed.every(p => Math.hypot(p.x - x, p.y - y) > R + p.R + 180);
