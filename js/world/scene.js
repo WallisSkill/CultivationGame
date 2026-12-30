@@ -198,6 +198,17 @@ function sceneNpcTinh(spot, loc, plaza) {
     if (step.cho) { spot.x = plaza.cx + step.cho[0]; spot.y = plaza.cy + step.cho[1]; }
 }
 
+/* Chủ của nơi này (HH_HOMES) đứng ngay quảng trường, tới nơi là gặp; Ma Thần giấu mặt thì vẫn phải đi tìm.
+   HOST_CHO: người có việc gắn với một chỗ cụ thể, vd Mạnh Bà đứng bên vạc canh (nhipsong_thanh.js dựng hàng chờ theo chỗ này) */
+const HOST_RING = [[-520, 300], [520, 300], [-250, 390], [330, 390]];
+const HOST_CHO = { manh_ba: { manh_ba: [215, 24] } };
+function sceneHostSpot(key, loc) {
+    const cho = HOST_CHO[loc.id]?.[key];
+    if (cho) return cho;
+    const i = (HH_HOMES[loc.id] || []).filter(k => !HH_DISGUISE[k]).indexOf(key);
+    return i < 0 ? null : HOST_RING[i % HOST_RING.length];
+}
+
 function sceneScatterNpc(spot, loc, plaza) {
     const role = sceneNpcRole(spot.npc, loc);
     const h = sceneNpcHash(`${loc.id}:${spot.npc}`);
@@ -213,6 +224,8 @@ function sceneScatterNpc(spot, loc, plaza) {
         if (!inPlaza) break;
     }
     spot.role = role;
+    const nha = role === 'hermit' ? null : sceneHostSpot(spot.npc, loc);
+    if (nha) { spot.x = plaza.cx + nha[0]; spot.y = plaza.cy + nha[1]; }
     /* Trong cung có chỗ đứng riêng; nơi có tường thì tránh dải tường và chính điện (thanhluy.js) */
     if (thanhNguoi(spot, loc, plaza, Math.max(0, LOCATION_NPCS[loc.id].indexOf(spot.npc)))) { spot.role = 'wander'; return; }
     if (role === 'hermit' && !sceneNpcFound(loc.id, spot.npc) && !npcNeededHere(spot.npc, loc.id)) spot.hidden = true;
