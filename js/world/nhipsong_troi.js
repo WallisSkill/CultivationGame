@@ -20,7 +20,7 @@
     const NGA = i => L('out_dancer', 'f', ['#f0b8c8', '#c8d8f4', '#f2e2b0', '#cfe8d0'][i % 4], '#1b1b22', '#f4ead0');
     const HON = i => L(['out_wraith', 'out_peasant', 'out_wraith', 'out_scholar', 'out_wraith', 'out_dao'][i % 6], i % 2 ? 'f' : 'm', '#eef0f4', i % 3 ? '#2a2c34' : '#a8a8b0', '#d8dce4', '#c8ccd6', { skin: '#cfd6dc' });
     const SAI = () => L('foe_quy_sai', 'm', '#e8e8ee', '#1b1b22', '#a8322a'), NGUC = () => L('foe_nguc_tot', 'm', '#4a3a30', '#1b1b22', '#8a6a3a');
-    const THANG = i => L(['out_dao', 'out_scholar', 'out_martial', 'out_tribal', 'out_moc', 'out_brawler', 'out_hac'][i % 7], i % 3 === 1 ? 'f' : 'm', ['#8a93a8', '#6d7f9a', '#8a7a60', '#7a5a44', '#5f7a5a', '#7d6a58', '#b8b8c0'][i % 7], '#1b1b22', '#b0a488', '#5a4a3a');
+    const THANG = i => NhipSong.khach(L(['out_dao', 'out_scholar', 'out_martial', 'out_tribal', 'out_moc', 'out_brawler', 'out_hac'][i % 7], i % 3 === 1 ? 'f' : 'm', ['#8a93a8', '#6d7f9a', '#8a7a60', '#7a5a44', '#5f7a5a', '#7d6a58', '#b8b8c0'][i % 7], '#1b1b22', '#b0a488', '#5a4a3a'));
 
     /* ---------- đồ vật vẽ thêm ---------- */
     const P = sceneryPoly, { line, glow, post, rock } = SCENERY_PEN, INK = SCENERY_INK, oval = (g, x, y, a, b, c, w = 1.6) => { g.beginPath(); g.ellipse(x, y, a, b, 0, 0, SCENERY_TAU); g.fillStyle = c; g.fill(); if (w) { g.strokeStyle = INK; g.lineWidth = w; g.stroke(); } };
