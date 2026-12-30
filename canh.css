@@ -1,5 +1,7 @@
 /* Cảnh diễn: ẩn khung chơi, phụ đề kèm chân dung (js/action/cutscene.js, js/action/sankhau.js) */
 body.cine > :not(.cutscene-layer):not(script):not(style):not(#dialogueLayer):not(#confirmLayer) > :not(#gameField):not(.game-field), body.cine #toastLayer, body.cine #hudLayer, body.cine #winLayer, body.cine #combatHud, body.cine #hudZone, body.cine #tqName, body.cine #vaiCard { visibility: hidden !important; }
+/* Bảng nổi (chiến lợi phẩm, cửa sổ...) còn mở lúc cảnh chạy: giấu cả tấm nền tối, không thì nó che đen màn hình và nuốt hết cú bấm */
+body.cine > div:not(.app):not(.cutscene-layer):not(#dialogueLayer):not(#confirmLayer) { visibility: hidden !important; pointer-events: none !important; }
 .cutscene-layer { overflow: hidden; }
 .cutscene-layer > canvas { position: absolute; inset: 0; }
 .cine-sub { position: absolute; left: 50%; bottom: calc(5.5% + var(--sb, 0px)); width: min(860px, calc(100% - 28px)); transform: translate(-50%, 10px); opacity: 0; transition: opacity .18s, transform .18s; display: flex; align-items: flex-end; gap: 0; pointer-events: none; text-align: left; }

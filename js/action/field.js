@@ -900,7 +900,7 @@ const ActionField = Object.assign(Object.create(ActionArena), {
                 this.sigAt = now;
                 if (this.statSig() !== this.sig) this.replacePlayer(this.buildPlayer());
             }
-            if (calm && this.pendingRewards > 0 && typeof showActionRewardChoice === 'function' && !document.getElementById('actionRewardModal')) {
+            if (calm && this.pendingRewards > 0 && typeof showActionRewardChoice === 'function' && !(typeof ActionCutscene !== 'undefined' && ActionCutscene.busy) && !document.querySelector('.lb-reward-card')?.offsetParent) {
                 this.pendingRewards--;
                 showActionRewardChoice('Chiến thắng');
             }
