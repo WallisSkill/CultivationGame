@@ -3699,7 +3699,7 @@ const ActionFx = (() => {
         }
 
         if (!e.noBar && (e.side !== 'player' || e.showBar)) {
-            const bw = (boss ? 64 : 42) * Math.min(1.4, co);
+            const bw = (boss ? 64 : 42) * Math.min(1.4, clamp((e.r || 16) / 16, 0.75, 2.4) * (boss ? 1.15 : 1));
             hpBar(g, e, m, e.x, e.y - h - 10, bw, foe, boss);
             const name = e.name || src.name;
             if ((boss || elite) && name) {
