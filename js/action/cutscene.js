@@ -1330,6 +1330,8 @@ const ActionCutscene = (() => {
     function blocked() {
         if (typeof document === 'undefined') return false;
         if (typeof ActionArena !== 'undefined' && ActionArena.running) return true;
+        /* Bảng chọn chiến lợi phẩm sau trận trùm: chọn xong rồi cảnh mới chạy, không để bảng che cảnh */
+        if (document.querySelector('.lb-reward-card')?.offsetParent) return true;
         const dl = document.getElementById('dialogueLayer');
         return !!(dl && dl.classList.contains('open'));
     }

@@ -76,11 +76,11 @@ Object.assign(BOSSES, {
     ptn_than_cong_bao: { npc: 'than_cong_bao', realm: 14, stage: 2, board: 5, adds: { name: 'Hắc Hổ Tọa Kỵ', kind: 'beast', n: 1 } },
     ptn_vien_hong: { kind: 'beast', name: 'Viên Hồng Bạch Viên', realm: 15, stage: 2, board: 5, scale: 1.15, adds: { name: 'Mai Sơn Yêu Quái', kind: 'beast', n: 3 } },
     ttc_truy_sat: { kind: 'spirit', name: 'Kẻ Đòi Tử Khí', realm: 20, stage: 1, board: 6, adds: { name: 'Bóng Tham Lam', kind: 'spirit', n: 2 } },
-    ttc_con_bang_ghe: { get npc() { return nienNguoi('con_bang', 'giang_1'); }, realm: 20, stage: 1, shownRealm: 17, board: 6, path: 'cam', elements: ['Thủy'] },
+    ttc_con_bang_ghe: { get npc() { return nienNguoi('con_bang', 'giang_1'); }, realm: 20, stage: 2, shownRealm: 17, board: 6, path: 'cam', elements: ['Thủy'] },
     ttc_thi: { get npc() { return nienNguoi('hong_van', 'giang_2', { goc: null, name: 'Cái Bóng Áo Đỏ' }); }, realm: 20, stage: 1, shownRealm: 17, board: 6, elements: ['Hỏa'], adds: { name: 'Lời Cảm Ơn Chưa Tới', kind: 'spirit', n: 2 } },
     ttc_yeu_binh: { kind: 'beast', name: 'Yêu Binh Yêu Đình', realm: 18, stage: 0 },
-    ttc_yeu_dinh: { get npc() { return nienNguoi('thai_nhat', 'giang_3'); }, realm: 20, stage: 1, shownRealm: 18, board: 6, elements: ['Hỏa'], get adds() { return [{ npc: nienNguoi('de_tuan', 'giang_3'), n: 1, str: 0.6, hp: 0.45 }, { name: 'Yêu Binh Yêu Đình', kind: 'beast', n: 2, hp: 0.2 }]; } },
-    ttc_con_bang: { get npc() { return nienNguoi('con_bang', 'giang_3'); }, realm: 20, stage: 2, shownRealm: 18, board: 6, path: 'cam', elements: ['Thủy'], scriptedLoss: true, thua: '💫 Ngươi khuỵu một gối trong mây đỏ. Côn Bằng cũng rũ một cánh.', adds: { name: 'Yêu Binh Yêu Đình', kind: 'beast', n: 2, hp: 0.2 } },
+    ttc_yeu_dinh: { get npc() { return nienNguoi('thai_nhat', 'giang_3'); }, realm: 20, stage: 3, shownRealm: 18, board: 6, elements: ['Hỏa'], get adds() { return [{ npc: nienNguoi('de_tuan', 'giang_3'), n: 1, str: 0.6, hp: 0.45 }, { name: 'Yêu Binh Yêu Đình', kind: 'beast', n: 2, hp: 0.2 }]; } },
+    ttc_con_bang: { get npc() { return nienNguoi('con_bang', 'giang_3'); }, realm: 20, stage: 3, scale: 1.25, shownRealm: 18, board: 6, path: 'cam', elements: ['Thủy'], scriptedLoss: true, thua: '💫 Ngươi khuỵu một gối trong mây đỏ. Côn Bằng cũng rũ một cánh.', adds: { name: 'Yêu Binh Yêu Đình', kind: 'beast', n: 2, hp: 0.2 } },
     tmd_ma_to: { kind: 'demon', name: 'Ma Tổ Hư Ảnh', realm: 17, stage: 2, board: 5, scale: 1.3, adds: { name: 'Ma Binh Viễn Cổ', kind: 'demon', n: 3 } }
 });
 
@@ -1189,7 +1189,7 @@ const MYTHIC_TUTIEU_QUESTS = [
         steps: [
             { gather: { loc: 'tu_tieu', hours: 3, label: 'Ngồi trên bồ đoàn bụi phủ nghe dư âm lời giảng' }, say: [['narr', 'Bụi trên bồ đoàn dày một tấc. Ngồi lâu, ngươi nghe được tiếng ai đó đang đếm: một, hai, ba, bốn, năm, sáu... rồi ngừng.'], ['me', 'Đếm tới sáu thì thôi. Người đếm quên số bảy à?'], ['thong_thien', '(Truyền âm) Không quên. Có sợi thứ bảy. Sư tôn nhìn xuống cuối hàng một lúc lâu rồi trao, không đếm thành tiếng. Hồi đó ta tưởng người mỏi miệng.']] },
             { scene: 'ttc_tu_khi', loc: 'tu_tieu', say: [['narr', 'Ra khỏi cung, bóng áo đỏ vẫn đứng ở bậc đá. Hắn chỉ về phía Ngũ Trang Quán, chỗ bạn cũ còn chờ.'], ['me', 'Hôm ấy ngươi có về tới nơi không?'], ['narr', 'Cái bóng không gật, cũng không lắc. Nó cởi áo ngoài, khoác lên vai ngươi, rồi đứng tránh sang một bên nhường ngươi bước xuống bậc trước.']] },
-            { go: 'ngu_trang', say: [['narr', 'Đường lên Vạn Thọ Sơn vắng tanh. Áo đỏ trên vai ngươi nặng dần. Tới khúc quanh cuối cùng, ngươi thôi không nhớ mình là ai khác nữa.']] },
+            { gather: { loc: 'ngu_trang', hours: 1, label: 'Khoác áo đỏ, đi nốt đường lên Vạn Thọ Sơn' }, say: [['narr', 'Đường lên Vạn Thọ Sơn vắng tanh. Áo đỏ trên vai ngươi nặng dần. Tới khúc quanh cuối cùng, ngươi thôi không nhớ mình là ai khác nữa.']] },
             { boss: 'ttc_yeu_dinh', loc: 'ngu_trang', say: [['thai_nhat', 'Người áo đỏ này không muốn đánh, mà đánh dữ thật.'], ['de_tuan', 'Lui ra một bước. Để người có thù vào trước.'], ['narr', 'Cái chuông nhấc lên một khe. Qua khe ấy, một đôi cánh che kín trời lọt xuống.']] },
             { boss: 'ttc_con_bang', loc: 'ngu_trang', say: [['narr', 'Côn Bằng rũ một cánh. Ngươi khuỵu một gối. Gió trên núi đứng lại.'], ['con_bang', 'Sao ngươi còn cười được?'], ['me', 'Ta vừa nhớ ra trong tay áo còn hai hạt dưa. Đánh nhau nãy giờ mà chưa rơi.']] },
             { scene: 'ttc_hong_van_nga', loc: 'ngu_trang', say: [['narr', 'Áo đỏ tuột khỏi vai ngươi. Cái bóng lại đứng đó, cách cổng quán một quãng núi, không dám bước tiếp.'], ['me', 'Đi nốt đi. Lần này có ta đi cùng.']] },
