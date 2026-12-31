@@ -220,7 +220,7 @@ function actionUiSlotRow(item, i, size) {
 
 /* Giá linh lực theo bình đang có: số thật kèm phần trăm */
 function actionUiQi(qi) {
-    const pool = actionResourceFor(state.realmIndex || 0, state.realmStage || 0).qiMax, need = actionQiNeed({ qiMax: pool }, qi);
+    const pool = actionResourceFor(state.realmIndex || 0, state.realmStage || 0).qiMax, need = actionQiNeed({ qiMax: pool, isPlayer: true }, qi);
     return `${formatNumber(need)} linh lực (${Math.round(need / pool * 100)}%)`;
 }
 

@@ -472,8 +472,8 @@ const DauPhap = (() => {
         const p = F.player, target = acquire(F);
         if (target) snapAim(F);
         if (!asCanAct(p, F.ctx) || cdLeft(p, base) > 0) return false;
-        const cost = actionQiNeed(p, base.qi);
-        while (tier > 1 && p.qi < cost + p.qiMax * C.chant.qi[tier - 1]) tier--;
+        const cost = actionQiNeed(p, base.qi), re = trial ? 1 : tuDo('c_linh') ? 0 : tuDo('c_re') ? 0.5 : 1;
+        while (tier > 1 && p.qi < cost + p.qiMax * C.chant.qi[tier - 1] * re) tier--;
         /* Ma tu hết linh lực thì trả bằng máu */
         const S = sectOf(p), blood = p.qi < cost && !!S.blood?.(F, p, p.dp, false);
         if (p.qi < cost && !blood) { F.say('Không đủ linh lực'); return false; }
@@ -487,7 +487,7 @@ const DauPhap = (() => {
         noteCast(F, def);
         if (blood) S.blood(F, p, p.dp, true);
         S.cast?.(F, p, p.dp, def, target);
-        p.qi = Math.max(0, p.qi - cost - p.qiMax * (C.chant.qi[tier - 1] + share));
+        p.qi = Math.max(0, p.qi - cost - p.qiMax * (C.chant.qi[tier - 1] * re + share));
         asGuard(F.ctx, p, def);
         if (item && !trial && typeof lbGainMasteryItem === 'function' && F.livingFoes().length) lbGainMasteryItem(item, ACTION_MASTERY_PER_CAST);
         if (p.lockState !== 'cast' || F.now >= p.lockUntil) F.setAction(p, 'cast', 320, def.type || null);
@@ -709,24 +709,26 @@ const DauPhap = (() => {
         playerLink(i) {
             const p = this.player;
             if (trial) return;
-            if (p.qi < p.qiMax * C.qi.link) { this.say(`Hợp chiêu cần ${Math.round(C.qi.link * 100)}% linh lực`); return; }
+            const gia = tuDo('c_linh') ? 0 : C.qi.link * (tuDo('c_re') ? 0.5 : 1);
+            if (p.qi < p.qiMax * gia) { this.say(`Hợp chiêu cần ${Math.round(gia * 100)}% linh lực`); return; }
             stopVan(this);
             acquire(this);
             snapAim(this);
-            const before = p.qi;
+            const before = p.qi, pose = p.anim;
             B('playerLink', this, [i]);
-            if (p.qi < before) { noteCast(this, this.castedDef('def')); p.qi = Math.max(0, p.qi - p.qiMax * C.qi.link); }
+            if (p.qi < before || (!gia && p.anim !== pose)) { noteCast(this, this.castedDef('def')); p.qi = Math.max(0, p.qi - p.qiMax * gia); }
         },
 
         playerRelic() {
             const p = this.player;
             stopVan(this);
-            if (p.qi < p.qiMax * C.qi.ult) { this.say(`Đại chiêu cần ${Math.round(C.qi.ult * 100)}% linh lực`); return false; }
+            const gia = !trial && tuDo('r_linh') ? 0 : C.qi.ult;
+            if (p.qi < p.qiMax * gia) { this.say(`Đại chiêu cần ${Math.round(gia * 100)}% linh lực`); return false; }
             acquire(this);
             snapAim(this);
             if (trial) return castSkill(this, trial.ult, 1, null, C.qi.ult);
             const ok = B('playerRelic', this);
-            if (ok) { noteCast(this, this.castedDef('def')); p.qi = Math.max(0, p.qi - p.qiMax * C.qi.ult); }
+            if (ok) { noteCast(this, this.castedDef('def')); p.qi = Math.max(0, p.qi - p.qiMax * gia); }
             return ok;
         },
 

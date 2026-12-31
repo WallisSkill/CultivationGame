@@ -7,6 +7,7 @@
      mend hồi máu mỗi giây kể cả lúc đánh | trial giảm sát thương lôi kiếp | art hồi thần thông | vein linh mạch cho thêm
      sight tầm phát hiện vật ẩn và ẩn sĩ
    - ward: dưới 30% máu tự dựng hộ thuẫn; revive: ngã xuống thì sống lại. Hai thứ này có hồi riêng theo giờ thật.
+   - TU_DO: từ Đại Thánh trở lên, mỗi cảnh giới cởi thêm một sợi dây trói của chiêu thức (hồi chiêu, linh lực).
    state.thienPhu = { ward: mốc hồi (ms), revive: mốc hồi (ms) }
 =========================================================== */
 const THIEN_PHU = [
@@ -31,19 +32,28 @@ const THIEN_PHU = [
     { name: 'Trảm Tam Thi', mod: { cdr: 0.05 }, text: 'chém bỏ ba cái tôi thừa, chiêu thức hồi nhanh thêm 5%' },
     { name: 'Nguyên Thần Ký Thác Thiên Đạo', art: 'dao_vuc', revive: { hp: 0.5, cd: 900 }, text: 'nguyên thần gửi trong Thiên Đạo: ngã xuống đứng dậy với nửa máu, mười lăm phút một lần' },
     { name: 'Nhất Niệm Hoa Khai', has: 'tự dịch chuyển khắp Thánh Giới', mod: { mend: 0.0025, vein: 0.25 }, text: 'tự hồi máu trong trận gấp đôi, linh mạch cho thêm một phần tư nữa' },
-    { name: 'Vạn Kiếp Bất Ma', mod: { trial: 0.2, guard: 0.05 }, text: 'lôi kiếp nhẹ thêm 20%, sát thương nhận vào giảm thêm 5%' },
-    { name: 'Thần Uy', has: 'thể chất tu được tới Viên Mãn', art: 'nhan_qua', mod: { dmg: 0.05 }, text: 'người đời coi ngươi là thần, sát thương thêm 5%' },
-    { name: 'Diệt Thiên Nhất Chỉ', mod: { crit: 0.05 }, text: 'chí mạng thêm 5%' },
-    { name: 'Khai Thiên Tích Địa', mod: { art: 0.1 }, text: 'thần thông hồi nhanh thêm 10%' },
-    { name: 'Toàn Thiên Vô Khuyết', has: 'tự dịch chuyển khắp Thiên Giới', art: 'luc_dao', mod: { mend: 0.0025 }, text: 'thân không còn chỗ khuyết, tự hồi máu trong trận nhanh thêm' },
-    { name: 'Cực Thiên Tốc', mod: { move: 0.08 }, text: 'đi nhanh thêm 8%' },
-    { name: 'Nghịch Thiên Cải Mệnh', revive: { hp: 0.8, cd: 600 }, text: 'ngã xuống đứng dậy với tám phần máu, mười phút một lần' },
-    { name: 'Sáng Thế Chi Tức', mod: { qi: 0.3, vein: 0.5 }, text: 'linh lực hồi nhanh thêm 30%, linh mạch cho thêm một nửa nữa' },
+    { name: 'Vạn Kiếp Bất Ma', mod: { trial: 0.2, guard: 0.05 }, text: 'lôi kiếp nhẹ thêm 20%, sát thương nhận vào giảm thêm 5%; Đại Thần Thông (V) không cần chờ hồi' },
+    { name: 'Thần Uy', has: 'thể chất tu được tới Viên Mãn', art: 'nhan_qua', mod: { dmg: 0.05 }, text: 'người đời coi ngươi là thần, sát thương thêm 5%; Đại Thần Thông (V) không tốn linh lực' },
+    { name: 'Diệt Thiên Nhất Chỉ', mod: { crit: 0.05 }, text: 'chí mạng thêm 5%; tuyệt kỹ (R) không cần chờ hồi' },
+    { name: 'Khai Thiên Tích Địa', mod: { art: 0.1 }, text: 'mở trời dựng đất chỉ là một ý niệm: tuyệt kỹ (R) không tốn linh lực' },
+    { name: 'Toàn Thiên Vô Khuyết', has: 'tự dịch chuyển khắp Thiên Giới', art: 'luc_dao', mod: { mend: 0.0025 }, text: 'thân không còn chỗ khuyết, tự hồi máu trong trận nhanh thêm; chiêu 1 đến 5 hồi nhanh gấp đôi' },
+    { name: 'Cực Thiên Tốc', mod: { move: 0.08 }, text: 'đi nhanh thêm 8%; chiêu 1 đến 5 chỉ tốn một nửa linh lực' },
+    { name: 'Nghịch Thiên Cải Mệnh', revive: { hp: 0.8, cd: 600 }, text: 'ngã xuống đứng dậy với tám phần máu, mười phút một lần; chiêu 1 đến 5 không cần chờ hồi' },
+    { name: 'Sáng Thế Chi Tức', mod: { qi: 0.3, vein: 0.5 }, text: 'linh lực hồi nhanh thêm 30%, linh mạch cho thêm một nửa nữa; mọi chiêu thức không tốn linh lực' },
     { name: 'Hỗn Độn Bất Xâm', mod: { guard: 0.05 }, text: 'sát thương nhận vào giảm thêm 5%' },
     { name: 'Hồng Mông Tử Khí', has: 'trường sinh bất lão, đan dược không tốn linh thạch', mod: { dmg: 0.08 }, text: 'sát thương thêm 8%' },
     { name: 'Chung Nguyên Vô Lượng', mod: { cdr: 0.05, art: 0.15 }, text: 'chiêu thức hồi nhanh thêm 5%, thần thông nhanh thêm 15%' },
     { name: 'Hư Vô Tự Tại', ward: { share: 0.5, cd: 30 }, text: 'lúc nguy, hư vô nuốt đòn thay: hộ thuẫn dày nửa sinh lực, 30 giây một lần' }
 ];
+
+/* v: Đại Thần Thông, r: tuyệt kỹ, c: chiêu 1 đến 5. Nhập vai người khác hay tỷ thí với người thật thì không có những thứ này */
+const TU_DO = { v_hoi: 21, v_linh: 22, r_hoi: 23, r_linh: 24, c_nhanh: 25, c_re: 26, c_hoi: 27, c_linh: 28 };
+/* Hai chiêu vẫn cách nhau một nhịp ra tay, tính bằng giây */
+const TU_DO_NHIP = { r: 0.6, c: 0.3 };
+function tuDo(k) {
+    if ((state?.realmIndex || 0) < TU_DO[k] || (typeof vaiNow === 'function' && vaiNow())) return false;
+    return !(typeof AS_RT !== 'undefined' && AS_RT.ctx?.foes?.some(f => f.remote && !f.kiep));
+}
 
 let thienPhuMemo = { realm: -1, sum: null };
 function thienPhu() {

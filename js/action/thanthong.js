@@ -25,9 +25,6 @@ const THAN_THONG = [
         desc: 'Sáu vòng luân hồi nghiền nát bốn phía. Nếu đang mang phép này mà ngã xuống lúc đã hồi chiêu, tự luân hồi trở lại với nửa máu.' }
 ];
 
-/* Đại Thánh Cảnh */
-const KHONG_HOI_REALM = 21;
-
 /* Luật trong Đạo Vực theo hệ tu; số tính cho mỗi nhịp nửa giây */
 const DAO_VUC_RULE = {
     kiem: { name: 'Vạn Kiếm Vực', glyph: '劍', dmg: 0.5, text: 'kiếm khí từ hư không chém xuống liên miên' },
@@ -63,9 +60,9 @@ const ThanThong = (() => {
     const current = () => { const vai = typeof vaiThan === 'function' && vaiThan(byId); if (vai) return vai; const s = store(); return s.on && byId[s.on] && open(s.on) ? byId[s.on] : null; };
     const leftOf = id => Math.max(0, ((store().cd[id] || 0) - Date.now()) / 1000);
     const running = id => rt.act.find(a => a.id === id);
-    /* Đại Thánh Cảnh trở lên: phím V không cần hồi. Đang nhập vai người khác thì theo sức của vai đó.
+    /* Đại Thánh Cảnh trở lên: phím V không cần hồi. Lên Chuẩn Thiên Cảnh thì cũng không tốn linh lực (TU_DO, thienphu.js).
        Lần tự sống lại của Lục Đạo (save) vẫn phải chờ đủ hồi, không thì đánh mãi không ngã */
-    const khongHoi = () => (state.realmIndex || 0) >= KHONG_HOI_REALM && !(typeof vaiNow === 'function' && vaiNow());
+    const khongHoi = () => tuDo('v_hoi'), giaOf = t => (tuDo('v_linh') ? 0 : t.qi);
     const dist = (a, b) => Math.hypot(a.x - b.x, a.y - b.y);
     const isBoss = e => !!(e.boss || e.worldBoss || e.tier === 'Boss');
     const around = (A, at, r) => A.livingFoes().filter(f => !f.ttHide && dist(f, at) <= r + f.r);
@@ -182,7 +179,7 @@ const ThanThong = (() => {
         const p = A.player, t = current();
         if (!t) { A.say(`${REALMS[THAN_THONG[0].realm]} mới lĩnh ngộ được Đại Thần Thông`); return false; }
         if (A.foes.some(f => f.remote && !f.kiep)) { A.say('Tỷ thí cấm dùng Đại Thần Thông'); return false; }
-        const free = khongHoi(), left = free ? 0 : leftOf(t.id), cost = p.qiMax * t.qi;
+        const free = khongHoi(), left = free ? 0 : leftOf(t.id), cost = p.qiMax * giaOf(t);
         if (running(t.id)) { A.say(`${t.name} đang mở`); return false; }
         if (left > 0) { A.say(`${t.name} còn ${Math.ceil(left)} giây`); return false; }
         if (p.qi < cost) { A.say('Không đủ linh lực'); return false; }
@@ -642,7 +639,7 @@ const ThanThong = (() => {
         const t = current();
         if (!t) return null;
         const left = khongHoi() ? 0 : leftOf(t.id);
-        return { id: t.id, name: t.name, glyph: t.glyph, color: t.color, left, total: waitOf(t), poor: A.player.qi < A.player.qiMax * t.qi, on: !!running(t.id), pvp: A.foes.some(f => f.remote && !f.kiep) };
+        return { id: t.id, name: t.name, glyph: t.glyph, color: t.color, left, total: waitOf(t), poor: A.player.qi < A.player.qiMax * giaOf(t), on: !!running(t.id), pvp: A.foes.some(f => f.remote && !f.kiep) };
     }
 
     function equip(id) {
@@ -662,14 +659,14 @@ const ThanThong = (() => {
             return `<div class="tt-row${ok ? '' : ' locked'}${on === t.id ? ' on' : ''}"><span class="tt-seal" style="--tt:${t.color}">${t.glyph}</span>
                 <div><b>${t.name}</b><p>${t.desc}${rule ? ` Của ngươi là ${rule.name}: ${rule.text}.` : ''}</p>
                 ${ok ? HopThong.rowHTML(t.id) : ''}
-                <small>${ok ? `${khongHoi() ? 'Không cần hồi' : `Hồi ${waitOf(t)} giây`} · tốn ${Math.round(t.qi * 100)}% linh lực` : `Lĩnh ngộ ở ${REALMS[t.realm]}`}</small></div>
+                <small>${ok ? `${khongHoi() ? 'Không cần hồi' : `Hồi ${waitOf(t)} giây`} · ${giaOf(t) ? `tốn ${Math.round(t.qi * 100)}% linh lực` : 'không tốn linh lực'}` : `Lĩnh ngộ ở ${REALMS[t.realm]}`}</small></div>
                 ${ok ? `<button class="ask-btn" ${on === t.id ? 'disabled' : `onclick="ThanThong.equip('${t.id}');renderActionSkillsModal()"`}>${on === t.id ? 'Đang dùng' : 'Chọn'}</button>` : ''}</div>`;
-        }).join('') + (open(THAN_THONG[0].id) && !khongHoi() && !realmUnknown(KHONG_HOI_REALM) ? `<p class="small">Lên ${REALMS[KHONG_HOI_REALM]} thì thi triển thần thông không cần chờ hồi.</p>` : '') + (more ? '<p class="small">Còn những phép mà phàm giới chưa ai từng thấy. Thành tiên rồi mới biết.</p>' : '');
+        }).join('') + (open(THAN_THONG[0].id) && !khongHoi() && !realmUnknown(TU_DO.v_hoi) ? `<p class="small">Lên ${REALMS[TU_DO.v_hoi]} thì thi triển thần thông không cần chờ hồi.</p>` : '') + (more ? '<p class="small">Còn những phép mà phàm giới chưa ai từng thấy. Thành tiên rồi mới biết.</p>' : '');
     }
 
     /* Chiêu hợp với tuyệt kỹ (hopthong.js) vẽ cùng lớp với thần thông */
     const groundAll = (A, g, now) => { ground(A, g, now); HopThong.draw(A, g, now, true); };
     const airAll = (A, g, now) => { air(A, g, now); HopThong.draw(A, g, now, false); };
 
-    return { list: THAN_THONG, cast, force, cost: () => current()?.qi || 0, step, save, ground: groundAll, air: airAll, bong: drawGhost, xung: (text, color) => { const p = rt.A?.player; if (!p) return; rt.fx = rt.fx.filter(f => f.kind !== 'name'); show('name', p.x, p.y, 1700, { text, color }); }, self, foe, hud, equip, rowsHTML, clear, busy: () => rt.act.map(a => a.id) };
+    return { list: THAN_THONG, cast, force, cost: () => (current() ? giaOf(current()) : 0), step, save, ground: groundAll, air: airAll, bong: drawGhost, xung: (text, color) => { const p = rt.A?.player; if (!p) return; rt.fx = rt.fx.filter(f => f.kind !== 'name'); show('name', p.x, p.y, 1700, { text, color }); }, self, foe, hud, equip, rowsHTML, clear, busy: () => rt.act.map(a => a.id) };
 })();

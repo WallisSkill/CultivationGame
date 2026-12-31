@@ -66,7 +66,9 @@ const ACTION_QI_CAP = 60;
 const ACTION_QI_SHARE = 0.002;
 function actionQiNeed(p, qi) {
     const pool = p && (p.qiBase || p.qiMax) || 0;
-    return qi > 0 ? Math.round(qi * Math.max(1, pool * ACTION_QI_SHARE)) : 0;
+    /* Từ Cực Thiên chiêu rẻ đi một nửa, từ Sáng Thế thì không tốn (TU_DO, thienphu.js) */
+    const k = p?.isPlayer && typeof tuDo === 'function' ? (tuDo('c_linh') ? 0 : tuDo('c_re') ? 0.5 : 1) : 1;
+    return qi > 0 ? Math.round(qi * k * Math.max(1, pool * ACTION_QI_SHARE)) : 0;
 }
 const ACTION_DOT_TICK = 0.5;
 const ACTION_ARC_LIFE = 0.2;
@@ -1989,10 +1991,14 @@ const ACTION_TYPE_HANDLERS = {
 function asCdKey(id) { return 'skill:' + id; }
 
 function asCooldownOf(caster, def) {
+    /* Chiêu thức tự do ở Thiên Cảnh (TU_DO, thienphu.js): R từ Diệt Thiên, chiêu 1 đến 5 từ Nghịch Thiên; chỉ còn cách nhau một nhịp ra tay */
+    const mine = caster.isPlayer && typeof tuDo === 'function', ult = def.slotKind === 'ult';
+    if (mine && tuDo(ult ? 'r_hoi' : 'c_hoi')) return ult ? TU_DO_NHIP.r : TU_DO_NHIP.c;
+    const nhanh = mine && !ult && tuDo('c_nhanh') ? 0.5 : 1;
     const rate = asCastRate(caster);
     const path = caster.side === 'player' && typeof state !== 'undefined' ? (ACTION_PATH_CD[state.daoPath] || 1) : 1;
     const foe = caster.side === 'foe' ? ACTION_FOE_CD_MULT : 1;
-    return def.cooldown * path * foe * asCdrMul(caster) / rate;
+    return def.cooldown * nhanh * path * foe * asCdrMul(caster) / rate;
 }
 
 function asCastRate(unit) {
