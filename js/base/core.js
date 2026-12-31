@@ -2261,7 +2261,7 @@ function calcLinhBaoTrueValue(item) {
         item.element
     );
 
-    const result = { damage: 0, burn: 0, heal: 0, shield: 0, lifesteal: 0, buffAtk: 0, stun: 0, freeze: 0 };
+    const result = { damage: 0, burn: 0, heal: 0, shield: 0, lifesteal: 0, buffAtk: 0, stun: 0, freeze: 0, linh: 0 };
 
     for (const ef of effects) {
         if (ef.action === 'damage') {
@@ -2276,6 +2276,8 @@ function calcLinhBaoTrueValue(item) {
             result.lifesteal = (ef.magnitude * 100 * elemMod).toFixed(1);
         } else if (ef.action === 'buffAtk') {
             result.buffAtk = (ef.magnitude * 100 * elemMod).toFixed(1);
+        } else if (ef.action === 'linh') {
+            result.linh = Math.round(ef.magnitude * 100);
         } else if (ef.action === 'stun') {
             result.stun = lbDurMag(ef.magnitude, item).toFixed(1);
         } else if (ef.action === 'freeze') {
@@ -2297,6 +2299,7 @@ function getLinhBaoTooltipText(item) {
     if (val.shield > 0) parts.push(`🛡️ Khiên: ${val.shield.toLocaleString()}`);
     if (val.lifesteal > 0) parts.push(`🩸 Hút máu: ${val.lifesteal}%`);
     if (val.buffAtk > 0) parts.push(`⬆️ Tăng ATK: ${val.buffAtk}%`);
+    if (val.linh > 0) parts.push(`💙 Hồi linh lực: ${val.linh}% bình`);
     if (val.stun > 0) parts.push(`💫 Choáng: ${val.stun}s`);
     if (val.freeze > 0) parts.push(`❄️ Đóng băng: ${val.freeze}s`);
 

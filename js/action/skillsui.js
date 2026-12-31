@@ -132,6 +132,10 @@ function actionUiSkillLine(def) {
     if (p.shield) parts.push(`hộ thuẫn ${actionUiPct(p.shield)} HP`);
     if (p.thorns) parts.push(`phản ${actionUiPct(p.thorns)}`);
     if (p.heal) parts.push(`hồi ${actionUiPct(p.heal)} HP`);
+    if (p.nguong) parts.push(`linh lực dưới ${actionUiPct(p.nguong)} thì hồi ${actionUiPct(p.linh)} bình`);
+    else if (p.linh) parts.push(`hồi ${actionUiPct(p.linh)} bình linh lực`);
+    if (p.hut) parts.push(`bị đánh trúng thì đổi ${actionUiPct(p.hut)} phần máu bị đánh thành linh lực, mỗi nhịp nhiều nhất ${actionUiPct(p.linhMax)} bình`);
+    if (p.linhHa) parts.push(`hạ một địch hồi ${actionUiPct(p.linhHa)} bình linh lực, đánh trùm thì cứ ${p.nhip} giây hồi ${actionUiPct(p.linhTrum)}`);
     if (p.atkUp) parts.push(`công +${actionUiPct(p.atkUp)}`);
     if (p.haste) parts.push(`tốc +${actionUiPct(p.haste)}`);
     if (p.dashFirst) parts.push('lướt trước khi phát');
@@ -145,7 +149,7 @@ function actionUiSkillLine(def) {
     if (def.hold === 'channel') parts.push('<b>Giữ để duy trì</b>');
     const dt = actionUiDmgType(def);
     if (dt) parts.push(actionUiEsc(dt));
-    if (def.slotKind === 'passive') parts.push(`tự phát mỗi ${def.interval.toFixed(1)}s`);
+    if (def.slotKind === 'passive' && !p.hut && !p.linhHa) parts.push(`tự phát mỗi ${def.interval.toFixed(1)}s`);
     else parts.push(`hồi ${def.cooldown.toFixed(1)}s${def.qi ? ` · ${actionUiQi(def.qi)}` : ''}`);
     return parts.join(' · ');
 }

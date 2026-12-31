@@ -177,7 +177,12 @@ const ACTION_PASSIVES = [
     { id: 'hon_nguyen_khi', name: 'Hỗn Nguyên Nhất Khí', kind: 'haste', element: 'Mộc', tier: 2, realm: 20, interval: 10, power: 0, params: { haste: 0.25, duration: 4 }, fx: 'buff_aura', icon: '☯️', tags: ['buffAtk'], desc: 'Chân khí quy nhất, tốc độ ra chiêu tăng vọt trong chốc lát.' },
     { id: 'phuong_hoang_niet_ban', name: 'Phượng Hoàng Niết Bàn', kind: 'rebirth', element: 'Hỏa', tier: 2, realm: 21, interval: 30, power: 2.0, params: { threshold: 0.3, heal: 0.3, radius: 200 }, fx: 'phoenix_wing', icon: '🦚', tags: ['heal'], desc: 'Khi máu dưới ngưỡng, tắm lửa tái sinh và thiêu rụi xung quanh.' },
     { id: 'thien_ma_linh_vuc', name: 'Thiên Ma Lĩnh Vực', kind: 'demonDomain', element: 'Hỏa', tier: 3, realm: 23, interval: 2, power: 0.35, params: { radius: 180, slow: [0.15, 2] }, fx: 'dark_orb', icon: '🌑', tags: ['burn', 'damage'], desc: 'Lĩnh vực ma khí bao quanh, bào mòn và kìm chân kẻ địch.' },
-    { id: 'hong_mong_dao_van', name: 'Hồng Mông Đạo Văn', kind: 'daoMark', element: 'Thổ', tier: 5, realm: 30, interval: 12, power: 2.4, params: { radius: 60, delay: 0.5 }, fx: 'thunder_cloud', icon: '🌌', tags: ['damage'], desc: 'Đạo văn khắc lên mọi kẻ địch trên chiến trường rồi nổ.' }
+    { id: 'hong_mong_dao_van', name: 'Hồng Mông Đạo Văn', kind: 'daoMark', element: 'Thổ', tier: 5, realm: 30, interval: 12, power: 2.4, params: { radius: 60, delay: 0.5 }, fx: 'thunder_cloud', icon: '🌌', tags: ['damage'], desc: 'Đạo văn khắc lên mọi kẻ địch trên chiến trường rồi nổ.' },
+    /* Hồi linh lực. linh: phần bình hồi mỗi lần. Linh lực tự hồi sẵn 4% bình mỗi giây (dauphap.js), số ở đây cộng thêm vào đó */
+    { id: 'tu_linh_tuc', name: 'Tụ Linh Tức', kind: 'linhTuc', element: 'Mộc', tier: 0, realm: 0, interval: 5, power: 0, params: { linh: 0.08 }, fx: 'buff_aura', icon: '🌿', tags: [], desc: 'Mỗi hơi thở gom linh khí trời đất về đan điền.' },
+    { id: 'hai_nap', name: 'Hải Nạp Bách Xuyên', kind: 'haiNap', element: 'Thủy', tier: 0, realm: 5, interval: 1, power: 0, params: { hut: 0.8, linhMax: 0.12 }, fx: 'water_wave', icon: '🌊', tags: [], desc: 'Biển nhận trăm sông: đòn đánh vào thân hóa một phần thành linh lực.' },
+    { id: 'doat_linh', name: 'Đoạt Linh', kind: 'doatLinh', element: 'Hỏa', tier: 1, realm: 9, interval: 1, power: 0, params: { linhHa: 0.08, linhTrum: 0.1, nhip: 5 }, fx: 'dark_orb', icon: '🌘', tags: [], desc: 'Kẻ ngã xuống để lại linh lực cho người đứng.' },
+    { id: 'chu_thien', name: 'Chu Thiên Đại Tuần Hoàn', kind: 'chuThien', element: 'Kim', tier: 2, realm: 19, interval: 30, power: 0, params: { nguong: 0.25, linh: 0.5 }, fx: 'golden_bell', icon: '🔆', tags: [], desc: 'Linh lực sắp cạn thì chu thiên tự quay ngược, dâng lại nửa bình.' }
 ];
 const ACTION_PASSIVE_MAP = ACTION_PASSIVES.reduce((m, d) => (m[d.id] = d, m), {});
 
@@ -306,6 +311,11 @@ const ACTION_LB_DESIGN = {
     niet_ban_chan_kinh: ['tam', 3, null, null, 'phuong_hoang_niet_ban', 'hoa', null, null, null],
     thien_ma_tam_phap: ['tam', 3, null, null, 'thien_ma_linh_vuc', 'ma', null, null, null],
     hong_mong_dao_kinh: ['tam', 3, null, null, 'hong_mong_dao_van', 'tho', null, null, null],
+    /* hồi linh lực: ai cũng lĩnh ngộ được khi ô ◇ mở tới, tự chọn mang hay không (LINH_BAO chung: true) */
+    tu_linh_tam_quyet: ['tam', 0, null, null, 'tu_linh_tuc', 'moc', null, null, null],
+    hai_nap_tam_phap: ['tam', 1, null, null, 'hai_nap', 'bang', null, null, null],
+    doat_linh_ma_cong: ['tam', 2, null, null, 'doat_linh', 'ma', null, null, null],
+    chu_thien_tuan_hoan: ['tam', 3, null, null, 'chu_thien', 'phat', null, null, null],
     /* nhiệm vụ: tuyến chính và tuyến phụ mỗi tuyến tặng một tâm pháp thay thế cho từng ô ◇ */
     thanh_van_kiem_quyet: ['tam', 0, null, null, 'kiem_vu', 'kiem', null, { strikes: 3 }, null],
     ho_tam_kiem_y: ['tam', 0, null, null, 'huyen_giap', 'kiem', null, { shield: 0.08 }, 'sword_qi'],
@@ -770,6 +780,8 @@ function actionLbSkill(item, kind, realm = actionRealm()) {
         linkMul: link.dmg, params, desc: asLbBase(item).desc || t.desc
     };
     if (mode === 'passive') {
+        /* Tâm pháp hồi linh lực không đánh ai: bỏ các hiệu ứng mà độ hiếm và ngũ hành cộng thêm */
+        if (ACTION_PASSIVE_LINH.includes(t.kind)) Object.keys(params).forEach(k => { if (!(k in t.params)) delete params[k]; });
         const stage = design.cat === 'tam' ? asTamStage(item, realm) : 0;
         if (stage) Object.assign(def, { tamTier: design.band + 1, tamTierName: ACTION_TAM_TIERS[design.band] || '', tamStage: stage, quest: !!item.quest });
         Object.assign(def, { kind: t.kind, power: t.power * k * mul * (flex ? ACTION_FLEX_PASSIVE_POWER : 1) * (stage ? 1 + ACTION_TAM_STAGE_POWER * (stage - 1) : 1), interval: Math.max(ACTION_LB_MIN_INTERVAL, t.interval * effCd / baseCd * link.cd), qi: 0 });
@@ -1159,6 +1171,8 @@ function actionStarterKit(elements = []) {
 function asTamIds() { return Object.keys(ACTION_LB_DESIGN).filter(id => ACTION_LB_DESIGN[id][0] === 'tam' && typeof LINH_BAO_MAP !== 'undefined' && LINH_BAO_MAP[id]); }
 function asTamScore(id, path, els) {
     const lb = LINH_BAO_MAP[id];
+    /* Tâm pháp chung không bao giờ tự chen vào ô: người chơi tự đặt */
+    if (lb.chung) return -1;
     return (lb.path === path ? ACTION_TAM_SCORE.path : 0) + (els.includes(lb.element) ? ACTION_TAM_SCORE.root : 0) + (els.some(e => ACTION_ELEMENT_GEN[e] === lb.element) ? ACTION_TAM_SCORE.sinh : 0);
 }
 function asTamTier(id) { return asDesignOf(id).band + 1; }
@@ -1171,7 +1185,7 @@ function actionTamPool(realm = actionRealm(), path = state.daoPath, els = (state
     for (let b = 0; b <= Math.min(band, ACTION_PASSIVE_SLOTS - 1); b++) {
         const tier = ids.filter(id => asDesignOf(id).band === b).sort((x, y) => asTamScore(y, path, els) - asTamScore(x, path, els));
         const fit = tier.filter(id => asTamScore(id, path, els) >= ACTION_TAM_SCORE.match);
-        pool.push(...(fit.length ? fit : tier.slice(0, 1)));
+        pool.push(...(fit.length ? fit : tier.slice(0, 1)), ...tier.filter(id => LINH_BAO_MAP[id].chung));
     }
     return pool;
 }
@@ -1238,7 +1252,7 @@ function actionSyncTamPhap(force = false) {
         if (!cur) {
             const best = free[0] || s.tam.find(it => asLbBand(it) === k && state.board.indexOf(it.uid) < 0);
             if (best) { state.board[i] = best.uid; fills.push(`◇${k + 1} ${best.name}`); }
-        } else if (rebuild && had && cur.innate && !cur.quest && !(keep && cur.doi) && free[0] && score(free[0]) > score(cur)) {
+        } else if (rebuild && had && cur.innate && !cur.quest && !LINH_BAO_MAP[asLbId(cur)]?.chung && !(keep && cur.doi) && free[0] && score(free[0]) > score(cur)) {
             /* Đổi hệ tu, thêm linh căn: tâm pháp mặc định đổi theo (tâm pháp nhiệm vụ, Chung Nguyên giữ nguyên) */
             state.board[i] = free[0].uid;
             swaps.push(`◇${k + 1} ${cur.name} → ${free[0].name}`);
@@ -2452,7 +2466,7 @@ function asChannelPulse(ch, ctx) {
 
 /* PvP: tâm pháp của máy bên kia phát lại một lần trên con rối; đòn trúng người chơi ở máy này với lực thật của đối thủ.
    Tâm pháp chỉ tự buff, hồi máu, hộ thuẫn thì chỉ vẽ lại (trạng thái của đối thủ đã theo ảnh chụp sang) */
-const ACTION_PASSIVE_SELF_KINDS = ['pulseHeal', 'shieldRegen', 'frenzy', 'mirror', 'haste'];
+const ACTION_PASSIVE_SELF_KINDS = ['pulseHeal', 'shieldRegen', 'frenzy', 'mirror', 'haste', 'linhTuc', 'haiNap', 'doatLinh', 'chuThien'];
 
 function asSanitizePassive(raw) {
     if (!raw || typeof raw !== 'object') return null;
@@ -2747,6 +2761,17 @@ const ACTION_CONSTRUCT_END = {
 };
 
 /* ---------- tâm pháp bị động ---------- */
+const ACTION_PASSIVE_LINH = ['linhTuc', 'haiNap', 'doatLinh', 'chuThien'];
+
+/* Trả linh lực cho người chơi, share là phần của cả bình; đầy bình thì thôi. Kinh mạch rạn thì kinhmach.js tự hãm lại */
+function asLinhLuc(c, share, ctx) {
+    if (typeof c.qi !== 'number' || !(c.qiMax > 0) || !(share > 0)) return false;
+    const was = c.qi;
+    c.qi = Math.min(c.qiMax, c.qi + c.qiMax * share);
+    if (c.qi - was < c.qiMax * 0.005) return false;
+    ctx.fx?.number?.(c.x, c.y - (c.r || 18) - 34, `+${Math.round((c.qi - was) / c.qiMax * 100)}% linh lực`, 'linh');
+    return true;
+}
 const ACTION_PASSIVE_HANDLERS = {
     swordRain(c, def, v, ctx) {
         const rng = asRand(v.p);
@@ -2772,6 +2797,30 @@ const ACTION_PASSIVE_HANDLERS = {
         if (!asEnemiesOf(c, ctx).some(e => asDist(e.x, e.y, c.x, c.y) <= v.p.radius + (e.r || 16))) return;
         asArea(ctx, c, def, c.x, c.y, v.p.radius, 0, 0.3, { follow: c, telegraph: false });
         asCircle(c, c.x, c.y, v.p.radius, v.power, def, v.p, ctx);
+    },
+    linhTuc(c, def, v, ctx) {
+        return c.qi >= c.qiMax * 0.97 ? 'wait' : asLinhLuc(c, v.p.linh, ctx);
+    },
+    /* linhDau: phần sinh lực các đòn vừa đánh vào (dauphap.js ghi), tính cả phần hộ thể đỡ */
+    haiNap(c, def, v, ctx) {
+        const hurt = c.linhDau || 0;
+        c.linhDau = 0;
+        return hurt > 0 && asLinhLuc(c, Math.min(v.p.linhMax, hurt * v.p.hut), ctx);
+    },
+    /* linhHa: số địch vừa ngã (arena.js ghi); đang đánh trùm thì cứ mỗi nhịp lại đoạt một phần */
+    doatLinh(c, def, v, ctx) {
+        const n = c.linhHa || 0;
+        c.linhHa = 0;
+        c.linhNhip = asEnemiesOf(c, ctx).some(e => asIsBoss(e) && asDist(e.x, e.y, c.x, c.y) < 900) ? (c.linhNhip || 0) + v.interval : 0;
+        const beat = c.linhNhip >= v.p.nhip;
+        if (beat) c.linhNhip = 0;
+        return asLinhLuc(c, Math.min(0.3, n * v.p.linhHa) + (beat ? v.p.linhTrum : 0), ctx);
+    },
+    chuThien(c, def, v, ctx) {
+        if (c.qi > c.qiMax * v.p.nguong) return 'wait';
+        const ok = asLinhLuc(c, v.p.linh, ctx);
+        if (ok) { asSpawnFx(ctx, 'levelup', c.x, c.y, { element: def.element, elements: asElements(def) }); asShake(ctx, 3); }
+        return ok;
     },
     shieldRegen(c, def, v, ctx) {
         asAddStatus(ctx, c, 'shield', v.interval * 1.5, (c.maxHp || 100) * v.p.shield, c);

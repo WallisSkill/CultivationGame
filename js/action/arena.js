@@ -577,6 +577,7 @@ const ActionArena = {
         if (target.hp <= 0 && target === this.player && typeof ActionSkills !== 'undefined' && typeof ActionSkills.relicSave === 'function' && ActionSkills.relicSave(target, this.ctx)) return dmg;
         if (target.hp <= 0 && target === this.player && typeof ThanThong !== 'undefined' && ThanThong.save(this, target)) return dmg;
         if (target.hp <= 0 && target === this.player && typeof thienPhuSave === 'function' && thienPhuSave(this, target)) return dmg;
+        if (target.hp <= 0 && target.side === 'foe' && this.player) this.player.linhHa = (this.player.linhHa || 0) + 1; /* tâm pháp Đoạt Linh */
         if (target.hp <= 0) this.kill(target);
         return dmg;
     },

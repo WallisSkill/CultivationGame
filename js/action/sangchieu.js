@@ -104,7 +104,8 @@ const SANG_LEAN = {
     bolt: ['mua', 'ha', 'lac'], fan: ['mua', 'sen', 'ha'], rain: ['mua', 'lac', 'trieu'], swarm: ['long', 'ha', 'mua'], beam: ['tram', 'ha', 'tinh'], dash: ['tram', 'long', 'tinh'], wave: ['trieu', 'xoay', 'ha'], chain: ['tinh', 'xoay', 'vong'],
     vortex: ['xoay', 'vong', 'long'], orbit: ['xoay', 'sen', 'tinh'], blast: ['giang', 'lac', 'trieu'], nova: ['sen', 'giang', 'vong'], trap: ['vong', 'tinh', 'giang'], summon: ['tuong', 'long', 'lac'], shield: ['tuong', 'vong', 'sen'], heal: ['sen', 'tuong', 'xoay'], buff: ['tuong', 'tram', 'lac'],
     swordRain: ['mua'], smite: ['giang'], talisman: ['mua'], starfall: ['lac'], daoMark: ['giang'], dragonSpirit: ['long'], drain: ['xoay'], frostRing: ['vong'], thornAura: ['trieu'], orbitFire: ['xoay'], demonDomain: ['giang'],
-    pulseHeal: ['sen'], holyPulse: ['tuong'], rebirth: ['tuong'], shieldRegen: ['vong'], mirror: ['tinh'], frenzy: ['tram'], haste: ['ha']
+    pulseHeal: ['sen'], holyPulse: ['tuong'], rebirth: ['tuong'], shieldRegen: ['vong'], mirror: ['tinh'], frenzy: ['tram'], haste: ['ha'],
+    linhTuc: ['sen'], haiNap: ['trieu'], doatLinh: ['xoay'], chuThien: ['vong']
 };
 /* Dấu của cả bộ: mã công pháp, tâm pháp và hạch tâm, không kể thứ tự hay phẩm cấp */
 function sangDau(src, gems, core) {
@@ -118,7 +119,8 @@ const SANG_GEM = {
     swordRain: { knock: 20 }, smite: { stun: 0.3, stunChance: 0.4 }, talisman: { knock: 20 }, starfall: { knock: 30 }, dragonSpirit: { knock: 30 }, daoMark: { stun: 0.3, stunChance: 0.5 },
     pulseHeal: { heal: 0.03 }, holyPulse: { heal: 0.03 }, rebirth: { heal: 0.04 }, shieldRegen: { shield: 0.05 }, mirror: { shield: 0.05 },
     frenzy: { atkUp: 0.06 }, haste: { haste: 0.1 }, orbitFire: { burn: 0.08, burnDur: 3 }, thornAura: { lifesteal: 0.04 }, demonDomain: { burn: 0.08, burnDur: 3 },
-    frostRing: { slow: [0.3, 1.5] }, drain: { lifesteal: 0.06 }
+    frostRing: { slow: [0.3, 1.5] }, drain: { lifesteal: 0.06 },
+    linhTuc: { heal: 0.02 }, haiNap: { shield: 0.04 }, doatLinh: { lifesteal: 0.04 }, chuThien: { atkUp: 0.05 }
 };
 const SANG_STATUS = { burn: 0.5, burnDur: 5, stun: 1.2, stunChance: 1, root: 0.8, lifesteal: 0.6, knock: 120, shield: 0.3, heal: 0.2, atkUp: 0.5, haste: 0.6, thorns: 0.8, dur: 8, pull: 160 };
 

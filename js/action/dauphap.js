@@ -812,6 +812,7 @@ const DauPhap = (() => {
             if (!d || target.state === 'dead' || !(amount > 0)) return B('applyRaw', this, [target, amount, kind]);
             const raw = amount;
             let took = 0;
+            if (target === p) p.linhDau = (p.linhDau || 0) + raw / Math.max(1, p.maxHp); /* tâm pháp Hải Nạp */
             if (target === p && kind !== 'dot') {
                 if (p.charge && raw >= p.maxHp * C.chant.breakAt) dropChant(this, 'Đứt chú');
                 if (d.van && raw >= p.maxHp * C.van.breakAt) { stopVan(this); this.say('Bị đánh trúng, vận khí gián đoạn'); }

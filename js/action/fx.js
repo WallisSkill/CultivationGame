@@ -2880,6 +2880,7 @@ const ActionFx = (() => {
         damage: { size: 17, color: '#fff6e0' },
         crit: { size: 24, color: '#ffd84a' },
         heal: { size: 16, color: '#9ef07a' },
+        linh: { size: 15, color: '#7fd0ff', rise: 40, dur: 1.1, still: true },
         hurt: { size: 17, color: '#ff6a55' },
         player: { size: 17, color: '#ff6a55' },
         shield: { size: 15, color: '#9fd8ff' },
