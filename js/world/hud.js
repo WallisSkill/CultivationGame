@@ -110,14 +110,15 @@ function hudFitText(root) {
     });
 }
 
-/* Bốn đoạn quanh ảnh, theo chiều kim đồng hồ từ đỉnh: Sơ Kỳ, Trung Kỳ, Hậu Kỳ, Đại Viên Mãn. Tới đâu sáng tới đó, đủ bốn thì cả vòng đổi sang ngọc. Từ Thánh Nhân thì xem ringRim (avatar.js) */
+/* Viền quanh ảnh theo đúng quy tắc vòng sau lưng (ringRim, avatar.js): Sơ Kỳ trơn, Trung Kỳ 4 hạt, Hậu Kỳ 8, Đại Viên Mãn 12; phàm nhân chưa có gì */
 function hudStageRing() {
-    const lit = state.pham ? 0 : (state.realmStage || 0) + 1, r = 58.5, gap = 0.15;
-    const at = a => `${(70 + r * Math.sin(a)).toFixed(2)} ${(70 - r * Math.cos(a)).toFixed(2)}`;
-    /* Từ Thánh Nhân trở lên: một viền vàng liền, có hạt ngọc từ Trung Kỳ, khớp với vòng sau lưng */
-    const rim = state.pham ? null : ringRim(state.realmIndex || 0, lit - 1);
-    if (rim) return `<svg class="hs-stage" viewBox="0 0 140 140" aria-hidden="true"><circle class="on" cx="70" cy="70" r="${r}" fill="none" stroke-width="4.5"/>${Array.from({ length: rim.n }, (_, i) => ringBead((70 + r * Math.sin(Math.PI * 2 * i / rim.n)).toFixed(2), (70 - r * Math.cos(Math.PI * 2 * i / rim.n)).toFixed(2), 360 * i / rim.n, 1.7, BACK_RING_EDGE)).join('')}</svg>`;
-    return `<svg class="hs-stage ${lit >= 4 ? 'full' : ''}" viewBox="0 0 140 140" aria-hidden="true">${[0, 1, 2, 3].map(i => `<path class="${i < lit ? 'on' : ''}" d="M${at(Math.PI / 2 * i + gap)}A${r} ${r} 0 0 1 ${at(Math.PI / 2 * (i + 1) - gap)}"/>`).join('')}</svg>`;
+    const r = 58.5, rim = state.pham ? null : ringRim(state.realmIndex || 0, state.realmStage || 0);
+    const ring = (cls, at, w) => `<circle class="${cls}" cx="70" cy="70" r="${at}" stroke-width="${w}"/>`;
+    const beads = rim ? Array.from({ length: rim.n }, (_, i) => {
+        const a = Math.PI * 2 * i / rim.n;
+        return ringBead((70 + r * Math.sin(a)).toFixed(2), (70 - r * Math.cos(a)).toFixed(2), 360 * i / rim.n, 1.25, BACK_RING_EDGE, ringPearl({}));
+    }).join('') : '';
+    return `<svg class="hs-stage" viewBox="0 0 140 140" aria-hidden="true">${ring('', r, 6.5)}${rim ? ring('on', r, 2.4) + ring('on', r + 3.6, 0.8) : ''}${beads}</svg>`;
 }
 
 function hudStatusHTML() {

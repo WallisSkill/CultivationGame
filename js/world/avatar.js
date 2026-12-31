@@ -234,9 +234,9 @@ function ringLowDetail(realm, style) {
     const r = style.radii[style.radii.length - 1];
     if (r == null) return '';
     const c = style.edge || style.color;
-    if (realm <= BACK_RING_MORTAL) return realm ? ringDots(r, 2 + realm, c) : '';
+    /* Dưới Tiên Đế để vòng trơn: chấm nhỏ dễ lẫn với hạt ngọc báo tiểu kỳ */
+    if (realm < BACK_RING_EMPEROR) return '';
     const dots = ringDots(r, 6 + (realm - BACK_RING_MORTAL - 1) * 2, c);
-    if (realm < BACK_RING_EMPEROR) return dots;
     return dots + ringTeeth(r, 12 + (realm - BACK_RING_EMPEROR) * 4, c) + (realm >= BACK_RING_EMPEROR + 1 ? ringDash(r - 3, c) : '') + (realm >= BACK_RING_EMPEROR + 2 ? ringDash(r + 6, c) : '');
 }
 
@@ -280,34 +280,31 @@ const HU_VO_RING_STAGES = [
         + `<circle cx="${BACK_RING_C[0]}" cy="${BACK_RING_C[1]}" r="55.5" fill="none" stroke="${c}" stroke-width="1"/>`
 ];
 
-/* Vòng ngoài cùng là vòng đang tu: chưa liền mà gồm các dải xoay, Sơ Kỳ một dải, Trung Kỳ hai, Hậu Kỳ ba, Đại Viên Mãn bốn.
-   Lên đại cảnh giới thì nó khép thành vòng liền và một vòng mới mở ra bên ngoài. stage null (chưa ai nhìn ra tiểu kỳ): vẽ liền hết */
-const RING_ARC_GAP = 0.13;
-const RING_ARC_WIDTH = 2.6;
+/* Vòng ngoài cùng là vòng đang tu, một quy tắc cho mọi cảnh giới: nét chính mảnh, thêm một sợi chỉ sáng bên ngoài, cỡ không đổi.
+   Tiểu kỳ xem ở số hạt ngọc: Sơ Kỳ không có, Trung Kỳ 4, Hậu Kỳ 8, Đại Viên Mãn 12.
+   Lên đại cảnh giới thì nó thành vòng thường và một vòng mới mở ra bên ngoài. stage null (chưa ai nhìn ra tiểu kỳ): chỉ có các vòng thường */
+const RING_RIM = { w: 1.5, thread: 2.1, threadW: 0.45, beads: [0, 4, 8, 12], bead: 0.7, shine: '#fff8dc' };
+/* Một hạt: đế bốn cánh nhọn màu vòng, viên ngọc tròn sáng dần vào giữa. Tâm ở gốc tọa độ */
+const RING_BEAD = { petal: [[0, -4.4], [0.95, -0.95], [3.6, 0], [0.95, 0.95], [0, 4.4], [-0.95, 0.95], [-3.6, 0], [-0.95, -0.95]], pearl: [2.3, 1.9, 1.5, 0.95] };
 const ringArcRadius = style => style.radii[style.radii.length - 1];
 const ringArcColor = style => style.name === 'vàng' ? BACK_RING_EDGE : style.edge || style.color;
-
-/* Từ Thánh Nhân trở lên không còn dải rời: vòng ngoài là một viền liền, cỡ nào cũng dày như nhau.
-   Tiểu kỳ xem ở số hạt ngọc: Sơ Kỳ không có, Trung Kỳ 4, Hậu Kỳ 8, Đại Viên Mãn 12 */
-const RING_RIM = { w: 2.6, beads: [0, 4, 8, 12], shine: '#fff8dc', edge: '#7a4a10' };
-/* Một hạt: đế bốn cánh nhọn màu vòng, viên ngọc tròn sáng dần vào giữa. Tâm ở gốc tọa độ */
-const RING_BEAD = { petal: [[0, -4.4], [0.95, -0.95], [3.6, 0], [0.95, 0.95], [0, 4.4], [-0.95, 0.95], [-3.6, 0], [-0.95, -0.95]], pearl: [[2.3, '#7a4a10'], [1.9, '#ffcf6a'], [1.5, '#fff0c0'], [0.95, '#ffffff']] };
-const ringBead = (x, y, turn, k, c) => `<g transform="translate(${x} ${y}) rotate(${turn}) scale(${k})" stroke="none"><circle r="3.6" fill="${c}" opacity=".28"/><polygon points="${RING_BEAD.petal.join(' ')}" fill="${c}" stroke="${RING_RIM.edge}" stroke-width=".55" stroke-linejoin="round"/>${RING_BEAD.pearl.map(([r, f]) => `<circle r="${r}" fill="${f}"/>`).join('')}</g>`;
+/* Màu của hạt: viền tối, rồi ba lớp ngọc. Vòng ngả vàng thì ngọc vàng, vòng trắng, xanh, tím thì ngọc theo màu đó */
+const RING_PEARL = { 'trắng': ['#8494bd', '#ccd8f2', '#f4f8ff', '#ffffff'], 'xanh biển': ['#2a78c8', '#6cc0ff', '#d8f0ff', '#ffffff'], 'tím': ['#8a48d0', '#c890ff', '#f2e4ff', '#ffffff'] };
+const ringPearl = style => RING_PEARL[style.name] || ['#b87418', '#ffd676', '#fff4d0', '#ffffff'];
+const ringBead = (x, y, turn, k, c, pearl) => `<g transform="translate(${x} ${y}) rotate(${turn}) scale(${k})" stroke="none"><circle r="3.6" fill="${c}" opacity=".28"/><polygon points="${RING_BEAD.petal.join(' ')}" fill="${c}" stroke="${pearl[0]}" stroke-width=".45" stroke-linejoin="round"/>${RING_BEAD.pearl.map((r, i) => `<circle r="${r}" fill="${pearl[i]}"/>`).join('')}</g>`;
 function ringRim(realm, stage) {
-    if (stage == null || realm <= BACK_RING_IMMORTAL) return null;
-    return { r: ringArcRadius(backRingStyle(realm)), w: RING_RIM.w, n: RING_RIM.beads[Math.max(0, Math.min(3, stage))] };
+    if (realm == null || stage == null) return null;
+    const style = backRingStyle(realm);
+    return { r: ringArcRadius(style), n: RING_RIM.beads[Math.max(0, Math.min(3, stage))], color: ringArcColor(style), pearl: ringPearl(style) };
 }
+/* Các nét của viền, từ dưới lên: [bán kính lệch, bề dày, màu (null: màu vòng), độ đậm] */
+const RING_LINES = [[0, RING_RIM.w + 1.6, '#0a1420', 0.26], [0, RING_RIM.w + 1.6, null, 0.24], [0, RING_RIM.w, null, 1], [-0.1, 0.45, RING_RIM.shine, 0.9], [RING_RIM.thread, RING_RIM.threadW, null, 0.85]];
 
 function ringStageLayer(realm, stage) {
-    if (realm == null || stage == null) return '';
-    const style = backRingStyle(realm), r = ringArcRadius(style), [cx, cy] = BACK_RING_C, rim = ringRim(realm, stage);
-    if (rim) {
-        const ring = (at, w, c, o = 1) => `<circle cx="${cx}" cy="${cy}" r="${at}" stroke="${c}" stroke-width="${w}" opacity="${o}"/>`;
-        return `<g fill="none">${ring(rim.r, rim.w + 1.8, '#0a1420', 0.3)}${ring(rim.r, rim.w, ringArcColor(style))}${ring(rim.r - rim.w * 0.22, rim.w * 0.24, RING_RIM.shine, 0.85)}${ringSpokes(rim.n, () => ringBead(cx, cy - rim.r, 0, 1, ringArcColor(style)))}</g>`;
-    }
-    const at = a => `${(cx + r * Math.sin(a)).toFixed(2)} ${(cy - r * Math.cos(a)).toFixed(2)}`;
-    const d = Array.from({ length: stage + 1 }, (_, i) => `M${at(Math.PI / 2 * i + RING_ARC_GAP)}A${r} ${r} 0 0 1 ${at(Math.PI / 2 * (i + 1) - RING_ARC_GAP)}`).join('');
-    return `<g fill="none"><path d="${d}" stroke="#0a1420" stroke-width="${RING_ARC_WIDTH + 1.8}" opacity=".3"/><path d="${d}" stroke="${ringArcColor(style)}" stroke-width="${RING_ARC_WIDTH}"/></g>`;
+    const rim = ringRim(realm, stage), [cx, cy] = BACK_RING_C;
+    if (!rim) return '';
+    const lines = RING_LINES.map(([at, w, c, o]) => `<circle cx="${cx}" cy="${cy}" r="${rim.r + at}" stroke="${c || rim.color}" stroke-width="${w}" opacity="${o}"/>`).join('');
+    return `<g fill="none">${lines}${ringSpokes(rim.n, () => ringBead(cx, cy - rim.r, 0, RING_RIM.bead, rim.color, rim.pearl))}</g>`;
 }
 
 /* Các vòng liền; biết tiểu kỳ thì chừa vòng ngoài cùng cho ringStageLayer */

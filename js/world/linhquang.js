@@ -55,10 +55,10 @@ const LinhQuang = (() => {
         g.restore();
     }
 
-    /* Các dải tiểu kỳ ở vòng ngoài cùng, xoay nhanh hơn mấy vòng liền; vẽ thẳng bằng nét nên không tốn thêm ảnh */
+    /* Viền tiểu kỳ ở vòng ngoài cùng, xoay nhanh hơn mấy vòng kia; vẽ thẳng bằng nét nên không tốn thêm ảnh */
     const arcArt = new Map(), beads = new Map();
-    /* Hạt ngọc trên viền từ Thánh Nhân (RING_BEAD, avatar.js): vẽ một lần cho mỗi màu */
-    function beadArt(c) {
+    /* Hạt ngọc trên viền (RING_BEAD, avatar.js): vẽ một lần cho mỗi màu */
+    function beadArt(c, pearl) {
         let b = beads.get(c);
         if (b) return b;
         b = document.createElement('canvas'); b.width = b.height = 80;
@@ -66,53 +66,39 @@ const LinhQuang = (() => {
         g.translate(40, 40); g.scale(8, 8);
         g.globalAlpha = 0.28; dot(3.6, c); g.globalAlpha = 1;
         g.beginPath(); RING_BEAD.petal.forEach(p => g.lineTo(...p)); g.closePath();
-        g.fillStyle = c; g.fill(); g.strokeStyle = RING_RIM.edge; g.lineWidth = 0.55; g.lineJoin = 'round'; g.stroke();
-        RING_BEAD.pearl.forEach(([r, f]) => dot(r, f));
+        g.fillStyle = c; g.fill(); g.strokeStyle = pearl[0]; g.lineWidth = 0.45; g.lineJoin = 'round'; g.stroke();
+        RING_BEAD.pearl.forEach((r, i) => dot(r, pearl[i]));
         beads.set(c, b);
         return b;
     }
-    /* Người khác: dải tiểu kỳ dựng sẵn thành ảnh một lần cho mỗi kiểu, mỗi khung hình chỉ xoay và dán */
+    /* Người khác: viền tiểu kỳ dựng sẵn thành ảnh một lần cho mỗi kiểu, mỗi khung hình chỉ xoay và dán */
     function arcsBaked(g, realm, stage, x, y, r, now, wide) {
         const T = g.getTransform(), px = Math.max(1, Math.round(Math.hypot(T.a, T.b) * 2) / 2), key = `${realm}|${stage}|${r.toFixed(1)}|${px}`; let c = arcArt.get(key);
         if (!c) {
-            const half = (ringRim(realm, stage)?.r ?? ringArcRadius(backRingStyle(realm))) * r / INNER + 6; c = document.createElement('canvas'); c.width = c.height = Math.ceil(half * 2 * px); c.half = half;
+            const half = ringArcRadius(backRingStyle(realm)) * r / INNER + 6; c = document.createElement('canvas'); c.width = c.height = Math.ceil(half * 2 * px); c.half = half;
             const q = c.getContext('2d'); q.scale(px, px); arcs(q, realm, stage, half, half, r, 0);
             if (arcArt.size > 60) arcArt.clear(); arcArt.set(key, c);
         }
         g.save(); g.imageSmoothingEnabled = true; g.translate(x, y); g.scale(wide, 1); g.rotate(now / LINH_QUANG.spinMs * Math.PI * 2); g.drawImage(c, -c.half, -c.half, c.half * 2, c.half * 2); g.restore();
     }
     function arcs(g, realm, stage, x, y, r, now, wide = 1) {
-        if (stage == null) return;
-        const style = backRingStyle(realm), k = r / INNER, R = ringArcRadius(style) * k, c = ringArcColor(style);
+        const rim = ringRim(realm, stage), k = r / INNER;
+        if (!rim) return;
         g.save();
-        const base = g.globalAlpha, line = (color, width, alpha) => { g.strokeStyle = color; g.lineWidth = width * k; g.globalAlpha = base * alpha; g.stroke(); };
+        const base = g.globalAlpha;
         g.translate(x, y);
-        g.scale(wide, 1);
+        g.scale(wide * k, k);
         g.rotate(now / LINH_QUANG.spinMs * Math.PI * 2);
-        const rim = ringRim(realm, stage);
-        if (rim) {
-            const ring = (at, color, width, alpha) => { g.beginPath(); g.arc(0, 0, at * k, 0, Math.PI * 2); line(color, width, alpha); };
-            ring(rim.r, '#0a1420', rim.w + 1.8, 0.28);
-            ring(rim.r, c, rim.w + 1.8, 0.3);
-            ring(rim.r, c, rim.w, 1);
-            ring(rim.r - rim.w * 0.22, RING_RIM.shine, rim.w * 0.24, 0.85);
-            for (let i = 0; i < rim.n; i++) {
-                g.save(); g.globalAlpha = base; g.rotate(Math.PI * 2 * i / rim.n); g.translate(0, -rim.r * k); g.scale(k, k);
-                g.drawImage(beadArt(c), -5, -5, 10, 10);
-                g.restore();
-            }
-            g.restore();
-            return;
+        RING_LINES.forEach(([at, w, c, o]) => {
+            g.beginPath(); g.arc(0, 0, rim.r + at, 0, Math.PI * 2);
+            g.strokeStyle = c || rim.color; g.lineWidth = w; g.globalAlpha = base * o; g.stroke();
+        });
+        g.globalAlpha = base;
+        const art = beadArt(rim.color, rim.pearl), d = 10 * RING_RIM.bead;
+        for (let i = 0; i < rim.n; i++) {
+            g.drawImage(art, -d / 2, -rim.r - d / 2, d, d);
+            g.rotate(Math.PI * 2 / rim.n);
         }
-        g.beginPath();
-        for (let i = 0; i <= stage; i++) {
-            const a = Math.PI / 2 * (i - 1) + RING_ARC_GAP;
-            g.moveTo(Math.cos(a) * R, Math.sin(a) * R);
-            g.arc(0, 0, R, a, a + Math.PI / 2 - RING_ARC_GAP * 2);
-        }
-        line('#0a1420', RING_ARC_WIDTH + 1.8, 0.28);
-        line(c, RING_ARC_WIDTH + 1.8, 0.3);
-        line(c, RING_ARC_WIDTH, 1);
         g.restore();
     }
 
