@@ -297,7 +297,7 @@ const CANH_TAY = (() => {
             khi: [[/Ai đã xóa tên/, [['&+0.2', 'phen', 'golden_scroll', { at: 'nguyen_thuy', names: ['…', '…', '…'], dur: 4 }]]], [/cầm bút mà không ngồi thẳng/, [['&+0.2', 'act', 'nguyen_thuy', 'sigh'], ['&+0.4', 'phen', 'item', { at: 'nguyen_thuy', shape: 'scroll', color: '#fff6e0', dur: 3 }]], 1]]
         },
         'mc20_1.gap:thai_bach': { loc: 'lang_tieu', dien: 'dien_chau', neo: 'ngai', cho: { me: [-40, 26], thai_bach: [56, 34] }, khi: [[/đặt tay lên ngai/, [['&+0.1', 'move', 'me', { to: [-34, -56], dur: 1.4 }], ['&+1', 'phen', 'light', { at: [0, -120], color: '#ffd479', r: 90, dur: 4 }], ['&+0', 'cam', { x: 0, y: -100, zoom: 1.8, dur: 1.6 }]], 1]] },
-        'mc20_1.gap:tien_de': {
+        'mc20_1.gap:thai_thanh': {
             loc: 'tu_tieu', dien: 'dai_dien', neo: 'ngai', lech: [0, -60], cho: { me: [-60, 30], tien_de: [30, 20] }, vai: { tien_de: { npc: 'tien_de', at: [30, 20], state: 'sit', seat: 0 }, bo: vat('phu_bodoan', 50, [30, 26], { flat: true }), bo2: vat('phu_bodoan', 66, [0, -70], { flat: true }) },
             khi: [[/tấm bồ đoàn nữa/, [['&+0', 'cam', { x: 0, y: -70, zoom: 2, dur: 1.6 }], ['&+0', 'phen', 'light', { at: 'bo2', color: '#ffe9a0', r: 60, dur: 4 }]], 1], [/bụi dày một tấc/, [['&+0', 'cam', { x: 30, y: 10, zoom: 2.1, dur: 1.6 }]], 1], [/Dao Trì vẫn pha trà/, [['&+0.2', 'act', 'tien_de', 'nod']]]]
         },

@@ -370,17 +370,8 @@ const ENEMY_RANGE_LINES = [
     'Ở đây gặp đủ từ {low} tới {high}. Đừng ngại bỏ chạy.'
 ];
 
-/* Khí linh giữ chỗ ở Thánh Giới: không phải người, nói ít */
-const KHI_LINH_VOICE = {
-    up: ['Bước nhẹ thôi. Ở đây ngoài sáu vị ra, lâu lắm mới có tiếng chân.', 'Ta không có tay để đỡ, nên đừng ngã.'],
-    even: ['Lâu rồi mới có người đứng lại hỏi ta một câu.', 'Ta nghe ngươi tới từ ba ngọn núi trước.'],
-    down: ['{ring}. Sáu vị kia cũng ngẩng đầu nhìn kìa.', 'Ngươi bước vào, cả cõi này rung theo.'],
-    area: '{loc} không có ai ở. Chỉ có Lục Thánh, gió, và mấy thứ đồ vật như ta.'
-};
-
 function npcVoice(key) {
     if (NPC_VOICES[key]) return NPC_VOICES[key];
-    if (NPCS[key]?.kind === 'spirit' && /^(dan|ren)_/.test(key)) return KHI_LINH_VOICE;
     const named = Object.keys(NPC_VOICES).find(name => NPCS[name] === NPCS[key]);
     if (named) return NPC_VOICES[named];
     return RESIDENT_VOICES[NPC_SEED(key) % RESIDENT_VOICES.length];

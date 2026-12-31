@@ -118,7 +118,7 @@ function sceneSpots(loc) {
     add('⚔️', window._findingMatch ? 'Dừng tìm đối thủ' : 'Đấu trường xếp hạng', () => window.findMatchPvP(), loc.type === 'town' || loc.type === 'sect');
     add('📊', 'Bảng PvP', () => openRankedBoard(), loc.type === 'sect' || (loc.type === 'town' && NO_MONSTER_WORLDS.includes(loc.world)));
     add('🐉', 'Boss Thế Giới', () => openWorldBoss(), (loc.type === 'town' || loc.type === 'sect') && !NO_MONSTER_WORLDS.includes(loc.world));
-    LOCATION_NPCS[loc.id].filter(key => !npcGone(key, loc.id) && !PhongOc.trongDien(key, loc)).forEach(key => spots.push({ npc: key, giay: guiNgocGian(key, loc.id), label: guiNgocGian(key, loc.id) ? `Ngọc giản của ${NPCS[key].name}` : NPCS[key].name, action: () => openNpcTalk(key), mark: npcOffers(key).length + npcReports(key).length > 0 }));
+    LOCATION_NPCS[loc.id].filter(key => !npcGone(key, loc.id) && !PhongOc.trongDien(key, loc)).forEach(key => spots.push({ npc: key, label: NPCS[key].name, action: () => openNpcTalk(key), mark: npcOffers(key).length + npcReports(key).length > 0 }));
     add('❗', 'Nhiệm vụ', () => questAction(mainQuestRuntime()?.id), !!mainQuestRuntime());
     const trial = pendingTrial();
     add('⚡', `Độ kiếp: ${trial && REALMS[trial.realm]}`, () => startTrial(), !!trial && !trialActive());
@@ -596,29 +596,6 @@ function drawSeated(ctx, image, x, y, name, color, progress = 1, chair = true) {
 
 /* NPC đứng trong cảnh bằng hình nhân vật; có việc giao hay chờ báo lại thì treo dấu chấm than trên đầu */
 const SCENE_NPC_FOOT = 22;
-
-/* Ngọc giản truyền âm: tấm ngọc lơ lửng trên phiến đá, thay cho người không lên được Thánh Giới */
-function sceneNgocGian(g, x, y, now) {
-    const t = now / 1000, b = Math.sin(t * 1.7) * 3, cy = y - 46 + b;
-    g.save();
-    g.fillStyle = 'rgba(12,20,24,.28)'; g.beginPath(); g.ellipse(x, y, 25, 8, 0, 0, Math.PI * 2); g.fill();
-    g.lineWidth = 2; g.strokeStyle = '#2b2a33'; g.lineJoin = 'round';
-    const hinh = (pts, fill) => { g.beginPath(); pts.forEach(([a, c], i) => g[i ? 'lineTo' : 'moveTo'](x + a, y + c)); g.closePath(); g.fillStyle = fill; g.fill(); g.stroke(); };
-    hinh([[-22, -2], [-17, -13], [17, -13], [22, -2], [15, 3], [-15, 3]], '#9c968c'); hinh([[-17, -13], [-12, -18], [12, -18], [17, -13]], '#cfc8ba');
-    g.globalCompositeOperation = 'lighter';
-    const q = g.createRadialGradient(x, cy, 2, x, cy, 44); q.addColorStop(0, `rgba(130,240,200,${0.5 + 0.12 * Math.sin(t * 2.4)})`); q.addColorStop(1, 'rgba(130,240,200,0)');
-    g.fillStyle = q; g.beginPath(); g.arc(x, cy, 44, 0, Math.PI * 2); g.fill();
-    g.fillStyle = 'rgba(150,250,215,.16)'; g.beginPath(); g.moveTo(x - 10, y - 17); g.lineTo(x + 10, y - 17); g.lineTo(x + 19, cy - 22); g.lineTo(x - 19, cy - 22); g.fill();
-    g.globalCompositeOperation = 'source-over';
-    g.translate(x, cy); g.rotate(Math.sin(t * 0.9) * 0.05);
-    g.fillStyle = '#2f8f6e'; g.strokeStyle = '#16392f'; g.beginPath(); g.roundRect(-9, -18, 18, 36, 4); g.fill(); g.stroke();
-    g.fillStyle = '#7fe0b6'; g.beginPath(); g.roundRect(-6.5, -15.5, 9, 31, 3); g.fill();
-    g.fillStyle = '#d8fff0'; for (let i = 0; i < 4; i++) g.fillRect(-4, -11 + i * 6.4, i === 2 ? 4 : 6, 2);
-    g.fillStyle = '#e8b84a'; g.fillRect(-9, -20.5, 18, 4); g.fillRect(-9, 16.5, 18, 4);
-    g.strokeStyle = '#c8303a'; g.lineWidth = 2.4; g.beginPath(); g.moveTo(0, 20); g.lineTo(Math.sin(t * 2) * 2, 30); g.stroke();
-    for (let i = 0; i < 4; i++) { const k = (t * 0.45 + i / 4) % 1, a = i * 2.1 + t; g.globalAlpha = Math.sin(k * Math.PI); g.fillStyle = '#c8ffe8'; g.beginPath(); g.arc(Math.cos(a) * (12 + i * 2), 16 - k * 48, 1.7, 0, Math.PI * 2); g.fill(); }
-    g.restore();
-}
 
 function drawNpc(ctx, spot) {
     const npc = NPCS[spot.npc];

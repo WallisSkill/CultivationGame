@@ -116,7 +116,7 @@ const REGION_QUESTS = [
     },
     {
         loc: 'thanh_thi', npc: 'narr', title: 'Lệnh Bài Tử Tiêu Thị', needs: [19, 0],
-        intro: [['narr', 'Chợ không có một bóng người. Cái cân treo giữa chợ tự cất tiếng: "Thánh Giới chỉ có Lục Thánh, không có khách. Tàn niệm đang phá sạp, dẹp đi rồi hãy hỏi mua."']],
+        intro: [['narr', 'Tử Tiêu Thị không có một bóng người, sạp nào cũng bày sẵn hàng. Cạnh cái cân có mảnh giấy: "Tàn niệm đang phá sạp. Ai dẹp được thì sang gặp bọn ta."']],
         steps: [{ hunt: { loc: 'thanh_thi', name: 'Tán Đồ Tàn Niệm', n: 5 }, say: [['narr', 'Chợ yên trở lại. Lệnh bài bằng ngọc tím rơi vào tay ngươi.']] }]
     },
     {
@@ -378,9 +378,55 @@ const PLACE_POOLS = {
             [['narr', '"Lần sau có việc, ta biết tìm ai rồi."']],
             [['me', 'Sợ thiếu à?'], ['narr', '"Sợ thừa. Thừa thì phải ghi sổ, mà ta ghét ghi sổ."']],
             [['narr', 'Hai người đứng im một lúc, không ai cần nói gì.']]]]
+    ]),
+    thanh: new Map([
+        [STAGE_HUNT_HOOKS, [
+            [['thanh', '{enemy} ở {loc} dạo này đông. Để lâu thì ồn. Ngươi rảnh thì dọn hộ.']],
+            [['thanh', 'Đêm qua ở {loc} có tiếng động. Là {enemy}. Đi xem một chuyến đi.']],
+            [['narr', 'Trên án có một cuộn giấy mở sẵn, ghi đúng một cái tên: {loc}.'], ['thanh', '{enemy} đấy. Sáu người ngồi đây, không ai chịu đứng dậy.']],
+            [['thanh', 'Ngươi qua {loc} chưa? {enemy} chặn lối rồi. Đi sớm về sớm.']]]],
+        [STAGE_HUNT_TALKS, [
+            [['me', 'Các vị phẩy tay là xong, sao còn cần ta?'], ['thanh', 'Phẩy tay thì xong cả ngọn núi. Ngươi đánh thì núi còn.']],
+            [['me', 'Chúng từ đâu ra?'], ['thanh', 'Từ những người từng ở đây. Người đi rồi, cái bóng ở lại.']],
+            [['me', 'Có cần nương tay không?'], ['thanh', 'Đánh cho tan là được. Tan rồi chúng cũng nhẹ người.']],
+            [['me', 'Cứ để ta.'], ['thanh', 'Ừ. Trà để phần ngươi.']]]],
+        [STAGE_HUNT_CLOSES, [
+            [['narr', 'Ngươi vận một vòng linh lực rồi bước ra khỏi cung.']],
+            [['narr', 'Đường tới {loc} vắng tanh. Cõi này rộng quá so với sáu người.']],
+            [['narr', 'Phía xa có tiếng khánh ngân lên một nhịp, như tiễn chân.']]]],
+        [STAGE_HUNT_AFTERS, [
+            [['narr', 'Cái bóng cuối cùng tan ra, để lại một chỗ đất hơi ấm.']],
+            [['narr', '{loc} yên trở lại. Yên tới mức nghe được cả tiếng mây chạm vào đỉnh núi.']],
+            [['narr', 'Ngươi thu tay. Không có máu, chỉ có một làn khói mỏng bay về phía cửa Thánh.']]]],
+        [STAGE_HUNT_MOMENTS, [
+            [['narr', 'Trong đám khói có tiếng ai đó gọi tên người nhà. Ngươi đứng đợi cho tiếng gọi dứt hẳn.']],
+            [['narr', 'Dưới đất còn một chiếc bồ đoàn mòn vẹt. Người ngồi trên ấy đã đợi rất lâu.'], ['me', 'Đợi cái gì?']],
+            [['narr', 'Ngươi ngồi xuống điều tức. Linh lực chảy qua kinh mạch êm hơn trước.']]]],
+        [STAGE_GATHER_HOOKS, [
+            [['thanh', '{loc} dạo này linh khí chảy ngược. Ngươi tới ngồi một lúc, về kể lại xem.']],
+            [['thanh', 'Ở {loc} có thứ bọn ta nhìn mười vạn năm nên không thấy nữa. Mắt ngươi còn mới, đi nhìn hộ.']],
+            [['narr', 'Trong lúc tĩnh tọa, tâm ngươi cứ hướng về {loc}.'], ['thanh', 'Nó gọi thì đi đi. Ở đây ít khi có gì gọi ai.']]]],
+        [STAGE_GATHER_TALKS, [
+            [['me', 'Cần bao lâu?'], ['thanh', 'Một canh giờ, hoặc một vạn năm. Tùy ngươi.']],
+            [['me', 'Ta nên tìm gì?'], ['thanh', 'Thứ gì khác với hôm qua.']],
+            [['me', 'Sao các vị không tự đi?'], ['thanh', 'Đi rồi thì ai ngồi đây?']]]],
+        [STAGE_GATHER_CLOSES, [
+            [['narr', 'Muốn đi xa hơn thì trước tiên phải hiểu nơi mình đang đứng.']],
+            [['narr', 'Ngươi hít một hơi sâu. Lần này không phải để đánh nhau.']]]],
+        [STAGE_GATHER_MOMENTS, [
+            [['narr', 'Dưới lớp bụi là một phiến đá khắc chữ đã mờ. Ngươi chỉ đọc được hai chữ "đã tới".']],
+            [['narr', 'Linh khí ở đây không đứng yên. Nó trôi rất chậm về một phía.'], ['me', 'Đi đâu vậy?']],
+            [['narr', 'Ở đây yên tới mức ngươi nghe thấy tim mình đập, chậm và đều.']]]],
+        [STAGE_REPORT_OPENS, [
+            [['thanh', 'Về rồi à. Nghe tiếng chân là biết xong việc.']],
+            [['narr', 'Ngươi kể lại ngắn gọn.'], ['thanh', 'Ừ. Phần của ngươi đây.']],
+            [['thanh', 'Yên rồi. Đêm nay ngủ được.'], ['me', 'Thánh Nhân mà cũng ngủ?'], ['thanh', 'Không ngủ. Nhưng thích nói vậy cho giống người.']]]],
+        [STAGE_REPORT_REMARKS, [
+            [['narr', 'Chén trà để phần ngươi vẫn còn nóng.']],
+            [['thanh', 'Lần sau có việc lại gọi ngươi. Ở đây cũng chẳng gọi được ai khác.']]]]
     ])
 };
-const placePools = loc => loc.id === PLACE_MINE ? PLACE_POOLS.mine : loc.type === 'dungeon' || (loc.world !== 'pham' && !['town', 'sect'].includes(loc.type)) ? PLACE_POOLS.upper : null;
+const placePools = loc => loc.world === 'thanh' ? PLACE_POOLS.thanh : loc.id === PLACE_MINE ? PLACE_POOLS.mine : loc.type === 'dungeon' || (loc.world !== 'pham' && !['town', 'sect'].includes(loc.type)) ? PLACE_POOLS.upper : null;
 
 function stageFill(text, loc, enemy) {
     return text.replace(/\{loc\}/g, loc.name).replace(/\{enemy\}/g, enemy || '');
@@ -396,7 +442,7 @@ function stagePick(pool, seed, salt, offset = 0) {
 
 function stageLines(seed, offset, loc, enemy, ...pools) {
     const own = placePools(loc);
-    return pools.map(pool => own?.get(pool) || pool).flatMap((pool, i) => stagePick(pool, seed, i * 7 + pools.length, offset)).map(([who, text]) => [who, stageFill(text, loc, enemy)]);
+    return pools.map(pool => own?.get(pool) || pool).flatMap((pool, i) => stagePick(pool, seed, i * 7 + pools.length, offset)).map(([who, text]) => [who === 'thanh' ? `dan_${loc.id}` : who, stageFill(text, loc, enemy)]);
 }
 
 function stageSiteOpen(loc, realm, stage) {
@@ -497,17 +543,17 @@ const INTEL_LINES = [
     (s, label, where) => `Một ${label} ở ${where}? Đám già ở ${s.name} biết đường, nhưng phải ngồi uống với họ mấy tuần trà mới chịu nói.`
 ];
 
-/* Thánh Giới không có người để hỏi: tin nghe từ khí linh */
-const INTEL_KHI_LINH = [
-    (s, label, where) => `Gió ở ${where} mang mùi than của một ${label}. Ta treo ở đây nghe gió mười vạn năm rồi. Ngồi xuống, nghe cùng ta.`,
-    (s, label, where) => `${label}? Đêm nào ta cũng nghe tiếng nó vọng tới từ ${where}. Ngươi ở lại ${s.name} một lúc, tới giờ thì nó lại vọng.`
+/* Thánh Giới không có người để hỏi: tin nghe từ Lục Thánh */
+const INTEL_THANH = [
+    (s, label, where) => `Gió ở ${where} mang mùi than của một ${label}. Ngồi đây nghe gió mười vạn năm thì quen mùi. Ngươi cũng ngồi xuống nghe đi.`,
+    (s, label, where) => `${label}? Đêm nào cũng có tiếng nó vọng tới từ ${where}. Ngươi ở lại ${s.name} một lúc, tới giờ thì nó lại vọng.`
 ];
 
 function intelQuest(tier, source, loc, label, hours, after, i) {
     const key = residentKey(source.id);
     return {
         id: `intel_${loc.id}`, loc: source.id, npc: 'narr', title: `Dò La: ${label}`, needs: [Math.max(tier.from, source.minR), 0], after, reward: { hours: 0.5, goldRefs: 2, intel: loc.id },
-        intro: [[key, (l => l[(tier.from + i) % l.length])(vangNguoi(tier.id) ? INTEL_KHI_LINH : INTEL_LINES)(source, label, `${intelDirection(tier, loc)} ${tier.name}`)]],
+        intro: [[key, (l => l[(tier.from + i) % l.length])(vangNguoi(tier.id) ? INTEL_THANH : INTEL_LINES)(source, label, `${intelDirection(tier, loc)} ${tier.name}`)]],
         steps: [{ gather: { loc: source.id, hours, label: 'Dò la tin tức' }, say: [[key, `Tìm ra rồi: ${label} ở ${loc.name}. Ngươi ghi vào Địa Chí.`]] }]
     };
 }
@@ -620,12 +666,6 @@ function npcLookFromSeed(seed) {
 /* Hỗn Độn Hải chỉ có sáu Đạo Giả nên người ở mỗi nơi đều là một trong sáu vị đó */
 const HONDON_DAO_GIA = ['hd_thu_cuu', 'hd_vo_thuc', 'am_duong', 'thich_thien', 'vo_danh', 'vong_ky'];
 
-/* Thánh Giới không có dân: giữ chỗ ở mỗi nơi là một khí linh, thợ trong lò cũng là khí linh của cái búa */
-const KHI_LINH = {
-    tu_tieu: ['Chuông Tử Tiêu', 'Khí linh giữ cửa cung'], bat_canh: ['Lửa Bát Quái', 'Khí linh trong lò'], ngoc_hu: ['Khánh Ngọc Hư', 'Khí linh giữ điện'], thanh_thi: ['Cân Tử Tiêu', 'Khí linh giữ chợ'],
-    bich_du: ['Kiếm Trấn Đảo', 'Khí linh giữ đảo'], oa_hoang: ['Đá Ngũ Sắc', 'Khí linh giữ cung'], cuc_lac: ['Sen Vàng', 'Khí linh giữ cửa'], thanh_the: ['Vách Bất Hoại', 'Khí linh trong núi'],
-    thanh_ma: ['Sóng Vô Gián', 'Khí linh dưới biển'], van_yeu: ['Cây Vạn Yêu', 'Khí linh giữ nước'], linh_son: ['Chuông Tu Di', 'Khí linh giữ núi'], loi_trach: ['Cột Thu Lôi', 'Khí linh giữ đầm']
-};
 const LOCATION_NPCS = {};
 function storySpeakersAt(locId) {
     return MAIN_QUESTS.flatMap(questAllSteps).flatMap(step => [step, step.ruled ? { ...step, ...step.ruled } : null])
@@ -646,10 +686,8 @@ Object.values(LOCATIONS).forEach(loc => {
     if ((loc.services || []).includes('forge') && !named.some(key => /thợ/i.test(NPCS[key].title || ''))) {
         const key = `ren_${loc.id}`;
         NPCS[key] = { name: freeDaoGia[1]?.name || SMITH_NAMES[smithCount++ % SMITH_NAMES.length], title: `Thợ ${forgeGradeOf(loc).name} ${loc.name}`, look: NPC_LOOK('m', 5, '#c9c9d6', '#55524a', { beard: true }) };
-        if (KHI_LINH[loc.id]) NPCS[key] = { name: `Búa ${forgeGradeOf(loc).name}`, title: `Khí linh làm thợ ở ${loc.name}`, kind: 'spirit' };
         named.push(key);
     }
-    if (KHI_LINH[loc.id]) NPCS[residentKey(loc.id)] = { name: KHI_LINH[loc.id][0], title: KHI_LINH[loc.id][1], kind: 'spirit' };
     LOCATION_NPCS[loc.id] = EMPTY_WORLDS.includes(loc.world) ? [] : [...named, residentKey(loc.id)];
 });
 
@@ -662,7 +700,7 @@ const NPC_RETURNS = { tien_de: { loc: 'tu_tieu', after: 'mc20_1' } };
    không để một người đứng cùng lúc ở nhiều nơi (Thánh Mẫu ngồi Dao Trì thì không đứng luôn ở U Minh Ngục) */
 const NPC_HOME = {
     to_dao: 'thanh_van', tien_lai: 'tien_khoang', van_nguyet: 'van_tien', thai_bach: 'lang_tieu', dao_tri_mau: 'dao_tri',
-    thai_thanh: 'bat_canh', nguyen_thuy: 'ngoc_hu', thong_thien: 'bich_du', ly_khach: 'vo_cuong'
+    thai_thanh: 'bat_canh', nguyen_thuy: 'ngoc_hu', thong_thien: 'bich_du', nu_oa: 'oa_hoang', tiep_dan: 'linh_son', chuan_de: 'cuc_lac', ly_khach: 'vo_cuong'
 };
 
 function npcNeededHere(key, locId) {
@@ -670,8 +708,8 @@ function npcNeededHere(key, locId) {
 }
 
 function npcGone(key, locId = null) {
-    /* Người ngoài Lục Thánh, khí linh giữ chỗ ở Thánh Giới: chỉ hiện khi có việc của họ (người thì là một tấm ngọc giản) */
-    if (locId && LOCATIONS[locId]?.world === 'thanh' && !LUC_THANH.includes(key)) return !npcNeededHere(key, locId) && !(typeof npcOffers === 'function' && npcOffers(key).some(q => q.loc === locId));
+    /* Thánh Giới chỉ có Lục Thánh (lucthanh.js) */
+    if (locId && LOCATIONS[locId]?.world === 'thanh' && !LUC_THANH.includes(key)) return true;
     const back = NPC_RETURNS[key];
     if (back && locId === back.loc) return !state.questDone.includes(back.after) && !npcNeededHere(key, locId);
     if (NPC_HOME[key] && locId && locId !== NPC_HOME[key]) return !npcNeededHere(key, locId) && !(typeof npcOffers === 'function' && npcOffers(key).some(q => q.loc === locId));

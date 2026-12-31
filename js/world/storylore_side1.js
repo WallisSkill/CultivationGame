@@ -570,9 +570,9 @@ const SIDE_LORE_A = {
         'hunt:bich_du': [
             ['me', 'Kiếm ý của Tru Tiên vẫn còn sống?'],
             ['dan_bich_du', 'Sống, và khó tính. Bốn thanh kiếm cắm quanh Bích Du từ thời Phong Thần, kiếm linh của chúng chưa ngủ ngày nào.'],
-            ['me', 'Ngươi đứng đây mà không sợ bị chém?'],
-            ['dan_bich_du', 'Có chứ. Tháng nào ta cũng mẻ thêm một chỗ. Giáo chủ bảo kiếm linh chỉ chém thứ thừa, nên ta mới đứng được tới giờ.'],
-            ['narr', 'Kiếm Trấn Đảo hất tấm giáp vào luồng kiếm ý đang tan. Mặt giáp hiện lên những vết xước nhỏ, xếp thành hoa văn như vảy cá.'],
+            ['me', 'Ngài ngồi ngay cạnh mà không sợ bị chém?'],
+            ['dan_bich_du', 'Có chứ. Tháng nào cũng mất một góc áo. Kiếm linh chỉ chém thứ thừa, nên ta mới ngồi được tới giờ.'],
+            ['narr', 'Tấm giáp được ném vào luồng kiếm ý đang tan. Mặt giáp hiện lên những vết xước nhỏ, xếp thành hoa văn như vảy cá.'],
             ['dan_bich_du', 'Vết xước đó do kiếm ý tự khắc. Nó nhận ra giáp này đã chịu nó một lần, lần sau sẽ chém nhẹ hơn.'],
             ['me', 'Sao lại đừng nói ai cho?'],
             ['dan_bich_du', 'Tiệt Giáo không cho ai thứ gì, đó là luật. Ta chỉ để quên một tấm giáp ở chỗ ngươi đứng.']
@@ -582,24 +582,24 @@ const SIDE_LORE_A = {
         'hunt:linh_son': [
             ['me', 'La Hán mà cũng sa đọa?'],
             ['dan_linh_son', 'Tu lâu quá thì quên mình tu vì cái gì. Họ tụng kinh ba ngàn năm, tụng tới mức kinh thành tiếng ồn, rồi nổi giận với cả tiếng chuông.'],
-            ['me', 'Ngươi ở Linh Sơn từ bao giờ?'],
-            ['dan_linh_son', 'Từ lúc Tiếp Dẫn Đạo Nhân treo ta lên. Ngài trông ruộng Tây Phương dưới kia, ta đánh nhịp. Lúa ở đây chín theo tiếng chuông.'],
+            ['me', 'Tiếng chuông ấy có từ bao giờ?'],
+            ['dan_linh_son', 'Từ lúc bần đạo treo nó lên. Bần đạo trông ruộng Tây Phương dưới kia, nó đánh nhịp. Lúa ở đây chín theo tiếng chuông.'],
             ['narr', 'Viên xá lợi trong tay ngươi còn ấm. Bên trong có một đốm sáng chập chờn như ngọn đèn sắp tắt.'],
             ['dan_linh_son', 'Đó là chút tâm còn lại của vị La Hán. Luyện vào binh khí rồi, mỗi lần ngươi ra đòn là nó được tụng thêm một câu.'],
             ['me', 'Như vậy có phải là siêu độ không?'],
-            ['dan_linh_son', 'Ta là cái chuông, không biết chữ siêu độ. Ta chỉ biết thứ gì chưa dùng hết thì đừng bỏ.']
+            ['dan_linh_son', 'Bần đạo không dám nhận chữ siêu độ. Chỉ biết thứ gì chưa dùng hết thì đừng bỏ.']
         ]
     },
     gate_22_2: {
         'hunt:cuc_lac': [
             ['me', 'Hộ pháp mất tâm từ khi nào?'],
-            ['dan_cuc_lac', 'Từ khi Chuẩn Đề bắt đầu ngồi nhìn khe nứt dưới đài sen. Người nhìn, hộ pháp nhìn theo. Nhìn lâu quá, tâm của họ trôi qua khe.'],
-            ['me', 'Ngươi giữ cửa mà không nhìn?'],
-            ['dan_cuc_lac', 'Ta quay lưng về phía khe. Ba trăm năm chưa quay lại lần nào. Người giữ cửa phải biết mình nhìn về phía nào.'],
+            ['dan_cuc_lac', 'Từ khi bần đạo bắt đầu ngồi nhìn khe nứt dưới đài sen. Bần đạo nhìn, hộ pháp nhìn theo. Nhìn lâu quá, tâm của họ trôi qua khe.'],
+            ['me', 'Giờ ngài còn nhìn nữa không?'],
+            ['dan_cuc_lac', 'Bần đạo ngồi quay lưng về phía khe. Ba trăm năm chưa quay lại lần nào. Người giữ cửa phải biết mình nhìn về phía nào.'],
             ['narr', 'Kim thân hộ pháp vỡ ra từng mảng vàng. Bên trong rỗng không, chỉ có một làn gió mỏng thổi về phía đài sen.'],
             ['dan_cuc_lac', 'Thấy chưa, vàng còn, người đi. Đúc cho khéo. Vàng này đứng gác cả đời, giờ để nó gác cho ngươi.'],
             ['me', 'Bên kia khe có gì?'],
-            ['dan_cuc_lac', 'Không biết. Ta đã nói rồi, ta quay lưng.']
+            ['dan_cuc_lac', 'Không biết. Bần đạo đã nói rồi, bần đạo quay lưng.']
         ]
     },
     gate_29_0: {
