@@ -53,7 +53,7 @@ function currentLocation() {
 }
 
 function currentLocationQi() {
-    return (currentLocation().qi || 1) * sectLocationQiMult(state.location) * renownQiMult() * (typeof wayVeinMult === 'function' ? wayVeinMult() : linhMachMult());
+    return (currentLocation().qi || 1) * linhGioiPhai(state.location, 'qi') * sectLocationQiMult(state.location) * renownQiMult() * (typeof wayVeinMult === 'function' ? wayVeinMult() : linhMachMult());
 }
 
 /* Đồ vượt cấp mang chỉ số của cảnh giới trong tên, cao hơn cảnh giới yêu cầu */
@@ -2014,7 +2014,7 @@ function renderLocationPanel() {
     const loc = currentLocation();
     const mats = worldTierOfRealm(state.realmIndex).id;
     el.innerHTML = `<div class="loc-head"><b>${loc.icon} ${loc.name}</b>
-        <span class="small">${worldOf(loc.id).name} · linh khí x${loc.qi.toFixed(2)}${linhMachOf(loc.id) ? ` · ${linhMachText(loc.id)}` : ''} · ${MATERIAL_NAMES[mats]}: ${state.mats[mats] || 0}</span></div>
+        <span class="small">${worldOf(loc.id).name} · linh khí x${(loc.qi * linhGioiPhai(loc.id, 'qi')).toFixed(2)}${linhMachOf(loc.id) ? ` · ${linhMachText(loc.id)}` : ''} · ${MATERIAL_NAMES[mats]}: ${state.mats[mats] || 0}</span></div>
         <div class="small">${loc.desc}</div>
         ${(loc.enemies || []).length ? `<div class="small">⚔️ Kẻ địch: ${REALMS[enemyRealmRange(loc)[0]]} – ${REALMS[enemyRealmRange(loc)[1]]}${loc.maxS != null ? ` ${STAGES[loc.maxS]}` : ''}</div>` : ''}
         <div class="small">⛩️ Tông môn: ${sectEscape(sectName() || 'chưa có')}</div>

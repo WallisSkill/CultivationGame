@@ -21,7 +21,7 @@ const DONG_PHU_MOVE_REFS = 40, DONG_PHU_SHIFT_REFS = 15;
 const TINH_THAT = { refs: 4, hours: 4, rate: 0.7, sect: 0.85 };
 
 /* Tốc độ trong động phủ = 1 + các phần cộng lại. Phần quá +100% chỉ còn một phần tư, và không bao giờ quá +150% (gấp 2,5 lần):
-     linh mạch  +15% tới +80% theo phẩm, nhân độ gần linh nhãn (100% khi sát bên, 10% khi rất xa) và thiên phú
+     linh mạch  +15% tới +80% theo phẩm (ngồi ở Giới thấp hơn mình thì còn 1/10 mỗi bậc, linhmach.js), nhân độ gần linh nhãn (100% khi sát bên, 10% khi rất xa) và thiên phú
      bậc        +0% tới +50%
      chủ nhân   +30% khi chủ ở cảnh giới cao nhất, tăng nhanh ở những cảnh giới đầu
      dìu dắt    chỉ khách: +4% cho mỗi cảnh giới chủ hơn khách, nhiều nhất +32%, cộng trọn sau khi đã giảm phần quá 100%
@@ -166,9 +166,9 @@ function phuDoorsChanged() {
 /* ---------- tốc độ tu luyện ---------- */
 /* home: { loc, grade, near, realm, items }; guest: người ngồi là khách */
 function phuRate(home, guest = false) {
-    const R = PHU_RATE, vein = linhMachOf(home.loc), gap = Math.max(0, home.realm - (state.realmIndex || 0));
+    const R = PHU_RATE, gap = Math.max(0, home.realm - (state.realmIndex || 0));
     const p = {
-        vein: (vein?.bonus || 0) * (1 + thienPhu().vein) * home.near,
+        vein: linhMachBonus(home.loc) * (1 + thienPhu().vein) * home.near,
         grade: DONG_PHU[home.grade].bonus,
         host: R.host * Math.sqrt(Math.min(home.realm, R.hostTop) / R.hostTop),
         guest: guest ? Math.min(R.guestMax, gap * R.guest) : 0,

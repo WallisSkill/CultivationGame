@@ -2,6 +2,8 @@
    LINH MẠCH — mỗi bản đồ ngoài trời có một nhánh linh mạch, phẩm cấp xếp theo
    linh khí của nơi đó so với các nơi cùng cõi. Động phủ mở càng gần linh nhãn (dongphu.js) thì bế quan trong đó
    tu vi tăng càng nhanh theo phẩm.
+   Mỗi Giới một tầm linh khí (LINH_GIOI): giới trên đậm gấp mười giới dưới, nên Hạ phẩm ở Thánh Giới vẫn hơn Tiên phẩm ở Tiên Giới.
+   Người đã lên Giới cao mà ngồi ở Giới thấp thì linh khí ở đó quá loãng, hầu như không giúp gì.
    state.veinSeat: id nơi đang ngồi trong động phủ của mình (bù offline vẫn tính).
 =========================================================== */
 const LINH_MACH = [
@@ -17,6 +19,20 @@ const LINH_MACH_PLACE = { tries: 160, near: 1250, far: 2300, edge: 260, zone: 26
 const LINH_MACH_RAY = 210;
 
 const linhMachGrades = {};
+
+/* Bậc linh khí của từng Giới, và phần còn dùng được khi người ngồi đã thuộc Giới cao hơn: mỗi bậc chênh, linh mạch còn 1/10, linh khí trời đất còn 35% */
+const LINH_GIOI = { pham: 0, tien: 1, am: 1, thanh: 2, thien: 3, hondon: 4, hongmong: 5, chungnguyen: 6, huvo: 7 };
+const LINH_GIOI_LOANG = { vein: 0.1, qi: 0.35 };
+const linhGioiOf = locId => LINH_GIOI[LOCATIONS[locId]?.world] || 0;
+
+/* Giới cao nhất vừa với cảnh giới mà lối lên đã mở; chưa mở lối thì chưa bị tính là ngồi thấp */
+function linhGioiMine() {
+    return Math.max(0, ...WORLD_TIERS.filter(w => !w.side && (state.realmIndex || 0) >= w.from && worldUnlocked(w.id)).map(w => LINH_GIOI[w.id] || 0));
+}
+
+function linhGioiPhai(locId, kind) {
+    return LINH_GIOI_LOANG[kind] ** Math.max(0, linhGioiMine() - linhGioiOf(locId));
+}
 
 function linhMachRand(locId, salt = 0) {
     let v = (hashText(`mach:${locId}`) + salt * 7919) % 2147483647 || 1;
@@ -38,12 +54,26 @@ function linhMachGrade(locId) {
 }
 
 function linhMachOf(locId) {
-    return LINH_MACH[linhMachGrade(locId)] || null;
+    const v = LINH_MACH[linhMachGrade(locId)], up = linhGioiOf(locId);
+    return v ? { ...v, rays: v.rays + up, crystals: v.crystals + up } : null;
+}
+
+/* Phần linh mạch cộng cho người đang ngồi */
+function linhMachBonus(locId) {
+    return (LINH_MACH[linhMachGrade(locId)]?.bonus || 0) * linhGioiPhai(locId, 'vein');
+}
+
+/* Linh lực của mạch, để so mạch ở hai Giới khác nhau */
+function linhMachLuc(locId) {
+    const v = LINH_MACH[linhMachGrade(locId)];
+    return v ? Math.round(v.bonus * 100) * 10 ** linhGioiOf(locId) : 0;
 }
 
 function linhMachText(locId) {
     const v = linhMachOf(locId);
-    return v ? `linh mạch ${v.name} +${Math.round(v.bonus * 100)}%` : '';
+    if (!v) return '';
+    const get = linhMachBonus(locId) * 100, low = linhGioiPhai(locId, 'vein') < 1;
+    return `linh mạch ${v.name} ${worldOf(locId).name}, linh lực ${linhMachLuc(locId).toLocaleString('vi-VN')} +${get < 1 ? get.toFixed(1).replace('.', ',') : Math.round(get)}%${low ? ' (quá loãng với cảnh giới của ngươi)' : ''}`;
 }
 
 function linhMachSeated() {
@@ -51,7 +81,7 @@ function linhMachSeated() {
 }
 
 function linhMachMult() {
-    return linhMachWild() ? 1 + state.veinWild.bonus : dongPhuMult();
+    return linhMachWild() ? 1 + state.veinWild.bonus * linhGioiPhai(state.location, 'vein') : dongPhuMult();
 }
 
 /* Chọn chỗ một lần khi vào bản đồ, sau khi địa hình đã dựng: tránh núi, vực, suối, lãnh địa quái, boss.

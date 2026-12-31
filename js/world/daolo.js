@@ -964,7 +964,7 @@ const WAY_PANELS = {
         const d = wayTanData(), known = d.veins.includes(state.location) && !wayWanted('way_vein'), town = currentLocation().type === 'town' || currentLocation().blackMarket;
         const price = Math.round(wayMarket() * 100);
         return `<h4>Sổ tay đường xa</h4>${wayRow(`Ở ${REALMS[state.realmIndex || 0]} ngươi đã đặt chân tới <b>${d.seen.length}</b> nơi, ngồi <b>${d.veins.length}</b> linh mạch. Mỗi nơi mới, mỗi linh mạch mới là một phần cảm ngộ.`)}
-            ${linhMachOf(state.location) ? wayRow(known ? `Vị của linh mạch ở ${currentLocation().name} ngươi đã biết.` : `Nơi này có ${linhMachText(state.location).replace(/ \+.*/, '')} chưa nếm. Ngồi nhờ một lát, không cần khai động phủ.`, known ? '' : wayBtn('Ngồi nhờ', 'wayVeinRest()')) : ''}
+            ${linhMachOf(state.location) ? wayRow(known ? `Vị của linh mạch ở ${currentLocation().name} ngươi đã biết.` : `Nơi này có ${linhMachText(state.location).replace(/, linh lực.*/, '')} chưa nếm. Ngồi nhờ một lát, không cần khai động phủ.`, known ? '' : wayBtn('Ngồi nhờ', 'wayVeinRest()')) : ''}
             <h4>Chợ hôm nay</h4>${wayRow(`Giá ở ${currentLocation().name} bằng ${price}% ngày thường.`)}
             <h4>Tin đồn</h4>${d.rumor ? wayRow(`${WAY_RUMORS[d.rumor.i].text.replace('{loc}', `<b>${LOCATIONS[d.rumor.loc].name}</b>`)}`, wayBtn('Lên đường', `closeWay();travelTo('${d.rumor.loc}')`)) : wayRow(town ? `Mua một tin, giá ${formatNumber(wayRumorPrice())}. Mười tin thì bốn tin là bẫy.` : 'Phải tới thành hoặc chợ đen mới có người bán tin.', town ? wayBtn('Mua tin', 'wayRumorBuy()') : '')}`;
     },

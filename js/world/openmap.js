@@ -133,7 +133,7 @@ const OpenMap = {
         const el = this.el.querySelector('.owm-foot'), k = this.pick, mark = OpenWorld.mark; let html = '';
         const btn = (act, text, pri = false) => `<button class="ui-btn ${pri ? 'pri' : ''}" data-act="${act}">${text}</button>`, esc = t => sectEscape(t);
         if (k?.place && k.place.loc.world !== currentLocation().world) html = this.farCard(k.place.loc, btn, esc);
-        else if (k?.place) { const p = k.place.loc, open = OpenWorld.placeOpen(p.id), here = OpenWorld.inside === p.id; html = `<div class="owm-card"><b>${esc(p.name)}</b><p>${esc(p.desc || '')}</p><p>${open ? `Linh khí x${p.qi.toFixed(2)}, ${REALMS[p.minR]} trở lên${linhMachOf(p.id) ? `, ${linhMachText(p.id)}` : ''}` : `Kết giới còn đóng: ${esc(OpenWorld.lockReason(p))}`}</p><div>${here ? '<span>Ngươi đang ở đây</span>' : open ? (freeTeleport(p.id) ? btn('tele', 'Dịch chuyển', true) + ' ' + btn('go', 'Tự đi') : btn('go', 'Đi tới đó', true)) : ''}</div></div>`; }
+        else if (k?.place) { const p = k.place.loc, open = OpenWorld.placeOpen(p.id), here = OpenWorld.inside === p.id; html = `<div class="owm-card"><b>${esc(p.name)}</b><p>${esc(p.desc || '')}</p><p>${open ? `Linh khí x${(p.qi * linhGioiPhai(p.id, 'qi')).toFixed(2)}, ${REALMS[p.minR]} trở lên${linhMachOf(p.id) ? `, ${linhMachText(p.id)}` : ''}` : `Kết giới còn đóng: ${esc(OpenWorld.lockReason(p))}`}</p><div>${here ? '<span>Ngươi đang ở đây</span>' : open ? (freeTeleport(p.id) ? btn('tele', 'Dịch chuyển', true) + ' ' + btn('go', 'Tự đi') : btn('go', 'Đi tới đó', true)) : ''}</div></div>`; }
         else if (k?.spot) { const s = k.spot, st = OpenWild.status(s.id); html = `<div class="owm-card"><b>${esc(OpenWild.title(s))}</b><p>${OW_SPOTS[s.kind].name}${st >= 2 ? ', đã xem' : ', chưa mở'}</p><div>${btn('go', 'Đi tới đó', true)}</div></div>`; }
         else if (k) html = `<div class="owm-card"><b>${esc(k.name)}</b><div>${btn('go', 'Đi tới đây', true)}</div></div>`;
         if (mark && !this.w) html += `<div class="owm-goal">Mốc: ${esc(mark.label)} ${btn('drop', 'Bỏ mốc')}</div>`;
@@ -144,7 +144,7 @@ const OpenMap = {
     farCard(p, btn, esc) {
         const open = p.id === state.location || canEnterLocation(p.id), stuck = open ? teleportBlockReason(p.id) : '', route = open && findPath(state.location, p.id), void_ = p.world === HU_VO_WORLD || currentLocation().world === HU_VO_WORLD;
         const acts = !open ? '' : [canTeleport(p.id) ? btn('tele', 'Dịch chuyển', true) : '', route || void_ ? btn('route', void_ ? 'Đi tới đó' : 'Chỉ đường ra cổng giới', !canTeleport(p.id)) : '', roomCarriers().length ? btn('ride', 'Nhờ đồng đội đưa đi') : ''].join(' ');
-        return `<div class="owm-card"><b>${esc(p.name)}</b><p>${esc(placeSealed(p) ? '' : p.desc || '')}</p><p>${open ? `${esc(worldOf(p.id).name)}, linh khí x${p.qi.toFixed(2)}, ${REALMS[p.minR]} trở lên` : `Kết giới còn đóng: ${esc(OpenWorld.lockReason(p))}`}</p>${stuck ? `<p>${esc(stuck)}</p>` : ''}<div>${acts || (open ? '<span>Chưa có đường tới đây</span>' : '')}</div></div>`;
+        return `<div class="owm-card"><b>${esc(p.name)}</b><p>${esc(placeSealed(p) ? '' : p.desc || '')}</p><p>${open ? `${esc(worldOf(p.id).name)}, linh khí x${(p.qi * linhGioiPhai(p.id, 'qi')).toFixed(2)}, ${REALMS[p.minR]} trở lên` : `Kết giới còn đóng: ${esc(OpenWorld.lockReason(p))}`}</p>${stuck ? `<p>${esc(stuck)}</p>` : ''}<div>${acts || (open ? '<span>Chưa có đường tới đây</span>' : '')}</div></div>`;
     },
     act(name) {
         const k = this.pick;
