@@ -14,7 +14,7 @@ const ORDER_BOARDS = {
         from: SAINT_REALM, to: 22, need: { 20: 100, 21: 250, 22: 450 }, points: 20, hours: 1, mats: 4, maxOrders: 5, offers: 6,
         pointsKey: 'congDuc', ordersKey: 'cdOrders', offersKey: 'cdOffers', unit: 'công đức', afterFlag: 'world_thanh', quest: 'cd_lenh',
         intro: [['nguyen_thuy', 'Lên tới đây rồi thì đừng tưởng ngồi yên là lên tiếp được. Thiên Đạo ghi công đức, không ghi tu vi.'], ['me', 'Công đức lấy ở đâu?'], ['nguyen_thuy', 'Ở dưới kia. Tiên Giới còn đầy thứ hại người, ta cấp lệnh, ngươi xuống trừ. Đủ công đức thì cửa cảnh giới mới mở.'], ['me', 'Bao nhiêu thì đủ?'], ['nguyen_thuy', 'Trên lệnh có ghi số. Đừng hỏi ai định ra số đó, ta chỉ chép.']],
-        say: [['nguyen_thuy', 'Cầm lấy Công Đức Lệnh. Có lệnh trong tay thì cửa xuống Tiên Giới mở cho ngươi, xong việc thì tự về.'], ['me', 'Sao ngài không sai đệ tử?'], ['nguyen_thuy', 'Sai rồi. Đứa nào đi về cũng xin nghỉ ba tháng để giặt áo.'], ['me', 'Còn ta thì không ngại bẩn.'], ['nguyen_thuy', 'Ta biết. Từ lúc ngươi bước vào, đồng tử đã lau bậc thềm hai lần.'], ['narr', 'Tấm lệnh bài ngọc trắng khắc một chữ Đức, ấm như vừa lấy ra từ lòng bàn tay.']],
+        say: [['nguyen_thuy', 'Cầm lấy Công Đức Lệnh. Có lệnh trong tay thì cửa xuống Tiên Giới mở cho ngươi, xong việc thì tự về.'], ['me', 'Sao ngài không sai đệ tử?'], ['nguyen_thuy', 'Sai rồi. Đứa nào đi về cũng xin nghỉ ba tháng để giặt áo.'], ['me', 'Còn ta thì không ngại bẩn.'], ['nguyen_thuy', 'Ta biết. Từ lúc ngươi bước vào, ta đã lau bậc thềm hai lần.'], ['narr', 'Tấm lệnh bài ngọc trắng khắc một chữ Đức, ấm như vừa lấy ra từ lòng bàn tay.']],
         closed: 'Thiên Đạo không còn ghi công đức cho cảnh giới của ngươi.'
     },
     ngoaivuc: {

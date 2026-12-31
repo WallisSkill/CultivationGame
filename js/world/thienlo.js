@@ -88,7 +88,7 @@ const ThienLo = (() => {
         if (group === 1 && !big && doors.length && Math.random() < 0.42) { const s = pick(doors); q.land = [s.x + ox + rnd(-60, 60), s.y + oy + rnd(46, 84)]; q.shop = s.qx; }
         list.push(q);
     }
-    const quiet = () => sceneState.room || OpenWorld.pocket || trialActive() || EMPTY_WORLDS.includes(currentLocation().world) || (currentLocation().type === 'dungeon' && !ruotSang(currentLocation().id)) || currentLocation().seatOnly || ActionArena.running;
+    const quiet = () => sceneState.room || OpenWorld.pocket || trialActive() || vangNguoi(currentLocation().world) || (currentLocation().type === 'dungeon' && !ruotSang(currentLocation().id)) || currentLocation().seatOnly || ActionArena.running;
     function want() {
         const loc = currentLocation(), light = typeof GameQuality !== 'undefined' && GameQuality.level() === 'thap', h = NhipSong.hour(), night = NhipSong.within(h, 23, 5);
         const wild = OpenWorld.wild?.(), n = TL_RIENG[loc.id] ?? (TL_DONG[loc.world] || TL_DONG.tien)[wild ? 'wild' : loc.type] ?? 3;

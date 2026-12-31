@@ -114,26 +114,26 @@ const WAY_ROWS = {
         ], 'g:2:Viết thư về Thanh Vân', [
             'narr|Ngươi chép đủ sáu mươi hai cái tên đã về, bốn mươi mốt cái tên đã có mộ. Viết tới cuối thì chỉ còn mực cho chỗ ký.',
             'mon_nghiem|Thêm hộ ta một câu: Đoàn Kính nướng bánh vẫn nhạt.',
-            'narr|Thư xong rồi mới nhớ ra chưa có ai cầm đi. Ở đây ai cũng đang bận leo lên.',
-            'mon_nghiem|Đưa đây ta giữ. Ba trăm năm ta còn đợi được, cái thư này ăn thua gì.',
-            'narr|Lão cất vào ngực áo, vỗ vỗ hai cái. Từ hôm ấy ai hỏi lão đi đâu, lão đều bảo đang đi đưa thư.'
+            'narr|Thư xong rồi mới nhớ ra chưa có ai cầm đi. Ở đây ngoài sáu vị Thánh thì chẳng có ai để nhờ.',
+            'mon_nghiem|Thả vào ngọc giản, ta giữ. Ba trăm năm ta còn đợi được, cái thư này ăn thua gì.',
+            'narr|Trong ngọc giản nghe tiếng lão cất thư vào ngực áo, vỗ vỗ hai cái. Từ hôm ấy ai hỏi lão đi đâu, lão đều bảo đang đi đưa thư.'
         ]],
         [20, 'Đồng Tử Xin Nhập Môn', 'dong_tu', 'bat_canh', ['dong_tu|Lão gia nhà ta bảo Thanh Vân các ngươi có trò "tỷ thí mà không ai chết". Dạy ta với!'], 'w:way_spar:Tỷ thí một trận trong sân (bảng Đạo lộ)', ['dong_tu|Ngã mà được đỡ dậy. Lạ thật. Ở đây ngã thì tự dậy.']],
         [21, 'Tông Môn Nhỏ Giữa Thánh Nhân', 'nu_oa', 'oa_hoang', ['nu_oa|Trên này sáu nhà đều lớn, con lại treo cái biển bé xíu. Con không định mở rộng sao?'], 'h:Xà Vệ Oa Hoàng:4', ['nu_oa|Bé mà không ai bỏ đi. Nhà ta to, mà con cái đi hết rồi.']],
         [22, 'Đêm Trước Đài Sen', 'mon_nghiem', 'linh_son', [
-            'mon_nghiem|Sáu mươi hai người đứng dưới chân núi kia. Ta bảo ở nhà, không ai nghe.',
+            'mon_nghiem|Sáu mươi hai người đang đứng ngoài cửa Thánh. Ta bảo ở nhà, không ai nghe.',
             'me|Đây là chuyện của Thánh Nhân. Các sư huynh lên thì được gì?',
             'mon_nghiem|Đoàn Kính nói thế này: lần trước trời đổi, bọn ta ở dưới hầm, chẳng được nhìn. Lần này muốn nhìn.',
-            'mon_nghiem|Ai cũng hơn tuổi ngươi mà cứ gọi ngươi là tiểu sư đệ. Gọi riết, giờ cả Linh Sơn cũng gọi theo.',
+            'mon_nghiem|Ai cũng hơn tuổi ngươi mà cứ gọi ngươi là tiểu sư đệ. Gọi riết, giờ mấy vị Thánh cũng gọi theo.',
             'me|Họ có sợ không?',
             'mon_nghiem|Sợ chứ. Có người run từ hôm qua. Nhưng run trong hàng thì đỡ hơn run một mình.',
-            'mon_nghiem|Đường lên đài sen có đám La Hán mắt đỏ, gọi không ai thưa. Dọn trước đi, kẻo hôm ấy vướng chân.'
-        ], 'h:La Hán Sa Đọa:4', [
-            'narr|Vị La Hán cuối cùng ngã xuống vẫn mỉm cười. Đoàn Kính vuốt mắt cho ông, lẩm bẩm xin lỗi vì không biết pháp danh.',
+            'mon_nghiem|Đường lên đài sen có đám tượng La Hán mắt đỏ, gọi không pho nào thưa. Dọn trước đi, kẻo hôm ấy vướng chân.'
+        ], 'h:Tượng La Hán Sa Đọa:4', [
+            'narr|Pho La Hán cuối cùng đổ xuống vẫn mỉm cười. Đoàn Kính nhờ ngươi vuốt mắt cho tượng, lẩm bẩm xin lỗi vì không biết pháp danh.',
             'mon_nghiem|Đoạn sau núi dốc. Tiểu sư đệ đi trước, các sư huynh giữ lưng.',
             'me|Lỡ đệ đi nhanh quá thì sao?',
             'mon_nghiem|Thì bọn ta chạy. Gùi đá mấy trăm năm, chân khỏe lắm.',
-            'narr|Đêm đó dưới chân đài sen có sáu mươi hai người ngủ ngồi, tựa lưng vào nhau. Ngươi đếm hai lượt. Đủ.'
+            'narr|Đêm đó ngoài cửa Thánh có sáu mươi hai người ngủ ngồi, tựa lưng vào nhau. Ngươi đếm hai lượt. Đủ.'
         ]],
         [23, 'Biển Gỗ Ở Cực Đạo', 'mon_nghiem', 'vo_cuong', [
             'mon_nghiem|Ở đây không có tông môn, chỉ có kẻ ăn và kẻ bị ăn. Buổi sáng ta treo biển lên, tới trưa đã có năm kẻ đứng nhìn.',
@@ -278,7 +278,7 @@ const WAY_ROWS = {
             'narr|Lần thứ tư họ đặt lên đó một con hạc gỗ cho đỡ trơ. Nghe nói mắt nó tạc rất ngoan.',
             'narr|Hạc Câm nghe kể xong thì bỏ dở nửa bát cơm. Cả đời nó chưa bỏ dở bát nào.',
             'an_dong|Nó ghen đấy, sư huynh.',
-            'an_que|Chuyện ghế để sau. Lên tới cõi này rồi mà cả nhà còn ngủ nhờ hiên người ta. Tiên trưởng chọn chỗ đi, đừng chọn chỗ dốc.'
+            'an_que|Chuyện ghế để sau. Thánh Giới chỉ nhận Thánh, cả nhà phải ngủ nhờ ngoài cửa. Tiên trưởng chọn chỗ dựng nhà ngoài ấy đi, đừng chọn chỗ dốc.'
         ], 'w:way_home:Dựng động phủ ở Thánh Giới (bảng Đạo lộ)', [
             'an_que|Đất ở đây lạ thật, cắm cuốc xuống là nghe mùi thuốc. Sâm chắc lớn nhanh lắm.',
             'narr|Nhà dựng xong thì không thấy Hạc Câm đâu nữa.',
@@ -286,7 +286,7 @@ const WAY_ROWS = {
             'narr|Sáu vị Thánh nhìn nhau, không ai dám đuổi. Sổ họp buổi ấy ghi: "Đủ bảy vị."',
             'an_dong|Thế là nhà mình có người đi họp rồi!'
         ]],
-        [20, 'Cánh Cửa Của Nữ Oa', 'an_que', '@', ['an_que|Nữ Oa nương nương gửi đất nặn, bảo tiên trưởng ngồi mãi thì nặn hộ bà mấy cái tượng.'], 'g:3:Nặn một tượng người đang đứng dậy', ['narr|Tượng ấy giờ đứng ở cửa Oa Hoàng Cung. Nhiều người khen dáng đẹp, chỉ ngươi biết đó là Cố Trường Miên.']],
+        [20, 'Cánh Cửa Của Nữ Oa', 'an_que', '@', ['an_que|Nữ Oa nương nương gửi đất nặn, bảo tiên trưởng ngồi mãi thì nặn hộ bà mấy cái tượng.'], 'g:3:Nặn một tượng người đang đứng dậy', ['narr|Tượng ấy giờ đứng ở cửa Oa Hoàng Cung. Năm vị Thánh kia khen dáng đẹp, chỉ ngươi biết đó là Cố Trường Miên.']],
         [21, 'Học Trò Đi Dạy', 'an_dong', '@', ['an_dong|Sư huynh, người ta mời ta đi giảng. Ta! Kẻ trốn việc gánh nước! Ta giảng cái gì bây giờ?'], 'w:way_teach:Giảng cho hắn bài về cách giảng', ['an_dong|Ta giảng bài "Chạy đúng lúc". Họ ghi chép hết cả!']],
         [22, 'Chống Dột', 'an_que', '@', [
             'an_que|Dạo này trời kêu răng rắc. Đêm qua có mảnh gì đen đen rơi trúng vại dưa, tôi nhặt lên thì nó tan mất.',
@@ -456,8 +456,8 @@ const WAY_ROWS = {
         ]],
         [17, 'Thử Đao Của Thánh Đồ', 'trieu_minh', 'tiet_giao', ['trieu_minh|Người ta bảo ngươi chưa thua trận nào có phiếu. Vậy thua trận không phiếu nào chưa? Đánh với bọn ta một trận chơi thôi.'], 'h:Tiệt Giáo Ngoại Môn:5', ['trieu_minh|Đánh mà không phải giết, ngươi vụng ghê. Tập thêm đi!']],
         [18, 'Đồng Thứ Một Trăm', 'da_bao', 'da_bao', ['da_bao|Chuỗi tiền của ngươi giờ chín mươi chín đồng. Người ta sưu tầm, ta trả một tòa tiên phủ. Bán không?', 'me|Không.', 'da_bao|Biết mà. Vậy ta góp. Đồng thứ một trăm đấy, ghi tên ta cho đẹp nhé.'], 'h:Thánh Giới Đạo Tặc:5', ['narr|Chuỗi tiền nặng dần. Cổ tay ngươi quen với cái nặng ấy hơn là với cán đao.']],
-        [19, 'Sát Khí Trước Mặt Thánh', 'narr', 'thanh_ma', ['narr|A Tu La ở Vô Gián Hải nhìn ngươi như nhìn đồng hương. Chúng hỏi: "Tới nơi này rồi, sao ngươi còn nhớ tên họ?"'], 'h:A Tu La:5', ['narr|"Vì họ có tên," ngươi đáp. Một A Tu La già im lặng rất lâu, rồi xin ngươi đặt cho nó một cái.']],
-        [20, 'Con Gái Của Thợ Săn', 'sat_yen', 'thanh_thi', ['sat_yen|Ta mở thêm một quầy dắt người lạc ở đây. Thánh Giới mà cũng khối kẻ lạc.', 'sat_yen|Có một nhà bị bầy tán đồ chặn đường. Ngươi đi hộ ta, đừng giết hết.'], 'h:Thánh Giới Tán Đồ:5', ['sat_yen|Ngươi để lại ba tên sống để chúng dọn đường. Cha ta mà thấy chắc nhận ngươi làm học trò.']],
+        [19, 'Sát Khí Trước Mặt Thánh', 'narr', 'thanh_ma', ['narr|Bóng những A Tu La chết dưới Vô Gián Hải nhìn ngươi như nhìn đồng hương. Chúng hỏi: "Tới nơi này rồi, sao ngươi còn nhớ tên họ?"'], 'h:Huyết Hải Ma Ảnh:5', ['narr|"Vì họ có tên," ngươi đáp. Một cái bóng già im lặng rất lâu, rồi xin ngươi đặt cho nó một cái.']],
+        [20, 'Con Gái Của Thợ Săn', 'sat_yen', 'thanh_thi', ['sat_yen|Ta mở thêm một quầy dắt người lạc, ngay ngoài cửa Thánh. Chết rồi mà cũng khối kẻ lạc.', 'sat_yen|Bầy tàn niệm chặn đường mấy cái hồn muốn về nhà. Ngươi ở trong ấy dọn hộ ta, đừng đánh tan hết.'], 'h:Tán Đồ Tàn Niệm:5', ['sat_yen|Ngươi để lại ba cái bóng để chúng dọn đường. Cha ta mà thấy chắc nhận ngươi làm học trò.']],
         [21, 'Kiếm Của Kẻ Không Giết', 'thong_thien', 'bich_du', [
             'thong_thien|Bốn thanh kiếm của ta giết nhiều nhất trời đất. Đêm nào chúng cũng kêu. Nghe quen rồi thì tưởng tiếng sóng.',
             'thong_thien|Cả đảo này không ai dám lại gần. Tai ngươi chắc quen. Vào nghe thử xem chúng kêu cái gì.',
@@ -638,22 +638,22 @@ const WAY_ROWS = {
         ],
         ['Bán, với điều kiện in cho mọi người', 'tan_print', ['da_bao|In cho không? ...Được, ta in. Lỗ một lần cho sướng.', 'narr|Một vạn bản đi khắp Tiên Giới. Kẻ muốn lùng người trốn thì chịu, vì giờ người trốn cũng biết đường như chúng.'],
             'Không bán, chép tay cho người thoát mỏ', 'tan_copy', ['narr|A Bản chép bốn trăm bản. Bản nào cũng vẽ thừa một ngôi nhà bé xíu.', 'narr|Có người nhận hỏi đó là nhà ai. Nó chỉ vào chính người ấy.'], 'Tấm bản đồ nằm giữa quầy, Đa Bảo đã mài sẵn mực.']],
-        [19, 'Khách Không Mời Của Tử Tiêu', 'thong_thien', 'tu_tieu', ['thong_thien|Ghế thứ bảy của ngươi còn trống kìa. Ngươi đang làm gì ngoài hành lang?', 'me|Vẽ hành lang.'], 'h:Tử Tiêu Đạo Đồng:4', ['thong_thien|Ở đây mười vạn năm, giờ ta mới biết cung này có hai trăm mười bốn cái cửa.']],
-        [20, 'Sấm Ở Lôi Trạch', 'tan_kim', 'loi_trach', ['tan_kim|Trứng sấm bán được giá lắm. Chỉ có điều nó nở.'], 'h:Lôi Bằng:4', ['narr|Quả trứng nở ra một con sấm con, bám theo xe, gọi Trưởng Lão là mẹ. Trưởng Lão chịu.']],
-        [21, 'Đường Mòn Sau Đài Sen', 'tiep_dan', 'linh_son', ['tiep_dan|Thí chủ đi lối nào vào đây?', 'me|Lối người quét chùa hay đi.', 'tiep_dan|...Bần đạo không biết có lối ấy.'], 'h:La Hán Sa Đọa:4', ['narr|Về sau, đêm đánh trận lớn, sáu vị Thánh cần một đường vòng. Chỉ bản đồ của A Bản là có vẽ.']],
+        [19, 'Khách Không Mời Của Tử Tiêu', 'thong_thien', 'tu_tieu', ['thong_thien|Ghế thứ bảy của ngươi còn trống kìa. Ngươi đang làm gì ngoài hành lang?', 'me|Vẽ hành lang.'], 'h:Tử Tiêu Đồng Ảnh:4', ['thong_thien|Ở đây mười vạn năm, giờ ta mới biết cung này có hai trăm mười bốn cái cửa.']],
+        [20, 'Sấm Ở Lôi Trạch', 'tan_kim', 'loi_trach', ['tan_kim|Trứng sấm bán được giá lắm. Chỉ có điều nó nở.'], 'h:Lôi Bằng:4', ['narr|Ngươi thả trứng xuống dưới cửa Thánh. Nó nở ra một con sấm con, bám theo xe, gọi Trưởng Lão là mẹ. Trưởng Lão chịu.']],
+        [21, 'Đường Mòn Sau Đài Sen', 'tiep_dan', 'linh_son', ['tiep_dan|Thí chủ đi lối nào vào đây?', 'me|Lối người quét chùa hay đi.', 'tiep_dan|...Bần đạo không biết có lối ấy.'], 'h:Tượng La Hán Sa Đọa:4', ['narr|Về sau, đêm đánh trận lớn, sáu vị Thánh cần một đường vòng. Chỉ bản đồ của A Bản là có vẽ.']],
         [22, 'Mép Của Tấm Màn', 'tan_ban', 'thanh_thi', [
-            'narr|A Bản kéo ngươi đi từ lúc trời chưa sáng. Qua chợ, qua bãi hoang, tới chỗ chân trời Thánh Giới chạm đất.',
-            'narr|Nó dí ngón tay vào. Trời lõm xuống như giấy ướt.',
+            'narr|Ngọc giản của A Bản giục ngươi đi từ lúc trời chưa sáng. Qua chợ trống, qua bãi hoang, tới chỗ chân trời Thánh Giới chạm đất.',
+            'narr|Nó ra hiệu cho ngươi dí ngón tay vào. Trời lõm xuống như giấy ướt.',
             'me|...Đây là mép thật. Không phải mép bản đồ.',
             'narr|Nó lật tấm bản đồ lại. Mặt sau còn trắng nguyên. Nó gõ gõ lên đó, mắt sáng rực.',
-            'tan_kim|Cả một mặt giấy trắng nữa?! Ta lặn lội chở hàng lên tận đây, vừa mới thuộc đường ở mặt này!',
-            'tan_kim|Với lại có đám người đang chạy tới kìa. Hình như họ không thích ai chọc tay vào trời.'
-        ], 'h:Thánh Giới Tán Đồ:4', [
-            'narr|Đám tán đồ bỏ chạy. Chỗ trời bị lõm vẫn còn in dấu một ngón tay bé xíu, dính than.',
+            'tan_kim|Cả một mặt giấy trắng nữa?! Ta lặn lội chở hàng lên tận cửa Thánh, vừa mới thuộc đường ở mặt này!',
+            'tan_kim|Với lại có đám bóng đang kéo tới kìa. Hình như chúng không thích ai chọc tay vào trời.'
+        ], 'h:Tán Đồ Tàn Niệm:4', [
+            'narr|Đám tàn niệm tan đi. Chỗ trời bị lõm vẫn còn in dấu một ngón tay, dính than từ tấm bản đồ.',
             'tan_kim|Ra ngoài đó thì bán hàng cho ai? Có người không? Có chợ không?',
             'me|Đi rồi biết.',
             'tan_kim|Câu ấy ngươi nói từ hồi còn đẩy xe hộ ta. ...Thôi, cứ đi đi. Ta với thằng em trông nhà. Nhà là cái xe.',
-            'narr|Trưởng Lão lại gần, ngửi dấu ngón tay trên trời, rồi thản nhiên quay đi ăn cỏ.'
+            'narr|Trong ngọc giản, Trưởng Lão hắt hơi một cái, rồi thản nhiên quay đi ăn cỏ.'
         ]],
         [23, 'Quán Trọ Không Tính Tiền', 'ly_khach', 'vo_cuong', ['ly_khach|Khách của ta ai cũng đi trốn hoặc đi săn. Ngươi là loại nào?', 'me|Đi xem.', 'ly_khach|Lâu lắm rồi mới có. Phòng này không tính tiền.'], 'w:way_rumor:Mua một tin ở Ngoại Vực (bảng Đạo lộ)', ['ly_khach|Tin ngươi mua là do ta bịa. Mà ngươi đi theo tin bịa lại tìm ra thật. Ngươi đi kiểu gì thế?']],
         [24, 'Nghĩa Địa Sao', 'thoi_than', 'tinh_mo', [
@@ -853,9 +853,9 @@ const WAY_ROWS = {
             'khai_co|Con hỏi cả trường, hỏi hai ngày. Hai ngàn không trăm mười bốn người giơ tay. Con không cho ai giơ hộ ai.',
             'khai_co|Con xếp từng cặp: một người đi nhanh với một người đi chậm. Không ai được đi một mình.',
             'me|Còn con?',
-            'khai_co|Con đứng ở cổng, đếm. Mấy ông La Hán mắt đỏ đang chặn trên kia, sư phụ mở đường trước giúp con.'
-        ], 'h:La Hán Sa Đọa:5', [
-            'narr|Đường thông. Hai ngàn người đi lên, không ai hát, chỉ nghe tiếng dép. Cặp nào cũng nắm tay áo nhau.',
+            'khai_co|Con đứng ở cổng, đếm. Mấy pho La Hán mắt đỏ đang chặn trên kia, sư phụ mở đường trước giúp con.'
+        ], 'h:Tượng La Hán Sa Đọa:5', [
+            'narr|Đường thông. Cửa Thánh mở đúng một buổi cho họ đi qua. Hai ngàn người đi lên, không ai hát, chỉ nghe tiếng dép. Cặp nào cũng nắm tay áo nhau.',
             'narr|Tới chiều có một trận sương đỏ. Cỏ đứng ở cổng, ngón tay giữ chặt dòng đang đếm dở, môi trắng bệch.',
             'khai_co|Hai ngàn lẻ chín... hai ngàn không trăm mười một...',
             'khai_co|Đếm về: hai ngàn không trăm mười bốn. Đủ. Đủ cả, sư phụ ơi!',

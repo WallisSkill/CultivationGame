@@ -294,7 +294,7 @@ const MAIN_QUESTS = [
         id: 'm19', act: 3, title: 'Vô Vi', unlock: 20, needs: [19, 2],
         steps: [
             { go: 'bat_canh', say: [['thai_thanh', 'Ngươi nói Tiên Giới có mỏ. Ta nhìn xuống chỉ thấy mây. Thắng được ta một ván thì ta nhìn lại lần nữa.']] },
-            { boss: 'thai_thanh', say: [['thai_thanh', 'Ngươi thắng rồi. Thái Cực Đồ cho ngươi mượn.'], ['narr', 'Ngươi bước ra khỏi Bát Cảnh Cung, thấy mình mạnh lên thật. Chỉ có đồng tử quạt lò là cười rất khẽ.']] }
+            { boss: 'thai_thanh', say: [['thai_thanh', 'Ngươi thắng rồi. Thái Cực Đồ cho ngươi mượn.'], ['narr', 'Ngươi bước ra khỏi Bát Cảnh Cung, thấy mình mạnh lên thật. Chỉ có ngọc giản của đồng tử quạt lò rung lên, nghe như đang cười rất khẽ.']] }
         ],
         reward: { hours: 48, goldRefs: 250, gear: ['helm', 3], relic: 'Thái Cực Đồ' }
     },

@@ -169,7 +169,7 @@ const SanKhau = (() => {
         const inside = sceneState.room?.hall?.kieu || null, away = place !== state.location || (dien ? inside !== dien : !!script.loc && !!sceneState.room);
         const set = away ? buildSet(place, dien) : null;
         if (away && !set) return null;
-        const map = { set, k: script.k || 1, ents: new Map(), fired: new Set(), sits: {}, home: F().locId, away, x: 0, y: 0 };
+        const map = { set, k: script.k || 1, ents: new Map(), fired: new Set(), sits: {}, home: F().locId, away, x: 0, y: 0, truyenAm: !away && !script.nien };
         if (set) SceneryGround.reset();
         within(map, () => { [map.x, map.y] = anchor(script, set); settle(map, plan); });
         plan.order.forEach(id => { const A = plan.actors[id]; Object.assign(entity(map, A), { x: map.x + A.x0 * map.k, y: map.y + A.y0 * map.k }); });
@@ -292,7 +292,7 @@ const SanKhau = (() => {
         }
         const flies = e.state === 'fly' || e.state === 'fly_sword';
         g.save();
-        g.globalAlpha *= st.alpha * (A.d.mo || 1);
+        g.globalAlpha *= st.alpha * (A.d.mo || (map.truyenAm && A.d.npc && guiNgocGian(A.d.npc, state.location) ? 0.62 : 1)); /* tiếng và bóng hiện lên từ ngọc giản */
         if (air > 1 && !flies) { ActionSprites.shadow(g, wx, wy, 16 * scale * (1 - Math.min(0.6, air / 260)), 5.5 * scale, 0.24); e.dp = { lift: air }; } else e.dp = null;
         g.translate(wx + act.x * dir, wy + act.y - (flies ? Math.max(0, air - 60) : air));
         if (act.rot) g.rotate(act.rot * dir);

@@ -1876,14 +1876,14 @@ const ActionField = Object.assign(Object.create(ActionArena), {
             const y = spot.y + SCENE_NPC_FOOT;
             const near = Math.hypot(p.x - spot.x, p.y - y) < 220;
             const e = fieldPseudo(this.npcEnts, spot.npc, {
-                x: spot.x, y, look: npc.look || (typeof defaultLook === 'function' ? defaultLook() : null), name: npc.name, isNpc: true,
+                x: spot.x, y, kind: npc.kind || null, look: npc.kind ? null : npc.look || (typeof defaultLook === 'function' ? defaultLook() : null), name: npc.name, isNpc: !npc.kind,
                 facing: near ? Math.atan2(p.y - y, p.x - spot.x) : Math.PI / 2
             });
-            const ve = NhipSong.habit?.(spot, e, near, now); /* việc đang làm tại chỗ: nhipsong_thanh.js */
+            const ve = spot.giay ? g => sceneNgocGian(g, spot.x, y, now) : npc.kind ? null : NhipSong.habit?.(spot, e, near, now); /* việc đang làm tại chỗ: nhipsong_thanh.js */
             ink(e, g => {
                 if (this.near?.spot === spot) { g.strokeStyle = '#f2e2b0'; g.lineWidth = 2; g.beginPath(); g.ellipse(spot.x, y, 28, 10, 0, 0, Math.PI * 2); g.stroke(); }
                 if (small && !spot.mark && spot !== closest) return;
-                this.label(g, spot.situation ? `${npc.name} (${spot.situation})` : npc.name, spot.x, y - TamVoc.dau(84), spot.mark ? '#f2d070' : '#e8dcc4', 13, true);
+                this.label(g, spot.giay ? spot.label : spot.situation ? `${npc.name} (${spot.situation})` : npc.name, spot.x, y - TamVoc.dau(84), spot.mark ? '#f2d070' : '#e8dcc4', 13, true);
                 if (spot.mark) this.label(g, '!', spot.x, y - TamVoc.dau(102), '#ffd040', 26, true);
             }, ve);
         });

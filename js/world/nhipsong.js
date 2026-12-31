@@ -82,7 +82,8 @@ const NhipSong = (() => {
         actors.length = props.length = doors.length = taken.length = 0; solids = []; mute = false; for (const k in luot) delete luot[k];
         const loc = currentLocation(); rand = sceneryRand(hashText(`${loc.id}|${room ? room.id : ''}`) % 99991);
         const N = { loc, room, light: !!Q, rand, pick, area, spot, free, actor, prop, queue, look, within, hour, canh, doors, taken, quiet: () => { mute = true; }, P: room ? null : scenePlaza(loc), many: n => Math.max(1, Math.round(n * (Q ? 0.6 : 1))) };
-        for (const m of makers) try { if (m(N) === true) break; } catch (err) { console.warn('NhipSong', err); }
+        /* Cõi không có ai ở (Thánh Giới chỉ có Lục Thánh): không dựng người đi lại, kể cả trong điện */
+        if (!vangNguoi(loc.world)) for (const m of makers) try { if (m(N) === true) break; } catch (err) { console.warn('NhipSong', err); }
         const h = hour(); actors.forEach(a => settle(a, h));
         settleSolids();
     }

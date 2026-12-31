@@ -335,7 +335,7 @@ const QuanXa = {
     /* ---------- người coi việc ---------- */
     crew(N) {
         const { loc, look: S, actor, prop, light } = N;
-        if (N.room || EMPTY_WORLDS.includes(loc.world)) return;
+        if (N.room || vangNguoi(loc.world)) return;
         const T = Math.PI / 2, up = -Math.PI / 2, ring = Math.max(0, Math.min(31, (loc.minR || 0) + 1)), ma = poStyle(loc), folk = loc.world === 'pham' && loc.type === 'town';
         const day = (a, b) => h => (N.within(h, a, b) ? 'mo' : 'dem'), at = (s, dx, dy) => [s.x + dx, this.base(s) + dy];
         const man = (s, o) => { const a = actor({ ring: o.pham ? null : ring, free: 1, home: o.at, when: o.when || day(6, 22), ...o }); a.plan ||= { mo: [{ go: o.at }, ...o.mo], dem: o.dem || [{ go: o.at }, { do: 'sit', s: 30 }] }; return a; };

@@ -552,7 +552,7 @@ const LUC_THANH_QUESTS = [
         id: 'lt_nguyen_thuy', loc: 'ngoc_hu', npc: 'nguyen_thuy', title: 'Lục Thánh · Nguyên Thủy', needs: [19, 1], gate: 'm19', after: 'lt_thai_thanh',
         intro: [['nguyen_thuy', 'Xiển Giáo dạy theo thiên mệnh. Ngươi là kẻ không có tên trong sổ, nên ta muốn xem ngươi tự viết được gì.']],
         steps: [
-            { hunt: { loc: 'ngoc_hu', name: 'Xiển Giáo Kim Tiên', n: 4 }, say: [['nguyen_thuy', 'Đệ tử ta thua mà không oán. Đó là thiên mệnh ta chép cho chúng.']] },
+            { hunt: { loc: 'ngoc_hu', name: 'Ngọc Hư Kiếm Ảnh', n: 4 }, say: [['nguyen_thuy', 'Đệ tử ta thua mà không oán. Đó là thiên mệnh ta chép cho chúng.']] },
             { gather: { loc: 'ngoc_hu', hours: 3, label: 'Chép một trang thiên mệnh cho chính mình' }, say: [['nguyen_thuy', 'Ngươi viết toàn chữ chưa. Chưa đi, chưa biết, chưa xong. Được, ta không sửa.']] }
         ],
         reward: { hours: 6, goldRefs: 40, relic: 'Tam Bảo Ngọc Như Ý' }
@@ -581,8 +581,8 @@ const LUC_THANH_QUESTS = [
         id: 'lt_tiep_dan', loc: 'linh_son', npc: 'tiep_dan', title: 'Lục Thánh · Tiếp Dẫn', needs: [21, 1], gate: 'm22', after: 'lt_chuan_de',
         intro: [['tiep_dan', 'Bần đạo khóc vì Tây Phương khổ. Ngồi ở Tử Tiêu Cung nghe giảng, bần đạo khóc tới khi Hồng Vân đạo hữu nhường ghế.'], ['me', 'Ngài có thấy nợ ông ấy không?'], ['tiep_dan', 'Mỗi ngày. Món nợ đó là lý do bần đạo vẫn còn khóc.']],
         steps: [
-            { hunt: { loc: 'linh_son', name: 'La Hán Sa Đọa', n: 3 }, say: [['tiep_dan', 'Họ từng là đệ tử của bần đạo. Đói lâu quá thì tu hành cũng hóa thành tham.']] },
-            { gather: { loc: 'linh_son', hours: 3, label: 'Đi cùng Tiếp Dẫn qua đất Tây Phương' }, say: [['tiep_dan', 'Đây là ruộng của dân Tây Phương. Thánh Nhân không cày được, chỉ đứng nhìn họ cày.'], ['narr', 'Ông cúi nhặt một bông lúa lép, cất vào tay áo như một món bảo vật.']] },
+            { hunt: { loc: 'linh_son', name: 'Tượng La Hán Sa Đọa', n: 3 }, say: [['tiep_dan', 'Họ từng là đệ tử của bần đạo. Đói lâu quá thì tu hành cũng hóa thành tham.']] },
+            { gather: { loc: 'linh_son', hours: 3, label: 'Đi cùng Tiếp Dẫn qua đất Tây Phương' }, say: [['tiep_dan', 'Đây là ruộng của dân Tây Phương ngày trước. Họ đi hết rồi, bần đạo trông hộ. Thánh Nhân không biết cày.'], ['narr', 'Ông cúi nhặt một bông lúa lép, cất vào tay áo như một món bảo vật.']] },
             { go: 'linh_son', say: [['tiep_dan', 'Ngươi đã gặp đủ Lục Thánh. Sáu kẻ ngồi cao nhất mà chẳng ai rảnh tay.'], ['tiep_dan', 'Còn một vị Thánh ở dưới đáy Tam Giới. Bà ấy không ngồi với bọn ta, nhưng ngươi đã gặp rồi.']] }
         ],
         reward: { hours: 8, goldRefs: 50, relic: 'Tiếp Dẫn Bảo Tràng' }

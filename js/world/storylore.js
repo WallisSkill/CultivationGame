@@ -435,7 +435,7 @@ const STORY_LORE = {
     ],
     '22-1': [
         ['narr', 'Trong ngực một Kim Cương rỗng có một mảnh sổ, ghi tên từng tín đồ Cực Lạc kèm một con số.'],
-        ['narr', 'Dưới cùng là dấu ấn đen quen thuộc. Cực Lạc cũng là một cái mỏ, chỉ là người ta tự nguyện đào bằng nụ cười.']
+        ['narr', 'Dưới cùng là dấu ấn đen quen thuộc. Cực Lạc cũng là một cái mỏ, chỉ là người ở đây ngày trước tự nguyện đào bằng nụ cười, đào tới khi hóa thành tượng.']
     ],
     '22-2': [
         ['to_dao', 'Đệ tìm ra người cầm sổ chưa?'],

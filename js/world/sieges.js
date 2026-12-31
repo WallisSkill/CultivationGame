@@ -171,8 +171,8 @@ const FIELD_EVENT_QUESTS = [
     /* ----- Thánh Giới ----- */
     {
         id: 'sg_van_yeu', loc: 'van_yeu', npc: 'narr', title: 'Bốn Cứ Điểm Vạn Yêu Quốc', needs: [20, 2], reward: { hours: 8, goldRefs: 40, tam: 'van_yeu_huyet_mach', tamRarity: 3 },
-        intro: [['dan_van_yeu', 'Yêu Thánh Vệ chia nước làm bốn đồn, mỗi đồn một tướng thủ. Ai giữ được cả bốn thì được nói chuyện với Yêu Thánh như người ngang hàng.']],
-        steps: [{ capture: { loc: 'van_yeu', points: 4, label: 'Chiếm bốn đồn Vạn Yêu Quốc' }, say: [['narr', 'Bốn ngọn cờ đổi chủ. Ở đâu đó trong cung, Yêu Thánh đặt chén trà xuống và gọi người dọn thêm một ghế.']] }]
+        intro: [['dan_van_yeu', 'Vạn Yêu Quốc giờ chỉ còn thú canh đồn. Bốn đồn, mỗi đồn một con đầu đàn giữ cờ. Lấy đủ bốn lá cờ thì đất này nhận ngươi.']],
+        steps: [{ capture: { loc: 'van_yeu', points: 4, label: 'Chiếm bốn đồn Vạn Yêu Quốc' }, say: [['narr', 'Bốn ngọn cờ đổi chủ. Trong cung trống, một chén trà nguội tự xoay quai về phía ngươi.']] }]
     },
     {
         id: 'sg_loi_bao', loc: 'loi_trach', npc: 'narr', title: 'Lôi Bạo Giữa Trạch', needs: [19, 2], reward: { hours: 8, goldRefs: 36 },

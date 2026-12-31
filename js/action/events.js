@@ -1620,7 +1620,7 @@ function feDrawTower(g, e, now) {
 /* ---------- phần sống của bản đồ ---------- */
 function feAmbientNpcs(F, rand) {
     const loc = LOCATIONS[F.locId];
-    if (!loc || loc.seatOnly || sceneState.room || (typeof EMPTY_WORLDS !== 'undefined' && EMPTY_WORLDS.includes(loc.world))) return [];
+    if (!loc || loc.seatOnly || sceneState.room || (typeof vangNguoi !== 'undefined' && vangNguoi(loc.world))) return [];
     const P = scenePlaza();
     const out = [];
     const make = (role, name, x, y, robe, extra = {}) => {
@@ -1736,7 +1736,7 @@ function feAmbientTick(F, A, dt) {
     if (F.now >= A.nextEvil) {
         A.nextEvil = F.now + feBetween(Math.random, FE_AMBIENT.evilMs);
         const zone = feZonePick(A, false);
-        if (zone && ['wild', 'dungeon'].includes(loc.type) && !A.bands.length) {
+        if (zone && ['wild', 'dungeon'].includes(loc.type) && !A.bands.length && !vangNguoi(loc.world)) {
             A.rand = Math.random;
             const band = feBand(F, A, { x: zone.x, y: zone.y }, { reward: true });
             announce(band.members[0], `Một toán tà tu ${band.sect} đang lảng vảng`);

@@ -38,7 +38,7 @@ const ROAD_EVENT_LUCK_FACTOR = 0.1;
 const ROAD_EVENT_MAX_CHANCE = 0.15;
 const ROAD_BANDIT_XP_MINUTES = 0.5;
 const ROAD_BANDITS = {
-    pham: 'Sơn Tặc', tien: 'Tiên Đạo Tặc', thanh: 'Thánh Giới Đạo Tặc', thien: 'Cực Đạo Tán Tu'
+    pham: 'Sơn Tặc', tien: 'Tiên Đạo Tặc', thanh: 'Thiên Ma Lạc Lối', thien: 'Cực Đạo Tán Tu'
 };
 const BOUNTY_KILLS = 5;
 const BOUNTY_GOLD_REFS = 15;
@@ -196,6 +196,9 @@ function migrateRealmShift() {
     state.questActive = state.questActive.filter(rt => !/^(mc|st_|m\d)/.test(rt.id));
     if (state.bounty?.name === 'Thiên Ngoại Đạo Tặc') state.bounty.name = 'Cực Đạo Tán Tu';
     if (state.bounty?.name === 'Thánh Vực Đạo Tặc') state.bounty.name = 'Thánh Giới Đạo Tặc';
+    /* Thánh Giới không còn người: lệnh treo thưởng cũ đổi theo tên mới của quái */
+    const doiTen = { 'Tử Tiêu Đạo Đồng': 'Tử Tiêu Đồng Ảnh', 'Xiển Giáo Kim Tiên': 'Ngọc Hư Kiếm Ảnh', 'Thánh Giới Tán Đồ': 'Tán Đồ Tàn Niệm', 'Tiệt Giáo Kiếm Tiên': 'Tiệt Giáo Kiếm Ảnh', 'La Hán Sa Đọa': 'Tượng La Hán Sa Đọa', 'A Tu La': 'Huyết Hải Ma Ảnh' }[state.bounty?.name];
+    if (doiTen) state.bounty.name = doiTen;
     delete state.huntRange;
     MAIN_QUESTS.filter(q => q.needs[0] < state.realmIndex && !state.questDone.includes(q.id)).forEach(q => state.questDone.push(q.id));
     recalculateStats();
@@ -669,7 +672,7 @@ function roadBandit() {
     const worldId = currentLocation().world;
     const makeUnit = () => {
         const unit = buildEnemy({
-            name: ROAD_BANDITS[worldId],
+            name: ROAD_BANDITS[worldId], ...(vangNguoi(worldId) ? { kind: 'chaos' } : {}),
             ...rollLocationRealm(currentLocation()),
             tier: Math.random() < 0.15 ? 'Tinh anh' : 'Thường'
         });

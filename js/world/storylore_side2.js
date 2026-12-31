@@ -356,7 +356,7 @@ const SIDE_LORE_B = {
             ['me', 'Bụi đó là Hồng Mông Tử Khí?'],
             ['nhu_lai', 'Mảnh vụn của nó. Nguồn thật ở rất xa, qua hết mọi tầng trời, giữa con mắt của một biển xám. Ta chưa từng đi tới.'],
             ['me', 'Phật Tổ mà vẫn buôn?'],
-            ['nhu_lai', 'Phần Đa Bảo của ta chưa thôi buôn. Phần Như Lai thì ngồi đây. Ta chưa biết phần nào mới là ta.'],
+            ['nhu_lai', 'Phần Đa Bảo của ta chưa thôi buôn. Phần Như Lai thì ngồi tụng kinh. Ta chưa biết phần nào mới là ta.'],
             ['me', 'Thông Thiên mà nghe, chắc sẽ bảo phần nào cũng là đồ đệ. Về uống chén rượu đi.'],
             ['narr', 'Như Lai không trả lời. Tay ông vô thức vuốt mép áo cà sa, động tác của người quen đếm tiền.']
         ]
@@ -676,7 +676,7 @@ const SIDE_LORE_B = {
             ['me', 'Nó nằm lẫn trong đống đá, như có ai để sẵn.'],
             ['nu_oa', 'Nó vá khít hơn đá của ta. Ta già rồi, có người vá giỏi hơn thì để họ vá.'],
             ['thai_van', 'Nương nương nói vậy thôi, tối nay lại ngồi ngắm chỗ đó tới sáng.'],
-            ['nu_oa', 'Thải Vân, nấu cơm đi. Khách nhặt đá cả buổi chưa ăn gì.'],
+            ['nu_oa', 'Ngồi xuống đây, để ta nấu cơm. Con nhặt đá cả buổi chưa ăn gì.'],
             ['me', 'Con không đói.'],
             ['nu_oa', 'Đứa nào cũng nói vậy. Rồi ăn hết ba bát. Ngồi xuống.']
         ]
@@ -697,17 +697,17 @@ const SIDE_LORE_B = {
     lt_tiep_dan: {
         'hunt:linh_son': [
             ['me', 'Linh Sơn mà cũng đói?'],
-            ['tiep_dan', 'Tây Phương đất cằn. Cúng dường thì nhiều, ruộng thì ít. Đệ tử bần đạo ăn một bữa, nhịn một bữa, giảng kinh cả ngày.'],
+            ['tiep_dan', 'Tây Phương đất cằn. Cúng dường thì nhiều, ruộng thì ít. Đệ tử bần đạo ăn một bữa, nhịn một bữa, giảng kinh cả ngày, giảng tới khi hóa thành tượng.'],
             ['me', 'Ngài không chia thêm cho họ?'],
             ['tiep_dan', 'Bần đạo chia hết rồi. Thánh Nhân cũng chỉ có hai bàn tay. Bần đạo khóc vì biết hai bàn tay không đủ.'],
-            ['narr', 'Một La Hán sa đọa nằm dưới chân ngươi. Trong nắm tay hắn còn giữ một nắm gạo, đếm từng hạt.']
+            ['narr', 'Một pho La Hán vỡ dưới chân ngươi. Trong nắm tay đá còn giữ một nắm gạo, đếm từng hạt.']
         ],
         'gather:linh_son': [
             ['me', 'Ruộng này gầy hơn ruộng Phàm Giới.'],
-            ['tiep_dan', 'Vì nó ở dưới Linh Sơn. Người ở đây bỏ ruộng đi nghe giảng. Nghe xong thì đói.'],
-            ['me', 'Ngài có thể bảo họ về cày.'],
-            ['tiep_dan', 'Bần đạo bảo rồi. Họ bảo cày thì không thành Phật. Bần đạo khóc thêm một lần.'],
-            ['narr', 'Một ông nông dân già nhận ra Tiếp Dẫn. Ông không quỳ, chỉ hỏi năm nay có mưa không. Tiếp Dẫn lắc đầu, rồi cúi xuống nhổ cỏ giúp ông.']
+            ['tiep_dan', 'Vì nó ở dưới Linh Sơn. Hồi ấy ai cũng bỏ ruộng đi nghe giảng. Nghe xong thì đói.'],
+            ['me', 'Ngài không bảo họ về cày sao?'],
+            ['tiep_dan', 'Bần đạo bảo rồi. Họ bảo cày thì không thành Phật. Rồi họ xuống hạ giới cả. Bần đạo khóc thêm một lần.'],
+            ['narr', 'Giữa ruộng có một con bù nhìn đội nón rách. Tiếp Dẫn sửa lại cái nón cho nó, nói với nó là năm nay không mưa, rồi cúi xuống nhổ cỏ.']
         ],
         'go:linh_son': [
             ['me', 'Sáu vị chẳng ai giống ai.'],

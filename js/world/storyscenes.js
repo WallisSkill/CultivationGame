@@ -116,8 +116,8 @@ const REGION_QUESTS = [
     },
     {
         loc: 'thanh_thi', npc: 'narr', title: 'Lệnh Bài Tử Tiêu Thị', needs: [19, 0],
-        intro: [['narr', 'Người giữ chợ không ngẩng đầu: "Thánh Giới không có khách vãng lai. Tán Đồ đang phá quầy, dẹp đi rồi hãy hỏi mua."']],
-        steps: [{ hunt: { loc: 'thanh_thi', name: 'Thánh Giới Tán Đồ', n: 5 }, say: [['narr', 'Chợ yên trở lại. Lệnh bài bằng ngọc tím rơi vào tay ngươi.']] }]
+        intro: [['narr', 'Chợ không có một bóng người. Cái cân treo giữa chợ tự cất tiếng: "Thánh Giới chỉ có Lục Thánh, không có khách. Tàn niệm đang phá sạp, dẹp đi rồi hãy hỏi mua."']],
+        steps: [{ hunt: { loc: 'thanh_thi', name: 'Tán Đồ Tàn Niệm', n: 5 }, say: [['narr', 'Chợ yên trở lại. Lệnh bài bằng ngọc tím rơi vào tay ngươi.']] }]
     },
     {
         loc: 'da_bao', npc: 'da_bao', title: 'Tiền Đặt Cọc', needs: [18, 0],
@@ -497,11 +497,17 @@ const INTEL_LINES = [
     (s, label, where) => `Một ${label} ở ${where}? Đám già ở ${s.name} biết đường, nhưng phải ngồi uống với họ mấy tuần trà mới chịu nói.`
 ];
 
+/* Thánh Giới không có người để hỏi: tin nghe từ khí linh */
+const INTEL_KHI_LINH = [
+    (s, label, where) => `Gió ở ${where} mang mùi than của một ${label}. Ta treo ở đây nghe gió mười vạn năm rồi. Ngồi xuống, nghe cùng ta.`,
+    (s, label, where) => `${label}? Đêm nào ta cũng nghe tiếng nó vọng tới từ ${where}. Ngươi ở lại ${s.name} một lúc, tới giờ thì nó lại vọng.`
+];
+
 function intelQuest(tier, source, loc, label, hours, after, i) {
     const key = residentKey(source.id);
     return {
         id: `intel_${loc.id}`, loc: source.id, npc: 'narr', title: `Dò La: ${label}`, needs: [Math.max(tier.from, source.minR), 0], after, reward: { hours: 0.5, goldRefs: 2, intel: loc.id },
-        intro: [[key, INTEL_LINES[(tier.from + i) % INTEL_LINES.length](source, label, `${intelDirection(tier, loc)} ${tier.name}`)]],
+        intro: [[key, (l => l[(tier.from + i) % l.length])(vangNguoi(tier.id) ? INTEL_KHI_LINH : INTEL_LINES)(source, label, `${intelDirection(tier, loc)} ${tier.name}`)]],
         steps: [{ gather: { loc: source.id, hours, label: 'Dò la tin tức' }, say: [[key, `Tìm ra rồi: ${label} ở ${loc.name}. Ngươi ghi vào Địa Chí.`]] }]
     };
 }
@@ -563,7 +569,7 @@ const GATE_QUEST_SETS = {
     ],
     22: [
         { loc: 'bich_du', npc: 'narr', title: 'Kiếm Ý Tôi Giáp', hunt: 'Tru Tiên Kiếm Linh', slots: ['armor', 'helm'], intro: 'Muốn chạm vào cảnh giới Thiên thì thân phải chịu được kiếm ý của Tru Tiên. Giáp tôi trong đó mới dùng được.', done: 'Kiếm ý không xuyên qua nổi nữa. Cầm lấy, đừng nói ai cho.' },
-        { loc: 'linh_son', npc: 'narr', title: 'Xá Lợi Sa Đọa', hunt: 'La Hán Sa Đọa', slots: ['weapon', 'ring'], intro: 'La Hán sa đọa vẫn còn giữ xá lợi. Thứ đó luyện vào binh khí thì đánh được cả đạo vận cấp Thiên.', done: 'Tiếng chuông trên núi nhẹ đi một chút. Đây là phần của ngươi.' },
+        { loc: 'linh_son', npc: 'narr', title: 'Xá Lợi Sa Đọa', hunt: 'Tượng La Hán Sa Đọa', slots: ['weapon', 'ring'], intro: 'Trong tượng La Hán sa đọa vẫn còn xá lợi. Thứ đó luyện vào binh khí thì đánh được cả đạo vận cấp Thiên.', done: 'Tiếng chuông trên núi nhẹ đi một chút. Đây là phần của ngươi.' },
         { loc: 'cuc_lac', npc: 'narr', title: 'Kim Thân Hộ Pháp', hunt: 'Kim Cương Hộ Pháp', slots: ['boots', 'amulet'], intro: 'Hộ pháp ở đây đã mất tâm từ lâu, chỉ còn kim thân. Phá ra, phần vàng ấy đúc được đồ cấp Thiên.', done: 'Đủ sáu món cấp Thiên. Cánh cửa Chuẩn Thiên chỉ đợi tu vi của ngươi thôi.' }
     ],
     29: [
@@ -614,6 +620,12 @@ function npcLookFromSeed(seed) {
 /* Hỗn Độn Hải chỉ có sáu Đạo Giả nên người ở mỗi nơi đều là một trong sáu vị đó */
 const HONDON_DAO_GIA = ['hd_thu_cuu', 'hd_vo_thuc', 'am_duong', 'thich_thien', 'vo_danh', 'vong_ky'];
 
+/* Thánh Giới không có dân: giữ chỗ ở mỗi nơi là một khí linh, thợ trong lò cũng là khí linh của cái búa */
+const KHI_LINH = {
+    tu_tieu: ['Chuông Tử Tiêu', 'Khí linh giữ cửa cung'], bat_canh: ['Lửa Bát Quái', 'Khí linh trong lò'], ngoc_hu: ['Khánh Ngọc Hư', 'Khí linh giữ điện'], thanh_thi: ['Cân Tử Tiêu', 'Khí linh giữ chợ'],
+    bich_du: ['Kiếm Trấn Đảo', 'Khí linh giữ đảo'], oa_hoang: ['Đá Ngũ Sắc', 'Khí linh giữ cung'], cuc_lac: ['Sen Vàng', 'Khí linh giữ cửa'], thanh_the: ['Vách Bất Hoại', 'Khí linh trong núi'],
+    thanh_ma: ['Sóng Vô Gián', 'Khí linh dưới biển'], van_yeu: ['Cây Vạn Yêu', 'Khí linh giữ nước'], linh_son: ['Chuông Tu Di', 'Khí linh giữ núi'], loi_trach: ['Cột Thu Lôi', 'Khí linh giữ đầm']
+};
 const LOCATION_NPCS = {};
 function storySpeakersAt(locId) {
     return MAIN_QUESTS.flatMap(questAllSteps).flatMap(step => [step, step.ruled ? { ...step, ...step.ruled } : null])
@@ -634,8 +646,10 @@ Object.values(LOCATIONS).forEach(loc => {
     if ((loc.services || []).includes('forge') && !named.some(key => /thợ/i.test(NPCS[key].title || ''))) {
         const key = `ren_${loc.id}`;
         NPCS[key] = { name: freeDaoGia[1]?.name || SMITH_NAMES[smithCount++ % SMITH_NAMES.length], title: `Thợ ${forgeGradeOf(loc).name} ${loc.name}`, look: NPC_LOOK('m', 5, '#c9c9d6', '#55524a', { beard: true }) };
+        if (KHI_LINH[loc.id]) NPCS[key] = { name: `Búa ${forgeGradeOf(loc).name}`, title: `Khí linh làm thợ ở ${loc.name}`, kind: 'spirit' };
         named.push(key);
     }
+    if (KHI_LINH[loc.id]) NPCS[residentKey(loc.id)] = { name: KHI_LINH[loc.id][0], title: KHI_LINH[loc.id][1], kind: 'spirit' };
     LOCATION_NPCS[loc.id] = EMPTY_WORLDS.includes(loc.world) ? [] : [...named, residentKey(loc.id)];
 });
 
@@ -656,6 +670,8 @@ function npcNeededHere(key, locId) {
 }
 
 function npcGone(key, locId = null) {
+    /* Người ngoài Lục Thánh, khí linh giữ chỗ ở Thánh Giới: chỉ hiện khi có việc của họ (người thì là một tấm ngọc giản) */
+    if (locId && LOCATIONS[locId]?.world === 'thanh' && !LUC_THANH.includes(key)) return !npcNeededHere(key, locId) && !(typeof npcOffers === 'function' && npcOffers(key).some(q => q.loc === locId));
     const back = NPC_RETURNS[key];
     if (back && locId === back.loc) return !state.questDone.includes(back.after) && !npcNeededHere(key, locId);
     if (NPC_HOME[key] && locId && locId !== NPC_HOME[key]) return !npcNeededHere(key, locId) && !(typeof npcOffers === 'function' && npcOffers(key).some(q => q.loc === locId));

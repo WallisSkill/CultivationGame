@@ -29,7 +29,7 @@ function hashText(text) {
 
 function npcTianjiao(locId) {
     const loc = LOCATIONS[locId];
-    if (EMPTY_WORLDS.includes(loc.world)) return [];
+    if (vangNguoi(loc.world)) return [];
     const seed = hashText(locId);
     if (loc.world === 'hondon') {
         return HONDON_DAO_GIA.map((key, i) => ({ id: `npc_${key}`, name: NPCS[key].name, score: TIANJIAO_BASE_SCORE * renownPoints(loc.maxR) * (HONDON_DAO_GIA.length - i) }));
@@ -43,7 +43,7 @@ function npcTianjiao(locId) {
 
 /* Hồng Mông và Chung Nguyên không có ai khác, bảng chỉ có mình người chơi */
 function boardRivals(locId) {
-    return EMPTY_WORLDS.includes(LOCATIONS[locId].world) ? [] : [...npcTianjiao(locId), ...knownPlayerScores(locId)];
+    return EMPTY_WORLDS.includes(LOCATIONS[locId].world) ? [] : vangNguoi(LOCATIONS[locId].world) ? knownPlayerScores(locId) : [...npcTianjiao(locId), ...knownPlayerScores(locId)];
 }
 
 function tianjiaoBoard(locId) {

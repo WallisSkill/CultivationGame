@@ -375,11 +375,11 @@ const SIDE_LORE_A = {
         'hunt:thanh_thi': [
             ['me', 'Chợ Thánh Giới mà không bán binh giáp cho ta?'],
             ['dan_thanh_thi', 'Chưa bán cho ngươi. Đồ trong kho kia đợi người cao hơn. Giờ thì cứ để Đa Bảo bán mà giàu.'],
-            ['me', 'Tán Đồ phá quầy để cướp gì?'],
-            ['dan_thanh_thi', 'Cướp chỗ ngồi. Quầy ở đây truyền từ đời này sang đời khác. Tán Đồ không có quầy, nên đi phá quầy người ta.'],
-            ['narr', 'Người giữ chợ vẫn cúi xuống một bàn cờ, đánh một mình với chính mình.'],
-            ['dan_thanh_thi', 'Ván cờ đó hắn đánh từ hồi chợ mới dựng. Chưa bên nào thắng. Hắn bảo thắng rồi thì không biết làm gì nữa.'],
-            ['me', 'Ta đánh với ông ấy một ván được không?'],
+            ['me', 'Tàn niệm phá sạp để cướp gì?'],
+            ['dan_thanh_thi', 'Cướp chỗ ngồi. Chúng chết lúc đứng chờ ngoài cửa Thánh, giờ thấy chỗ nào trống cũng tưởng là chỗ để dành cho mình.'],
+            ['narr', 'Cạnh cái cân có một bàn cờ đánh dở, không ai ngồi.'],
+            ['dan_thanh_thi', 'Thông Thiên với Nguyên Thủy đánh từ hồi chợ mới dựng, chưa ai thắng. Lục Thánh bày hàng ra sạp, ai lấy thì tự bỏ linh thạch lên ta.'],
+            ['me', 'Ta đánh tiếp ván ấy được không?'],
             ['dan_thanh_thi', 'Được, nếu ngươi chịu ngồi ba ngàn năm. Mua thuốc trước đi, ngồi lâu đau lưng.']
         ]
     },
@@ -398,10 +398,10 @@ const SIDE_LORE_A = {
     open_bat_canh: {
         'hunt:bat_canh': [
             ['me', 'Lò chưa tắt lần nào, ai giữ lửa ban đêm?'],
-            ['dong_tu', 'Ta. Ban ngày cũng ta. Sư phụ ngồi trong kia, ít khi mở mắt, mà lửa vẫn cháy đúng như người muốn.'],
+            ['dong_tu', 'Ta, ở dưới này quạt vọng lên. Thánh Giới không giữ đồng tử. Sư phụ ngồi một mình trên ấy, ít khi mở mắt, mà lửa vẫn cháy đúng như người muốn.'],
             ['me', 'Người muốn lửa cháy thế nào?'],
             ['dong_tu', 'Không biết. Người không nói. Ta đoán rồi quạt theo. Lò chưa nổ lần nào, vậy là ta đoán đúng, hoặc người không quan tâm.'],
-            ['narr', 'Kim Giác Đồng Tử ngáp dài, đổi tay cầm quạt. Bàn tay kia chai cứng như vỏ cây.'],
+            ['narr', 'Trong ngọc giản có tiếng ngáp dài, rồi tiếng đổi tay cầm quạt.'],
             ['dong_tu', 'Ta có đứa em, Ngân Giác, trước quạt chung. Nó trốn xuống hạ giới làm yêu quái, nghe nói vui lắm. Ta ở lại, vì phải có người quạt.'],
             ['me', 'Ngươi có muốn đi không?'],
             ['dong_tu', 'Muốn. Nhưng ta đi thì lò tắt, lò tắt thì sư phụ phải đứng dậy. Ta chưa thấy người đứng dậy bao giờ, cũng chưa muốn thấy.']
@@ -570,9 +570,9 @@ const SIDE_LORE_A = {
         'hunt:bich_du': [
             ['me', 'Kiếm ý của Tru Tiên vẫn còn sống?'],
             ['dan_bich_du', 'Sống, và khó tính. Bốn thanh kiếm cắm quanh Bích Du từ thời Phong Thần, kiếm linh của chúng chưa ngủ ngày nào.'],
-            ['me', 'Ngươi trông sân mà không sợ bị chém?'],
-            ['dan_bich_du', 'Có chứ. Tháng nào ta cũng mất vài sợi tóc. Sư phụ bảo kiếm linh chỉ chém thứ thừa, nên ta mới sống tới giờ.'],
-            ['narr', 'Bạch Đạo Hữu nhúng tấm giáp vào luồng kiếm ý đang tan. Mặt giáp hiện lên những vết xước nhỏ, xếp thành hoa văn như vảy cá.'],
+            ['me', 'Ngươi đứng đây mà không sợ bị chém?'],
+            ['dan_bich_du', 'Có chứ. Tháng nào ta cũng mẻ thêm một chỗ. Giáo chủ bảo kiếm linh chỉ chém thứ thừa, nên ta mới đứng được tới giờ.'],
+            ['narr', 'Kiếm Trấn Đảo hất tấm giáp vào luồng kiếm ý đang tan. Mặt giáp hiện lên những vết xước nhỏ, xếp thành hoa văn như vảy cá.'],
             ['dan_bich_du', 'Vết xước đó do kiếm ý tự khắc. Nó nhận ra giáp này đã chịu nó một lần, lần sau sẽ chém nhẹ hơn.'],
             ['me', 'Sao lại đừng nói ai cho?'],
             ['dan_bich_du', 'Tiệt Giáo không cho ai thứ gì, đó là luật. Ta chỉ để quên một tấm giáp ở chỗ ngươi đứng.']
@@ -582,19 +582,19 @@ const SIDE_LORE_A = {
         'hunt:linh_son': [
             ['me', 'La Hán mà cũng sa đọa?'],
             ['dan_linh_son', 'Tu lâu quá thì quên mình tu vì cái gì. Họ tụng kinh ba ngàn năm, tụng tới mức kinh thành tiếng ồn, rồi nổi giận với cả tiếng chuông.'],
-            ['me', 'Ngươi sống ở Linh Sơn?'],
-            ['dan_linh_son', 'Ta làm ruộng dưới chân núi. Tiếp Dẫn Đạo Nhân trông ruộng Tây Phương, ta trông một mảnh nhỏ trong đó. Lúa ở đây chín theo tiếng chuông.'],
+            ['me', 'Ngươi ở Linh Sơn từ bao giờ?'],
+            ['dan_linh_son', 'Từ lúc Tiếp Dẫn Đạo Nhân treo ta lên. Ngài trông ruộng Tây Phương dưới kia, ta đánh nhịp. Lúa ở đây chín theo tiếng chuông.'],
             ['narr', 'Viên xá lợi trong tay ngươi còn ấm. Bên trong có một đốm sáng chập chờn như ngọn đèn sắp tắt.'],
             ['dan_linh_son', 'Đó là chút tâm còn lại của vị La Hán. Luyện vào binh khí rồi, mỗi lần ngươi ra đòn là nó được tụng thêm một câu.'],
             ['me', 'Như vậy có phải là siêu độ không?'],
-            ['dan_linh_son', 'Ta là nông dân, không biết chữ siêu độ. Ta chỉ biết thứ gì chưa dùng hết thì đừng bỏ.']
+            ['dan_linh_son', 'Ta là cái chuông, không biết chữ siêu độ. Ta chỉ biết thứ gì chưa dùng hết thì đừng bỏ.']
         ]
     },
     gate_22_2: {
         'hunt:cuc_lac': [
             ['me', 'Hộ pháp mất tâm từ khi nào?'],
             ['dan_cuc_lac', 'Từ khi Chuẩn Đề bắt đầu ngồi nhìn khe nứt dưới đài sen. Người nhìn, hộ pháp nhìn theo. Nhìn lâu quá, tâm của họ trôi qua khe.'],
-            ['me', 'Lão giữ cửa mà không nhìn?'],
+            ['me', 'Ngươi giữ cửa mà không nhìn?'],
             ['dan_cuc_lac', 'Ta quay lưng về phía khe. Ba trăm năm chưa quay lại lần nào. Người giữ cửa phải biết mình nhìn về phía nào.'],
             ['narr', 'Kim thân hộ pháp vỡ ra từng mảng vàng. Bên trong rỗng không, chỉ có một làn gió mỏng thổi về phía đài sen.'],
             ['dan_cuc_lac', 'Thấy chưa, vàng còn, người đi. Đúc cho khéo. Vàng này đứng gác cả đời, giờ để nó gác cho ngươi.'],
@@ -689,8 +689,8 @@ const SIDE_LORE_A = {
     lo_bat_canh: {
         'hunt:bat_canh': [
             ['me', 'Lực sĩ ở đây đông quá. Ai nuôi chúng?'],
-            ['ren_bat_canh', 'Chẳng ai nuôi. Chúng tự đến, tự canh, tự đánh nhau với khách. Ở Bát Cảnh, cái gì cũng tự.'],
-            ['narr', 'Cuối đường, một bóng người mặc đạo bào rách đứng chắn cửa kho nguyên liệu, tay cầm một tờ giấy thề cháy dở.'],
+            ['ren_bat_canh', 'Chẳng ai nuôi. Chúng tự đến, tự canh, tự đánh với ai bước vào. Ở Bát Cảnh, cái gì cũng tự.'],
+            ['narr', 'Cuối đường, một cái bóng mặc đạo bào rách đứng chắn cửa kho nguyên liệu, tay cầm một tờ giấy thề cháy dở.'],
             ['ren_bat_canh', 'Kẻ Phản Thệ. Hắn từng thề giữ kho tới khi lò tắt. Lò không tắt, hắn chán, nên hắn nuốt luôn chìa khóa.']
         ],
         'boss:lo_bat_canh': [
@@ -701,7 +701,7 @@ const SIDE_LORE_A = {
             ['ren_bat_canh', 'Lời thề là của hắn. Giữ hay bỏ là việc của hắn. Ở đây không ai làm thay việc của ai.']
         ],
         'go:bat_canh': [
-            ['narr', 'Lô Sư mở kho bằng chìa khóa đồng. Trong kho chỉ có một khối sắt nhỏ, bọc trong tờ giấy thề thứ hai, chưa ký.'],
+            ['narr', 'Cái búa tự gõ ba tiếng, chìa khóa đồng xoay, kho mở ra. Trong kho chỉ có một khối sắt nhỏ, bọc trong tờ giấy thề thứ hai, chưa ký.'],
             ['ren_bat_canh', 'Hắn định thề lại, rồi không dám ký. Khối sắt này ngấm sự do dự của hắn mấy ngàn năm.'],
             ['me', 'Do dự thì rèn được gì?'],
             ['ren_bat_canh', 'Rèn được thứ không bao giờ ra đòn vội. Ngươi sẽ thích nó, hoặc ghét nó.']

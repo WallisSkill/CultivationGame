@@ -47,6 +47,10 @@ const HU_VO_WORLD = 'huvo';
 const HU_VO_HOME = 'hu_vo_cung';
 /* Hỗn Độn Hải chỉ có Đạo Giả, không có quái để săn */
 const NO_MONSTER_WORLDS = ['hondon', ...EMPTY_WORLDS];
+/* Thánh Giới chỉ có Lục Thánh ở. Không dân, không đệ tử, không khách, không lính; ai cần nói chuyện thì gửi ngọc giản lên (npcGone, sceneNgocGian) */
+const LUC_THANH = ['thai_thanh', 'nguyen_thuy', 'thong_thien', 'nu_oa', 'tiep_dan', 'chuan_de'];
+const vangNguoi = world => world === 'thanh' || EMPTY_WORLDS.includes(world);
+const guiNgocGian = (key, locId) => LOCATIONS[locId]?.world === 'thanh' && !LUC_THANH.includes(key) && !NPCS[key]?.kind;
 
 /* Giới theo cảnh giới; Âm Giới là giới phụ, không thuộc chuỗi cảnh giới */
 const REALM_TIERS = WORLD_TIERS.filter(w => !w.side);

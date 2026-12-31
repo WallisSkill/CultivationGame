@@ -1134,7 +1134,7 @@ const ARC_QUESTS_CAO = [
     /* Kiếm Tiên Gặm Xương: thầy sa ngã */
     {
         id: 'ar_sp_1', loc: 'thanh_the', npc: 'doan_hong_y', title: 'Sư Phụ Ở Bất Hoại Phong', needs: [19, 1], reward: { hours: 24, goldRefs: 60 },
-        intro: [['doan_hong_y', 'Lâu rồi không gặp. Ta đi chậm hơn ngươi, nhưng ta có đi. Ta lần theo tiếng gọi mà sư phụ nghe năm ấy, tới tận đây.'], ['doan_hong_y', 'Người ở trên đỉnh Bất Hoại Phong. Ta không dám lên. Người đang... ăn. Ngươi lên với ta.']],
+        intro: [['doan_hong_y', 'Lâu rồi không gặp. Ta đi chậm hơn ngươi, nhưng ta có đi. Ta lần theo tiếng gọi mà sư phụ nghe năm ấy, tới dưới cửa Thánh thì hết đường. Ngọc giản này lên thay ta.'], ['doan_hong_y', 'Người lên được đỉnh Bất Hoại Phong, bằng nửa phần hồn. Người đang... ăn. Ngươi cầm ngọc giản lên đó, cho ta nhìn với.']],
         flagIntro: [
             { flag: 'ar_dh_drug', intro: [['doan_hong_y', 'Ngươi. Ta đã thề sẽ không nhờ ngươi việc gì. Nhưng sư phụ ta ở trên đỉnh Bất Hoại Phong, và ta không đủ sức lên một mình.'], ['doan_hong_y', 'Chén trà năm ấy, ta coi như ngươi trả bằng việc này. Đi.']] },
             { flag: 'ar_an_atone', intro: [['doan_hong_y', 'Kẻ đã để ta mang tiếng. Ta đã hứa với chính mình, ngày ngươi trả lại tên cho ta thì ta tha. Hôm nay là ngày ngươi trả.'], ['doan_hong_y', 'Sư phụ ta, Tạ Cô Hồng, ở trên đỉnh Bất Hoại Phong. Ngươi lên với ta.']] }
@@ -1151,14 +1151,14 @@ const ARC_QUESTS_CAO = [
         steps: [
             { hunt: { loc: 'loi_trach', name: 'Lôi Bằng', n: 4 }, say: [['narr', 'Lôi bằng bay đi, để lại khoảng trời trống cho sét đánh xuống.'], ['doan_hong_y', 'Sét đánh trúng nghiên mực của ta rồi! ... Thôi, hôm nay khỏi làm thơ.']] },
             { gather: { loc: 'loi_trach', hours: 2, label: 'Hứng sét cho thanh kiếm cũ của Tạ Cô Hồng' }, say: [['narr', 'Thanh kiếm cũ rỉ sét như kiếm trong mộ. Sét đánh xuống chín lần, lớp rỉ bong ra, bên dưới khắc một câu thơ: "Kiếm không cần xương, chỉ cần người cầm."'], ['doan_hong_y', 'Hồi nhỏ người bắt ta chép câu này trăm lần. Ta cứ tưởng là bị phạt.'], ['me', 'Phạt vì chuyện gì?']] },
-            { talk: 'ta_co_hong', loc: 'thanh_the', say: [['ta_co_hong', 'Câu thơ đó... ta viết. Ta bỏ chợ Vân Long, lên Bích Du học kiếm, có sư huynh, có sư đệ. Rồi lại nghe tiếng gọi, ta rời giáo, lên núi này tu Bất Hoại. Bất Hoại là không hỏng. Ta hỏng từ bên trong.'], ['ta_co_hong', 'Hồng Y. Con lớn rồi. Ta xin lỗi vì đã bắt con đợi.'], ['doan_hong_y', 'Chỉ mười năm đầu thôi. Sau đó là con tự muốn đợi.'], ['narr', 'Tạ Cô Hồng đưa tay định phủi bụi trên vai áo đỏ, thấy móng tay mình, lại rút về.']] }
+            { talk: 'ta_co_hong', loc: 'thanh_the', say: [['ta_co_hong', 'Câu thơ đó... ta viết. Ta bỏ chợ Vân Long, lên Bích Du học kiếm, có sư huynh, có sư đệ. Rồi lại nghe tiếng gọi, ta rời giáo, lên núi này tu Bất Hoại. Bất Hoại là không hỏng. Ta hỏng từ bên trong.'], ['ta_co_hong', 'Hồng Y. Con lớn rồi. Ta xin lỗi vì đã bắt con đợi.'], ['doan_hong_y', 'Chỉ mười năm đầu thôi. Sau đó là con tự muốn đợi.'], ['narr', 'Tạ Cô Hồng đưa tay định phủi bụi trên vai cái bóng áo đỏ trong ngọc giản, thấy móng tay mình, lại rút về.']] }
         ]
     },
     {
         id: 'ar_sp_3', loc: 'thanh_the', npc: 'ta_co_hong', title: 'Kiếm Ý Bích Du', needs: [20, 2], after: 'ar_sp_2', reward: { hours: 26, goldRefs: 64 },
         intro: [['ta_co_hong', 'Ngươi đi một mình. Tới Bích Du, hỏi giáo chủ một câu: kẻ rời giáo đi tìm đạo riêng, nếu đạo ấy hỏng, có được về không.']],
         steps: [
-            { hunt: { loc: 'bich_du', name: 'Tiệt Giáo Kiếm Tiên', n: 4 }, say: [['narr', 'Kiếm tiên Tiệt Giáo đánh ngươi để thử chứ không để đuổi. Khi ngươi thắng, họ dọn đường tới điện.'], ['narr', 'Một người già trong bọn ghé tai ngươi: "Hắn còn làm thơ không? Đừng nói với giáo chủ là ta hỏi."']] },
+            { hunt: { loc: 'bich_du', name: 'Tiệt Giáo Kiếm Ảnh', n: 4 }, say: [['narr', 'Bóng kiếm Tiệt Giáo đánh ngươi để thử chứ không để đuổi. Khi ngươi thắng, chúng dọn đường tới điện.'], ['narr', 'Một cái bóng già trong bọn ghé tai ngươi: "Hắn còn làm thơ không? Đừng nói với giáo chủ là ta hỏi."']] },
             { talk: 'thong_thien', loc: 'bich_du', say: [['thong_thien', 'Tạ Cô Hồng? Nhớ. Kiếm nhanh, thơ dở. Rời giáo vì nghe một tiếng gọi mà ta không nghe được.'], ['thong_thien', 'Tiệt Giáo không đóng cửa với ai. Nhưng về hay không là chuyện của hắn, sống hay chết cũng vậy. Ngươi mang lời đó về, ta không có lời thứ hai.'], ['me', 'Nếu hắn về, ngài có mắng không?'], ['thong_thien', 'Mắng chứ. Rồi bắt quét đảo. Kẻ nào về cũng phải quét đảo trước đã.']] },
             {
                 talk: 'ta_co_hong', loc: 'thanh_the', choice: {
@@ -1174,7 +1174,7 @@ const ARC_QUESTS_CAO = [
         branches: {
             killed: {
                 tag: 'Kết liễu', then: [
-                    { boss: 'ar_sp_ta', say: [['ta_co_hong', 'Nhát này... đẹp. Có thơ không?'], ['me', 'Không có.'], ['ta_co_hong', 'Vậy là thật. Thứ thật thì không cần thơ.'], ['narr', 'Đoạn Hồng Y đứng sau lưng ngươi, không nói gì cả buổi chiều.']] }
+                    { boss: 'ar_sp_ta', say: [['ta_co_hong', 'Nhát này... đẹp. Có thơ không?'], ['me', 'Không có.'], ['ta_co_hong', 'Vậy là thật. Thứ thật thì không cần thơ.'], ['narr', 'Ngọc giản của Đoạn Hồng Y sáng suốt buổi chiều, không có tiếng nào.']] }
                 ]
             }
         }
@@ -1183,7 +1183,7 @@ const ARC_QUESTS_CAO = [
         id: 'ar_sp_4a', loc: 'thanh_the', npc: 'doan_hong_y', title: 'Tro Trong Vỏ Kiếm', needs: [21, 1], needsFlag: 'ar_sp_killed', reward: { hours: 26, goldRefs: 64, gear: ['weapon', 3] },
         intro: [['doan_hong_y', 'Ta mang tro của người về Bích Du. Giáo chủ cho rải ở chân cột kiếm. Ngươi đi cùng không? Ta có làm một bài thơ, nhưng ta sẽ không đọc.'], ['me', 'Sao không đọc?'], ['doan_hong_y', 'Dở lắm. Người nghe được thì sống dậy mắng mất. ... Giá mà được thế.']],
         steps: [
-            { hunt: { loc: 'bich_du', name: 'Tru Tiên Kiếm Linh', n: 3 }, say: [['narr', 'Kiếm linh dạt ra, nhường lối tới chân cột. Đoạn Hồng Y rải tro, gió từ biển thổi qua mang tro đi về phía hạ giới.'], ['narr', 'Mấy kiếm tiên già đứng xa xa, lẩm nhẩm một câu thơ rất dở, sai cả vần.'], ['doan_hong_y', 'Câu đó của người. Hóa ra ở đây ai cũng thuộc.']] },
+            { hunt: { loc: 'bich_du', name: 'Tru Tiên Kiếm Linh', n: 3 }, say: [['narr', 'Kiếm linh dạt ra, nhường lối tới chân cột. Ngươi rải tro thay Đoạn Hồng Y, gió từ biển thổi qua mang tro đi về phía hạ giới.'], ['narr', 'Mấy cái bóng kiếm già đứng xa xa, lẩm nhẩm một câu thơ rất dở, sai cả vần.'], ['doan_hong_y', 'Câu đó của người. Hóa ra ở đây ai cũng thuộc.']] },
             { talk: 'doan_hong_y', loc: 'thanh_the', say: [['doan_hong_y', 'Thanh kiếm này của người, ngươi giữ. Ngươi là người cuối cùng người nói chuyện lúc tỉnh. Kiếm nên ở với người nghe được câu cuối.'], ['me', 'Còn ngươi dùng gì?'], ['doan_hong_y', 'Kiếm của ta. Cũ rồi, nhưng chưa rỉ. Cái vỏ của người thì ta gửi lại Bích Du.'], ['me', 'Rồi ngươi đi đâu?'], ['doan_hong_y', 'Về chợ Vân Long. Người còn nợ bà bán mì mười hai bát.']] }
         ]
     },
@@ -1435,7 +1435,7 @@ const ARC_LINK_QUESTS = [
         id: 'lk_lt_thong_thien', loc: 'bich_du', npc: 'thong_thien', title: 'Chỗ Trống Ở Hàng Kiếm', needs: [21, 0], after: 'lt_thong_thien', needsFlag: 'done:ar_sp_3', reward: { hours: 26, goldRefs: 64 }, rep: { huyen_mon: 3 },
         intro: [['thong_thien', 'Trên vách Bích Du có một hàng kiếm, mỗi thanh là một đệ tử. Có một chỗ trống ta chưa bao giờ treo gì lên. Chỗ của Tạ Cô Hồng. Ngươi nói xem, nên treo gì.']],
         steps: [
-            { hunt: { loc: 'bich_du', name: 'Tiệt Giáo Kiếm Tiên', n: 3 }, say: [['narr', 'Mấy kiếm tiên trẻ đòi thử kẻ dám can dự vào chuyện hàng kiếm. Thử xong, chúng im lặng nhường đường.']] },
+            { hunt: { loc: 'bich_du', name: 'Tiệt Giáo Kiếm Ảnh', n: 3 }, say: [['narr', 'Mấy cái bóng kiếm trẻ đòi thử kẻ dám can dự vào chuyện hàng kiếm. Thử xong, chúng im lặng nhường đường.']] },
             { talk: 'thong_thien', loc: 'bich_du', say: [['thong_thien', 'Treo một thanh kiếm gỗ. Hắn rời giáo khi trong lòng còn cầm kiếm gỗ, ta nhìn ra. Ai muốn về thì thấy thanh gỗ ấy mà biết chỗ mình vẫn còn.']], sayIf: [{ flag: 'ar_sp_killed', say: [['thong_thien', 'Tro hắn thuộc về chân cột này. Vậy treo cái vỏ kiếm đựng tro lên. Chỗ trống nào cũng phải được lấp, kể cả bằng một cái vỏ không còn kiếm.']] }] }
         ]
     },

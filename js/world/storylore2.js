@@ -565,7 +565,7 @@ const STORY_LORE_STEPS = {
     '22-1': {
         'go:cuc_lac': [
             ['me', 'Tây Phương Cực Lạc mà không ai nói chuyện?'],
-            ['narr', 'Một tiểu sa di quét sân ngẩng lên rồi cúi xuống thật nhanh. Trên cổ tay cậu có một chấm đen nhỏ.']
+            ['narr', 'Một pho tượng tiểu sa di cầm chổi ngẩng lên rồi cúi xuống thật nhanh. Trên cổ tay đá có một chấm đen nhỏ.']
         ]
     },
     '25-1': {
