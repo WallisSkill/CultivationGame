@@ -43,7 +43,7 @@ const GUIDE_SECTIONS = [
     {
         title: '🧘 Tu luyện và trang bị',
         items: [
-            ['Đại Thần Thông', 'Từ Hóa Thần trở đi mỗi vài cảnh giới lĩnh ngộ một phép. Chọn phép mang theo trong bảng Kỹ năng, bấm V (hoặc ô chữ vàng trên điện thoại) để thi triển.'],
+            ['Đại Thần Thông', 'Từ Hóa Thần trở đi mỗi vài cảnh giới lĩnh ngộ một phép. Chọn phép mang theo trong bảng Kỹ năng, bấm V (hoặc ô chữ vàng trên điện thoại) để thi triển. Từ Đại Thánh Cảnh trở lên thì không phải chờ hồi chiêu, đủ linh lực là ra tiếp được.'],
             ['Đạo lộ', 'Hướng phát triển chọn lúc tạo nhân vật: Tông Môn, Ẩn Tu, Sát Đạo, Tán Tu, Khai Tông. Mỗi đường kể truyện khác nhau và có cách tăng tu vi riêng, xem ở nút Đạo lộ cạnh chỗ Bế quan hoặc trong sổ Nhiệm vụ. Phần tu vi riêng có hạn cho mỗi tiểu kỳ. Muốn đổi đường thì gặp Lão Mặc ở vài mốc truyện, và phải trả giá.'],
             ['Khả năng cảnh giới', 'Mỗi đại cảnh giới mở một khả năng giữ mãi về sau: Kim Đan tự dựng hộ thuẫn lúc nguy, Nguyên Anh ngã xuống còn đứng dậy được... Xem trong cửa sổ Nhân vật.'],
             ['Động phủ', 'Bế quan phải có chỗ. Tìm linh mạch của một nơi (dấu thoi trên bản đồ nhỏ) rồi khai mở động phủ ở đó: linh mạch phẩm càng cao, động phủ bậc càng lớn thì tu vi càng nhanh, kể cả khi tắt game. Linh khí mỗi Giới một tầm, Giới trên đậm gấp mười Giới dưới: Trung phẩm ở Thánh Giới vượt xa Tiên phẩm ở Tiên Giới. Đã lên Giới cao mà quay về Giới thấp bế quan thì linh khí loãng, tu vi chậm hẳn. Mỗi Giới giữ được một động phủ. Chưa có thì dùng tĩnh thất của tông môn hoặc thuê ở thành trấn, nhưng chậm hơn.'],
