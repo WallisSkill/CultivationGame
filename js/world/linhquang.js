@@ -56,7 +56,21 @@ const LinhQuang = (() => {
     }
 
     /* Các dải tiểu kỳ ở vòng ngoài cùng, xoay nhanh hơn mấy vòng liền; vẽ thẳng bằng nét nên không tốn thêm ảnh */
-    const arcArt = new Map();
+    const arcArt = new Map(), beads = new Map();
+    /* Hạt ngọc trên viền từ Thánh Nhân (RING_BEAD, avatar.js): vẽ một lần cho mỗi màu */
+    function beadArt(c) {
+        let b = beads.get(c);
+        if (b) return b;
+        b = document.createElement('canvas'); b.width = b.height = 80;
+        const g = b.getContext('2d'), dot = (r, f, x = 0, y = 0) => { g.beginPath(); g.arc(x, y, r, 0, Math.PI * 2); g.fillStyle = f; g.fill(); };
+        g.translate(40, 40); g.scale(8, 8);
+        g.globalAlpha = 0.28; dot(3.6, c); g.globalAlpha = 1;
+        g.beginPath(); RING_BEAD.petal.forEach(p => g.lineTo(...p)); g.closePath();
+        g.fillStyle = c; g.fill(); g.strokeStyle = RING_RIM.edge; g.lineWidth = 0.55; g.lineJoin = 'round'; g.stroke();
+        RING_BEAD.pearl.forEach(([r, f]) => dot(r, f));
+        beads.set(c, b);
+        return b;
+    }
     /* Người khác: dải tiểu kỳ dựng sẵn thành ảnh một lần cho mỗi kiểu, mỗi khung hình chỉ xoay và dán */
     function arcsBaked(g, realm, stage, x, y, r, now, wide) {
         const T = g.getTransform(), px = Math.max(1, Math.round(Math.hypot(T.a, T.b) * 2) / 2), key = `${realm}|${stage}|${r.toFixed(1)}|${px}`; let c = arcArt.get(key);
@@ -83,9 +97,9 @@ const LinhQuang = (() => {
             ring(rim.r, c, rim.w, 1);
             ring(rim.r - rim.w * 0.22, RING_RIM.shine, rim.w * 0.24, 0.85);
             for (let i = 0; i < rim.n; i++) {
-                const a = Math.PI * 2 * i / rim.n - Math.PI / 2;
-                g.beginPath(); g.arc(Math.cos(a) * rim.r * k, Math.sin(a) * rim.r * k, rim.bead * k, 0, Math.PI * 2);
-                g.globalAlpha = base; g.fillStyle = RING_RIM.shine; g.fill(); line(RING_RIM.edge, 0.7, 1);
+                g.save(); g.globalAlpha = base; g.rotate(Math.PI * 2 * i / rim.n); g.translate(0, -rim.r * k); g.scale(k, k);
+                g.drawImage(beadArt(c), -5, -5, 10, 10);
+                g.restore();
             }
             g.restore();
             return;

@@ -287,13 +287,15 @@ const RING_ARC_WIDTH = 2.6;
 const ringArcRadius = style => style.radii[style.radii.length - 1];
 const ringArcColor = style => style.name === 'vàng' ? BACK_RING_EDGE : style.edge || style.color;
 
-/* Từ Thánh Nhân trở lên không còn dải rời: vòng ngoài là một viền liền, càng lên tiểu kỳ càng dày.
-   Sơ Kỳ trơn, Trung Kỳ bắt đầu có hạt, Đại Viên Mãn nhiều hạt nhất. Mép trong đứng yên, viền chỉ dày ra phía ngoài */
-const RING_RIM = { width: [1.5, 2.6, 4, 5.6], beads: [0, 4, 8, 12], bead: [0, 2.3, 2.6, 2.9], shine: '#fff8dc', edge: '#7a4a10' };
+/* Từ Thánh Nhân trở lên không còn dải rời: vòng ngoài là một viền liền, cỡ nào cũng dày như nhau.
+   Tiểu kỳ xem ở số hạt ngọc: Sơ Kỳ không có, Trung Kỳ 4, Hậu Kỳ 8, Đại Viên Mãn 12 */
+const RING_RIM = { w: 2.6, beads: [0, 4, 8, 12], shine: '#fff8dc', edge: '#7a4a10' };
+/* Một hạt: đế bốn cánh nhọn màu vòng, viên ngọc tròn sáng dần vào giữa. Tâm ở gốc tọa độ */
+const RING_BEAD = { petal: [[0, -4.4], [0.95, -0.95], [3.6, 0], [0.95, 0.95], [0, 4.4], [-0.95, 0.95], [-3.6, 0], [-0.95, -0.95]], pearl: [[2.3, '#7a4a10'], [1.9, '#ffcf6a'], [1.5, '#fff0c0'], [0.95, '#ffffff']] };
+const ringBead = (x, y, turn, k, c) => `<g transform="translate(${x} ${y}) rotate(${turn}) scale(${k})" stroke="none"><circle r="3.6" fill="${c}" opacity=".28"/><polygon points="${RING_BEAD.petal.join(' ')}" fill="${c}" stroke="${RING_RIM.edge}" stroke-width=".55" stroke-linejoin="round"/>${RING_BEAD.pearl.map(([r, f]) => `<circle r="${r}" fill="${f}"/>`).join('')}</g>`;
 function ringRim(realm, stage) {
     if (stage == null || realm <= BACK_RING_IMMORTAL) return null;
-    const i = Math.max(0, Math.min(3, stage)), w = RING_RIM.width[i];
-    return { r: ringArcRadius(backRingStyle(realm)) + (w - RING_RIM.width[0]) / 2, w, n: RING_RIM.beads[i], bead: RING_RIM.bead[i] };
+    return { r: ringArcRadius(backRingStyle(realm)), w: RING_RIM.w, n: RING_RIM.beads[Math.max(0, Math.min(3, stage))] };
 }
 
 function ringStageLayer(realm, stage) {
@@ -301,7 +303,7 @@ function ringStageLayer(realm, stage) {
     const style = backRingStyle(realm), r = ringArcRadius(style), [cx, cy] = BACK_RING_C, rim = ringRim(realm, stage);
     if (rim) {
         const ring = (at, w, c, o = 1) => `<circle cx="${cx}" cy="${cy}" r="${at}" stroke="${c}" stroke-width="${w}" opacity="${o}"/>`;
-        return `<g fill="none">${ring(rim.r, rim.w + 1.8, '#0a1420', 0.3)}${ring(rim.r, rim.w, ringArcColor(style))}${ring(rim.r - rim.w * 0.22, rim.w * 0.24, RING_RIM.shine, 0.85)}${ringSpokes(rim.n, () => `<circle cx="${cx}" cy="${cy - rim.r}" r="${rim.bead}" fill="${RING_RIM.shine}" stroke="${RING_RIM.edge}" stroke-width=".7"/>`)}</g>`;
+        return `<g fill="none">${ring(rim.r, rim.w + 1.8, '#0a1420', 0.3)}${ring(rim.r, rim.w, ringArcColor(style))}${ring(rim.r - rim.w * 0.22, rim.w * 0.24, RING_RIM.shine, 0.85)}${ringSpokes(rim.n, () => ringBead(cx, cy - rim.r, 0, 1, ringArcColor(style)))}</g>`;
     }
     const at = a => `${(cx + r * Math.sin(a)).toFixed(2)} ${(cy - r * Math.cos(a)).toFixed(2)}`;
     const d = Array.from({ length: stage + 1 }, (_, i) => `M${at(Math.PI / 2 * i + RING_ARC_GAP)}A${r} ${r} 0 0 1 ${at(Math.PI / 2 * (i + 1) - RING_ARC_GAP)}`).join('');
