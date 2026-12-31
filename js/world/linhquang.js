@@ -61,7 +61,7 @@ const LinhQuang = (() => {
     function arcsBaked(g, realm, stage, x, y, r, now, wide) {
         const T = g.getTransform(), px = Math.max(1, Math.round(Math.hypot(T.a, T.b) * 2) / 2), key = `${realm}|${stage}|${r.toFixed(1)}|${px}`; let c = arcArt.get(key);
         if (!c) {
-            const half = ringArcRadius(backRingStyle(realm)) * r / INNER + 4; c = document.createElement('canvas'); c.width = c.height = Math.ceil(half * 2 * px); c.half = half;
+            const half = (ringRim(realm, stage)?.r ?? ringArcRadius(backRingStyle(realm))) * r / INNER + 6; c = document.createElement('canvas'); c.width = c.height = Math.ceil(half * 2 * px); c.half = half;
             const q = c.getContext('2d'); q.scale(px, px); arcs(q, realm, stage, half, half, r, 0);
             if (arcArt.size > 60) arcArt.clear(); arcArt.set(key, c);
         }
@@ -75,6 +75,21 @@ const LinhQuang = (() => {
         g.translate(x, y);
         g.scale(wide, 1);
         g.rotate(now / LINH_QUANG.spinMs * Math.PI * 2);
+        const rim = ringRim(realm, stage);
+        if (rim) {
+            const ring = (at, color, width, alpha) => { g.beginPath(); g.arc(0, 0, at * k, 0, Math.PI * 2); line(color, width, alpha); };
+            ring(rim.r, '#0a1420', rim.w + 1.8, 0.28);
+            ring(rim.r, c, rim.w + 1.8, 0.3);
+            ring(rim.r, c, rim.w, 1);
+            ring(rim.r - rim.w * 0.22, RING_RIM.shine, rim.w * 0.24, 0.85);
+            for (let i = 0; i < rim.n; i++) {
+                const a = Math.PI * 2 * i / rim.n - Math.PI / 2;
+                g.beginPath(); g.arc(Math.cos(a) * rim.r * k, Math.sin(a) * rim.r * k, rim.bead * k, 0, Math.PI * 2);
+                g.globalAlpha = base; g.fillStyle = RING_RIM.shine; g.fill(); line(RING_RIM.edge, 0.7, 1);
+            }
+            g.restore();
+            return;
+        }
         g.beginPath();
         for (let i = 0; i <= stage; i++) {
             const a = Math.PI / 2 * (i - 1) + RING_ARC_GAP;

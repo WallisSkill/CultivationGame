@@ -110,10 +110,13 @@ function hudFitText(root) {
     });
 }
 
-/* Bốn đoạn quanh ảnh, theo chiều kim đồng hồ từ đỉnh: Sơ Kỳ, Trung Kỳ, Hậu Kỳ, Đại Viên Mãn. Tới đâu sáng tới đó, đủ bốn thì cả vòng đổi sang ngọc */
+/* Bốn đoạn quanh ảnh, theo chiều kim đồng hồ từ đỉnh: Sơ Kỳ, Trung Kỳ, Hậu Kỳ, Đại Viên Mãn. Tới đâu sáng tới đó, đủ bốn thì cả vòng đổi sang ngọc. Từ Thánh Nhân thì xem ringRim (avatar.js) */
 function hudStageRing() {
     const lit = state.pham ? 0 : (state.realmStage || 0) + 1, r = 58.5, gap = 0.15;
     const at = a => `${(70 + r * Math.sin(a)).toFixed(2)} ${(70 - r * Math.cos(a)).toFixed(2)}`;
+    /* Từ Thánh Nhân trở lên: một viền vàng liền dày dần, có hạt từ Trung Kỳ, khớp với vòng sau lưng */
+    const rim = state.pham ? null : ringRim(state.realmIndex || 0, lit - 1);
+    if (rim) return `<svg class="hs-stage" viewBox="0 0 140 140" aria-hidden="true"><circle class="on" cx="70" cy="70" r="${r}" fill="none" stroke-width="${(1.4 + rim.w * 1.3).toFixed(1)}"/>${Array.from({ length: rim.n }, (_, i) => `<circle cx="${(70 + r * Math.sin(Math.PI * 2 * i / rim.n)).toFixed(2)}" cy="${(70 - r * Math.cos(Math.PI * 2 * i / rim.n)).toFixed(2)}" r="3.4" fill="${RING_RIM.shine}" stroke="${RING_RIM.edge}"/>`).join('')}</svg>`;
     return `<svg class="hs-stage ${lit >= 4 ? 'full' : ''}" viewBox="0 0 140 140" aria-hidden="true">${[0, 1, 2, 3].map(i => `<path class="${i < lit ? 'on' : ''}" d="M${at(Math.PI / 2 * i + gap)}A${r} ${r} 0 0 1 ${at(Math.PI / 2 * (i + 1) - gap)}"/>`).join('')}</svg>`;
 }
 

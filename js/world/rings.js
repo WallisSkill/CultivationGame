@@ -63,7 +63,7 @@ const RING_TALES = {
     19: [['narr', 'Mười vòng xanh vỡ ra và liền lại thành một vòng vàng. Ngươi tưởng đó là phần thưởng, cho tới khi nhận ra nó không ngừng quay dù ngươi đứng yên.'], ['thai_thanh', 'Một vòng vàng nặng hơn mười vòng xanh. Lúc mới có ta cũng soi gương cả ngày.']],
     20: [['narr', 'Vòng vàng thứ hai mọc ra bên ngoài vòng đầu. Tiếng chuông Tu Di vang lên đúng lúc, như thể có ai đó vừa đánh dấu.']],
     21: [['thai_thanh', 'Ba vòng. Trong sáu chúng ta chỉ ta và Nguyên Thủy đứng tới đây, và cả hai đã dạy Thánh Giới rằng không có vòng vàng thứ tư.'], ['me', 'Có không?'], ['thai_thanh', 'Câu đó hỏi xong thì đừng để ai nghe thấy.']],
-    22: [['narr', 'Ngươi chờ vòng vàng thứ tư. Nó không đến. Thay vào đó, trên vòng ngoài hiện lên tám hạt sáng, xếp đều như ai đó vừa chấm mực.'], ['thai_thanh', 'Ta đã nói rồi, không có vòng thứ tư. Từ đây trời không thêm vòng cho ngươi, chỉ thêm chữ.']],
+    22: [['narr', 'Ngươi chờ vòng vàng thứ tư. Nó không đến. Thay vào đó, trên vòng trong cùng hiện lên tám hạt sáng, xếp đều như ai đó vừa chấm mực.'], ['thai_thanh', 'Ta đã nói rồi, không có vòng thứ tư. Từ đây trời không thêm vòng cho ngươi, chỉ thêm chữ.']],
     25: [['narr', 'Hoa văn trên lưng ngươi đã dày tới mức có thể đọc. Ngươi soi xuống mặt nước và đọc thử: đó là những nét chép lại mọi trận ngươi từng đánh.']],
     28: [['narr', 'Sáu ngôi sao bay thành vòng quanh ba vòng vàng. Trong phương trời ngươi khai, có người ngước lên thấy vòng của ngươi, gọi đó là mặt trời.']],
     29: [['narr', 'Ba vòng vàng tan ra thành năm vòng tím. Hóa ra trên ba vòng vàng vẫn còn đường, chỉ là Lục Thánh chưa từng đứng đủ cao để thấy.'], ['narr', 'Sau này ngươi mới biết: ở Hỗn Độn Hải ai cũng có năm vòng, nên ở đó chẳng ai nhìn lưng ai cả.']],
