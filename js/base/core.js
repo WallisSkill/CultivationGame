@@ -1718,7 +1718,7 @@ function invLbField(item) {
     let use = '';
     if (def) {
         const name = `${def.templateName} (${ActionSkills.typeName(def.type || def.kind) || ''})`;
-        if (kind === 'passive') use = `${def.templateName} · tự phát mỗi ${(def.interval || 0).toFixed(1)}s`;
+        if (kind === 'passive') use = `${def.templateName} · ${def.params?.hut ? 'phát khi bị đánh trúng' : def.params?.linhHa ? 'phát khi hạ địch hoặc đánh trùm' : `tự phát mỗi ${(def.interval || 0).toFixed(1)}s`}`;
         else if (ult) use = `Đòn kết của chiêu R: ${name} · hồi ${(def.cooldown || 0).toFixed(0)}s`;
         else use = `${name} · hồi ${(def.cooldown || 0).toFixed(1)}s · ${def.qi || 0} linh lực`;
     }

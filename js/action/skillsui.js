@@ -149,7 +149,8 @@ function actionUiSkillLine(def) {
     if (def.hold === 'channel') parts.push('<b>Giữ để duy trì</b>');
     const dt = actionUiDmgType(def);
     if (dt) parts.push(actionUiEsc(dt));
-    if (def.slotKind === 'passive' && !p.hut && !p.linhHa) parts.push(`tự phát mỗi ${def.interval.toFixed(1)}s`);
+    /* Tâm pháp không có cooldown; hai môn chờ bị đánh hay hạ địch thì dòng trên đã nói rõ lúc phát */
+    if (def.slotKind === 'passive') { if (!p.hut && !p.linhHa) parts.push(`tự phát mỗi ${def.interval.toFixed(1)}s`); }
     else parts.push(`hồi ${def.cooldown.toFixed(1)}s${def.qi ? ` · ${actionUiQi(def.qi)}` : ''}`);
     return parts.join(' · ');
 }

@@ -3,12 +3,7 @@
    1. Tranh: mỗi khung của mỗi bộ, đầu phải đúng cỡ đầu lúc đứng yên và gót phải nằm đúng vạch.
    2. Vẽ thật: người chơi, NPC, dân, địch, trùm, khách qua mạng, trẻ con, ở mọi trạng thái, trên nhiều cỡ màn: người lớn nào cũng cùng một cỡ.
    3. Kịch bản: người diễn không được tự ghi cỡ; trẻ con ghi tre, chân thân ghi phapThan. */
-const http = require('http'), fs = require('fs'), path = require('path'), os = require('os'), { spawn } = require('child_process');
-const root = path.join(__dirname, '..'), chi = process.argv.includes('-v');
-const CHROME = [process.env.CHROME, 'C:/Program Files/Google/Chrome/Application/chrome.exe', 'C:/Program Files (x86)/Google/Chrome/Application/chrome.exe', '/usr/bin/google-chrome', '/usr/bin/chromium', '/Applications/Google Chrome.app/Contents/MacOS/Google Chrome'].find(p => p && fs.existsSync(p));
-if (!CHROME) { console.log('Không thấy Chrome: đặt biến CHROME rồi chạy lại'); process.exit(1); }
-const LOAI = { '.html': 'text/html', '.js': 'text/javascript', '.css': 'text/css', '.json': 'application/json', '.webp': 'image/webp', '.png': 'image/png', '.jpg': 'image/jpeg', '.svg': 'image/svg+xml', '.webmanifest': 'application/json' };
-const nghi = ms => new Promise(r => setTimeout(r, ms));
+const { moTrang } = require('./trangChrome.js'), chi = process.argv.includes('-v');
 
 /* Chạy trong trang */
 async function trongTrang() {
@@ -139,35 +134,10 @@ async function trongTrang() {
     return { loi, dem };
 }
 
-(async () => {
-    const may = http.createServer((q, r) => {
-        let p = decodeURIComponent(q.url.split('?')[0]); if (p.endsWith('/')) p += 'index.html';
-        const f = path.join(root, path.normalize(p));
-        if (!f.startsWith(root) || !fs.existsSync(f) || fs.statSync(f).isDirectory()) { r.writeHead(404); r.end(); return; }
-        r.writeHead(200, { 'content-type': LOAI[path.extname(f)] || 'application/octet-stream' }); fs.createReadStream(f).pipe(r);
-    });
-    await new Promise(r => may.listen(0, '127.0.0.1', r));
-    const cong = may.address().port, ho = fs.mkdtempSync(path.join(os.tmpdir(), 'co-'));
-    const chrome = spawn(CHROME, ['--headless=new', '--mute-audio', '--no-first-run', '--remote-debugging-port=0', `--user-data-dir=${ho}`, '--window-size=1280,800', 'about:blank'], { stdio: 'ignore' });
-    const dong = async ma => { chrome.kill(); may.close(); await nghi(300); try { fs.rmSync(ho, { recursive: true, force: true }); } catch { } process.exit(ma); };
-    const qua = setTimeout(() => { console.log('Quá 100 giây mà chưa xong'); dong(1); }, 100000);
-    try {
-        let ws, id = 0; const doi = {};
-        for (let i = 0; i < 80 && !ws; i++) { await nghi(150); try { const p = fs.readFileSync(path.join(ho, 'DevToolsActivePort'), 'utf8').split('\n')[0], t = (await (await fetch(`http://127.0.0.1:${p}/json`)).json()).find(x => x.type === 'page'); ws = new WebSocket(t.webSocketDebuggerUrl); await new Promise((r, j) => { ws.onopen = r; ws.onerror = j; }); } catch { ws = null; } }
-        const nem = [];
-        ws.onmessage = e => { const m = JSON.parse(e.data); if (m.id) doi[m.id](m); if (m.method === 'Runtime.exceptionThrown') nem.push((m.params.exceptionDetails.exception?.description || '').slice(0, 200)); };
-        const goi = (method, params = {}) => new Promise(r => { doi[++id] = m => r(m.result || m); ws.send(JSON.stringify({ id, method, params })); });
-        const js = async (x, ten) => { const r = await goi('Runtime.evaluate', { expression: x, awaitPromise: true, returnByValue: true }); if (r.exceptionDetails && ten) throw new Error(ten + ': ' + (r.exceptionDetails.exception?.description || r.exceptionDetails.text)); return r.result?.value; };
-        await goi('Runtime.enable');
-        /* Máy chủ trò chuyện không cần: trỏ vào cổng chết cho khỏi đụng máy chủ thật */
-        await goi('Page.navigate', { url: `http://127.0.0.1:${cong}/?ws=ws://127.0.0.1:9/ws` });
-        for (let i = 0; i < 100; i++) { if (await js(`document.readyState === 'complete' && typeof TamVoc !== 'undefined' && typeof NhipSong !== 'undefined' && typeof CUTSCENES !== 'undefined' && typeof ActionFx !== 'undefined' && !!NhipSong.units?.art`)) break; await nghi(150); }
-        const { loi, dem } = await js(`(${trongTrang})()`, 'Phần kiểm hỏng');
-        console.log(`${dem.bo} bộ tranh, ${dem.khung} khung, ${dem.ve} lượt vẽ thật, ${dem.canh} cảnh diễn`);
-        nem.forEach(e => loi.push('trang ném lỗi: ' + e));
-        loi.slice(0, chi ? Infinity : 60).forEach(e => console.log('LỆCH', e));
-        console.log(loi.length ? `${loi.length} lỗi` : 'OK');
-        clearTimeout(qua);
-        await dong(loi.length ? 1 : 0);
-    } catch (e) { console.log('Hỏng:', e.message); await dong(1); }
-})();
+moTrang(trongTrang, { sanSang: `typeof TamVoc !== 'undefined' && typeof NhipSong !== 'undefined' && typeof CUTSCENES !== 'undefined' && typeof ActionFx !== 'undefined' && !!NhipSong.units?.art` }).then(({ kq: { loi, dem }, nem }) => {
+    console.log(`${dem.bo} bộ tranh, ${dem.khung} khung, ${dem.ve} lượt vẽ thật, ${dem.canh} cảnh diễn`);
+    nem.forEach(e => loi.push('trang ném lỗi: ' + e));
+    loi.slice(0, chi ? Infinity : 60).forEach(e => console.log('LỆCH', e));
+    console.log(loi.length ? `${loi.length} lỗi` : 'OK');
+    process.exitCode = loi.length ? 1 : 0;
+}, e => { console.log('Hỏng:', e.message); process.exitCode = 1; });
