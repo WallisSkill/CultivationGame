@@ -1721,6 +1721,9 @@ function spawnBoss(id, quest) {
         realm = quest.needs[0];
         stage = Math.min(stage, quest.needs[1]);
     }
+    /* Trùm Thánh Cảnh trở lên không thấp hơn người đánh: ra tay là mượn sức Thiên Đạo, danh xưng cảnh giới vẫn như cũ */
+    const cao = b.realm >= TRUM_CAO.tu && !vaiPower().vai, that = realm;
+    if (cao) realm = Math.max(realm, state.realmIndex || 0);
     const enemy = buildEnemy({
         name: bossName(id), kind: b.kind, look: b.huVoSelf ? playerLook() : npc?.look || null, tier: 'Boss', scale: b.scale || 1,
         boardSize: b.board || 4, realmIndex: realm, realmStage: stage, elements: b.elements, path: b.path,
@@ -1728,7 +1731,8 @@ function spawnBoss(id, quest) {
     });
     enemy.bossId = id;
     enemy.huVoEnd = !!(b.huVoSelf || b.huVoHolder);
-    enemy.shownRealm = b.shownRealm;
+    enemy.shownRealm = b.shownRealm ?? (realm > that ? Math.min(b.realm, realm) : undefined);
+    if (cao) Object.assign(enemy, { mauDay: b.hpMult ? 1 : trumMauDay(realm), hoThe: true });
     if (b.hpMult) enemy.hp = enemy.maxHp = Math.floor(enemy.maxHp * b.hpMult);
     if (huVoBoard(piece)) enemy.boardDefs = huVoBoard(piece);
     if (b.huVoSelf) enemy.escorts = huVoFinalEscorts(realm, stage);

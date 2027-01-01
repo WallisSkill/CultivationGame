@@ -50,6 +50,16 @@ const ACTION_HOLD_FX_MS = 110;
 const ACTION_HEAVY_HIT_FRAC = 0.1;
 const ACTION_CHARGE_TTK = 1.6;
 const ACTION_NET_RETURN_CAP = 0.5;
+/* Địch phản đòn: máu trùm gấp nhiều lần máu người, nên phần dội lại tính theo máu người đánh, mỗi giây nhiều nhất chừng này */
+const ACTION_PHAN_MAX = 0.1;
+function actionPhanLai(p, amount, now) {
+    const full = p.maxHp * ACTION_PHAN_MAX, h = p.phanLai || (p.phanLai = { con: full, at: now });
+    h.con = Math.min(full, h.con + full * Math.max(0, now - h.at) / 1000);
+    h.at = now;
+    const qua = Math.min(h.con, amount);
+    h.con -= qua;
+    return qua;
+}
 const ACTION_HUD_EASE = 14;
 const ACTION_LOCK_RANGE = 760;
 const ACTION_SMALL_VIEW = 560;
@@ -502,7 +512,7 @@ const ActionArena = {
         const thorns = actionStatusValue(target, 'thorns', now);
         if (dealt > 0 && thorns > 0 && source !== target && source.state !== 'dead') {
             if (source.remote) this.emitLocal({ kind: 'reflect', amount: dealt * thorns });
-            else this.applyRaw(source, dealt * thorns, 'dot');
+            else this.applyRaw(source, source === this.player ? actionPhanLai(source, dealt * thorns, now) : dealt * thorns, 'dot');
         }
         if (dealt > 0 && source.lifesteal && source.state !== 'dead') {
             const leech = typeof edgeLeech === 'function' ? edgeLeech(source, target, source.lifesteal) : source.lifesteal;
@@ -567,6 +577,12 @@ const ActionArena = {
             const absorbed = Math.min(target.shield, dmg);
             target.shield -= absorbed;
             dmg -= absorbed;
+        }
+        if (target.hoThe && dmg > 0) {
+            const den = dmg;
+            dmg = actionHoThe(target, dmg, this.now);
+            amount = dmg;
+            if (dmg < den * 0.5 && !target.hoThe.bao) { target.hoThe.bao = true; this.say(`${target.name} có đạo vận hộ thể, đòn quá nặng bị hóa bớt`); }
         }
         target.hp = Math.max(0, target.hp - dmg);
         target.hitAt = this.now;

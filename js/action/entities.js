@@ -210,7 +210,19 @@ function actionBalance() {
 function actionFoeHpScale(enemy) {
     const b = actionBalance();
     if (enemy.duel) return b.duelHp ?? 1;
-    return b.foeHp?.[enemy.tier || 'Thường'] ?? 1;
+    return (b.foeHp?.[enemy.tier || 'Thường'] ?? 1) * (enemy.mauDay || 1);
+}
+
+/* Đạo vận hộ thể của trùm Thánh Cảnh trở lên (TRUM_CAO, balance.js): mất máu đều thì không sao, dồn quá nhanh thì phần dư bị hóa bớt */
+function actionHoThe(e, dmg, now) {
+    const C = TRUM_CAO.ho, h = e.hoThe, full = e.maxHp * C.chua, tran = e.maxHp * C.tran, sec = Math.max(0, now - (h.at ?? now)) / 1000;
+    h.con = Math.min(full, (h.con ?? full) + e.maxHp * C.hoi * sec);
+    h.lot = Math.min(tran, (h.lot ?? tran) + tran * sec);
+    h.at = now;
+    const qua = Math.min(h.con, dmg), lot = Math.min(h.lot, (dmg - qua) * C.du);
+    h.con -= qua;
+    h.lot -= lot;
+    return Math.max(1, Math.floor(qua + lot));
 }
 
 function actionFoeDmgScale(enemy) {
@@ -257,7 +269,7 @@ function actionFoeEntity(enemy, combatant = null, opts = {}) {
         dmgScale: remote ? 1 : actionFoeDmgScale(enemy), ranged: remote ? ACTION_RANGED_PATHS.includes(base.path) : ai === 'ranged' || ai === 'caster',
         svg: base.svg || (typeof enemyAvatarSvg === 'function' ? enemyAvatarSvg(enemy) : null),
         skills, patterns: boss ? actionBossPatterns(enemy) : [], brain: remote ? null : actionNewBrain(),
-        remote, netBuf: remote ? [] : null,
+        remote, netBuf: remote ? [] : null, hoThe: enemy.hoThe && !remote ? {} : null,
         ...(remote ? actionResourceStats(base.realmIndex, base.realmStage) : { qi: ACTION_QI_MAX, qiMax: ACTION_QI_MAX, stamina: ACTION_STAMINA_MAX, staminaMax: ACTION_STAMINA_MAX })
     });
     if (!c) Object.assign(base, actionDefSplit(base), { dmgType: actionRoleDmg(base) });

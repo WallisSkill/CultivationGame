@@ -770,6 +770,15 @@ const ENEMY_TIERS = {
     'Boss': { atk: 1.05, hp: 1.50, def: 1.05, xpMinutes: 180, goldMult: 25, matChance: 1, gearChance: 1 }
 };
 
+/* Trùm từ Thánh Cảnh trở lên. Người chơi tới đây ra chiêu gần như không ngừng, nên trùm phải dày máu theo,
+   không được thấp hơn người đánh, và có đạo vận hộ thể: mất máu dồn dập quá thì phần dư bị hóa bớt.
+   mau: [từ cảnh giới, máu nhân mấy]; ho: chứa = phần máu mất liền một lúc mà chưa bị hóa, hoi = mỗi giây chứa thêm được,
+   du = phần dư còn lọt qua, tran = phần dư mỗi giây lọt nhiều nhất */
+const TRUM_CAO = { tu: 19, mau: [[19, 1.5], [20, 2], [22, 2.5], [23, 3], [26, 3.5], [29, 5]], ho: { chua: 0.08, hoi: 0.05, du: 0.12, tran: 0.06 } };
+function trumMauDay(realm) {
+    return TRUM_CAO.mau.reduce((k, [r, v]) => (realm >= r ? v : k), 1);
+}
+
 /* Mới vào đạo chưa có đồ: quái ba cảnh giới đầu yếu hơn mức chuẩn */
 const NEWBIE_ENEMY_SCALE = [0.5, 0.7, 0.85];
 
